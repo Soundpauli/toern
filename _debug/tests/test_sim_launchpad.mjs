@@ -29,16 +29,17 @@ assert.equal(cellToNote(0, 1), null);
 assert.equal(volumeForRow(1), null);
 assert.deepEqual(
   [2, 3, 4, 5, 6].map(volumeForRow),
-  [0, 4, 8, 12, 16],
+  [4, 8, 11, 14, 16],
 );
 assert.equal(volumeForRow(7), null);
 
 assert.equal(volumeRowFor(0), 0);
-assert.equal(volumeRowFor(4), 3);
-assert.equal(volumeRowFor(8), 4);
-assert.equal(volumeRowFor(12), 5);
+assert.equal(volumeRowFor(4), 2);
+assert.equal(volumeRowFor(8), 3);
+assert.equal(volumeRowFor(11), 4);
+assert.equal(volumeRowFor(14), 5);
 assert.equal(volumeRowFor(16), 6);
-assert.equal(volumeRowFor(15), 6);
+assert.equal(volumeRowFor(15), 5);  // ties 14 vs 16 → first nearest (14)
 assert.equal(volumeRowFor(1), 2);
 
 console.log("test_sim_launchpad: ok");

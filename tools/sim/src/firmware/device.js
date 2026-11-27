@@ -3249,6 +3249,101 @@ export function createDevice(matrix, statusEl, rings) {
       hover(col, row);
       announceState();
     },
+    enterDrawMode() {
+      if (s.childLock || s.touchyEnabled) return;
+      if (s.mode !== "draw" && s.mode !== "single") {
+        s.mode = "draw";
+        s.GLOB.singleMode = false;
+      }
+      announceState();
+    },
+    toggleSingleMode() {
+      if (s.childLock || s.touchyEnabled) return;
+      if (s.mode === "single") {
+        s.mode = "draw";
+        s.GLOB.singleMode = false;
+      } else {
+        s.mode = "single";
+        s.GLOB.singleMode = true;
+      }
+      announceState();
+    },
+    nudgeCursor(dx, dy) {
+      if (s.childLock || s.touchyEnabled) return;
+      if (s.mode !== "draw" && s.mode !== "single") {
+        s.mode = "draw";
+        s.GLOB.singleMode = false;
+      }
+      if (s.mode !== "draw" && s.mode !== "single") return;
+      const xmax = s.childLock ? COLS : COLS * PAGES;
+      let nx = (s.GLOB.x | 0) + (dx | 0);
+      let ny = (s.GLOB.y | 0) + (dy | 0);
+      if (nx < 1) nx = 1;
+      else if (nx > xmax) nx = xmax;
+      if (ny < 1) ny = 1;
+      else if (ny > ROWS) ny = ROWS;
+      s.GLOB.x = nx;
+      s.GLOB.y = ny;
+      if (COLS > 0) {
+        const page = Math.floor((nx - 1) / COLS) + 1;
+        if (page >= 1) {
+          s.GLOB.edit = page;
+          s.GLOB.page = page;
+        }
+      }
+      announceState();
+    },
+    inDrawMode() {
+      return s.mode === "draw" || s.mode === "single";
+    },
+    gridMap(lpRow, lpCol) {
+      if (lpRow < 1 || lpRow > 8 || lpCol < 1 || lpCol > 8) return null;
+      const page = Math.max(1, s.GLOB.edit | 0);
+      const pageStart = (page - 1) * COLS + 1;
+      const local = Math.max(0, Math.min(COLS - 1, (s.GLOB.x | 0) - pageStart));
+      const win = COLS <= 8 ? 0 : Math.floor(local / 8) * 8;
+      const step = pageStart + win + (lpCol - 1);
+      if (step < pageStart || step >= pageStart + COLS) return null;
+      let row;
+      if (s.mode === "single") {
+        const cy = Math.max(1, s.GLOB.y | 0);
+        let y0 = cy <= 8 ? 1 : 9;
+        if (y0 + 7 > 15) y0 = 8;
+        row = y0 + (lpRow - 1);
+        if (row < 1 || row > 15) return null;
+      } else {
+        row = lpRow + 1; // voices 1–8 on y 2–9
+        if (row < 2 || row > 9) return null;
+      }
+      return { step, row };
+    },
+    noteChannelAt(step, row) {
+      return note[step]?.[row]?.channel || 0;
+    },
+    toggleNoteAtPad(lpRow, lpCol) {
+      const mapped = this.gridMap(lpRow, lpCol);
+      if (!mapped) return;
+      if (s.mode !== "draw" && s.mode !== "single") {
+        s.mode = "draw";
+        s.GLOB.singleMode = false;
+      }
+      s.GLOB.x = mapped.step;
+      s.GLOB.y = mapped.row;
+      if (s.mode === "draw") {
+        const brush = mapped.row - 1;
+        if (brush >= 1 && brush <= 8) s.GLOB.currentChannel = brush;
+      }
+      const existing = note[mapped.step]?.[mapped.row]?.channel || 0;
+      if (s.mode === "single") {
+        if (existing === s.GLOB.currentChannel) eraseCell(mapped.step, mapped.row);
+        else paintCell(mapped.step, mapped.row);
+      } else if (existing) {
+        eraseCell(mapped.step, mapped.row);
+      } else {
+        paintCell(mapped.step, mapped.row);
+      }
+      announceState();
+    },
     paintAtCursor() {
       if (s.mode !== "draw" && s.mode !== "single") return;
       paintCell(s.GLOB.x, s.GLOB.y);

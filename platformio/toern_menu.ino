@@ -5480,7 +5480,6 @@ FLASHMEM void switchMenu(int menuPosition){
         {
           extern bool showChannelNr;
           showChannelNr = !showChannelNr;
-          saveSingleModeToEEPROM(18, 0);
           saveSingleModeToEEPROM(19, (int8_t)(showChannelNr ? 1 : 0));
           
           drawMainSettingStatus(menuPosition);

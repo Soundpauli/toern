@@ -4,14 +4,20 @@
  * Programmer-layout 8×8 grid (bottom row = 1):
  *   columns 1–8 → voices 1–8
  *   row 1       → mute / unmute (below the volume meter)
- *   rows 2–6    → channel volume steps (0 / 4 / 8 / 12 / 16)
+ *   rows 2–6    → channel volume steps (4 / 8 / 11 / 14 / 16; mute is row 1)
  *   row 7       → solo that voice (toggle; another column retargets)
  *   row 8       → select currentVoice
+ *   CC 19       → Stop Solo Mute → mute-all toggle
+ *   CC 91–94    → Up/Down/Left/Right → nudge DRAW cursor
+ *   CC 95       → Session → toggle grid ↔ mixer view
+ *   CC 96       → Drums → toggle SINGLE (forces grid view)
+ *   CC 98       → User → play / pause
+ *   Session ON  → 8×8 note grid (paint/unpaint); OFF → mixer
  *
- * Hardware: same map via Teensy USB-host in platformio/toern_launchpad.ino.
+ * Hardware: same map via Teensy USB-host in platformio/src/toern_launchpad.cpp.
  */
 
-const VOL_LEVELS = [0, 4, 8, 12, 16];
+const VOL_LEVELS = [4, 8, 11, 14, 16];
 
 /** Novation velocity colour indices (programmer / Live palette). */
 const COL = {
@@ -98,6 +104,7 @@ export function createLaunchpadController(device, opts = {}) {
   let raf = 0;
   let lastPaint = "";
   let disposed = false;
+  let sessionOn = false;
 
   function status(text) {
     onStatus(text);
@@ -139,49 +146,83 @@ export function createLaunchpadController(device, opts = {}) {
     }
   }
 
-  function paint() {
-    if (!output || disposed) return;
+  function paintMixer(bits) {
     const selected = device.voice?.() ?? 1;
     const soloOn = !!device.soloActive?.();
-    const bits = [];
     for (let col = 1; col <= 8; col++) {
       const ch = col;
       const muted = !!device.muted?.(ch);
       const vol = device.channelVolume?.(ch) ?? 16;
-      // mute below volume meter
       light(cellToNote(1, col), muted ? COL.red : COL.dim);
       bits.push(`m${col}:${muted ? 1 : 0}`);
-      // vol 0 → no meter LEDs; otherwise light rows 2..litRow.
-      const litRow = volumeRowFor(vol);
+      const litRow = muted ? 0 : volumeRowFor(vol);
       for (let row = 2; row <= 6; row++) {
-        const note = cellToNote(row, col);
+        const n = cellToNote(row, col);
         let color = COL.off;
-        if (litRow && row <= litRow) {
-          color = muted ? COL.dim : (row === litRow ? COL.green : COL.greenDim);
-        }
-        light(note, color);
-        bits.push(`${note}:${color}`);
+        if (litRow && row <= litRow) color = row === litRow ? COL.green : COL.greenDim;
+        light(n, color);
+        bits.push(`${n}:${color}`);
       }
-      // solo
       const thisSolo = soloOn && selected === ch;
       light(cellToNote(7, col), thisSolo ? COL.yellow : COL.dim);
-      bits.push(`s${col}:${thisSolo ? 1 : 0}`);
-      // select
       light(cellToNote(8, col), selected === ch ? COL.white : COL.blue);
-      bits.push(`v${col}:${selected === ch ? 1 : 0}`);
     }
+  }
+
+  function paintGrid(bits) {
+    for (let row = 1; row <= 8; row++) {
+      for (let col = 1; col <= 8; col++) {
+        const mapped = device.gridMap?.(row, col);
+        const n = cellToNote(row, col);
+        if (!mapped) {
+          light(n, COL.off);
+          continue;
+        }
+        const ch = device.noteChannelAt?.(mapped.step, mapped.row) ?? 0;
+        const cur = device.cursor?.() || {};
+        const isCursor = cur.on && cur.step === mapped.step && cur.y === mapped.row;
+        const single = device.mode?.() === "single";
+        const brush = device.voice?.() ?? 1;
+        const painted = ch && (!single || ch === brush);
+        // Empty = low basecolour; painted/triggered = bright.
+        if (painted) light(n, isCursor ? COL.white : COL.green);
+        else light(n, isCursor ? COL.dim : COL.off);
+        bits.push(`g${row}${col}:${ch}`);
+      }
+    }
+  }
+
+  function paint() {
+    if (!output || disposed) return;
+    const bits = [];
+    if (sessionOn) paintGrid(bits);
+    else paintMixer(bits);
+    const single = device.mode?.() === "single";
+    light(95, sessionOn ? COL.green : COL.dim);
+    light(96, sessionOn && single ? COL.yellow : COL.dim);
+    light(91, sessionOn ? COL.greenDim : COL.dim);
+    light(92, sessionOn ? COL.greenDim : COL.dim);
+    light(93, sessionOn ? COL.greenDim : COL.dim);
+    light(94, sessionOn ? COL.greenDim : COL.dim);
+    bits.push(`session:${sessionOn ? 1 : 0}`);
     const sig = bits.join("|");
     if (sig !== lastPaint) lastPaint = sig;
   }
 
   function handlePad(row, col, velocity) {
     if (velocity <= 0) return;
+    if (sessionOn) {
+      device.toggleNoteAtPad?.(row, col);
+      return;
+    }
     const voice = col;
     if (row === 1) {
+      if (device.sliderOwns?.(voice)) return;
       device.toggleMute?.(voice);
       return;
     }
     if (row >= 2 && row <= 6) {
+      if (device.sliderOwns?.(voice)) return;
       const vol = volumeForRow(row);
       device.setChannelVolume?.(voice, vol);
       return;
@@ -199,6 +240,43 @@ export function createLaunchpadController(device, opts = {}) {
     }
   }
 
+  function handleControl(cc, value) {
+    if (value <= 0) return;
+    if (cc === 98) {
+      device.togglePlayPause?.() || device.togglePlay?.();
+      return;
+    }
+    if (cc === 19) {
+      device.toggleMuteAll?.();
+      return;
+    }
+    if (cc === 95) {
+      sessionOn = !sessionOn;
+      if (sessionOn) device.enterDrawMode?.();
+      return;
+    }
+    if (cc === 96) {
+      sessionOn = true;
+      device.toggleSingleMode?.();
+      return;
+    }
+    if (cc === 91) {
+      device.nudgeCursor?.(0, +1);
+      return;
+    }
+    if (cc === 92) {
+      device.nudgeCursor?.(0, -1);
+      return;
+    }
+    if (cc === 93) {
+      device.nudgeCursor?.(-1, 0);
+      return;
+    }
+    if (cc === 94) {
+      device.nudgeCursor?.(+1, 0);
+    }
+  }
+
   function onControlMessage(ev) {
     const name = ev.target?.name || "";
     if (!isLaunchpadName(name)) return false;
@@ -212,8 +290,10 @@ export function createLaunchpadController(device, opts = {}) {
       if (type === 0x90 && data2 > 0) handlePad(cell.row, cell.col, data2);
       return true;
     }
-    // Control-change pads on some layouts — ignore but claim.
-    if (type === 0xb0) return true;
+    if (type === 0xb0) {
+      handleControl(data1, data2);
+      return true;
+    }
     return true;
   }
 

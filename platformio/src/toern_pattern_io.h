@@ -17,15 +17,17 @@ public:
   static constexpr size_t notesBytes = cells * 4;
   static constexpr size_t baseBytes = notesBytes + 2 + sizeof(Settings);
   static constexpr size_t pitchEnd = baseBytes + 8 + cells;
-  void begin(const char *path, bool requirePitch, Note (*grid)[Rows+1] = nullptr) {
+  void begin(const char *path, bool requirePitch, Note (*grid)[Rows+1] = nullptr, unsigned pageWidth = 16) {
     cancel(); snprintf(path_, sizeof(path_), "%s", path);
     required_ = requirePitch; grid_ = grid; state_ = Open; result_ = Result::Running;
-    offset_ = 0; end_ = baseBytes; pitch_ = false; hasNotes_ = false; memset(header_, 0, 8);
+    offset_ = 0; end_ = baseBytes; pitch_ = false; hasNotes_ = false;
+    pageWidth_ = pageWidth > 0 ? pageWidth : 16; pageMask_ = 0; memset(header_, 0, 8);
   }
   void cancel() { if (file_) file_.close(); state_=Idle; result_=Result::Missing; }
   Result result() const { return result_; }
   bool busy() const { return result_ == Result::Running; }
   bool hasNotes()const{return hasNotes_;}
+  uint16_t pageMask()const{return pageMask_;}
   unsigned progress()const{return result_==Result::Valid?100u:(unsigned)std::min((size_t)99,offset_*100u/pitchEnd);}
   template<class FS> Result tick(FS &fs) {
     if (!busy()) return result_;
@@ -42,7 +44,11 @@ public:
     if ((size_t)file_.read(buffer_,n)!=n) return finish(Result::Invalid);
     for (size_t i=0;i<n;++i) {
       const size_t at=offset_+i; const uint8_t v=buffer_[i];
-      if(at<notesBytes&&at%4==0&&v>=1&&v<=16)hasNotes_=true;
+      if(at<notesBytes&&at%4==0&&v>=1&&v<=16) {
+        hasNotes_=true;
+        const unsigned page=(unsigned)(((at/4)/Rows)/pageWidth_);
+        if(page<16)pageMask_|=(uint16_t)(1u<<page);
+      }
       if (at<notesBytes && grid_) {
         const size_t cell=at/4; Note &dst=grid_[1+cell/Rows][1+cell%Rows];
         switch(at%4) {
@@ -74,7 +80,8 @@ private:
   enum State { Idle, Open, Read, Close } state_=Idle;
   File file_; char path_[40]{}; uint8_t buffer_[512]{},header_[8]{};
   Note (*grid_)[Rows+1]=nullptr;
-  size_t offset_=0,end_=0,size_=0; bool required_=false,pitch_=false,hasNotes_=false;
+  size_t offset_=0,end_=0,size_=0; unsigned pageWidth_=16; uint16_t pageMask_=0;
+  bool required_=false,pitch_=false,hasNotes_=false;
   Result result_=Result::Missing,pending_=Result::Missing;
 };
 

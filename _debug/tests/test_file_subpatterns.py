@@ -77,8 +77,8 @@ std::vector<int> indicatorCalls;void drawIndicator(char,char,int enc,bool,bool){
 struct TextCall {std::string text;int x,y,color;};std::vector<TextCall> textCalls;
 void FastLEDclear(){}void FastLEDshow(){}void drawNoSD(){}
 void drawText(const char *s,int x,int y,CRGB c){textCalls.push_back({s,x,y,(int)c});}
-char overlayBuf[16]={};
-void drawCenteredOverlayLabel(const char *s,int){snprintf(overlayBuf,sizeof(overlayBuf),"%s",s);}
+char overlayBuf[16]={};int overlayColor=0;
+void drawCenteredOverlayLabel(const char *s,int c){snprintf(overlayBuf,sizeof(overlayBuf),"%s",s);overlayColor=c;}
 int successReports=0,failureReports=0;
 void storageTransferBegin(bool,bool){}void storageTransferProgress(unsigned){}
 void storageTransferFinish(bool success,bool){if(success)successReports++;else failureReports++;}
@@ -105,14 +105,31 @@ struct Timer {void update(double){}} playTimer,fillTimer;
 using std::isfinite;
 void unmuteAllChannels(){}void applyMutesAfterPMODSwitch(){}void delay(int){}
 void showNewFileScreen(){}void syncBpmEncoderPositions(){}
+void subpatternSyncActiveMetadata();
+bool lpKeysViewFlag=false;unsigned lpNotifyCount=0;
+bool launchpadKeysViewActive(){return lpKeysViewFlag;}
+void launchpadNotifyStateChanged(){++lpNotifyCount;}
+unsigned launchpadPlayheadPage(){return isNowPlaying&&maxX>0?((beatForUI>0?beatForUI:1u)-1u)/maxX+1u:(unsigned)(editpage>=1?editpage:1);}
 void updateLastPage(){
  memset(hasNotes,0,sizeof(hasNotes));
+ unsigned newLast=1;
  for(unsigned x=1;x<maxlen;++x)for(unsigned y=1;y<=maxY;++y)
-  if(note[x][y].channel)hasNotes[(x-1)/maxX+1]=true;
+  if(note[x][y].channel){unsigned p=(x-1)/maxX+1;hasNotes[p]=true;if(p>newLast)newLast=p;}
+ lastPage=newLast;
+ subpatternSyncActiveMetadata();
+ launchpadNotifyStateChanged();
 }
 void loadSMPSettings(){soundLoads++;}
 void syncVoiceLoadedPathsFromStored(){}
 const char *getVoiceLoadedPathRel(unsigned){return "";}
+void launchpadSetEditPage(unsigned page){
+ unsigned maxPg=(unsigned)effectivePageCount();
+ unsigned p=page<1?1u:(page>maxPg?maxPg:page);
+ editpage=(int)p;GLOB.edit=p;
+ if(isNowPlaying)pendingPage=(p!=GLOB.page)?p:0;
+ else{GLOB.page=p;beat=beatForUI=(p-1)*maxX+1;pendingPage=0;}
+ launchpadNotifyStateChanged();
+}
 STATE
 const int O_WRITE=1,O_CREAT=2,O_TRUNC=4,FILE_READ=0,FILE_WRITE_BEGIN=2;
 extern bool enforceBudget;extern unsigned stepReads,stepWrites,stepEntries,maxRead,maxWrite;
@@ -389,6 +406,75 @@ int main(){
    for(const auto &call:textCalls)assert(call.text!=">");
   }
  }
+ // Clean unsaved pattern (loadedPatternFile()==0) can be saved into patterns/<n>/<n>.txt
+ // and immediately activates the family for subpatterns (plus clean overwrite of an existing slot).
+ resetFileSubpattern();SMP.file=0;subpatternFile=0;subpatternsEnabled=true;isNowPlaying=false;
+ note=noteBanks[0];memset(note,0,sizeof(noteBanks[0]));
+ note[1][1]={2,99,100,1,64};updateLastPage();
+ currentMode=&loadSaveTrack;loadSaveTrack.pos[3]=34;
+ queuePatternFamilySave(33);family();
+ assert(lastPatternSaveOk&&loadedPatternFile()==33&&SMP.file==33&&subpatternFile==33);
+ assert(SD.exists("patterns/33/33.txt")&&subpatternCache[0]==note);
+ // Subpattern selector opens immediately on the newly saved family and can switch to B.
+ choose(1);assert(subpatternSlot==1);
+ note[2][2]={3,88,100,1,67};subpatternDirtyMask|=1u<<1;flush();
+ assert(SD.exists("patterns/33/33-B.txt"));
+ // Overwriting an existing family from a clean unsaved pattern replaces A and removes stale B.
+ resetFileSubpattern();SMP.file=0;subpatternFile=0;
+ note=noteBanks[0];memset(note,0,sizeof(noteBanks[0]));
+ note[1][1]={5,77,100,1,70};updateLastPage();
+ beginPatternFamilySave(33,true);family();
+ assert(lastPatternSaveOk&&loadedPatternFile()==33&&SD.exists("patterns/33/33.txt")&&!SD.exists("patterns/33/33-B.txt"));
+ reload(33);assert(note[1][1].channel==5&&note[1][1].midiPitch==70);
+ // Subpattern selector allows all (A..H, 1..effectivePageCount) combinations, green if notes / blue if empty.
+ maxX=16;currentMode=&draw;isNowPlaying=false;
+ note[17][2]={4,90,100,1,62};updateLastPage(); // A has notes on p1 and p2
+ launchpadSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
+ note[1][2]={6,90,100,1,65};note[33][2]={6,90,100,1,69};updateLastPage(); // B has notes on p1 and p3
+ launchpadSelectKeysCell(2,1);pump(40);assert(subpatternSlot==2);
+ note[1][3]={7,90,100,1,71};updateLastPage(); // C has notes on p1
+ launchpadSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);flush();
+ // Emptying B removes only B's notes; A and C stay intact both in RAM and on Launchpad masks.
+ launchpadSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
+ memset(note,0,sizeof(noteBanks[0]));updateLastPage();
+ assert(launchpadSubpatternPageMask(1)==0);
+ assert(launchpadSubpatternPageMask(0)==3); // A still has p1+p2
+ assert(launchpadSubpatternPageMask(2)==1); // C still has p1
+ launchpadSelectKeysCell(0,1);pump(40);flush();
+ // FN+enc selector traverses empty pages too and colors green (notes) vs blue (empty).
+ fnHeld=true;subpatternTurn(0);ready(); // A1 (has notes)
+ drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A1")&&overlayColor==UI_GREEN);
+ subpatternPageTurn(1);drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A2")&&overlayColor==UI_GREEN);
+ subpatternPageTurn(1);drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A3")&&overlayColor==UI_BLUE);
+ subpatternTurn(1);ready(); // B3 (empty)
+ drawSubpatternOverlay();assert(!strcmp(overlayBuf,"B3")&&overlayColor==UI_BLUE);
+ fnHeld=false;subpatternFnRelease();pump(40);
+ assert(subpatternSlot==1&&GLOB.edit==3&&editpage==3);
+ // Launchpad SESSION cueing while playing: subpattern cue, re-cue, cancel, and NEXT page cue.
+ launchpadSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0&&GLOB.page==1&&beatForUI==1);
+ isNowPlaying=true;GLOB.page=1;GLOB.edit=1;beat=beatForUI=1;pendingPage=0;
+ uint8_t cSlot=255;unsigned cPage=0;
+ assert(!launchpadCuedKeysCell(cSlot,cPage));
+ launchpadSelectKeysCell(0,2); // same-slot NEXT page cue
+ assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==2);
+ launchpadSelectKeysCell(2,1); // cue subpattern C1 (replaces same-slot page cue)
+ assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
+ launchpadSelectKeysCell(1,4); // re-cue to B4 before boundary
+ assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==1&&cPage==4);
+ launchpadSelectKeysCell(0,1); // tap current slot cancels subpattern cue
+ assert(!launchpadCuedKeysCell(cSlot,cPage)&&!subpatternSwitchArmed&&!subpatternReady);
+ // Cue C1, let it stage, and commit at boundary -> clears cue and lands on C1.
+ launchpadSelectKeysCell(2,1);
+ for(unsigned i=0;i<500&&!subpatternReady;++i)tick();
+ assert(subpatternReady&&launchpadCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
+ subpatternBoundary=true;assert(subpatternCommitAtStepStart());
+ assert(subpatternSlot==2&&GLOB.page==1&&!launchpadCuedKeysCell(cSlot,cPage));
+ // Cold reload + cooperative Launchpad slot page-mask scan discovers C1 on SD without exceeding 1-read budget.
+ isNowPlaying=false;reload(33);
+ lpKeysViewFlag=true;
+ for(unsigned i=0;i<2000&&launchpadSubpatternPageMask(2)==0;++i)tick();
+ assert(launchpadSubpatternPageMask(0)==3&&launchpadSubpatternPageMask(1)==0&&launchpadSubpatternPageMask(2)==1);
+ lpKeysViewFlag=false;
  puts("PASS: bounded jobs, subpattern transfers, storage/recovery, confirmation, live edits and a blue loaded-PATT marker on both layouts.");
 }
 '''

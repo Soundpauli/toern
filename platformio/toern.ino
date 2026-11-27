@@ -1218,6 +1218,7 @@ static bool subpatternOverlayVisible();
 static void drawSubpatternOverlay();
 static void patternDestination(char *out, size_t size, unsigned file);
 static void resetFileSubpattern();
+void subpatternSyncActiveMetadata();
 static unsigned loadedPatternFile();
 FLASHMEM void deleteSelectedPatternFamily(unsigned target);
 FLASHMEM void saveSelectedPatternFamily(unsigned target, bool overwrite = false);
@@ -1731,6 +1732,8 @@ static int neoSliderLastVol[NEOSLIDER_COUNT];
 static bool neoSliderMuteLatched[NEOSLIDER_COUNT];
 static bool neoSliderInMuteDz[NEOSLIDER_COUNT];
 static bool neoSliderInFullDz[NEOSLIDER_COUNT];
+// Launchpad took over while the fader is parked at the bottom stop.
+static bool neoSliderLaunchpadOverride[NEOSLIDER_COUNT];
 static float neoSliderVelScale[NEOSLIDER_COUNT];      // 0..1 live velocity scaler (not AMP)
 static float neoSliderLastVelNorm[NEOSLIDER_COUNT];  // last note vel 0..1, so fader can re-scale the current hit
 static CRGB neoSliderLeds[NEOSLIDER_COUNT][NEOSLIDER_NUM_LEDS];
@@ -1761,6 +1764,8 @@ static inline bool isNeoSliderControlledChannel(int ch) {
 // the saved state. Explicit mute/solo actions still work while the mode is held.
 static bool restoredMuteWithFaderPriority(int ch, bool savedMute) {
   if (isNeoSliderControlledChannel(ch) && neoSliderLastVol[ch - 1] >= 0) {
+    // Launchpad override while parked: keep the Launchpad mute choice.
+    if (neoSliderLaunchpadOverride[ch - 1]) return savedMute;
     return neoSliderInMuteDz[ch - 1];
   }
   return savedMute;
@@ -4293,6 +4298,7 @@ FLASHMEM void initNeoSlider() {
     neoSliderMuteLatched[i] = false;
     neoSliderInMuteDz[i] = false;
     neoSliderInFullDz[i] = false;
+    neoSliderLaunchpadOverride[i] = false;
     neoSliderVelScale[i] = 1.0f;
     neoSliderLastVelNorm[i] = 1.0f;
     neoSliderActiveUntil[i] = 1000;
@@ -4577,6 +4583,7 @@ void triggerSamplerVoice(int ch, int pitch, int vel, bool retrigger, bool sendSi
   // One-shot: keep envelopes in sustain so the file can finish.
   // MIDI Note Off must not start release (default R is 0 and would chop).
   noteOnTriggered[ch] = true;
+  launchpadNoteFlash((unsigned)ch);
   (void)retrigger;
 }
 
@@ -4664,19 +4671,29 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
   const int ch = neoSliderVoiceCh[i];
   if (ch < 0 || ch >= (int)maxY) return;
 
-  if (inMuteDz) {
+  if (!inMuteDz) {
+    // Fader left the bottom stop — it is master again.
+    neoSliderLaunchpadOverride[i] = false;
+  }
+
+  if (inMuteDz && !neoSliderLaunchpadOverride[i]) {
+    // Parked at bottom, no Launchpad takeover yet: stay muted at zero.
+    neoSliderVelScale[i] = 0.0f;
+    neoSliderLastVol[i] = 0;
+    neoSliderLedVolWanted[i] = 0;
     if (!getMuteStateForUI(ch)) {
       setMuteState(ch, true);
       SMP.mute[ch] = 1u;
     }
-  } else if (!first && (leftMuteDz || rawMoved) && getMuteStateForUI(ch)) {
+    applyPlayAmplitude(ch, 0.0f);
+  } else if (!inMuteDz && !first && (leftMuteDz || rawMoved) && getMuteStateForUI(ch)) {
     // Unmute on leaving the bottom stop, or any real fader move above it.
     setMuteState(ch, false);
     SMP.mute[ch] = 0u;
   }
   neoSliderMuteLatched[i] = getMuteStateForUI(ch);
 
-  if (rawMoved || muteDzChanged || fullDzChanged) {
+  if (!inMuteDz && (rawMoved || muteDzChanged || fullDzChanged)) {
     neoSliderVelScale[i] = faderVelScaleFromSlide(slideVal, inMuteDz, inFullDz);
     applyPlayAmplitude(ch, neoSliderLastVelNorm[i] * neoSliderVelScale[i]);
   }
@@ -4689,6 +4706,12 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
     }
     neoSliderOverlayActive[i] = true;
     neoSliderOverlayAge[i] = 0;
+  }
+
+  // While Launchpad owns a parked fader, do not clobber its level from ADC.
+  if (neoSliderLaunchpadOverride[i]) {
+    neoSliderLedVolWanted[i] = neoSliderLastVol[i];
+    return;
   }
   neoSliderLedVolWanted[i] = vol;
   if (vol == neoSliderLastVol[i]) return;
@@ -5802,7 +5825,7 @@ FLASHMEM void checkEncoders() {
                 GLOB.currentChannel = ch;
                 lastImgPaintStep = paintStep;
                 lastImgPaintY = GLOB.y;
-                if (voiceMode) updateLastPage();
+                updateLastPage();
               }
             } else if (newCell) {
               // Stamp brush color onto empties and over existing notes (no color +1).
@@ -5819,7 +5842,7 @@ FLASHMEM void checkEncoders() {
                 GLOB.currentChannel = ch;
                 lastImgPaintStep = paintStep;
                 lastImgPaintY = GLOB.y;
-                if (voiceMode) updateLastPage();
+                updateLastPage();
               }
             }
           } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
@@ -5832,7 +5855,7 @@ FLASHMEM void checkEncoders() {
             }
             note[paintStep][GLOB.y].channel = GLOB.currentChannel;  // GLOB.currentChannel is 0-based
             note[paintStep][GLOB.y].velocity = defaultVelocity;
-            if (voiceMode) updateLastPage();
+            updateLastPage();
           }
         }
       }
@@ -5860,7 +5883,7 @@ FLASHMEM void checkEncoders() {
               GLOB.currentChannel = ch;
               lastImgPaintStep = paintStep;
               lastImgPaintY = GLOB.y;
-              if (voiceMode) updateLastPage();
+              updateLastPage();
             }
           } else if (newCell) {
             int ch = imgPaintBrushCh;
@@ -5876,7 +5899,7 @@ FLASHMEM void checkEncoders() {
               GLOB.currentChannel = ch;
               lastImgPaintStep = paintStep;
               lastImgPaintY = GLOB.y;
-              if (voiceMode) updateLastPage();
+              updateLastPage();
             }
           }
         } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
@@ -5889,7 +5912,7 @@ FLASHMEM void checkEncoders() {
           }
           note[paintStep][GLOB.y].channel = GLOB.currentChannel;
           note[paintStep][GLOB.y].velocity = defaultVelocity;
-          if (voiceMode) updateLastPage();
+          updateLastPage();
         }
       }
 
@@ -7911,6 +7934,26 @@ void loop() {
       if (fullMuteIsActive()) {
         drawFullMuteBorder();
         drawFullMuteIndicators();
+      }
+
+      // Launchpad Session grid: blue border around the 8×8 window on the device.
+      if (launchpadGridViewActive()) {
+        unsigned bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;
+        if (launchpadGetGridBorder(bx0, by0, bx1, by1)) {
+          const CRGB blue = CRGB(0, 40, 255);
+          if (bx1 > maxX) bx1 = maxX;
+          if (by1 > maxY) by1 = maxY;
+          if (bx0 < 1) bx0 = 1;
+          if (by0 < 1) by0 = 1;
+          for (unsigned x = bx0; x <= bx1; x++) {
+            light(x, by0, blue);
+            light(x, by1, blue);
+          }
+          for (unsigned y = by0; y <= by1; y++) {
+            light(bx0, y, blue);
+            light(bx1, y, blue);
+          }
+        }
       }
 
       // Battery warning overlay (red border + empty battery icon)
@@ -11732,13 +11775,21 @@ void extendLastPageForLiveNote(uint8_t channel, uint8_t row, uint16_t targetBeat
         voiceModePages = voicePageLen[channel];
       }
     }
+    subpatternSyncActiveMetadata();
+    launchpadNotifyStateChanged();
     return;
   }
   // PMOD: lastPage stays tied to loopLength via updateLastPage / play start.
-  if (loopLength > 0) return;
+  if (loopLength > 0) {
+    subpatternSyncActiveMetadata();
+    launchpadNotifyStateChanged();
+    return;
+  }
 
   // Publish once — never clear lastPage first (ISR checkPages reads it).
   if (notePage > lastPage) lastPage = notePage;
+  subpatternSyncActiveMetadata();
+  launchpadNotifyStateChanged();
 }
 
 void updateLastPage() {
@@ -11767,6 +11818,8 @@ void updateLastPage() {
       hasNotes[p] = false;
     }
     lastPage = newLast;
+    subpatternSyncActiveMetadata();
+    launchpadNotifyStateChanged();
     return;
   }
 
@@ -11796,6 +11849,8 @@ void updateLastPage() {
   }
   if (newLast == 0) newLast = 1;
   lastPage = newLast;
+  subpatternSyncActiveMetadata();
+  launchpadNotifyStateChanged();
 }
 
 FLASHMEM void loadWav() {
@@ -12076,19 +12131,360 @@ void launchpadSelectVoice(unsigned ch) {
   GLOB.currentChannel = ch;
   GLOB.y = ch + 1;
 }
+void launchpadNudgeVoice(int dy) {
+  if (dy == 0 || childLockEnabled || touchyEnabled) return;
+  // Sample 1–8 plus synths; no wrap (stop at ends).
+  static const int kCh[] = {1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
+  const int n = (int)(sizeof(kCh) / sizeof(kCh[0]));
+  int idx = 0;
+  for (int i = 0; i < n; i++) {
+    if (kCh[i] == (int)GLOB.currentChannel) {
+      idx = i;
+      break;
+    }
+  }
+  int next = idx + dy;
+  while (next >= 0 && next < n && isChildVoiceDisabled(kCh[next])) next += dy;
+  if (next < 0 || next >= n) return;  // no round-robin
+  const int ch = kCh[next];
+  GLOB.currentChannel = (unsigned int)ch;
+  const int home = basePitchRowForChannel(ch);
+  if (home > 0) {
+    GLOB.y = (unsigned int)home;
+  }
+  if (currentMode == &draw || currentMode == &singleMode) {
+    currentMode->pos[0] = GLOB.y;
+    applyDrawSingleYEncoderLimits();
+  }
+}
+bool launchpadSliderOwnsChannel(unsigned ch) {
+  // Fader is master only while away from the bottom stop. Parked/muted via
+  // exttouch → Launchpad may take over volume and mute.
+  if (!isNeoSliderControlledChannel((int)ch)) return false;
+  return !neoSliderInMuteDz[ch - 1];
+}
 unsigned launchpadGetChannelVolume(unsigned ch) {
   if (ch >= maxY) return 0;
+  // Exttouch faders (or Launchpad override) own live level for voices 1–4.
+  if (isNeoSliderControlledChannel((int)ch) && neoSliderLastVol[ch - 1] >= 0) {
+    return (unsigned)constrain(neoSliderLastVol[ch - 1], 0, 16);
+  }
   return (unsigned)constrain((int)SMP.channelVol[ch], 0, 16);
 }
 void launchpadSetChannelVolume(unsigned ch, int vol) {
   if (ch < 1 || ch > 8) return;
+  // Fader mid-travel: ignore pad writes. Parked at bottom: Launchpad is master.
+  if (launchpadSliderOwnsChannel(ch)) return;
   vol = constrain(vol, 0, 16);
   SMP.channelVol[ch] = (unsigned int)vol;
   if (ch < maxY) lastChannelVolBeforeMute[ch] = (uint8_t)vol;
+  if (isNeoSliderControlledChannel((int)ch)) {
+    const int i = (int)ch - 1;
+    neoSliderLaunchpadOverride[i] = true;
+    neoSliderLastVol[i] = vol;
+    neoSliderLedVolWanted[i] = vol;
+    neoSliderVelScale[i] = (float)vol / 16.0f;
+    if (vol > 0) {
+      setMuteState((int)ch, false);
+      SMP.mute[ch] = 0u;
+      applyPlayAmplitude((int)ch, neoSliderLastVelNorm[i] * neoSliderVelScale[i]);
+    } else {
+      setMuteState((int)ch, true);
+      SMP.mute[ch] = 1u;
+      applyPlayAmplitude((int)ch, 0.0f);
+    }
+  }
   applyVoiceAmpGainFromVol((int)ch, vol);
 }
 bool launchpadGetMuted(unsigned ch) { return getMuteStateForUI((int)ch); }
-void launchpadSetMuted(unsigned ch, bool muted) { setMuteState((int)ch, muted); }
+void launchpadSetMuted(unsigned ch, bool muted) {
+  if (ch < 1 || ch > 8) {
+    setMuteState((int)ch, muted);
+    return;
+  }
+  // Mid-travel fader owns mute; parked bottom (or no fader) → Launchpad may toggle.
+  if (launchpadSliderOwnsChannel(ch)) return;
+
+  const bool slider = isNeoSliderControlledChannel((int)ch);
+  if (muted) {
+    // Store live level before silencing so unmute can restore it.
+    int cur = 0;
+    if (slider && neoSliderLastVol[ch - 1] > 0) cur = neoSliderLastVol[ch - 1];
+    else cur = constrain((int)SMP.channelVol[ch], 0, 16);
+    if (cur > 0) lastChannelVolBeforeMute[ch] = (uint8_t)cur;
+
+    if (slider) {
+      const int i = (int)ch - 1;
+      neoSliderLaunchpadOverride[i] = true;
+      neoSliderVelScale[i] = 0.0f;
+      neoSliderLastVol[i] = 0;
+      neoSliderLedVolWanted[i] = 0;
+      applyPlayAmplitude((int)ch, 0.0f);
+    }
+    setMuteState((int)ch, true);
+    return;
+  }
+
+  // Unmute: restore the volume saved on the previous mute.
+  int restore = (int)lastChannelVolBeforeMute[ch];
+  if (restore <= 0) restore = DEFAULT_CHANNEL_VOLUME;
+  restore = constrain(restore, 1, 16);
+  SMP.channelVol[ch] = (unsigned int)restore;
+  lastChannelVolBeforeMute[ch] = (uint8_t)restore;
+  if (slider) {
+    const int i = (int)ch - 1;
+    neoSliderLaunchpadOverride[i] = true;
+    neoSliderLastVol[i] = restore;
+    neoSliderLedVolWanted[i] = restore;
+    neoSliderVelScale[i] = (float)restore / 16.0f;
+    applyPlayAmplitude((int)ch, neoSliderLastVelNorm[i] * neoSliderVelScale[i]);
+  }
+  applyVoiceAmpGainFromVol((int)ch, restore);
+  setMuteState((int)ch, false);
+}
+void launchpadApplySoloMute(unsigned ch, bool muted) {
+  // Solo must never clobber NeoSlider / Launchpad override volume.
+  if (ch < 1 || ch >= maxY) return;
+  if (isNeoSliderControlledChannel((int)ch) && neoSliderInMuteDz[ch - 1] && !muted) {
+    // Soloing a parked voice: allow audio without clearing the parked fader.
+    neoSliderLaunchpadOverride[ch - 1] = true;
+  }
+  setMuteState((int)ch, muted);
+}
+bool launchpadIsPlaying() { return isNowPlaying; }
+
+// Silent mute-all (no DRAW-R overlay). Separate from fullMuteEnter().
+static bool launchpadMuteAllLatched = false;
+DMAMEM static bool launchpadMuteAllSavedGlobal[maxY];
+DMAMEM static bool launchpadMuteAllSavedPages[maxPages][maxY];
+
+bool launchpadMuteAllActive() { return launchpadMuteAllLatched; }
+bool launchpadInDrawMode() {
+  return currentMode == &draw || currentMode == &singleMode;
+}
+bool launchpadIsSingleMode() {
+  return currentMode == &singleMode || GLOB.singleMode;
+}
+void launchpadEnterDrawMode() {
+  if (touchyEnabled) return;
+  if (currentMode == &draw || currentMode == &singleMode) return;
+  switchMode(&draw);
+}
+void launchpadToggleSingleMode() {
+  if (touchyEnabled || childLockEnabled) return;
+  if (currentMode == &singleMode) {
+    GLOB.singleMode = false;
+    switchMode(&draw);
+  } else {
+    switchMode(&singleMode);
+    GLOB.singleMode = true;
+  }
+}
+void launchpadNudgeCursor(int dx, int dy) {
+  if (touchyEnabled || childLockEnabled) return;
+  if (currentMode != &draw && currentMode != &singleMode) {
+    launchpadEnterDrawMode();
+    if (currentMode != &draw && currentMode != &singleMode) return;
+  }
+  const int xmax = childLockEnabled ? (int)maxX : (int)MAX_STEPS;
+  int nx = (int)GLOB.x + dx;
+  int ny = (int)GLOB.y + dy;
+  if (nx < 1) nx = 1;
+  else if (nx > xmax) nx = xmax;
+  if (ny < 1) ny = 1;
+  else if (ny > (int)maxY) ny = maxY;
+  GLOB.x = (unsigned int)nx;
+  GLOB.y = (unsigned int)ny;
+  currentMode->pos[3] = GLOB.x;
+  currentMode->pos[0] = GLOB.y;
+  Encoder[3].writeCounter((int32_t)GLOB.x);
+  applyDrawSingleYEncoderLimits();
+  // Keep edit page in sync when the cursor crosses a page boundary.
+  if (maxX > 0) {
+    const int page = ((int)GLOB.x - 1) / (int)maxX + 1;
+    if (page >= 1 && page != editpage) {
+      editpage = page;
+      GLOB.edit = (unsigned int)page;
+      if (ctrlMode == 0) {
+        currentMode->pos[1] = (unsigned int)page;
+        Encoder[1].writeCounter((int32_t)page);
+      }
+    }
+  }
+}
+unsigned launchpadPageStepCount() { return maxX > 0 ? maxX : 16; }
+unsigned launchpadEditPage() {
+  return editpage >= 1 ? (unsigned)editpage : 1u;
+}
+unsigned launchpadPageCount() {
+  int n = encoderPageMax();
+  return n > 0 ? (unsigned)n : 1u;
+}
+unsigned launchpadKeysPageCount() {
+  if (childLockEnabled) return 1u;
+  int maxPg = effectivePageCount();
+  return maxPg > 0 ? (unsigned)maxPg : 1u;
+}
+void launchpadSetEditPage(unsigned page) {
+  int maxPg = childLockEnabled ? 1 : effectivePageCount();
+  if (maxPg < 1) maxPg = 1;
+  int p = constrain((int)page, 1, maxPg);
+  int oldEdit = editpage >= 1 ? editpage : (int)GLOB.edit;
+  editpage = p;
+  GLOB.edit = (unsigned int)p;
+  if (patternMode == 3) {
+    if (isNowPlaying) {
+      pendingPage = (GLOB.edit != GLOB.page) ? GLOB.edit : 0;
+    } else {
+      GLOB.page = (unsigned int)p;
+      if (maxX > 0) beat = beatForUI = (unsigned int)(p - 1) * maxX + 1u;
+      pendingPage = 0;
+    }
+  } else if (SMP_PATTERN_MODE) {
+    if (oldEdit >= 1 && oldEdit <= (int)maxPages && oldEdit != p) {
+      for (int ch = 0; ch < maxY; ch++) {
+        pageMutes[oldEdit - 1][ch] = getMuteState(ch);
+      }
+    }
+    if (!isNowPlaying) {
+      GLOB.page = (unsigned int)p;
+      if (maxX > 0) beat = beatForUI = (unsigned int)(p - 1) * maxX + 1u;
+    }
+    pendingPage = 0;
+  } else {
+    if (!isNowPlaying) {
+      GLOB.page = (unsigned int)p;
+      if (maxX > 0) beat = beatForUI = (unsigned int)(p - 1) * maxX + 1u;
+    }
+    pendingPage = 0;
+  }
+  if ((currentMode == &draw || currentMode == &singleMode) && ctrlMode == 0) {
+    int encMax = max(encoderPageMax(), p);
+    Encoder[1].writeMax((int32_t)encMax);
+    currentMode->pos[1] = (unsigned int)p;
+    Encoder[1].writeCounter((int32_t)p);
+  }
+  // Keep cursor on this page (preserve local column when possible).
+  if (maxX > 0) {
+    int local = ((int)GLOB.x - 1) % (int)maxX;
+    if (local < 0) local = 0;
+    GLOB.x = (unsigned int)((p - 1) * (int)maxX + local + 1);
+    if (currentMode == &draw || currentMode == &singleMode) {
+      currentMode->pos[3] = GLOB.x;
+      Encoder[3].writeCounter((int32_t)GLOB.x);
+    }
+  }
+  if (voiceMode && !songModeActive) {
+    int ch = (int)GLOB.currentChannel;
+    if (ch >= 0 && ch < 16 && p >= 1 && p <= 255) {
+      voiceEditPage[ch] = (uint8_t)p;
+      voiceCuePage(ch, p);
+    }
+  }
+  launchpadNotifyStateChanged();
+}
+void launchpadFocusGridCell(unsigned step, unsigned row) {
+  if (step < 1 || row < 1) return;
+  GLOB.x = step;
+  GLOB.y = row;
+  if (currentMode == &draw || currentMode == &singleMode) {
+    currentMode->pos[3] = GLOB.x;
+    currentMode->pos[0] = GLOB.y;
+    Encoder[3].writeCounter((int32_t)GLOB.x);
+    applyDrawSingleYEncoderLimits();
+  }
+}
+unsigned launchpadCursorStep() { return GLOB.x; }
+unsigned launchpadCursorRow() { return GLOB.y; }
+unsigned launchpadPlayheadStep() {
+  return isNowPlaying ? beatForUI : 0u;
+}
+unsigned launchpadPlayheadPage() {
+  if (!isNowPlaying || maxX < 1) return launchpadEditPage();
+  const unsigned bf = beatForUI > 0 ? beatForUI : 1u;
+  return ((bf - 1) / maxX) + 1u;
+}
+uint8_t launchpadNoteChannelAt(unsigned step, unsigned row) {
+  if (step < 1 || step >= maxlen || row < 1 || row > maxY) return 0;
+  return note[step][row].channel;
+}
+void launchpadToggleNoteAt(unsigned step, unsigned row) {
+  if (touchyEnabled || childLockEnabled || imageMode) return;
+  if (autogenViewingPerformance()) return;
+  if (step < 1 || step >= maxlen || row < 1 || row > 15) return;
+  if (currentMode != &draw && currentMode != &singleMode) {
+    launchpadEnterDrawMode();
+    if (currentMode != &draw && currentMode != &singleMode) return;
+  }
+  GLOB.x = step;
+  GLOB.y = row;
+  currentMode->pos[3] = GLOB.x;
+  currentMode->pos[0] = GLOB.y;
+  Encoder[3].writeCounter((int32_t)GLOB.x);
+  applyDrawSingleYEncoderLimits();
+  if (maxX > 0) {
+    const int page = ((int)GLOB.x - 1) / (int)maxX + 1;
+    if (page >= 1 && page != editpage) {
+      editpage = page;
+      GLOB.edit = (unsigned int)page;
+      if (ctrlMode == 0) {
+        currentMode->pos[1] = (unsigned int)page;
+        Encoder[1].writeCounter((int32_t)page);
+      }
+    }
+  }
+  if (currentMode == &draw) {
+    // Drum-grid UX: brush = home voice for this row (y = channel+1).
+    const int brush = (int)row - 1;
+    if (brush >= 1 && brush <= 8 && !isChildVoiceDisabled(brush)) {
+      GLOB.currentChannel = (unsigned int)brush;
+    }
+  }
+  const uint8_t existing = note[step][row].channel;
+  freshPaint = true;
+  if (GLOB.singleMode || currentMode == &singleMode) {
+    if (existing == GLOB.currentChannel) unpaint();
+    else paint();
+  } else if (existing != 0) {
+    unpaint();
+  } else {
+    paint();
+  }
+}
+void launchpadTogglePlayPause() {
+  if (touchyEnabled) return;
+  if (!isNowPlaying) {
+    play(true);
+    return;
+  }
+  if (millis() - playStartTime > 200) pause(false);
+}
+void launchpadToggleMuteAll() {
+  if (childLockEnabled) return;
+  if (launchpadMuteAllLatched) {
+    launchpadMuteAllLatched = false;
+    for (int ch = 0; ch < maxY; ++ch) {
+      globalMutes[ch] = restoredMuteWithFaderPriority(ch, launchpadMuteAllSavedGlobal[ch]);
+      for (int page = 0; page < maxPages; ++page) {
+        pageMutes[page][ch] =
+            restoredMuteWithFaderPriority(ch, launchpadMuteAllSavedPages[page][ch]);
+      }
+    }
+    syncMuteArraysToSmp();
+    applyMutesAfterPMODSwitch();
+    return;
+  }
+  memcpy(launchpadMuteAllSavedGlobal, globalMutes, sizeof(globalMutes));
+  memcpy(launchpadMuteAllSavedPages, pageMutes, sizeof(pageMutes));
+  for (int ch = 0; ch < maxY; ++ch) {
+    globalMutes[ch] = true;
+    for (int page = 0; page < maxPages; ++page) pageMutes[page][ch] = true;
+  }
+  syncMuteArraysToSmp();
+  applyMutesAfterPMODSwitch();
+  silenceAllVoicesForFullMute();
+  launchpadMuteAllLatched = true;
+}
 
 // Set mute state for a channel, considering PMOD setting
 FLASHMEM void setMuteState(int channel, bool muted) {
