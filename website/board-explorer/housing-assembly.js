@@ -1605,9 +1605,9 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
     float footprint=fwidth(phase);
     float striation=sin(phase)*exp(-footprint*footprint);
     float haze=sin(vLaserCutLocal.x*.19+vLaserCutLocal.y*.13+vLaserCutLocal.z*.7);
-    diffuseColor.rgb*=1.0+.065*striation+.045*haze;`);
+    diffuseColor.rgb*=1.0+1.1*(.065*striation+.045*haze);`);
  };
- plexiCutEdgeMaterial.customProgramCacheKey=()=>'laser-cut-satin-edge-v1';
+ plexiCutEdgeMaterial.customProgramCacheKey=()=>'laser-cut-satin-edge-v3';
 
  const edgeMaterial=new THREE.LineBasicMaterial({
   color:0x4a515d,
