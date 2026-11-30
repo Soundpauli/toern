@@ -489,7 +489,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461350.4414467593
+2461375.598310185
   9
 $TDUCREATE
  40
@@ -497,7 +497,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461350.4414467593
+2461375.598310185
   9
 $TDUUPDATE
  40
@@ -549,7 +549,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-363
+319
   9
 $SURFTAB1
  70
@@ -929,11 +929,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{5B38B517-9745-4135-99E7-63C286BC3B6B}
+{8F049334-D2CB-4A9A-8976-BEEBE44C3062}
   9
 $VERSIONGUID
   2
-{77281480-B344-449D-B98E-F4AF6132A9F0}
+{4C8EEA86-A4D6-4418-B3F4-5F3A4CA79A71}
   9
 $EXTNAMES
 290
@@ -1373,7 +1373,7 @@ AcDbSymbolTable
   0
 VPORT
   5
-7F
+315
 330
 8
 100
@@ -1623,7 +1623,7 @@ Continuous
   0
 LAYER
   5
-2F
+2C3
 330
 1
 100
@@ -1647,7 +1647,7 @@ Continuous
   0
 LAYER
   5
-30
+2C4
 330
 1
 100
@@ -1671,7 +1671,7 @@ Continuous
   0
 LAYER
   5
-83
+2C6
 330
 1
 100
@@ -1697,7 +1697,7 @@ Continuous
   0
 LAYER
   5
-84
+2C7
 330
 1
 100
@@ -1723,7 +1723,7 @@ Continuous
   0
 LAYER
   5
-85
+2C8
 330
 1
 100
@@ -1791,7 +1791,7 @@ txt
   0
 STYLE
   5
-31
+2C5
 330
 5
 100
@@ -1875,7 +1875,7 @@ ACAD
   0
 APPID
   5
-80
+316
 330
 3
 100
@@ -1889,7 +1889,7 @@ HATCHBACKGROUNDCOLOR
   0
 APPID
   5
-81
+317
 330
 3
 100
@@ -2199,1747 +2199,7 @@ ENTITIES
   0
 LINE
   5
-86
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-144.75
- 20
-6.0
- 30
-0.0
- 11
-178.75
- 21
-6.0
- 31
-0.0
-  0
-LINE
-  5
-87
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-178.75
- 20
-6.0
- 30
-0.0
- 11
-178.75
- 21
-35.0
- 31
-0.0
-  0
-LINE
-  5
-88
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-178.75
- 20
-35.0
- 30
-0.0
- 11
-144.75
- 21
-35.0
- 31
-0.0
-  0
-LINE
-  5
-89
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-144.75
- 20
-35.0
- 30
-0.0
- 11
-144.75
- 21
-6.0
- 31
-0.0
-  0
-LINE
-  5
-8A
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-9.75
- 20
-37.5
- 30
-0.0
- 11
-172.75
- 21
-37.5
- 31
-0.0
-  0
-LINE
-  5
-8B
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-172.75
- 20
-37.5
- 30
-0.0
- 11
-172.75
- 21
-120.5
- 31
-0.0
-  0
-LINE
-  5
-8C
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-172.75
- 20
-120.5
- 30
-0.0
- 11
-9.75
- 21
-120.5
- 31
-0.0
-  0
-LINE
-  5
-8D
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-9.75
- 20
-120.5
- 30
-0.0
- 11
-9.75
- 21
-37.5
- 31
-0.0
-  0
-LINE
-  5
-8E
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-146.25
- 20
-7.5
- 30
-0.0
- 11
-177.25
- 21
-7.5
- 31
-0.0
-  0
-LINE
-  5
-8F
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-177.25
- 20
-7.5
- 30
-0.0
- 11
-177.25
- 21
-33.5
- 31
-0.0
-  0
-LINE
-  5
-90
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-177.25
- 20
-33.5
- 30
-0.0
- 11
-146.25
- 21
-33.5
- 31
-0.0
-  0
-LINE
-  5
-91
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-146.25
- 20
-33.5
- 30
-0.0
- 11
-146.25
- 21
-7.5
- 31
-0.0
-  0
-LINE
-  5
-92
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-11.25
- 20
-43.52
- 30
-0.0
- 11
-171.25
- 21
-43.52
- 31
-0.0
-  0
-LINE
-  5
-93
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-171.25
- 20
-43.52
- 30
-0.0
- 11
-171.25
- 21
-114.47999999999999
- 31
-0.0
-  0
-LINE
-  5
-94
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-171.25
- 20
-114.47999999999999
- 30
-0.0
- 11
-11.25
- 21
-114.47999999999999
- 31
-0.0
-  0
-LINE
-  5
-95
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-11.25
- 20
-114.47999999999999
- 30
-0.0
- 11
-11.25
- 21
-43.52
- 31
-0.0
-  0
-LINE
-  5
-96
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-5.25
- 20
-36.0
- 30
-0.0
- 11
-177.25
- 21
-36.0
- 31
-0.0
-  0
-LINE
-  5
-97
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-177.25
- 20
-36.0
- 30
-0.0
- 11
-177.25
- 21
-122.0
- 31
-0.0
-  0
-LINE
-  5
-98
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-177.25
- 20
-122.0
- 30
-0.0
- 11
-5.25
- 21
-122.0
- 31
-0.0
-  0
-LINE
-  5
-99
-330
-17
-100
-AcDbEntity
-  8
-BAUTEIL_REFERENZ
-100
-AcDbLine
- 10
-5.25
- 20
-122.0
- 30
-0.0
- 11
-5.25
- 21
-36.0
- 31
-0.0
-  0
-CIRCLE
-  5
-9A
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-36.0
- 20
-28.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-9B
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-36.0
- 20
-13.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-9C
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-49.0
- 20
-28.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-9D
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-49.0
- 20
-13.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-9E
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-62.0
- 20
-28.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-9F
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-62.0
- 20
-13.0
- 30
-0.0
- 40
-5.4
-  0
-CIRCLE
-  5
-A0
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-83.0
- 20
-18.0
- 30
-0.0
- 40
-7.25
-  0
-CIRCLE
-  5
-A1
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-101.0
- 20
-18.0
- 30
-0.0
- 40
-7.25
-  0
-CIRCLE
-  5
-A2
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-119.0
- 20
-18.0
- 30
-0.0
- 40
-7.25
-  0
-CIRCLE
-  5
-A3
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-99.07
- 20
-88.08
- 30
-0.0
- 40
-2.5
-  0
-CIRCLE
-  5
-A4
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-51.72
- 20
-93.18
- 30
-0.0
- 40
-2.5
-  0
-CIRCLE
-  5
-A5
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-147.82
- 20
-70.28
- 30
-0.0
- 40
-2.5
-  0
-CIRCLE
-  5
-A6
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-14.62
- 20
-80.33
- 30
-0.0
- 40
-2.5
-  0
-CIRCLE
-  5
-A7
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-68.07
- 20
-63.13
- 30
-0.0
- 40
-2.5
-  0
-LINE
-  5
-A8
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-6.35
- 20
-6.0
- 30
-0.0
- 11
-8.65
- 21
-6.0
- 31
-0.0
-  0
-LINE
-  5
-A9
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-6.35
- 20
-0.0
- 30
-0.0
- 11
-8.65
- 21
-0.0
- 31
-0.0
-  0
-ARC
-  5
-AA
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-8.65
- 20
-3.0
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-AB
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-6.35
- 20
-3.0
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-AC
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-6.35
- 20
-128.5
- 30
-0.0
- 11
-8.65
- 21
-128.5
- 31
-0.0
-  0
-LINE
-  5
-AD
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-6.35
- 20
-122.5
- 30
-0.0
- 11
-8.65
- 21
-122.5
- 31
-0.0
-  0
-ARC
-  5
-AE
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-8.65
- 20
-125.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-AF
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-6.35
- 20
-125.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-B0
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-6.0
- 30
-0.0
- 11
-176.29
- 21
-6.0
- 31
-0.0
-  0
-LINE
-  5
-B1
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-0.0
- 30
-0.0
- 11
-176.29
- 21
-0.0
- 31
-0.0
-  0
-ARC
-  5
-B2
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-176.29
- 20
-3.0
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-B3
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-173.98999999999998
- 20
-3.0
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-B4
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-128.5
- 30
-0.0
- 11
-176.29
- 21
-128.5
- 31
-0.0
-  0
-LINE
-  5
-B5
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-122.5
- 30
-0.0
- 11
-176.29
- 21
-122.5
- 31
-0.0
-  0
-ARC
-  5
-B6
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-176.29
- 20
-125.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-B7
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-173.98999999999998
- 20
-125.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-B8
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-7.65
- 20
-42.5
- 30
-0.0
- 11
-9.85
- 21
-42.5
- 31
-0.0
-  0
-LINE
-  5
-B9
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-7.65
- 20
-36.5
- 30
-0.0
- 11
-9.85
- 21
-36.5
- 31
-0.0
-  0
-ARC
-  5
-BA
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-9.85
- 20
-39.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-BB
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-7.65
- 20
-39.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-BC
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-7.65
- 20
-121.5
- 30
-0.0
- 11
-9.85
- 21
-121.5
- 31
-0.0
-  0
-LINE
-  5
-BD
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-7.65
- 20
-115.5
- 30
-0.0
- 11
-9.85
- 21
-115.5
- 31
-0.0
-  0
-ARC
-  5
-BE
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-9.85
- 20
-118.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-BF
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-7.65
- 20
-118.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-C0
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-172.65
- 20
-42.5
- 30
-0.0
- 11
-174.85
- 21
-42.5
- 31
-0.0
-  0
-LINE
-  5
-C1
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-172.65
- 20
-36.5
- 30
-0.0
- 11
-174.85
- 21
-36.5
- 31
-0.0
-  0
-ARC
-  5
-C2
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-174.85
- 20
-39.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-C3
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-172.65
- 20
-39.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-C4
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-172.65
- 20
-121.5
- 30
-0.0
- 11
-174.85
- 21
-121.5
- 31
-0.0
-  0
-LINE
-  5
-C5
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbLine
- 10
-172.65
- 20
-115.5
- 30
-0.0
- 11
-174.85
- 21
-115.5
- 31
-0.0
-  0
-ARC
-  5
-C6
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-174.85
- 20
-118.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-270.0
- 51
-90.0
-  0
-ARC
-  5
-C7
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-172.65
- 20
-118.5
- 30
-0.0
- 40
-3.0
-100
-AcDbArc
- 50
-90.0
- 51
-270.0
-  0
-LINE
-  5
-C8
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-129.5
- 20
-17.5
- 30
-0.0
- 11
-129.5
- 21
-18.5
- 31
-0.0
-  0
-LINE
-  5
-C9
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbLine
- 10
-143.5
- 20
-17.5
- 30
-0.0
- 11
-143.5
- 21
-18.5
- 31
-0.0
-  0
-ARC
-  5
-CA
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-136.5
- 20
-18.5
- 30
-0.0
- 40
-7.0
-100
-AcDbArc
- 50
-0.0
- 51
-180.0
-  0
-ARC
-  5
-CB
-330
-17
-100
-AcDbEntity
-  8
-FREIHALTEN
-100
-AcDbCircle
- 10
-136.5
- 20
-17.5
- 30
-0.0
- 40
-7.0
-100
-AcDbArc
- 50
-180.0
- 51
-0.0
-  0
-CIRCLE
-  5
-CC
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-8.75
- 20
-39.5
- 30
-0.0
- 40
-3.0
-  0
-CIRCLE
-  5
-CD
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-8.75
- 20
-118.5
- 30
-0.0
- 40
-3.0
-  0
-CIRCLE
-  5
-CE
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-173.75
- 20
-39.5
- 30
-0.0
- 40
-3.0
-  0
-CIRCLE
-  5
-CF
-330
-17
-100
-AcDbEntity
-  8
-SCHRAUBENKOPF
-100
-AcDbCircle
- 10
-173.75
- 20
-118.5
- 30
-0.0
- 40
-3.0
-  0
-LINE
-  5
-D0
+2F
 330
 17
 100
@@ -3963,7 +2223,7 @@ AcDbLine
   0
 LINE
   5
-D1
+30
 330
 17
 100
@@ -3987,7 +2247,7 @@ AcDbLine
   0
 LINE
   5
-D2
+31
 330
 17
 100
@@ -4011,7 +2271,7 @@ AcDbLine
   0
 LINE
   5
-D3
+32
 330
 17
 100
@@ -4035,7 +2295,7 @@ AcDbLine
   0
 CIRCLE
   5
-D4
+33
 330
 17
 100
@@ -4055,7 +2315,7 @@ AcDbCircle
   0
 CIRCLE
   5
-D5
+34
 330
 17
 100
@@ -4075,7 +2335,7 @@ AcDbCircle
   0
 CIRCLE
   5
-D6
+35
 330
 17
 100
@@ -4095,7 +2355,7 @@ AcDbCircle
   0
 CIRCLE
   5
-D7
+36
 330
 17
 100
@@ -4115,7 +2375,7 @@ AcDbCircle
   0
 CIRCLE
   5
-D8
+37
 330
 17
 100
@@ -4135,7 +2395,7 @@ AcDbCircle
   0
 CIRCLE
   5
-D9
+38
 330
 17
 100
@@ -4155,7 +2415,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DA
+39
 330
 17
 100
@@ -4175,7 +2435,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DB
+3A
 330
 17
 100
@@ -4195,7 +2455,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DC
+3B
 330
 17
 100
@@ -4215,7 +2475,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DD
+3C
 330
 17
 100
@@ -4235,7 +2495,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DE
+3D
 330
 17
 100
@@ -4255,7 +2515,7 @@ AcDbCircle
   0
 CIRCLE
   5
-DF
+3E
 330
 17
 100
@@ -4275,27 +2535,7 @@ AcDbCircle
   0
 CIRCLE
   5
-E0
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-14.62
- 20
-80.33
- 30
-0.0
- 40
-1.100000000000001
-  0
-CIRCLE
-  5
-E1
+3F
 330
 17
 100
@@ -4315,507 +2555,7 @@ AcDbCircle
   0
 LINE
   5
-E2
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-6.35
- 20
-4.6
- 30
-0.0
- 11
-8.65
- 21
-4.6
- 31
-0.0
-  0
-LINE
-  5
-E3
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-6.35
- 20
-1.4
- 30
-0.0
- 11
-8.65
- 21
-1.4
- 31
-0.0
-  0
-ARC
-  5
-E4
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-8.65
- 20
-3.0
- 30
-0.0
- 40
-1.6
-100
-AcDbArc
- 50
--90.0
- 51
-90.0
-  0
-ARC
-  5
-E5
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-6.35
- 20
-3.0
- 30
-0.0
- 40
-1.5999999999999996
-100
-AcDbArc
- 50
-90.0
- 51
--90.0
-  0
-LINE
-  5
-E6
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-6.35
- 20
-127.1
- 30
-0.0
- 11
-8.65
- 21
-127.1
- 31
-0.0
-  0
-LINE
-  5
-E7
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-6.35
- 20
-123.9
- 30
-0.0
- 11
-8.65
- 21
-123.9
- 31
-0.0
-  0
-ARC
-  5
-E8
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-8.65
- 20
-125.5
- 30
-0.0
- 40
-1.6000000000000014
-100
-AcDbArc
- 50
--90.0
- 51
-90.0
-  0
-ARC
-  5
-E9
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-6.35
- 20
-125.5
- 30
-0.0
- 40
-1.5999999999999837
-100
-AcDbArc
- 50
-90.0
- 51
--90.0
-  0
-LINE
-  5
-EA
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-4.6
- 30
-0.0
- 11
-176.28999999999996
- 21
-4.6
- 31
-0.0
-  0
-LINE
-  5
-EB
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-1.4
- 30
-0.0
- 11
-176.28999999999996
- 21
-1.4
- 31
-0.0
-  0
-ARC
-  5
-EC
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-176.28999999999996
- 20
-3.0
- 30
-0.0
- 40
-1.6
-100
-AcDbArc
- 50
--90.0
- 51
-90.0
-  0
-ARC
-  5
-ED
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-173.98999999999998
- 20
-3.0
- 30
-0.0
- 40
-1.5999999999999996
-100
-AcDbArc
- 50
-90.0
- 51
--90.0
-  0
-LINE
-  5
-EE
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-127.1
- 30
-0.0
- 11
-176.28999999999996
- 21
-127.1
- 31
-0.0
-  0
-LINE
-  5
-EF
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-173.98999999999998
- 20
-123.9
- 30
-0.0
- 11
-176.28999999999996
- 21
-123.9
- 31
-0.0
-  0
-ARC
-  5
-F0
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-176.28999999999996
- 20
-125.5
- 30
-0.0
- 40
-1.6000000000000014
-100
-AcDbArc
- 50
--90.0
- 51
-90.0
-  0
-ARC
-  5
-F1
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-173.98999999999998
- 20
-125.5
- 30
-0.0
- 40
-1.5999999999999837
-100
-AcDbArc
- 50
-90.0
- 51
--90.0
-  0
-LINE
-  5
-F2
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-131.0
- 20
-17.5
- 30
-0.0
- 11
-131.0
- 21
-18.5
- 31
-0.0
-  0
-LINE
-  5
-F3
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbLine
- 10
-142.0
- 20
-17.5
- 30
-0.0
- 11
-142.0
- 21
-18.5
- 31
-0.0
-  0
-ARC
-  5
-F4
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-136.5
- 20
-18.5
- 30
-0.0
- 40
-5.499999999999989
-100
-AcDbArc
- 50
-0.0
- 51
--179.99999999999997
-  0
-ARC
-  5
-F5
-330
-17
-100
-AcDbEntity
-  8
-SCHNITT
-100
-AcDbCircle
- 10
-136.5
- 20
-17.5
- 30
-0.0
- 40
-5.500000000000007
-100
-AcDbArc
- 50
-180.0
- 51
-0.0
-  0
-LINE
-  5
-F6
+40
 330
 17
 100
@@ -4839,7 +2579,7 @@ AcDbLine
   0
 LINE
   5
-F7
+41
 330
 17
 100
@@ -4863,7 +2603,7 @@ AcDbLine
   0
 LINE
   5
-F8
+42
 330
 17
 100
@@ -4887,7 +2627,7 @@ AcDbLine
   0
 LINE
   5
-F9
+43
 330
 17
 100
@@ -4911,7 +2651,7 @@ AcDbLine
   0
 LINE
   5
-FA
+44
 330
 17
 100
@@ -4935,7 +2675,7 @@ AcDbLine
   0
 LINE
   5
-FB
+45
 330
 17
 100
@@ -4959,7 +2699,7 @@ AcDbLine
   0
 LINE
   5
-FC
+46
 330
 17
 100
@@ -4983,7 +2723,7 @@ AcDbLine
   0
 LINE
   5
-FD
+47
 330
 17
 100
@@ -5007,7 +2747,7 @@ AcDbLine
   0
 LINE
   5
-FE
+48
 330
 17
 100
@@ -5031,7 +2771,7 @@ AcDbLine
   0
 LINE
   5
-FF
+49
 330
 17
 100
@@ -5055,7 +2795,7 @@ AcDbLine
   0
 LINE
   5
-100
+4A
 330
 17
 100
@@ -5079,7 +2819,7 @@ AcDbLine
   0
 LINE
   5
-101
+4B
 330
 17
 100
@@ -5103,7 +2843,7 @@ AcDbLine
   0
 LINE
   5
-102
+4C
 330
 17
 100
@@ -5127,7 +2867,7 @@ AcDbLine
   0
 LINE
   5
-103
+4D
 330
 17
 100
@@ -5151,7 +2891,7 @@ AcDbLine
   0
 LINE
   5
-104
+4E
 330
 17
 100
@@ -5175,7 +2915,7 @@ AcDbLine
   0
 LINE
   5
-105
+4F
 330
 17
 100
@@ -5199,7 +2939,7 @@ AcDbLine
   0
 LINE
   5
-106
+50
 330
 17
 100
@@ -5223,7 +2963,7 @@ AcDbLine
   0
 LINE
   5
-107
+51
 330
 17
 100
@@ -5247,7 +2987,7 @@ AcDbLine
   0
 LINE
   5
-108
+52
 330
 17
 100
@@ -5271,7 +3011,7 @@ AcDbLine
   0
 LINE
   5
-109
+53
 330
 17
 100
@@ -5295,7 +3035,7 @@ AcDbLine
   0
 LINE
   5
-10A
+54
 330
 17
 100
@@ -5319,7 +3059,7 @@ AcDbLine
   0
 LINE
   5
-10B
+55
 330
 17
 100
@@ -5343,7 +3083,7 @@ AcDbLine
   0
 LINE
   5
-10C
+56
 330
 17
 100
@@ -5367,7 +3107,7 @@ AcDbLine
   0
 LINE
   5
-10D
+57
 330
 17
 100
@@ -5391,7 +3131,7 @@ AcDbLine
   0
 LINE
   5
-10E
+58
 330
 17
 100
@@ -5415,7 +3155,7 @@ AcDbLine
   0
 LINE
   5
-10F
+59
 330
 17
 100
@@ -5439,7 +3179,7 @@ AcDbLine
   0
 LINE
   5
-110
+5A
 330
 17
 100
@@ -5463,7 +3203,7 @@ AcDbLine
   0
 LINE
   5
-111
+5B
 330
 17
 100
@@ -5487,7 +3227,7 @@ AcDbLine
   0
 LINE
   5
-112
+5C
 330
 17
 100
@@ -5511,7 +3251,7 @@ AcDbLine
   0
 LINE
   5
-113
+5D
 330
 17
 100
@@ -5535,7 +3275,7 @@ AcDbLine
   0
 LINE
   5
-114
+5E
 330
 17
 100
@@ -5559,7 +3299,7 @@ AcDbLine
   0
 LINE
   5
-115
+5F
 330
 17
 100
@@ -5583,7 +3323,7 @@ AcDbLine
   0
 LINE
   5
-116
+60
 330
 17
 100
@@ -5607,7 +3347,7 @@ AcDbLine
   0
 LINE
   5
-117
+61
 330
 17
 100
@@ -5631,7 +3371,7 @@ AcDbLine
   0
 LINE
   5
-118
+62
 330
 17
 100
@@ -5655,7 +3395,7 @@ AcDbLine
   0
 LINE
   5
-119
+63
 330
 17
 100
@@ -5679,7 +3419,7 @@ AcDbLine
   0
 LINE
   5
-11A
+64
 330
 17
 100
@@ -5703,7 +3443,7 @@ AcDbLine
   0
 LINE
   5
-11B
+65
 330
 17
 100
@@ -5727,7 +3467,7 @@ AcDbLine
   0
 LINE
   5
-11C
+66
 330
 17
 100
@@ -5751,7 +3491,7 @@ AcDbLine
   0
 LINE
   5
-11D
+67
 330
 17
 100
@@ -5775,7 +3515,7 @@ AcDbLine
   0
 LINE
   5
-11E
+68
 330
 17
 100
@@ -5799,7 +3539,7 @@ AcDbLine
   0
 LINE
   5
-11F
+69
 330
 17
 100
@@ -5823,7 +3563,7 @@ AcDbLine
   0
 LINE
   5
-120
+6A
 330
 17
 100
@@ -5847,7 +3587,7 @@ AcDbLine
   0
 LINE
   5
-121
+6B
 330
 17
 100
@@ -5871,7 +3611,7 @@ AcDbLine
   0
 LINE
   5
-122
+6C
 330
 17
 100
@@ -5895,7 +3635,7 @@ AcDbLine
   0
 LINE
   5
-123
+6D
 330
 17
 100
@@ -5919,7 +3659,7 @@ AcDbLine
   0
 LINE
   5
-124
+6E
 330
 17
 100
@@ -5943,7 +3683,7 @@ AcDbLine
   0
 LINE
   5
-125
+6F
 330
 17
 100
@@ -5967,7 +3707,7 @@ AcDbLine
   0
 LINE
   5
-126
+70
 330
 17
 100
@@ -5991,7 +3731,7 @@ AcDbLine
   0
 LINE
   5
-127
+71
 330
 17
 100
@@ -6015,7 +3755,7 @@ AcDbLine
   0
 LINE
   5
-128
+72
 330
 17
 100
@@ -6039,7 +3779,7 @@ AcDbLine
   0
 LINE
   5
-129
+73
 330
 17
 100
@@ -6063,7 +3803,7 @@ AcDbLine
   0
 LINE
   5
-12A
+74
 330
 17
 100
@@ -6087,7 +3827,7 @@ AcDbLine
   0
 LINE
   5
-12B
+75
 330
 17
 100
@@ -6111,7 +3851,7 @@ AcDbLine
   0
 LINE
   5
-12C
+76
 330
 17
 100
@@ -6135,7 +3875,7 @@ AcDbLine
   0
 LINE
   5
-12D
+77
 330
 17
 100
@@ -6159,7 +3899,7 @@ AcDbLine
   0
 LINE
   5
-12E
+78
 330
 17
 100
@@ -6183,7 +3923,7 @@ AcDbLine
   0
 LINE
   5
-12F
+79
 330
 17
 100
@@ -6207,7 +3947,7 @@ AcDbLine
   0
 LINE
   5
-130
+7A
 330
 17
 100
@@ -6231,7 +3971,7 @@ AcDbLine
   0
 LINE
   5
-131
+7B
 330
 17
 100
@@ -6255,7 +3995,7 @@ AcDbLine
   0
 LINE
   5
-132
+7C
 330
 17
 100
@@ -6279,7 +4019,7 @@ AcDbLine
   0
 LINE
   5
-133
+7D
 330
 17
 100
@@ -6303,7 +4043,7 @@ AcDbLine
   0
 LINE
   5
-134
+7E
 330
 17
 100
@@ -6327,7 +4067,7 @@ AcDbLine
   0
 LINE
   5
-135
+7F
 330
 17
 100
@@ -6351,7 +4091,7 @@ AcDbLine
   0
 LINE
   5
-136
+80
 330
 17
 100
@@ -6375,7 +4115,7 @@ AcDbLine
   0
 LINE
   5
-137
+81
 330
 17
 100
@@ -6399,7 +4139,7 @@ AcDbLine
   0
 LINE
   5
-138
+82
 330
 17
 100
@@ -6423,7 +4163,7 @@ AcDbLine
   0
 LINE
   5
-139
+83
 330
 17
 100
@@ -6447,7 +4187,7 @@ AcDbLine
   0
 LINE
   5
-13A
+84
 330
 17
 100
@@ -6471,7 +4211,7 @@ AcDbLine
   0
 LINE
   5
-13B
+85
 330
 17
 100
@@ -6495,7 +4235,7 @@ AcDbLine
   0
 LINE
   5
-13C
+86
 330
 17
 100
@@ -6519,7 +4259,7 @@ AcDbLine
   0
 LINE
   5
-13D
+87
 330
 17
 100
@@ -6543,7 +4283,7 @@ AcDbLine
   0
 LINE
   5
-13E
+88
 330
 17
 100
@@ -6567,7 +4307,7 @@ AcDbLine
   0
 LINE
   5
-13F
+89
 330
 17
 100
@@ -6591,7 +4331,7 @@ AcDbLine
   0
 LINE
   5
-140
+8A
 330
 17
 100
@@ -6615,7 +4355,7 @@ AcDbLine
   0
 LINE
   5
-141
+8B
 330
 17
 100
@@ -6639,7 +4379,7 @@ AcDbLine
   0
 LINE
   5
-142
+8C
 330
 17
 100
@@ -6663,7 +4403,7 @@ AcDbLine
   0
 LINE
   5
-143
+8D
 330
 17
 100
@@ -6687,7 +4427,7 @@ AcDbLine
   0
 LINE
   5
-144
+8E
 330
 17
 100
@@ -6711,7 +4451,7 @@ AcDbLine
   0
 LINE
   5
-145
+8F
 330
 17
 100
@@ -6735,7 +4475,7 @@ AcDbLine
   0
 LINE
   5
-146
+90
 330
 17
 100
@@ -6759,7 +4499,7 @@ AcDbLine
   0
 LINE
   5
-147
+91
 330
 17
 100
@@ -6783,7 +4523,7 @@ AcDbLine
   0
 LINE
   5
-148
+92
 330
 17
 100
@@ -6807,7 +4547,7 @@ AcDbLine
   0
 LINE
   5
-149
+93
 330
 17
 100
@@ -6831,7 +4571,7 @@ AcDbLine
   0
 LINE
   5
-14A
+94
 330
 17
 100
@@ -6855,7 +4595,7 @@ AcDbLine
   0
 LINE
   5
-14B
+95
 330
 17
 100
@@ -6879,7 +4619,7 @@ AcDbLine
   0
 LINE
   5
-14C
+96
 330
 17
 100
@@ -6903,7 +4643,7 @@ AcDbLine
   0
 LINE
   5
-14D
+97
 330
 17
 100
@@ -6927,7 +4667,7 @@ AcDbLine
   0
 LINE
   5
-14E
+98
 330
 17
 100
@@ -6951,7 +4691,7 @@ AcDbLine
   0
 LINE
   5
-14F
+99
 330
 17
 100
@@ -6975,7 +4715,7 @@ AcDbLine
   0
 LINE
   5
-150
+9A
 330
 17
 100
@@ -6999,7 +4739,7 @@ AcDbLine
   0
 LINE
   5
-151
+9B
 330
 17
 100
@@ -7023,7 +4763,7 @@ AcDbLine
   0
 LINE
   5
-152
+9C
 330
 17
 100
@@ -7047,7 +4787,7 @@ AcDbLine
   0
 LINE
   5
-153
+9D
 330
 17
 100
@@ -7071,7 +4811,7 @@ AcDbLine
   0
 LINE
   5
-154
+9E
 330
 17
 100
@@ -7095,7 +4835,7 @@ AcDbLine
   0
 LINE
   5
-155
+9F
 330
 17
 100
@@ -7119,7 +4859,7 @@ AcDbLine
   0
 LINE
   5
-156
+A0
 330
 17
 100
@@ -7143,7 +4883,7 @@ AcDbLine
   0
 LINE
   5
-157
+A1
 330
 17
 100
@@ -7167,7 +4907,7 @@ AcDbLine
   0
 LINE
   5
-158
+A2
 330
 17
 100
@@ -7191,7 +4931,7 @@ AcDbLine
   0
 LINE
   5
-159
+A3
 330
 17
 100
@@ -7215,7 +4955,7 @@ AcDbLine
   0
 LINE
   5
-15A
+A4
 330
 17
 100
@@ -7239,7 +4979,7 @@ AcDbLine
   0
 LINE
   5
-15B
+A5
 330
 17
 100
@@ -7263,7 +5003,7 @@ AcDbLine
   0
 LINE
   5
-15C
+A6
 330
 17
 100
@@ -7287,7 +5027,7 @@ AcDbLine
   0
 LINE
   5
-15D
+A7
 330
 17
 100
@@ -7311,7 +5051,7 @@ AcDbLine
   0
 LINE
   5
-15E
+A8
 330
 17
 100
@@ -7335,7 +5075,7 @@ AcDbLine
   0
 LINE
   5
-15F
+A9
 330
 17
 100
@@ -7359,7 +5099,7 @@ AcDbLine
   0
 LINE
   5
-160
+AA
 330
 17
 100
@@ -7383,7 +5123,7 @@ AcDbLine
   0
 LINE
   5
-161
+AB
 330
 17
 100
@@ -7407,7 +5147,7 @@ AcDbLine
   0
 LINE
   5
-162
+AC
 330
 17
 100
@@ -7431,7 +5171,7 @@ AcDbLine
   0
 LINE
   5
-163
+AD
 330
 17
 100
@@ -7455,7 +5195,7 @@ AcDbLine
   0
 LINE
   5
-164
+AE
 330
 17
 100
@@ -7479,7 +5219,7 @@ AcDbLine
   0
 LINE
   5
-165
+AF
 330
 17
 100
@@ -7503,7 +5243,7 @@ AcDbLine
   0
 LINE
   5
-166
+B0
 330
 17
 100
@@ -7527,7 +5267,7 @@ AcDbLine
   0
 LINE
   5
-167
+B1
 330
 17
 100
@@ -7551,7 +5291,7 @@ AcDbLine
   0
 LINE
   5
-168
+B2
 330
 17
 100
@@ -7575,7 +5315,7 @@ AcDbLine
   0
 LINE
   5
-169
+B3
 330
 17
 100
@@ -7599,7 +5339,7 @@ AcDbLine
   0
 LINE
   5
-16A
+B4
 330
 17
 100
@@ -7623,7 +5363,7 @@ AcDbLine
   0
 LINE
   5
-16B
+B5
 330
 17
 100
@@ -7647,7 +5387,7 @@ AcDbLine
   0
 LINE
   5
-16C
+B6
 330
 17
 100
@@ -7671,7 +5411,7 @@ AcDbLine
   0
 LINE
   5
-16D
+B7
 330
 17
 100
@@ -7695,7 +5435,7 @@ AcDbLine
   0
 LINE
   5
-16E
+B8
 330
 17
 100
@@ -7719,7 +5459,7 @@ AcDbLine
   0
 LINE
   5
-16F
+B9
 330
 17
 100
@@ -7743,7 +5483,7 @@ AcDbLine
   0
 LINE
   5
-170
+BA
 330
 17
 100
@@ -7767,7 +5507,7 @@ AcDbLine
   0
 LINE
   5
-171
+BB
 330
 17
 100
@@ -7791,7 +5531,7 @@ AcDbLine
   0
 LINE
   5
-172
+BC
 330
 17
 100
@@ -7815,7 +5555,7 @@ AcDbLine
   0
 LINE
   5
-173
+BD
 330
 17
 100
@@ -7839,7 +5579,7 @@ AcDbLine
   0
 LINE
   5
-174
+BE
 330
 17
 100
@@ -7863,7 +5603,7 @@ AcDbLine
   0
 LINE
   5
-175
+BF
 330
 17
 100
@@ -7887,7 +5627,7 @@ AcDbLine
   0
 LINE
   5
-176
+C0
 330
 17
 100
@@ -7911,7 +5651,7 @@ AcDbLine
   0
 LINE
   5
-177
+C1
 330
 17
 100
@@ -7935,7 +5675,7 @@ AcDbLine
   0
 LINE
   5
-178
+C2
 330
 17
 100
@@ -7959,7 +5699,7 @@ AcDbLine
   0
 LINE
   5
-179
+C3
 330
 17
 100
@@ -7983,7 +5723,7 @@ AcDbLine
   0
 LINE
   5
-17A
+C4
 330
 17
 100
@@ -8007,7 +5747,7 @@ AcDbLine
   0
 LINE
   5
-17B
+C5
 330
 17
 100
@@ -8031,7 +5771,7 @@ AcDbLine
   0
 LINE
   5
-17C
+C6
 330
 17
 100
@@ -8055,7 +5795,7 @@ AcDbLine
   0
 LINE
   5
-17D
+C7
 330
 17
 100
@@ -8079,7 +5819,7 @@ AcDbLine
   0
 LINE
   5
-17E
+C8
 330
 17
 100
@@ -8103,7 +5843,7 @@ AcDbLine
   0
 LINE
   5
-17F
+C9
 330
 17
 100
@@ -8127,7 +5867,7 @@ AcDbLine
   0
 LINE
   5
-180
+CA
 330
 17
 100
@@ -8151,7 +5891,7 @@ AcDbLine
   0
 LINE
   5
-181
+CB
 330
 17
 100
@@ -8175,7 +5915,7 @@ AcDbLine
   0
 LINE
   5
-182
+CC
 330
 17
 100
@@ -8199,7 +5939,7 @@ AcDbLine
   0
 LINE
   5
-183
+CD
 330
 17
 100
@@ -8223,7 +5963,7 @@ AcDbLine
   0
 LINE
   5
-184
+CE
 330
 17
 100
@@ -8247,7 +5987,7 @@ AcDbLine
   0
 LINE
   5
-185
+CF
 330
 17
 100
@@ -8271,7 +6011,7 @@ AcDbLine
   0
 LINE
   5
-186
+D0
 330
 17
 100
@@ -8295,7 +6035,7 @@ AcDbLine
   0
 LINE
   5
-187
+D1
 330
 17
 100
@@ -8319,7 +6059,7 @@ AcDbLine
   0
 LINE
   5
-188
+D2
 330
 17
 100
@@ -8343,7 +6083,7 @@ AcDbLine
   0
 LINE
   5
-189
+D3
 330
 17
 100
@@ -8367,7 +6107,7 @@ AcDbLine
   0
 LINE
   5
-18A
+D4
 330
 17
 100
@@ -8391,7 +6131,7 @@ AcDbLine
   0
 LINE
   5
-18B
+D5
 330
 17
 100
@@ -8415,7 +6155,7 @@ AcDbLine
   0
 LINE
   5
-18C
+D6
 330
 17
 100
@@ -8439,7 +6179,7 @@ AcDbLine
   0
 LINE
   5
-18D
+D7
 330
 17
 100
@@ -8463,7 +6203,7 @@ AcDbLine
   0
 LINE
   5
-18E
+D8
 330
 17
 100
@@ -8487,7 +6227,7 @@ AcDbLine
   0
 LINE
   5
-18F
+D9
 330
 17
 100
@@ -8511,7 +6251,7 @@ AcDbLine
   0
 LINE
   5
-190
+DA
 330
 17
 100
@@ -8535,7 +6275,7 @@ AcDbLine
   0
 LINE
   5
-191
+DB
 330
 17
 100
@@ -8559,7 +6299,7 @@ AcDbLine
   0
 LINE
   5
-192
+DC
 330
 17
 100
@@ -8583,7 +6323,7 @@ AcDbLine
   0
 LINE
   5
-193
+DD
 330
 17
 100
@@ -8607,7 +6347,7 @@ AcDbLine
   0
 LINE
   5
-194
+DE
 330
 17
 100
@@ -8631,7 +6371,7 @@ AcDbLine
   0
 LINE
   5
-195
+DF
 330
 17
 100
@@ -8655,7 +6395,7 @@ AcDbLine
   0
 LINE
   5
-196
+E0
 330
 17
 100
@@ -8679,7 +6419,7 @@ AcDbLine
   0
 LINE
   5
-197
+E1
 330
 17
 100
@@ -8703,7 +6443,7 @@ AcDbLine
   0
 LINE
   5
-198
+E2
 330
 17
 100
@@ -8727,7 +6467,7 @@ AcDbLine
   0
 LINE
   5
-199
+E3
 330
 17
 100
@@ -8751,7 +6491,7 @@ AcDbLine
   0
 LINE
   5
-19A
+E4
 330
 17
 100
@@ -8775,7 +6515,7 @@ AcDbLine
   0
 LINE
   5
-19B
+E5
 330
 17
 100
@@ -8799,7 +6539,7 @@ AcDbLine
   0
 LINE
   5
-19C
+E6
 330
 17
 100
@@ -8823,7 +6563,7 @@ AcDbLine
   0
 LINE
   5
-19D
+E7
 330
 17
 100
@@ -8847,7 +6587,7 @@ AcDbLine
   0
 LINE
   5
-19E
+E8
 330
 17
 100
@@ -8871,7 +6611,7 @@ AcDbLine
   0
 LINE
   5
-19F
+E9
 330
 17
 100
@@ -8895,7 +6635,7 @@ AcDbLine
   0
 LINE
   5
-1A0
+EA
 330
 17
 100
@@ -8919,7 +6659,7 @@ AcDbLine
   0
 LINE
   5
-1A1
+EB
 330
 17
 100
@@ -8943,7 +6683,7 @@ AcDbLine
   0
 LINE
   5
-1A2
+EC
 330
 17
 100
@@ -8967,7 +6707,7 @@ AcDbLine
   0
 LINE
   5
-1A3
+ED
 330
 17
 100
@@ -8991,7 +6731,7 @@ AcDbLine
   0
 LINE
   5
-1A4
+EE
 330
 17
 100
@@ -9015,7 +6755,7 @@ AcDbLine
   0
 LINE
   5
-1A5
+EF
 330
 17
 100
@@ -9039,7 +6779,7 @@ AcDbLine
   0
 LINE
   5
-1A6
+F0
 330
 17
 100
@@ -9063,7 +6803,7 @@ AcDbLine
   0
 LINE
   5
-1A7
+F1
 330
 17
 100
@@ -9087,7 +6827,7 @@ AcDbLine
   0
 LINE
   5
-1A8
+F2
 330
 17
 100
@@ -9111,7 +6851,7 @@ AcDbLine
   0
 LINE
   5
-1A9
+F3
 330
 17
 100
@@ -9135,7 +6875,7 @@ AcDbLine
   0
 LINE
   5
-1AA
+F4
 330
 17
 100
@@ -9159,7 +6899,7 @@ AcDbLine
   0
 LINE
   5
-1AB
+F5
 330
 17
 100
@@ -9183,7 +6923,7 @@ AcDbLine
   0
 LINE
   5
-1AC
+F6
 330
 17
 100
@@ -9207,7 +6947,7 @@ AcDbLine
   0
 LINE
   5
-1AD
+F7
 330
 17
 100
@@ -9231,7 +6971,7 @@ AcDbLine
   0
 LINE
   5
-1AE
+F8
 330
 17
 100
@@ -9255,7 +6995,7 @@ AcDbLine
   0
 LINE
   5
-1AF
+F9
 330
 17
 100
@@ -9279,7 +7019,7 @@ AcDbLine
   0
 LINE
   5
-1B0
+FA
 330
 17
 100
@@ -9303,7 +7043,7 @@ AcDbLine
   0
 LINE
   5
-1B1
+FB
 330
 17
 100
@@ -9327,7 +7067,7 @@ AcDbLine
   0
 LINE
   5
-1B2
+FC
 330
 17
 100
@@ -9351,7 +7091,7 @@ AcDbLine
   0
 LINE
   5
-1B3
+FD
 330
 17
 100
@@ -9375,7 +7115,7 @@ AcDbLine
   0
 LINE
   5
-1B4
+FE
 330
 17
 100
@@ -9399,7 +7139,7 @@ AcDbLine
   0
 LINE
   5
-1B5
+FF
 330
 17
 100
@@ -9423,7 +7163,7 @@ AcDbLine
   0
 LINE
   5
-1B6
+100
 330
 17
 100
@@ -9447,7 +7187,7 @@ AcDbLine
   0
 LINE
   5
-1B7
+101
 330
 17
 100
@@ -9471,7 +7211,7 @@ AcDbLine
   0
 LINE
   5
-1B8
+102
 330
 17
 100
@@ -9495,7 +7235,7 @@ AcDbLine
   0
 LINE
   5
-1B9
+103
 330
 17
 100
@@ -9519,7 +7259,7 @@ AcDbLine
   0
 LINE
   5
-1BA
+104
 330
 17
 100
@@ -9543,7 +7283,7 @@ AcDbLine
   0
 LINE
   5
-1BB
+105
 330
 17
 100
@@ -9567,7 +7307,7 @@ AcDbLine
   0
 LINE
   5
-1BC
+106
 330
 17
 100
@@ -9591,7 +7331,7 @@ AcDbLine
   0
 LINE
   5
-1BD
+107
 330
 17
 100
@@ -9615,7 +7355,7 @@ AcDbLine
   0
 LINE
   5
-1BE
+108
 330
 17
 100
@@ -9639,7 +7379,7 @@ AcDbLine
   0
 LINE
   5
-1BF
+109
 330
 17
 100
@@ -9663,7 +7403,7 @@ AcDbLine
   0
 LINE
   5
-1C0
+10A
 330
 17
 100
@@ -9687,7 +7427,7 @@ AcDbLine
   0
 LINE
   5
-1C1
+10B
 330
 17
 100
@@ -9711,7 +7451,7 @@ AcDbLine
   0
 LINE
   5
-1C2
+10C
 330
 17
 100
@@ -9735,7 +7475,7 @@ AcDbLine
   0
 LINE
   5
-1C3
+10D
 330
 17
 100
@@ -9759,7 +7499,7 @@ AcDbLine
   0
 LINE
   5
-1C4
+10E
 330
 17
 100
@@ -9783,7 +7523,7 @@ AcDbLine
   0
 LINE
   5
-1C5
+10F
 330
 17
 100
@@ -9807,7 +7547,7 @@ AcDbLine
   0
 LINE
   5
-1C6
+110
 330
 17
 100
@@ -9831,7 +7571,7 @@ AcDbLine
   0
 LINE
   5
-1C7
+111
 330
 17
 100
@@ -9855,7 +7595,7 @@ AcDbLine
   0
 LINE
   5
-1C8
+112
 330
 17
 100
@@ -9879,7 +7619,7 @@ AcDbLine
   0
 LINE
   5
-1C9
+113
 330
 17
 100
@@ -9903,7 +7643,7 @@ AcDbLine
   0
 LINE
   5
-1CA
+114
 330
 17
 100
@@ -9927,7 +7667,7 @@ AcDbLine
   0
 LINE
   5
-1CB
+115
 330
 17
 100
@@ -9951,7 +7691,7 @@ AcDbLine
   0
 LINE
   5
-1CC
+116
 330
 17
 100
@@ -9975,7 +7715,7 @@ AcDbLine
   0
 LINE
   5
-1CD
+117
 330
 17
 100
@@ -9999,7 +7739,7 @@ AcDbLine
   0
 LINE
   5
-1CE
+118
 330
 17
 100
@@ -10023,7 +7763,7 @@ AcDbLine
   0
 LINE
   5
-1CF
+119
 330
 17
 100
@@ -10047,7 +7787,7 @@ AcDbLine
   0
 LINE
   5
-1D0
+11A
 330
 17
 100
@@ -10071,7 +7811,7 @@ AcDbLine
   0
 LINE
   5
-1D1
+11B
 330
 17
 100
@@ -10095,7 +7835,7 @@ AcDbLine
   0
 LINE
   5
-1D2
+11C
 330
 17
 100
@@ -10119,7 +7859,7 @@ AcDbLine
   0
 LINE
   5
-1D3
+11D
 330
 17
 100
@@ -10143,7 +7883,7 @@ AcDbLine
   0
 LINE
   5
-1D4
+11E
 330
 17
 100
@@ -10167,7 +7907,7 @@ AcDbLine
   0
 LINE
   5
-1D5
+11F
 330
 17
 100
@@ -10191,7 +7931,7 @@ AcDbLine
   0
 LINE
   5
-1D6
+120
 330
 17
 100
@@ -10215,7 +7955,7 @@ AcDbLine
   0
 LINE
   5
-1D7
+121
 330
 17
 100
@@ -10239,7 +7979,7 @@ AcDbLine
   0
 LINE
   5
-1D8
+122
 330
 17
 100
@@ -10263,7 +8003,7 @@ AcDbLine
   0
 LINE
   5
-1D9
+123
 330
 17
 100
@@ -10287,7 +8027,7 @@ AcDbLine
   0
 LINE
   5
-1DA
+124
 330
 17
 100
@@ -10311,7 +8051,7 @@ AcDbLine
   0
 LINE
   5
-1DB
+125
 330
 17
 100
@@ -10335,7 +8075,7 @@ AcDbLine
   0
 LINE
   5
-1DC
+126
 330
 17
 100
@@ -10359,7 +8099,7 @@ AcDbLine
   0
 LINE
   5
-1DD
+127
 330
 17
 100
@@ -10383,7 +8123,7 @@ AcDbLine
   0
 LINE
   5
-1DE
+128
 330
 17
 100
@@ -10407,7 +8147,7 @@ AcDbLine
   0
 LINE
   5
-1DF
+129
 330
 17
 100
@@ -10431,7 +8171,7 @@ AcDbLine
   0
 LINE
   5
-1E0
+12A
 330
 17
 100
@@ -10455,7 +8195,7 @@ AcDbLine
   0
 LINE
   5
-1E1
+12B
 330
 17
 100
@@ -10479,7 +8219,7 @@ AcDbLine
   0
 LINE
   5
-1E2
+12C
 330
 17
 100
@@ -10503,7 +8243,7 @@ AcDbLine
   0
 LINE
   5
-1E3
+12D
 330
 17
 100
@@ -10527,7 +8267,7 @@ AcDbLine
   0
 LINE
   5
-1E4
+12E
 330
 17
 100
@@ -10551,7 +8291,7 @@ AcDbLine
   0
 LINE
   5
-1E5
+12F
 330
 17
 100
@@ -10575,7 +8315,7 @@ AcDbLine
   0
 LINE
   5
-1E6
+130
 330
 17
 100
@@ -10599,7 +8339,7 @@ AcDbLine
   0
 LINE
   5
-1E7
+131
 330
 17
 100
@@ -10623,7 +8363,7 @@ AcDbLine
   0
 LINE
   5
-1E8
+132
 330
 17
 100
@@ -10647,7 +8387,7 @@ AcDbLine
   0
 LINE
   5
-1E9
+133
 330
 17
 100
@@ -10671,7 +8411,7 @@ AcDbLine
   0
 LINE
   5
-1EA
+134
 330
 17
 100
@@ -10695,7 +8435,7 @@ AcDbLine
   0
 LINE
   5
-1EB
+135
 330
 17
 100
@@ -10719,7 +8459,7 @@ AcDbLine
   0
 LINE
   5
-1EC
+136
 330
 17
 100
@@ -10743,7 +8483,7 @@ AcDbLine
   0
 LINE
   5
-1ED
+137
 330
 17
 100
@@ -10767,7 +8507,7 @@ AcDbLine
   0
 LINE
   5
-1EE
+138
 330
 17
 100
@@ -10791,7 +8531,7 @@ AcDbLine
   0
 LINE
   5
-1EF
+139
 330
 17
 100
@@ -10815,7 +8555,7 @@ AcDbLine
   0
 LINE
   5
-1F0
+13A
 330
 17
 100
@@ -10839,7 +8579,7 @@ AcDbLine
   0
 LINE
   5
-1F1
+13B
 330
 17
 100
@@ -10863,7 +8603,7 @@ AcDbLine
   0
 LINE
   5
-1F2
+13C
 330
 17
 100
@@ -10887,7 +8627,7 @@ AcDbLine
   0
 LINE
   5
-1F3
+13D
 330
 17
 100
@@ -10911,7 +8651,7 @@ AcDbLine
   0
 LINE
   5
-1F4
+13E
 330
 17
 100
@@ -10935,7 +8675,7 @@ AcDbLine
   0
 LINE
   5
-1F5
+13F
 330
 17
 100
@@ -10959,7 +8699,7 @@ AcDbLine
   0
 LINE
   5
-1F6
+140
 330
 17
 100
@@ -10983,7 +8723,7 @@ AcDbLine
   0
 LINE
   5
-1F7
+141
 330
 17
 100
@@ -11007,7 +8747,7 @@ AcDbLine
   0
 LINE
   5
-1F8
+142
 330
 17
 100
@@ -11031,7 +8771,7 @@ AcDbLine
   0
 LINE
   5
-1F9
+143
 330
 17
 100
@@ -11055,7 +8795,7 @@ AcDbLine
   0
 LINE
   5
-1FA
+144
 330
 17
 100
@@ -11079,7 +8819,7 @@ AcDbLine
   0
 LINE
   5
-1FB
+145
 330
 17
 100
@@ -11103,7 +8843,7 @@ AcDbLine
   0
 LINE
   5
-1FC
+146
 330
 17
 100
@@ -11127,7 +8867,7 @@ AcDbLine
   0
 LINE
   5
-1FD
+147
 330
 17
 100
@@ -11151,7 +8891,7 @@ AcDbLine
   0
 LINE
   5
-1FE
+148
 330
 17
 100
@@ -11175,7 +8915,7 @@ AcDbLine
   0
 LINE
   5
-1FF
+149
 330
 17
 100
@@ -11199,7 +8939,7 @@ AcDbLine
   0
 LINE
   5
-200
+14A
 330
 17
 100
@@ -11223,7 +8963,7 @@ AcDbLine
   0
 LINE
   5
-201
+14B
 330
 17
 100
@@ -11247,7 +8987,7 @@ AcDbLine
   0
 LINE
   5
-202
+14C
 330
 17
 100
@@ -11271,7 +9011,7 @@ AcDbLine
   0
 LINE
   5
-203
+14D
 330
 17
 100
@@ -11295,7 +9035,7 @@ AcDbLine
   0
 LINE
   5
-204
+14E
 330
 17
 100
@@ -11319,7 +9059,7 @@ AcDbLine
   0
 LINE
   5
-205
+14F
 330
 17
 100
@@ -11343,7 +9083,7 @@ AcDbLine
   0
 LINE
   5
-206
+150
 330
 17
 100
@@ -11367,7 +9107,7 @@ AcDbLine
   0
 LINE
   5
-207
+151
 330
 17
 100
@@ -11391,7 +9131,7 @@ AcDbLine
   0
 LINE
   5
-208
+152
 330
 17
 100
@@ -11415,7 +9155,7 @@ AcDbLine
   0
 LINE
   5
-209
+153
 330
 17
 100
@@ -11439,7 +9179,7 @@ AcDbLine
   0
 LINE
   5
-20A
+154
 330
 17
 100
@@ -11463,7 +9203,7 @@ AcDbLine
   0
 LINE
   5
-20B
+155
 330
 17
 100
@@ -11487,7 +9227,7 @@ AcDbLine
   0
 LINE
   5
-20C
+156
 330
 17
 100
@@ -11511,7 +9251,7 @@ AcDbLine
   0
 LINE
   5
-20D
+157
 330
 17
 100
@@ -11535,7 +9275,7 @@ AcDbLine
   0
 LINE
   5
-20E
+158
 330
 17
 100
@@ -11559,7 +9299,7 @@ AcDbLine
   0
 LINE
   5
-20F
+159
 330
 17
 100
@@ -11583,7 +9323,7 @@ AcDbLine
   0
 LINE
   5
-210
+15A
 330
 17
 100
@@ -11607,7 +9347,7 @@ AcDbLine
   0
 LINE
   5
-211
+15B
 330
 17
 100
@@ -11631,7 +9371,7 @@ AcDbLine
   0
 LINE
   5
-212
+15C
 330
 17
 100
@@ -11655,7 +9395,7 @@ AcDbLine
   0
 LINE
   5
-213
+15D
 330
 17
 100
@@ -11679,7 +9419,7 @@ AcDbLine
   0
 LINE
   5
-214
+15E
 330
 17
 100
@@ -11703,7 +9443,7 @@ AcDbLine
   0
 LINE
   5
-215
+15F
 330
 17
 100
@@ -11727,7 +9467,7 @@ AcDbLine
   0
 LINE
   5
-216
+160
 330
 17
 100
@@ -11751,7 +9491,7 @@ AcDbLine
   0
 LINE
   5
-217
+161
 330
 17
 100
@@ -11775,7 +9515,7 @@ AcDbLine
   0
 LINE
   5
-218
+162
 330
 17
 100
@@ -11799,7 +9539,7 @@ AcDbLine
   0
 LINE
   5
-219
+163
 330
 17
 100
@@ -11823,7 +9563,7 @@ AcDbLine
   0
 LINE
   5
-21A
+164
 330
 17
 100
@@ -11847,7 +9587,7 @@ AcDbLine
   0
 LINE
   5
-21B
+165
 330
 17
 100
@@ -11871,7 +9611,7 @@ AcDbLine
   0
 LINE
   5
-21C
+166
 330
 17
 100
@@ -11895,7 +9635,7 @@ AcDbLine
   0
 LINE
   5
-21D
+167
 330
 17
 100
@@ -11919,7 +9659,7 @@ AcDbLine
   0
 LINE
   5
-21E
+168
 330
 17
 100
@@ -11943,7 +9683,7 @@ AcDbLine
   0
 LINE
   5
-21F
+169
 330
 17
 100
@@ -11967,7 +9707,7 @@ AcDbLine
   0
 LINE
   5
-220
+16A
 330
 17
 100
@@ -11991,7 +9731,7 @@ AcDbLine
   0
 LINE
   5
-221
+16B
 330
 17
 100
@@ -12015,7 +9755,7 @@ AcDbLine
   0
 LINE
   5
-222
+16C
 330
 17
 100
@@ -12039,7 +9779,7 @@ AcDbLine
   0
 LINE
   5
-223
+16D
 330
 17
 100
@@ -12063,7 +9803,7 @@ AcDbLine
   0
 LINE
   5
-224
+16E
 330
 17
 100
@@ -12087,7 +9827,7 @@ AcDbLine
   0
 LINE
   5
-225
+16F
 330
 17
 100
@@ -12111,7 +9851,7 @@ AcDbLine
   0
 LINE
   5
-226
+170
 330
 17
 100
@@ -12135,7 +9875,7 @@ AcDbLine
   0
 LINE
   5
-227
+171
 330
 17
 100
@@ -12159,7 +9899,7 @@ AcDbLine
   0
 LINE
   5
-228
+172
 330
 17
 100
@@ -12183,7 +9923,7 @@ AcDbLine
   0
 LINE
   5
-229
+173
 330
 17
 100
@@ -12207,7 +9947,7 @@ AcDbLine
   0
 LINE
   5
-22A
+174
 330
 17
 100
@@ -12231,7 +9971,7 @@ AcDbLine
   0
 LINE
   5
-22B
+175
 330
 17
 100
@@ -12255,7 +9995,7 @@ AcDbLine
   0
 LINE
   5
-22C
+176
 330
 17
 100
@@ -12279,7 +10019,7 @@ AcDbLine
   0
 LINE
   5
-22D
+177
 330
 17
 100
@@ -12303,7 +10043,7 @@ AcDbLine
   0
 LINE
   5
-22E
+178
 330
 17
 100
@@ -12327,7 +10067,7 @@ AcDbLine
   0
 LINE
   5
-22F
+179
 330
 17
 100
@@ -12351,7 +10091,7 @@ AcDbLine
   0
 LINE
   5
-230
+17A
 330
 17
 100
@@ -12375,7 +10115,7 @@ AcDbLine
   0
 LINE
   5
-231
+17B
 330
 17
 100
@@ -12399,7 +10139,7 @@ AcDbLine
   0
 LINE
   5
-232
+17C
 330
 17
 100
@@ -12423,7 +10163,7 @@ AcDbLine
   0
 LINE
   5
-233
+17D
 330
 17
 100
@@ -12447,7 +10187,7 @@ AcDbLine
   0
 LINE
   5
-234
+17E
 330
 17
 100
@@ -12471,7 +10211,7 @@ AcDbLine
   0
 LINE
   5
-235
+17F
 330
 17
 100
@@ -12495,7 +10235,7 @@ AcDbLine
   0
 LINE
   5
-236
+180
 330
 17
 100
@@ -12519,7 +10259,7 @@ AcDbLine
   0
 LINE
   5
-237
+181
 330
 17
 100
@@ -12543,7 +10283,7 @@ AcDbLine
   0
 LINE
   5
-238
+182
 330
 17
 100
@@ -12567,7 +10307,7 @@ AcDbLine
   0
 LINE
   5
-239
+183
 330
 17
 100
@@ -12591,7 +10331,7 @@ AcDbLine
   0
 LINE
   5
-23A
+184
 330
 17
 100
@@ -12615,7 +10355,7 @@ AcDbLine
   0
 LINE
   5
-23B
+185
 330
 17
 100
@@ -12639,7 +10379,7 @@ AcDbLine
   0
 LINE
   5
-23C
+186
 330
 17
 100
@@ -12663,7 +10403,7 @@ AcDbLine
   0
 LINE
   5
-23D
+187
 330
 17
 100
@@ -12687,7 +10427,7 @@ AcDbLine
   0
 LINE
   5
-23E
+188
 330
 17
 100
@@ -12711,7 +10451,7 @@ AcDbLine
   0
 LINE
   5
-23F
+189
 330
 17
 100
@@ -12735,7 +10475,7 @@ AcDbLine
   0
 LINE
   5
-240
+18A
 330
 17
 100
@@ -12759,7 +10499,7 @@ AcDbLine
   0
 LINE
   5
-241
+18B
 330
 17
 100
@@ -12783,7 +10523,7 @@ AcDbLine
   0
 LINE
   5
-242
+18C
 330
 17
 100
@@ -12807,7 +10547,7 @@ AcDbLine
   0
 LINE
   5
-243
+18D
 330
 17
 100
@@ -12831,7 +10571,7 @@ AcDbLine
   0
 LINE
   5
-244
+18E
 330
 17
 100
@@ -12855,7 +10595,7 @@ AcDbLine
   0
 LINE
   5
-245
+18F
 330
 17
 100
@@ -12879,7 +10619,7 @@ AcDbLine
   0
 LINE
   5
-246
+190
 330
 17
 100
@@ -12903,7 +10643,7 @@ AcDbLine
   0
 LINE
   5
-247
+191
 330
 17
 100
@@ -12927,7 +10667,7 @@ AcDbLine
   0
 LINE
   5
-248
+192
 330
 17
 100
@@ -12951,7 +10691,7 @@ AcDbLine
   0
 LINE
   5
-249
+193
 330
 17
 100
@@ -12975,7 +10715,7 @@ AcDbLine
   0
 LINE
   5
-24A
+194
 330
 17
 100
@@ -12999,7 +10739,7 @@ AcDbLine
   0
 LINE
   5
-24B
+195
 330
 17
 100
@@ -13023,7 +10763,7 @@ AcDbLine
   0
 LINE
   5
-24C
+196
 330
 17
 100
@@ -13047,7 +10787,7 @@ AcDbLine
   0
 LINE
   5
-24D
+197
 330
 17
 100
@@ -13071,7 +10811,7 @@ AcDbLine
   0
 LINE
   5
-24E
+198
 330
 17
 100
@@ -13095,7 +10835,7 @@ AcDbLine
   0
 LINE
   5
-24F
+199
 330
 17
 100
@@ -13119,7 +10859,7 @@ AcDbLine
   0
 LINE
   5
-250
+19A
 330
 17
 100
@@ -13143,7 +10883,7 @@ AcDbLine
   0
 LINE
   5
-251
+19B
 330
 17
 100
@@ -13167,7 +10907,7 @@ AcDbLine
   0
 LINE
   5
-252
+19C
 330
 17
 100
@@ -13191,7 +10931,7 @@ AcDbLine
   0
 LINE
   5
-253
+19D
 330
 17
 100
@@ -13215,7 +10955,7 @@ AcDbLine
   0
 LINE
   5
-254
+19E
 330
 17
 100
@@ -13239,7 +10979,7 @@ AcDbLine
   0
 LINE
   5
-255
+19F
 330
 17
 100
@@ -13263,7 +11003,7 @@ AcDbLine
   0
 LINE
   5
-256
+1A0
 330
 17
 100
@@ -13287,7 +11027,7 @@ AcDbLine
   0
 LINE
   5
-257
+1A1
 330
 17
 100
@@ -13311,7 +11051,7 @@ AcDbLine
   0
 LINE
   5
-258
+1A2
 330
 17
 100
@@ -13335,7 +11075,7 @@ AcDbLine
   0
 LINE
   5
-259
+1A3
 330
 17
 100
@@ -13359,7 +11099,7 @@ AcDbLine
   0
 LINE
   5
-25A
+1A4
 330
 17
 100
@@ -13383,7 +11123,7 @@ AcDbLine
   0
 LINE
   5
-25B
+1A5
 330
 17
 100
@@ -13407,7 +11147,7 @@ AcDbLine
   0
 LINE
   5
-25C
+1A6
 330
 17
 100
@@ -13431,7 +11171,7 @@ AcDbLine
   0
 LINE
   5
-25D
+1A7
 330
 17
 100
@@ -13455,7 +11195,7 @@ AcDbLine
   0
 LINE
   5
-25E
+1A8
 330
 17
 100
@@ -13479,7 +11219,7 @@ AcDbLine
   0
 LINE
   5
-25F
+1A9
 330
 17
 100
@@ -13503,7 +11243,7 @@ AcDbLine
   0
 LINE
   5
-260
+1AA
 330
 17
 100
@@ -13527,7 +11267,7 @@ AcDbLine
   0
 LINE
   5
-261
+1AB
 330
 17
 100
@@ -13551,7 +11291,7 @@ AcDbLine
   0
 LINE
   5
-262
+1AC
 330
 17
 100
@@ -13575,7 +11315,7 @@ AcDbLine
   0
 LINE
   5
-263
+1AD
 330
 17
 100
@@ -13599,7 +11339,7 @@ AcDbLine
   0
 LINE
   5
-264
+1AE
 330
 17
 100
@@ -13623,7 +11363,7 @@ AcDbLine
   0
 LINE
   5
-265
+1AF
 330
 17
 100
@@ -13647,7 +11387,7 @@ AcDbLine
   0
 LINE
   5
-266
+1B0
 330
 17
 100
@@ -13671,7 +11411,7 @@ AcDbLine
   0
 LINE
   5
-267
+1B1
 330
 17
 100
@@ -13695,7 +11435,7 @@ AcDbLine
   0
 LINE
   5
-268
+1B2
 330
 17
 100
@@ -13719,7 +11459,7 @@ AcDbLine
   0
 LINE
   5
-269
+1B3
 330
 17
 100
@@ -13743,7 +11483,7 @@ AcDbLine
   0
 LINE
   5
-26A
+1B4
 330
 17
 100
@@ -13767,7 +11507,7 @@ AcDbLine
   0
 LINE
   5
-26B
+1B5
 330
 17
 100
@@ -13791,7 +11531,7 @@ AcDbLine
   0
 LINE
   5
-26C
+1B6
 330
 17
 100
@@ -13815,7 +11555,7 @@ AcDbLine
   0
 LINE
   5
-26D
+1B7
 330
 17
 100
@@ -13839,7 +11579,7 @@ AcDbLine
   0
 LINE
   5
-26E
+1B8
 330
 17
 100
@@ -13863,7 +11603,7 @@ AcDbLine
   0
 LINE
   5
-26F
+1B9
 330
 17
 100
@@ -13887,7 +11627,7 @@ AcDbLine
   0
 LINE
   5
-270
+1BA
 330
 17
 100
@@ -13911,7 +11651,7 @@ AcDbLine
   0
 LINE
   5
-271
+1BB
 330
 17
 100
@@ -13935,7 +11675,7 @@ AcDbLine
   0
 LINE
   5
-272
+1BC
 330
 17
 100
@@ -13959,7 +11699,7 @@ AcDbLine
   0
 LINE
   5
-273
+1BD
 330
 17
 100
@@ -13983,7 +11723,7 @@ AcDbLine
   0
 LINE
   5
-274
+1BE
 330
 17
 100
@@ -14007,7 +11747,7 @@ AcDbLine
   0
 LINE
   5
-275
+1BF
 330
 17
 100
@@ -14031,7 +11771,7 @@ AcDbLine
   0
 LINE
   5
-276
+1C0
 330
 17
 100
@@ -14055,7 +11795,7 @@ AcDbLine
   0
 LINE
   5
-277
+1C1
 330
 17
 100
@@ -14079,7 +11819,7 @@ AcDbLine
   0
 LINE
   5
-278
+1C2
 330
 17
 100
@@ -14103,7 +11843,7 @@ AcDbLine
   0
 LINE
   5
-279
+1C3
 330
 17
 100
@@ -14127,7 +11867,7 @@ AcDbLine
   0
 LINE
   5
-27A
+1C4
 330
 17
 100
@@ -14151,7 +11891,7 @@ AcDbLine
   0
 LINE
   5
-27B
+1C5
 330
 17
 100
@@ -14175,7 +11915,7 @@ AcDbLine
   0
 LINE
   5
-27C
+1C6
 330
 17
 100
@@ -14199,7 +11939,7 @@ AcDbLine
   0
 LINE
   5
-27D
+1C7
 330
 17
 100
@@ -14223,7 +11963,7 @@ AcDbLine
   0
 LINE
   5
-27E
+1C8
 330
 17
 100
@@ -14247,7 +11987,7 @@ AcDbLine
   0
 LINE
   5
-27F
+1C9
 330
 17
 100
@@ -14271,7 +12011,7 @@ AcDbLine
   0
 LINE
   5
-280
+1CA
 330
 17
 100
@@ -14295,7 +12035,7 @@ AcDbLine
   0
 LINE
   5
-281
+1CB
 330
 17
 100
@@ -14319,7 +12059,7 @@ AcDbLine
   0
 LINE
   5
-282
+1CC
 330
 17
 100
@@ -14343,7 +12083,7 @@ AcDbLine
   0
 LINE
   5
-283
+1CD
 330
 17
 100
@@ -14367,7 +12107,7 @@ AcDbLine
   0
 LINE
   5
-284
+1CE
 330
 17
 100
@@ -14391,7 +12131,7 @@ AcDbLine
   0
 LINE
   5
-285
+1CF
 330
 17
 100
@@ -14415,7 +12155,7 @@ AcDbLine
   0
 LINE
   5
-286
+1D0
 330
 17
 100
@@ -14439,7 +12179,7 @@ AcDbLine
   0
 LINE
   5
-287
+1D1
 330
 17
 100
@@ -14463,7 +12203,7 @@ AcDbLine
   0
 LINE
   5
-288
+1D2
 330
 17
 100
@@ -14487,7 +12227,7 @@ AcDbLine
   0
 LINE
   5
-289
+1D3
 330
 17
 100
@@ -14511,7 +12251,7 @@ AcDbLine
   0
 LINE
   5
-28A
+1D4
 330
 17
 100
@@ -14535,7 +12275,7 @@ AcDbLine
   0
 LINE
   5
-28B
+1D5
 330
 17
 100
@@ -14559,7 +12299,7 @@ AcDbLine
   0
 LINE
   5
-28C
+1D6
 330
 17
 100
@@ -14583,7 +12323,7 @@ AcDbLine
   0
 LINE
   5
-28D
+1D7
 330
 17
 100
@@ -14607,7 +12347,7 @@ AcDbLine
   0
 LINE
   5
-28E
+1D8
 330
 17
 100
@@ -14631,7 +12371,7 @@ AcDbLine
   0
 LINE
   5
-28F
+1D9
 330
 17
 100
@@ -14655,7 +12395,7 @@ AcDbLine
   0
 LINE
   5
-290
+1DA
 330
 17
 100
@@ -14679,7 +12419,7 @@ AcDbLine
   0
 LINE
   5
-291
+1DB
 330
 17
 100
@@ -14703,7 +12443,7 @@ AcDbLine
   0
 LINE
   5
-292
+1DC
 330
 17
 100
@@ -14727,7 +12467,7 @@ AcDbLine
   0
 LINE
   5
-293
+1DD
 330
 17
 100
@@ -14751,7 +12491,7 @@ AcDbLine
   0
 LINE
   5
-294
+1DE
 330
 17
 100
@@ -14775,7 +12515,7 @@ AcDbLine
   0
 LINE
   5
-295
+1DF
 330
 17
 100
@@ -14799,7 +12539,7 @@ AcDbLine
   0
 LINE
   5
-296
+1E0
 330
 17
 100
@@ -14823,7 +12563,7 @@ AcDbLine
   0
 LINE
   5
-297
+1E1
 330
 17
 100
@@ -14847,7 +12587,7 @@ AcDbLine
   0
 LINE
   5
-298
+1E2
 330
 17
 100
@@ -14871,7 +12611,7 @@ AcDbLine
   0
 LINE
   5
-299
+1E3
 330
 17
 100
@@ -14895,7 +12635,7 @@ AcDbLine
   0
 LINE
   5
-29A
+1E4
 330
 17
 100
@@ -14919,7 +12659,7 @@ AcDbLine
   0
 LINE
   5
-29B
+1E5
 330
 17
 100
@@ -14943,7 +12683,7 @@ AcDbLine
   0
 LINE
   5
-29C
+1E6
 330
 17
 100
@@ -14967,7 +12707,7 @@ AcDbLine
   0
 LINE
   5
-29D
+1E7
 330
 17
 100
@@ -14991,7 +12731,7 @@ AcDbLine
   0
 LINE
   5
-29E
+1E8
 330
 17
 100
@@ -15015,7 +12755,7 @@ AcDbLine
   0
 LINE
   5
-29F
+1E9
 330
 17
 100
@@ -15039,7 +12779,7 @@ AcDbLine
   0
 LINE
   5
-2A0
+1EA
 330
 17
 100
@@ -15063,7 +12803,7 @@ AcDbLine
   0
 LINE
   5
-2A1
+1EB
 330
 17
 100
@@ -15087,7 +12827,7 @@ AcDbLine
   0
 LINE
   5
-2A2
+1EC
 330
 17
 100
@@ -15111,7 +12851,7 @@ AcDbLine
   0
 LINE
   5
-2A3
+1ED
 330
 17
 100
@@ -15135,7 +12875,7 @@ AcDbLine
   0
 LINE
   5
-2A4
+1EE
 330
 17
 100
@@ -15159,7 +12899,7 @@ AcDbLine
   0
 LINE
   5
-2A5
+1EF
 330
 17
 100
@@ -15183,7 +12923,7 @@ AcDbLine
   0
 LINE
   5
-2A6
+1F0
 330
 17
 100
@@ -15207,7 +12947,7 @@ AcDbLine
   0
 LINE
   5
-2A7
+1F1
 330
 17
 100
@@ -15231,7 +12971,7 @@ AcDbLine
   0
 LINE
   5
-2A8
+1F2
 330
 17
 100
@@ -15255,7 +12995,7 @@ AcDbLine
   0
 LINE
   5
-2A9
+1F3
 330
 17
 100
@@ -15279,7 +13019,7 @@ AcDbLine
   0
 LINE
   5
-2AA
+1F4
 330
 17
 100
@@ -15303,7 +13043,7 @@ AcDbLine
   0
 LINE
   5
-2AB
+1F5
 330
 17
 100
@@ -15327,7 +13067,7 @@ AcDbLine
   0
 LINE
   5
-2AC
+1F6
 330
 17
 100
@@ -15351,7 +13091,7 @@ AcDbLine
   0
 LINE
   5
-2AD
+1F7
 330
 17
 100
@@ -15375,7 +13115,7 @@ AcDbLine
   0
 LINE
   5
-2AE
+1F8
 330
 17
 100
@@ -15399,7 +13139,7 @@ AcDbLine
   0
 LINE
   5
-2AF
+1F9
 330
 17
 100
@@ -15423,7 +13163,7 @@ AcDbLine
   0
 LINE
   5
-2B0
+1FA
 330
 17
 100
@@ -15447,7 +13187,7 @@ AcDbLine
   0
 LINE
   5
-2B1
+1FB
 330
 17
 100
@@ -15471,7 +13211,7 @@ AcDbLine
   0
 LINE
   5
-2B2
+1FC
 330
 17
 100
@@ -15495,7 +13235,7 @@ AcDbLine
   0
 LINE
   5
-2B3
+1FD
 330
 17
 100
@@ -15519,7 +13259,7 @@ AcDbLine
   0
 LINE
   5
-2B4
+1FE
 330
 17
 100
@@ -15543,7 +13283,7 @@ AcDbLine
   0
 LINE
   5
-2B5
+1FF
 330
 17
 100
@@ -15567,7 +13307,7 @@ AcDbLine
   0
 LINE
   5
-2B6
+200
 330
 17
 100
@@ -15591,7 +13331,7 @@ AcDbLine
   0
 LINE
   5
-2B7
+201
 330
 17
 100
@@ -15615,7 +13355,7 @@ AcDbLine
   0
 LINE
   5
-2B8
+202
 330
 17
 100
@@ -15639,7 +13379,7 @@ AcDbLine
   0
 LINE
   5
-2B9
+203
 330
 17
 100
@@ -15663,7 +13403,7 @@ AcDbLine
   0
 LINE
   5
-2BA
+204
 330
 17
 100
@@ -15687,7 +13427,7 @@ AcDbLine
   0
 LINE
   5
-2BB
+205
 330
 17
 100
@@ -15711,7 +13451,7 @@ AcDbLine
   0
 LINE
   5
-2BC
+206
 330
 17
 100
@@ -15735,7 +13475,7 @@ AcDbLine
   0
 LINE
   5
-2BD
+207
 330
 17
 100
@@ -15759,7 +13499,7 @@ AcDbLine
   0
 LINE
   5
-2BE
+208
 330
 17
 100
@@ -15783,7 +13523,7 @@ AcDbLine
   0
 LINE
   5
-2BF
+209
 330
 17
 100
@@ -15807,7 +13547,7 @@ AcDbLine
   0
 LINE
   5
-2C0
+20A
 330
 17
 100
@@ -15831,7 +13571,7 @@ AcDbLine
   0
 LINE
   5
-2C1
+20B
 330
 17
 100
@@ -15855,7 +13595,7 @@ AcDbLine
   0
 LINE
   5
-2C2
+20C
 330
 17
 100
@@ -15879,7 +13619,7 @@ AcDbLine
   0
 LINE
   5
-2C3
+20D
 330
 17
 100
@@ -15903,7 +13643,7 @@ AcDbLine
   0
 LINE
   5
-2C4
+20E
 330
 17
 100
@@ -15927,7 +13667,7 @@ AcDbLine
   0
 LINE
   5
-2C5
+20F
 330
 17
 100
@@ -15951,7 +13691,7 @@ AcDbLine
   0
 LINE
   5
-2C6
+210
 330
 17
 100
@@ -15975,7 +13715,7 @@ AcDbLine
   0
 LINE
   5
-2C7
+211
 330
 17
 100
@@ -15999,7 +13739,7 @@ AcDbLine
   0
 LINE
   5
-2C8
+212
 330
 17
 100
@@ -16023,7 +13763,7 @@ AcDbLine
   0
 LINE
   5
-2C9
+213
 330
 17
 100
@@ -16047,7 +13787,7 @@ AcDbLine
   0
 LINE
   5
-2CA
+214
 330
 17
 100
@@ -16071,7 +13811,7 @@ AcDbLine
   0
 LINE
   5
-2CB
+215
 330
 17
 100
@@ -16095,7 +13835,7 @@ AcDbLine
   0
 LINE
   5
-2CC
+216
 330
 17
 100
@@ -16119,7 +13859,7 @@ AcDbLine
   0
 LINE
   5
-2CD
+217
 330
 17
 100
@@ -16143,7 +13883,7 @@ AcDbLine
   0
 LINE
   5
-2CE
+218
 330
 17
 100
@@ -16167,7 +13907,7 @@ AcDbLine
   0
 LINE
   5
-2CF
+219
 330
 17
 100
@@ -16191,7 +13931,7 @@ AcDbLine
   0
 LINE
   5
-2D0
+21A
 330
 17
 100
@@ -16215,7 +13955,7 @@ AcDbLine
   0
 LINE
   5
-2D1
+21B
 330
 17
 100
@@ -16239,7 +13979,7 @@ AcDbLine
   0
 LINE
   5
-2D2
+21C
 330
 17
 100
@@ -16263,7 +14003,7 @@ AcDbLine
   0
 LINE
   5
-2D3
+21D
 330
 17
 100
@@ -16287,7 +14027,7 @@ AcDbLine
   0
 LINE
   5
-2D4
+21E
 330
 17
 100
@@ -16311,7 +14051,7 @@ AcDbLine
   0
 LINE
   5
-2D5
+21F
 330
 17
 100
@@ -16335,7 +14075,7 @@ AcDbLine
   0
 LINE
   5
-2D6
+220
 330
 17
 100
@@ -16359,7 +14099,7 @@ AcDbLine
   0
 LINE
   5
-2D7
+221
 330
 17
 100
@@ -16383,7 +14123,7 @@ AcDbLine
   0
 LINE
   5
-2D8
+222
 330
 17
 100
@@ -16407,7 +14147,7 @@ AcDbLine
   0
 LINE
   5
-2D9
+223
 330
 17
 100
@@ -16431,7 +14171,7 @@ AcDbLine
   0
 LINE
   5
-2DA
+224
 330
 17
 100
@@ -16455,7 +14195,7 @@ AcDbLine
   0
 LINE
   5
-2DB
+225
 330
 17
 100
@@ -16479,7 +14219,7 @@ AcDbLine
   0
 LINE
   5
-2DC
+226
 330
 17
 100
@@ -16503,7 +14243,7 @@ AcDbLine
   0
 LINE
   5
-2DD
+227
 330
 17
 100
@@ -16527,7 +14267,7 @@ AcDbLine
   0
 LINE
   5
-2DE
+228
 330
 17
 100
@@ -16551,7 +14291,7 @@ AcDbLine
   0
 LINE
   5
-2DF
+229
 330
 17
 100
@@ -16575,7 +14315,7 @@ AcDbLine
   0
 LINE
   5
-2E0
+22A
 330
 17
 100
@@ -16599,7 +14339,7 @@ AcDbLine
   0
 LINE
   5
-2E1
+22B
 330
 17
 100
@@ -16623,7 +14363,7 @@ AcDbLine
   0
 LINE
   5
-2E2
+22C
 330
 17
 100
@@ -16647,7 +14387,7 @@ AcDbLine
   0
 LINE
   5
-2E3
+22D
 330
 17
 100
@@ -16671,7 +14411,7 @@ AcDbLine
   0
 LINE
   5
-2E4
+22E
 330
 17
 100
@@ -16695,7 +14435,7 @@ AcDbLine
   0
 LINE
   5
-2E5
+22F
 330
 17
 100
@@ -16719,7 +14459,7 @@ AcDbLine
   0
 LINE
   5
-2E6
+230
 330
 17
 100
@@ -16743,7 +14483,7 @@ AcDbLine
   0
 LINE
   5
-2E7
+231
 330
 17
 100
@@ -16767,7 +14507,7 @@ AcDbLine
   0
 LINE
   5
-2E8
+232
 330
 17
 100
@@ -16791,7 +14531,7 @@ AcDbLine
   0
 LINE
   5
-2E9
+233
 330
 17
 100
@@ -16815,7 +14555,7 @@ AcDbLine
   0
 LINE
   5
-2EA
+234
 330
 17
 100
@@ -16839,7 +14579,7 @@ AcDbLine
   0
 LINE
   5
-2EB
+235
 330
 17
 100
@@ -16863,7 +14603,7 @@ AcDbLine
   0
 LINE
   5
-2EC
+236
 330
 17
 100
@@ -16887,7 +14627,7 @@ AcDbLine
   0
 LINE
   5
-2ED
+237
 330
 17
 100
@@ -16911,7 +14651,7 @@ AcDbLine
   0
 LINE
   5
-2EE
+238
 330
 17
 100
@@ -16935,7 +14675,7 @@ AcDbLine
   0
 LINE
   5
-2EF
+239
 330
 17
 100
@@ -16959,7 +14699,7 @@ AcDbLine
   0
 LINE
   5
-2F0
+23A
 330
 17
 100
@@ -16983,7 +14723,7 @@ AcDbLine
   0
 LINE
   5
-2F1
+23B
 330
 17
 100
@@ -17007,7 +14747,7 @@ AcDbLine
   0
 LINE
   5
-2F2
+23C
 330
 17
 100
@@ -17031,7 +14771,7 @@ AcDbLine
   0
 LINE
   5
-2F3
+23D
 330
 17
 100
@@ -17055,7 +14795,7 @@ AcDbLine
   0
 LINE
   5
-2F4
+23E
 330
 17
 100
@@ -17079,7 +14819,7 @@ AcDbLine
   0
 LINE
   5
-2F5
+23F
 330
 17
 100
@@ -17103,7 +14843,7 @@ AcDbLine
   0
 LINE
   5
-2F6
+240
 330
 17
 100
@@ -17127,7 +14867,7 @@ AcDbLine
   0
 LINE
   5
-2F7
+241
 330
 17
 100
@@ -17151,7 +14891,7 @@ AcDbLine
   0
 LINE
   5
-2F8
+242
 330
 17
 100
@@ -17175,7 +14915,7 @@ AcDbLine
   0
 LINE
   5
-2F9
+243
 330
 17
 100
@@ -17199,7 +14939,7 @@ AcDbLine
   0
 LINE
   5
-2FA
+244
 330
 17
 100
@@ -17223,7 +14963,7 @@ AcDbLine
   0
 LINE
   5
-2FB
+245
 330
 17
 100
@@ -17247,7 +14987,7 @@ AcDbLine
   0
 LINE
   5
-2FC
+246
 330
 17
 100
@@ -17271,7 +15011,7 @@ AcDbLine
   0
 LINE
   5
-2FD
+247
 330
 17
 100
@@ -17295,7 +15035,7 @@ AcDbLine
   0
 LINE
   5
-2FE
+248
 330
 17
 100
@@ -17319,7 +15059,7 @@ AcDbLine
   0
 LINE
   5
-2FF
+249
 330
 17
 100
@@ -17343,7 +15083,7 @@ AcDbLine
   0
 LINE
   5
-300
+24A
 330
 17
 100
@@ -17367,7 +15107,7 @@ AcDbLine
   0
 LINE
   5
-301
+24B
 330
 17
 100
@@ -17391,7 +15131,7 @@ AcDbLine
   0
 LINE
   5
-302
+24C
 330
 17
 100
@@ -17415,7 +15155,7 @@ AcDbLine
   0
 LINE
   5
-303
+24D
 330
 17
 100
@@ -17439,7 +15179,7 @@ AcDbLine
   0
 LINE
   5
-304
+24E
 330
 17
 100
@@ -17463,7 +15203,7 @@ AcDbLine
   0
 LINE
   5
-305
+24F
 330
 17
 100
@@ -17487,7 +15227,7 @@ AcDbLine
   0
 LINE
   5
-306
+250
 330
 17
 100
@@ -17511,7 +15251,7 @@ AcDbLine
   0
 LINE
   5
-307
+251
 330
 17
 100
@@ -17535,7 +15275,7 @@ AcDbLine
   0
 LINE
   5
-308
+252
 330
 17
 100
@@ -17559,7 +15299,7 @@ AcDbLine
   0
 LINE
   5
-309
+253
 330
 17
 100
@@ -17583,7 +15323,7 @@ AcDbLine
   0
 LINE
   5
-30A
+254
 330
 17
 100
@@ -17607,7 +15347,7 @@ AcDbLine
   0
 LINE
   5
-30B
+255
 330
 17
 100
@@ -17631,7 +15371,7 @@ AcDbLine
   0
 LINE
   5
-30C
+256
 330
 17
 100
@@ -17655,7 +15395,7 @@ AcDbLine
   0
 LINE
   5
-30D
+257
 330
 17
 100
@@ -17679,7 +15419,7 @@ AcDbLine
   0
 LINE
   5
-30E
+258
 330
 17
 100
@@ -17703,7 +15443,7 @@ AcDbLine
   0
 LINE
   5
-30F
+259
 330
 17
 100
@@ -17727,7 +15467,7 @@ AcDbLine
   0
 LINE
   5
-310
+25A
 330
 17
 100
@@ -17751,7 +15491,7 @@ AcDbLine
   0
 LINE
   5
-311
+25B
 330
 17
 100
@@ -17775,7 +15515,7 @@ AcDbLine
   0
 LINE
   5
-312
+25C
 330
 17
 100
@@ -17799,7 +15539,7 @@ AcDbLine
   0
 LINE
   5
-313
+25D
 330
 17
 100
@@ -17823,7 +15563,7 @@ AcDbLine
   0
 LINE
   5
-314
+25E
 330
 17
 100
@@ -17847,7 +15587,7 @@ AcDbLine
   0
 LINE
   5
-315
+25F
 330
 17
 100
@@ -17871,7 +15611,7 @@ AcDbLine
   0
 LINE
   5
-316
+260
 330
 17
 100
@@ -17895,7 +15635,7 @@ AcDbLine
   0
 LINE
   5
-317
+261
 330
 17
 100
@@ -17919,7 +15659,7 @@ AcDbLine
   0
 LINE
   5
-318
+262
 330
 17
 100
@@ -17943,7 +15683,7 @@ AcDbLine
   0
 LINE
   5
-319
+263
 330
 17
 100
@@ -17967,7 +15707,7 @@ AcDbLine
   0
 LINE
   5
-31A
+264
 330
 17
 100
@@ -17991,7 +15731,7 @@ AcDbLine
   0
 LINE
   5
-31B
+265
 330
 17
 100
@@ -18015,7 +15755,7 @@ AcDbLine
   0
 LINE
   5
-31C
+266
 330
 17
 100
@@ -18039,7 +15779,7 @@ AcDbLine
   0
 LINE
   5
-31D
+267
 330
 17
 100
@@ -18063,7 +15803,7 @@ AcDbLine
   0
 LINE
   5
-31E
+268
 330
 17
 100
@@ -18087,7 +15827,7 @@ AcDbLine
   0
 LINE
   5
-31F
+269
 330
 17
 100
@@ -18111,7 +15851,7 @@ AcDbLine
   0
 LINE
   5
-320
+26A
 330
 17
 100
@@ -18135,7 +15875,7 @@ AcDbLine
   0
 LINE
   5
-321
+26B
 330
 17
 100
@@ -18159,7 +15899,7 @@ AcDbLine
   0
 LINE
   5
-322
+26C
 330
 17
 100
@@ -18183,7 +15923,7 @@ AcDbLine
   0
 LINE
   5
-323
+26D
 330
 17
 100
@@ -18207,7 +15947,7 @@ AcDbLine
   0
 LINE
   5
-324
+26E
 330
 17
 100
@@ -18231,7 +15971,7 @@ AcDbLine
   0
 LINE
   5
-325
+26F
 330
 17
 100
@@ -18255,7 +15995,7 @@ AcDbLine
   0
 LINE
   5
-326
+270
 330
 17
 100
@@ -18279,7 +16019,7 @@ AcDbLine
   0
 LINE
   5
-327
+271
 330
 17
 100
@@ -18303,7 +16043,7 @@ AcDbLine
   0
 LINE
   5
-328
+272
 330
 17
 100
@@ -18327,7 +16067,7 @@ AcDbLine
   0
 LINE
   5
-329
+273
 330
 17
 100
@@ -18351,7 +16091,7 @@ AcDbLine
   0
 LINE
   5
-32A
+274
 330
 17
 100
@@ -18375,7 +16115,7 @@ AcDbLine
   0
 LINE
   5
-32B
+275
 330
 17
 100
@@ -18399,7 +16139,7 @@ AcDbLine
   0
 LINE
   5
-32C
+276
 330
 17
 100
@@ -18423,7 +16163,7 @@ AcDbLine
   0
 LINE
   5
-32D
+277
 330
 17
 100
@@ -18447,7 +16187,7 @@ AcDbLine
   0
 LINE
   5
-32E
+278
 330
 17
 100
@@ -18471,7 +16211,7 @@ AcDbLine
   0
 LINE
   5
-32F
+279
 330
 17
 100
@@ -18495,7 +16235,7 @@ AcDbLine
   0
 LINE
   5
-330
+27A
 330
 17
 100
@@ -18519,7 +16259,7 @@ AcDbLine
   0
 LINE
   5
-331
+27B
 330
 17
 100
@@ -18543,7 +16283,7 @@ AcDbLine
   0
 LINE
   5
-332
+27C
 330
 17
 100
@@ -18567,7 +16307,7 @@ AcDbLine
   0
 LINE
   5
-333
+27D
 330
 17
 100
@@ -18591,7 +16331,7 @@ AcDbLine
   0
 LINE
   5
-334
+27E
 330
 17
 100
@@ -18615,7 +16355,7 @@ AcDbLine
   0
 LINE
   5
-335
+27F
 330
 17
 100
@@ -18639,7 +16379,7 @@ AcDbLine
   0
 LINE
   5
-336
+280
 330
 17
 100
@@ -18663,7 +16403,7 @@ AcDbLine
   0
 LINE
   5
-337
+281
 330
 17
 100
@@ -18687,7 +16427,7 @@ AcDbLine
   0
 LINE
   5
-338
+282
 330
 17
 100
@@ -18711,7 +16451,7 @@ AcDbLine
   0
 LINE
   5
-339
+283
 330
 17
 100
@@ -18735,7 +16475,7 @@ AcDbLine
   0
 LINE
   5
-33A
+284
 330
 17
 100
@@ -18759,7 +16499,7 @@ AcDbLine
   0
 LINE
   5
-33B
+285
 330
 17
 100
@@ -18783,7 +16523,7 @@ AcDbLine
   0
 LINE
   5
-33C
+286
 330
 17
 100
@@ -18807,7 +16547,7 @@ AcDbLine
   0
 LINE
   5
-33D
+287
 330
 17
 100
@@ -18831,7 +16571,7 @@ AcDbLine
   0
 LINE
   5
-33E
+288
 330
 17
 100
@@ -18855,7 +16595,7 @@ AcDbLine
   0
 LINE
   5
-33F
+289
 330
 17
 100
@@ -18879,7 +16619,7 @@ AcDbLine
   0
 LINE
   5
-340
+28A
 330
 17
 100
@@ -18903,7 +16643,7 @@ AcDbLine
   0
 LINE
   5
-341
+28B
 330
 17
 100
@@ -18927,7 +16667,7 @@ AcDbLine
   0
 LINE
   5
-342
+28C
 330
 17
 100
@@ -18951,7 +16691,7 @@ AcDbLine
   0
 LINE
   5
-343
+28D
 330
 17
 100
@@ -18975,7 +16715,7 @@ AcDbLine
   0
 LINE
   5
-344
+28E
 330
 17
 100
@@ -18999,7 +16739,7 @@ AcDbLine
   0
 LINE
   5
-345
+28F
 330
 17
 100
@@ -19023,7 +16763,7 @@ AcDbLine
   0
 LINE
   5
-346
+290
 330
 17
 100
@@ -19047,7 +16787,7 @@ AcDbLine
   0
 LINE
   5
-347
+291
 330
 17
 100
@@ -19071,7 +16811,7 @@ AcDbLine
   0
 LINE
   5
-348
+292
 330
 17
 100
@@ -19095,7 +16835,7 @@ AcDbLine
   0
 LINE
   5
-349
+293
 330
 17
 100
@@ -19119,7 +16859,7 @@ AcDbLine
   0
 CIRCLE
   5
-34A
+294
 330
 17
 100
@@ -19139,7 +16879,7 @@ AcDbCircle
   0
 CIRCLE
   5
-34B
+295
 330
 17
 100
@@ -19159,7 +16899,7 @@ AcDbCircle
   0
 CIRCLE
   5
-34C
+296
 330
 17
 100
@@ -19179,7 +16919,7 @@ AcDbCircle
   0
 LINE
   5
-34D
+297
 330
 17
 100
@@ -19203,7 +16943,7 @@ AcDbLine
   0
 LINE
   5
-34E
+298
 330
 17
 100
@@ -19227,7 +16967,7 @@ AcDbLine
   0
 ARC
   5
-34F
+299
 330
 17
 100
@@ -19253,7 +16993,7 @@ AcDbArc
   0
 ARC
   5
-350
+29A
 330
 17
 100
@@ -19279,7 +17019,7 @@ AcDbArc
   0
 LINE
   5
-351
+29B
 330
 17
 100
@@ -19303,7 +17043,7 @@ AcDbLine
   0
 LINE
   5
-352
+29C
 330
 17
 100
@@ -19327,7 +17067,7 @@ AcDbLine
   0
 ARC
   5
-353
+29D
 330
 17
 100
@@ -19353,7 +17093,7 @@ AcDbArc
   0
 ARC
   5
-354
+29E
 330
 17
 100
@@ -19379,7 +17119,7 @@ AcDbArc
   0
 LINE
   5
-355
+29F
 330
 17
 100
@@ -19403,7 +17143,7 @@ AcDbLine
   0
 LINE
   5
-356
+2A0
 330
 17
 100
@@ -19427,7 +17167,7 @@ AcDbLine
   0
 ARC
   5
-357
+2A1
 330
 17
 100
@@ -19453,7 +17193,7 @@ AcDbArc
   0
 ARC
   5
-358
+2A2
 330
 17
 100
@@ -19479,7 +17219,7 @@ AcDbArc
   0
 LINE
   5
-359
+2A3
 330
 17
 100
@@ -19503,7 +17243,7 @@ AcDbLine
   0
 LINE
   5
-35A
+2A4
 330
 17
 100
@@ -19527,7 +17267,7 @@ AcDbLine
   0
 ARC
   5
-35B
+2A5
 330
 17
 100
@@ -19553,7 +17293,7 @@ AcDbArc
   0
 ARC
   5
-35C
+2A6
 330
 17
 100
@@ -19576,10 +17316,550 @@ AcDbArc
 90.0
  51
 -90.0
+  0
+LINE
+  5
+2A7
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+6.45
+ 20
+4.7
+ 30
+0.0
+ 11
+8.55
+ 21
+4.7
+ 31
+0.0
+  0
+LINE
+  5
+2A8
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+6.45
+ 20
+1.3
+ 30
+0.0
+ 11
+8.55
+ 21
+1.3
+ 31
+0.0
+  0
+ARC
+  5
+2A9
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+8.55
+ 20
+3.0
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2AA
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+6.45
+ 20
+3.0
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2AB
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+6.45
+ 20
+127.2
+ 30
+0.0
+ 11
+8.55
+ 21
+127.2
+ 31
+0.0
+  0
+LINE
+  5
+2AC
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+6.45
+ 20
+123.8
+ 30
+0.0
+ 11
+8.55
+ 21
+123.8
+ 31
+0.0
+  0
+ARC
+  5
+2AD
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+8.55
+ 20
+125.5
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2AE
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+6.45
+ 20
+125.5
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2AF
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+4.7
+ 30
+0.0
+ 11
+176.19
+ 21
+4.7
+ 31
+0.0
+  0
+LINE
+  5
+2B0
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+1.3
+ 30
+0.0
+ 11
+176.19
+ 21
+1.3
+ 31
+0.0
+  0
+ARC
+  5
+2B1
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+176.19
+ 20
+3.0
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2B2
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+174.08999999999997
+ 20
+3.0
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2B3
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+127.2
+ 30
+0.0
+ 11
+176.19
+ 21
+127.2
+ 31
+0.0
+  0
+LINE
+  5
+2B4
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+123.8
+ 30
+0.0
+ 11
+176.19
+ 21
+123.8
+ 31
+0.0
+  0
+ARC
+  5
+2B5
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+176.19
+ 20
+125.5
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2B6
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+174.08999999999997
+ 20
+125.5
+ 30
+0.0
+ 40
+1.7
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2B7
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+131.0
+ 20
+12.5
+ 30
+0.0
+ 11
+131.0
+ 21
+13.5
+ 31
+0.0
+  0
+LINE
+  5
+2B8
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbLine
+ 10
+142.0
+ 20
+12.5
+ 30
+0.0
+ 11
+142.0
+ 21
+13.5
+ 31
+0.0
+  0
+ARC
+  5
+2B9
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+136.5
+ 20
+13.5
+ 30
+0.0
+ 40
+5.5
+100
+AcDbArc
+ 50
+0.0
+ 51
+180.0
+  0
+ARC
+  5
+2BA
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+136.5
+ 20
+12.5
+ 30
+0.0
+ 40
+5.5
+100
+AcDbArc
+ 50
+180.0
+ 51
+0.0
+  0
+CIRCLE
+  5
+2BB
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+136.5
+ 20
+28.0
+ 30
+0.0
+ 40
+5.75
+  0
+CIRCLE
+  5
+2BC
+330
+17
+100
+AcDbEntity
+  8
+SCHNITT
+100
+AcDbCircle
+ 10
+24.42
+ 20
+66.68
+ 30
+0.0
+ 40
+1.1
   0
 TEXT
   5
-35D
+2BD
 330
 17
 100
@@ -19615,7 +17895,7 @@ AcDbText
   0
 TEXT
   5
-35E
+2BE
 330
 17
 100
@@ -19651,7 +17931,7 @@ AcDbText
   0
 TEXT
   5
-35F
+2BF
 330
 17
 100
@@ -19687,7 +17967,7 @@ AcDbText
   0
 TEXT
   5
-360
+2C0
 330
 17
 100
@@ -19723,7 +18003,7 @@ AcDbText
   0
 TEXT
   5
-361
+2C1
 330
 17
 100
@@ -19759,7 +18039,7 @@ AcDbText
   0
 TEXT
   5
-362
+2C2
 330
 17
 100
@@ -19792,6 +18072,1786 @@ LABELS
 AcDbText
  73
 2
+  0
+LINE
+  5
+2C9
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+144.75
+ 20
+6.0
+ 30
+0.0
+ 11
+178.75
+ 21
+6.0
+ 31
+0.0
+  0
+LINE
+  5
+2CA
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+178.75
+ 20
+6.0
+ 30
+0.0
+ 11
+178.75
+ 21
+35.0
+ 31
+0.0
+  0
+LINE
+  5
+2CB
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+178.75
+ 20
+35.0
+ 30
+0.0
+ 11
+144.75
+ 21
+35.0
+ 31
+0.0
+  0
+LINE
+  5
+2CC
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+144.75
+ 20
+35.0
+ 30
+0.0
+ 11
+144.75
+ 21
+6.0
+ 31
+0.0
+  0
+LINE
+  5
+2CD
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+9.75
+ 20
+37.5
+ 30
+0.0
+ 11
+172.75
+ 21
+37.5
+ 31
+0.0
+  0
+LINE
+  5
+2CE
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+172.75
+ 20
+37.5
+ 30
+0.0
+ 11
+172.75
+ 21
+120.5
+ 31
+0.0
+  0
+LINE
+  5
+2CF
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+172.75
+ 20
+120.5
+ 30
+0.0
+ 11
+9.75
+ 21
+120.5
+ 31
+0.0
+  0
+LINE
+  5
+2D0
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+9.75
+ 20
+120.5
+ 30
+0.0
+ 11
+9.75
+ 21
+37.5
+ 31
+0.0
+  0
+LINE
+  5
+2D1
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+146.25
+ 20
+7.5
+ 30
+0.0
+ 11
+177.25
+ 21
+7.5
+ 31
+0.0
+  0
+LINE
+  5
+2D2
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+177.25
+ 20
+7.5
+ 30
+0.0
+ 11
+177.25
+ 21
+33.5
+ 31
+0.0
+  0
+LINE
+  5
+2D3
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+177.25
+ 20
+33.5
+ 30
+0.0
+ 11
+146.25
+ 21
+33.5
+ 31
+0.0
+  0
+LINE
+  5
+2D4
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+146.25
+ 20
+33.5
+ 30
+0.0
+ 11
+146.25
+ 21
+7.5
+ 31
+0.0
+  0
+LINE
+  5
+2D5
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+11.25
+ 20
+43.52
+ 30
+0.0
+ 11
+171.25
+ 21
+43.52
+ 31
+0.0
+  0
+LINE
+  5
+2D6
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+171.25
+ 20
+43.52
+ 30
+0.0
+ 11
+171.25
+ 21
+114.47999999999999
+ 31
+0.0
+  0
+LINE
+  5
+2D7
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+171.25
+ 20
+114.47999999999999
+ 30
+0.0
+ 11
+11.25
+ 21
+114.47999999999999
+ 31
+0.0
+  0
+LINE
+  5
+2D8
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+11.25
+ 20
+114.47999999999999
+ 30
+0.0
+ 11
+11.25
+ 21
+43.52
+ 31
+0.0
+  0
+LINE
+  5
+2D9
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+5.25
+ 20
+36.0
+ 30
+0.0
+ 11
+177.25
+ 21
+36.0
+ 31
+0.0
+  0
+LINE
+  5
+2DA
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+177.25
+ 20
+36.0
+ 30
+0.0
+ 11
+177.25
+ 21
+122.0
+ 31
+0.0
+  0
+LINE
+  5
+2DB
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+177.25
+ 20
+122.0
+ 30
+0.0
+ 11
+5.25
+ 21
+122.0
+ 31
+0.0
+  0
+LINE
+  5
+2DC
+330
+17
+100
+AcDbEntity
+  8
+BAUTEIL_REFERENZ
+100
+AcDbLine
+ 10
+5.25
+ 20
+122.0
+ 30
+0.0
+ 11
+5.25
+ 21
+36.0
+ 31
+0.0
+  0
+CIRCLE
+  5
+2DD
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+36.0
+ 20
+28.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2DE
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+36.0
+ 20
+13.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2DF
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+49.0
+ 20
+28.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2E0
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+49.0
+ 20
+13.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2E1
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+62.0
+ 20
+28.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2E2
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+62.0
+ 20
+13.0
+ 30
+0.0
+ 40
+5.4
+  0
+CIRCLE
+  5
+2E3
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+83.0
+ 20
+18.0
+ 30
+0.0
+ 40
+7.25
+  0
+CIRCLE
+  5
+2E4
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+101.0
+ 20
+18.0
+ 30
+0.0
+ 40
+7.25
+  0
+CIRCLE
+  5
+2E5
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+119.0
+ 20
+18.0
+ 30
+0.0
+ 40
+7.25
+  0
+CIRCLE
+  5
+2E6
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+136.5
+ 20
+28.0
+ 30
+0.0
+ 40
+6.9
+  0
+CIRCLE
+  5
+2E7
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+136.5
+ 20
+28.0
+ 30
+0.0
+ 40
+8.1
+  0
+CIRCLE
+  5
+2E8
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+24.42
+ 20
+66.68
+ 30
+0.0
+ 40
+2.5
+  0
+CIRCLE
+  5
+2E9
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+99.07
+ 20
+88.08
+ 30
+0.0
+ 40
+2.5
+  0
+CIRCLE
+  5
+2EA
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+51.72
+ 20
+93.18
+ 30
+0.0
+ 40
+2.5
+  0
+CIRCLE
+  5
+2EB
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+147.82
+ 20
+70.28
+ 30
+0.0
+ 40
+2.5
+  0
+CIRCLE
+  5
+2EC
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+68.07
+ 20
+63.13
+ 30
+0.0
+ 40
+2.5
+  0
+LINE
+  5
+2ED
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+6.449999999999999
+ 20
+6.1
+ 30
+0.0
+ 11
+8.55
+ 21
+6.1
+ 31
+0.0
+  0
+LINE
+  5
+2EE
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+6.449999999999999
+ 20
+-0.10000000000000009
+ 30
+0.0
+ 11
+8.55
+ 21
+-0.10000000000000009
+ 31
+0.0
+  0
+ARC
+  5
+2EF
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+8.55
+ 20
+3.0
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2F0
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+6.449999999999999
+ 20
+3.0
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2F1
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+6.449999999999999
+ 20
+128.6
+ 30
+0.0
+ 11
+8.55
+ 21
+128.6
+ 31
+0.0
+  0
+LINE
+  5
+2F2
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+6.449999999999999
+ 20
+122.4
+ 30
+0.0
+ 11
+8.55
+ 21
+122.4
+ 31
+0.0
+  0
+ARC
+  5
+2F3
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+8.55
+ 20
+125.5
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2F4
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+6.449999999999999
+ 20
+125.5
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2F5
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+6.1
+ 30
+0.0
+ 11
+176.19
+ 21
+6.1
+ 31
+0.0
+  0
+LINE
+  5
+2F6
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+-0.10000000000000009
+ 30
+0.0
+ 11
+176.19
+ 21
+-0.10000000000000009
+ 31
+0.0
+  0
+ARC
+  5
+2F7
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+176.19
+ 20
+3.0
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2F8
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+174.08999999999997
+ 20
+3.0
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2F9
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+128.6
+ 30
+0.0
+ 11
+176.19
+ 21
+128.6
+ 31
+0.0
+  0
+LINE
+  5
+2FA
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+174.08999999999997
+ 20
+122.4
+ 30
+0.0
+ 11
+176.19
+ 21
+122.4
+ 31
+0.0
+  0
+ARC
+  5
+2FB
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+176.19
+ 20
+125.5
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+2FC
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+174.08999999999997
+ 20
+125.5
+ 30
+0.0
+ 40
+3.1
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+2FD
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+7.65
+ 20
+42.5
+ 30
+0.0
+ 11
+9.85
+ 21
+42.5
+ 31
+0.0
+  0
+LINE
+  5
+2FE
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+7.65
+ 20
+36.5
+ 30
+0.0
+ 11
+9.85
+ 21
+36.5
+ 31
+0.0
+  0
+ARC
+  5
+2FF
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+9.85
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+300
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+7.65
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+301
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+7.65
+ 20
+121.5
+ 30
+0.0
+ 11
+9.85
+ 21
+121.5
+ 31
+0.0
+  0
+LINE
+  5
+302
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+7.65
+ 20
+115.5
+ 30
+0.0
+ 11
+9.85
+ 21
+115.5
+ 31
+0.0
+  0
+ARC
+  5
+303
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+9.85
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+304
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+7.65
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+305
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+172.65
+ 20
+42.5
+ 30
+0.0
+ 11
+174.85
+ 21
+42.5
+ 31
+0.0
+  0
+LINE
+  5
+306
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+172.65
+ 20
+36.5
+ 30
+0.0
+ 11
+174.85
+ 21
+36.5
+ 31
+0.0
+  0
+ARC
+  5
+307
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+174.85
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+308
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+172.65
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+309
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+172.65
+ 20
+121.5
+ 30
+0.0
+ 11
+174.85
+ 21
+121.5
+ 31
+0.0
+  0
+LINE
+  5
+30A
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbLine
+ 10
+172.65
+ 20
+115.5
+ 30
+0.0
+ 11
+174.85
+ 21
+115.5
+ 31
+0.0
+  0
+ARC
+  5
+30B
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+174.85
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+270.0
+ 51
+90.0
+  0
+ARC
+  5
+30C
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+172.65
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
+100
+AcDbArc
+ 50
+90.0
+ 51
+270.0
+  0
+LINE
+  5
+30D
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+129.5
+ 20
+12.5
+ 30
+0.0
+ 11
+129.5
+ 21
+13.5
+ 31
+0.0
+  0
+LINE
+  5
+30E
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbLine
+ 10
+143.5
+ 20
+12.5
+ 30
+0.0
+ 11
+143.5
+ 21
+13.5
+ 31
+0.0
+  0
+ARC
+  5
+30F
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+136.5
+ 20
+13.5
+ 30
+0.0
+ 40
+7.0
+100
+AcDbArc
+ 50
+0.0
+ 51
+180.0
+  0
+ARC
+  5
+310
+330
+17
+100
+AcDbEntity
+  8
+FREIHALTEN
+100
+AcDbCircle
+ 10
+136.5
+ 20
+12.5
+ 30
+0.0
+ 40
+7.0
+100
+AcDbArc
+ 50
+180.0
+ 51
+0.0
+  0
+CIRCLE
+  5
+311
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+8.75
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+  0
+CIRCLE
+  5
+312
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+8.75
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
+  0
+CIRCLE
+  5
+313
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+173.75
+ 20
+39.5
+ 30
+0.0
+ 40
+3.0
+  0
+CIRCLE
+  5
+314
+330
+17
+100
+AcDbEntity
+  8
+SCHRAUBENKOPF
+100
+AcDbCircle
+ 10
+173.75
+ 20
+118.5
+ 30
+0.0
+ 40
+3.0
   0
 ENDSEC
   0
@@ -20783,7 +20843,7 @@ CREATED_BY_EZDXF
   3
 WRITTEN_BY_EZDXF
 350
-82
+318
   0
 DICTIONARYVAR
   5
@@ -20795,11 +20855,11 @@ DictionaryVariables
 280
 0
   1
-1.4.3 @ 2026-11-05T09:34:48.770735+00:00
+1.4.3 @ 2026-11-30T13:21:34.374080+00:00
   0
 DICTIONARYVAR
   5
-82
+318
 330
 2D
 100
@@ -20807,7 +20867,7 @@ DictionaryVariables
 280
 0
   1
-1.4.3 @ 2026-11-05T09:35:41.490887+00:00
+1.4.3 @ 2026-11-30T13:21:34.380875+00:00
   0
 ENDSEC
   0

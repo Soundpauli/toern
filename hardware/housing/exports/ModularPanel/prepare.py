@@ -17,7 +17,7 @@ def label(text,x,y,h=3.0,align='center',rotation=0):S['labels'].append({'text':t
 rect(0,0,182.5,128.5,S['cut_lines']);rect(*S['led'],S['engrave_lines'])
 for x in [7.5,175.14]:
  for y in [3,125.5]:
-  S['slots'].append([x,y,5.5,3.2]);S['rack_head_slots'].append([x,y,8.3,6])
+  S['slots'].append([x,y,5.5,3.4]);S['rack_head_slots'].append([x,y,8.3,6.2])
 # Compact paired MIDI/CLOCK/SIDE columns, followed by one centred audio row.
 cols=[36,49,62]
 for x,tags in zip(cols,[['MIDI IN','MIDI OUT'],['CLOCK IN','CLOCK OUT'],['SIDECHAIN','']]):
@@ -25,6 +25,8 @@ for x,tags in zip(cols,[['MIDI IN','MIDI OUT'],['CLOCK IN','CLOCK OUT'],['SIDECH
   S['cut_circles'].append([x,y,7.8,tag]);S['clearance_circles'].append([x,y,10.8,'HOLE + 1.5 mm'])
 for x,tag in [(83,'HEADPHONE OUT'),(101,'LINE OUT'),(119,'LINE IN')]:
  S['cut_circles'].append([x,18,11.5,tag]);S['clearance_circles'].append([x,18,14.5,'HOLE + 1.5 mm'])
+S['cut_circles'].append([136.5,28,11.5,'USB-C M11'])
+S['clearance_circles'].extend([[136.5,28,13.8,'USB-C BEZEL 13.8 mm'],[136.5,28,16.2,'USB-C M11 NUT AC 16.2 mm']])
 S['cut_circles'].extend([[161.75,20.5,20,'DIN'],[149.75,11,3,'DIN SCREW'],[173.75,30,3,'DIN SCREW']])
 S['reference_rects'].append([146.25,7.5,31,26,'DIN FLANGE 31 x 26'])
 S['reference_rects'].append([*S['pcb'],'PCB 160 x 70.96'])
@@ -47,12 +49,12 @@ for kind,y in [('IN',28),('OUT',13)]:
  S['icon_polylines'].extend(contours)
  S['direction_icons'].append({'kind':kind,'center_mm':[x,y],'orientation':'right toward bar' if kind=='IN' else 'left away from bar','stroke_mm':.45,'polylines':contours})
 S['midi_type']={'type':'A','label':'MIDI A','jack':'SJ1-3533','tip_pad':2,'ring_pad':3,'tip':'DIN 5 / current sink','ring':'DIN 4 / current source','source':'rev H PCB: J17 pad2 via R7 to U5 data, pad3 via R8 to +3.3 V; J3 pad2 opto cathode, pad3 via R6 opto anode.'}
-S['slots'].append([136.5,18,11,12])
-S['cutout_clearance_slots']=[[136.5,18,14,15]]
+S['slots'].append([136.5,13,11,12])
+S['cutout_clearance_slots']=[[136.5,13,14,15]]
 # Authoritative KiCad MountingHole footprints, mapped to the native-scale STEP placement.
 import re
-pcb_text=(OUT.parent/'PCB/toern_revH/toern_revH.kicad_pcb').read_text()
-S['pcb_mount_holes']=[];S['pcb_mount_source']=str(OUT.parent/'PCB/toern_revH/toern_revH.kicad_pcb')
+pcb_text=(OUT.parent/'PCB/toern_revJ/toern_revJ.kicad_pcb').read_text()
+S['pcb_mount_holes']=[];S['pcb_mount_source']=str(OUT.parent/'PCB/toern_revJ/toern_revJ.kicad_pcb')
 for m in re.finditer(r'\(footprint "MountingHole:MountingHole_2\.2mm_M2"',pcb_text):
  block=pcb_text[m.start():m.start()+1200]
  pos=re.search(r'\(at ([\d.-]+) ([\d.-]+)',block);name=re.search(r'\(property "Reference" "([^"]+)"',block)
@@ -158,10 +160,10 @@ for x,y,w,h in S['slots']:
 for t in S['labels']:ax.text(t['x'],t['y'],t['text'],color='#00894c',fontsize=t['height']*3.1,ha='left' if t['align'] in ['middle_left','left'] else 'center',va='center' if t['align'].startswith('middle') else 'bottom',rotation=t['rotation'],fontweight='bold')
 for poly in S['logo_polylines']+S['icon_polylines']:ax.plot(*zip(*poly),color='#00894c',lw=.6)
 ax.text(91.25,85,'LED · 160 × 80 mm\nengraved outline',ha='center',color='#6f967e',fontsize=12)
-ax.text(91.25,65,'rev H PCB · 160 × 70.96 mm\nflat underside toward panel',ha='center',color='#4b9898',fontsize=10)
+ax.text(91.25,65,'rev J PCB · 160 × 70.96 mm\nflat underside toward panel',ha='center',color='#4b9898',fontsize=10)
 ax.text(161.75,1,'31 × 26 mm DIN flange',ha='center',color='#4b9898',fontsize=6)
 ax.set_aspect('equal');ax.set_xlim(-5,187.5);ax.set_ylim(-5,134);ax.grid(alpha=.1);ax.set_xlabel('mm');ax.set_ylabel('mm')
 ax.set_title('TŒRN modular · 36 HP · 182.5 × 128.5 mm\nBlue: cut · Green: editable engraving text / LED outline\nOrange: 1.5 mm clearance · Red: rack screw heads · Teal: component references',fontsize=12)
 fig.text(.5,.025,'Jack body sizes and rear mounting depths remain to be checked; clearance markers are excluded from modular.dxf.',ha='center',fontsize=9,color='#945c2e')
 fig.tight_layout(rect=(0,.04,1,1));fig.savefig(OUT/'modular.png',dpi=170)
-print('Prepared 36HP revision with real TEXT, DIN screw holes and 5.5 x 3.2 mm mounting slots.')
+print('Prepared 36HP revision with real TEXT, DIN screw holes, 5.5 x 3.4 mm mounting slots, lowered 11 x 12 mm slot at y=13 and USB-C M11 hole (11.5 mm) at (136.5, 28).')

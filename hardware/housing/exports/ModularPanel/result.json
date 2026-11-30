@@ -2,7 +2,7 @@
   "document": "toern_final_v3_v118 v1",
   "sketch": "modular",
   "curves": 665,
-  "circles": 17,
+  "circles": 18,
   "texts": 6,
   "slots": 9,
   "rack_slots": 4,
@@ -12,7 +12,7 @@
   ],
   "slot_center_mm": [
     136.5,
-    18
+    13.0
   ],
   "PCB_mount_holes": [
     {
@@ -42,8 +42,8 @@
     {
       "name": "PCB MountingHole4",
       "position_mm": [
-        14.62,
-        80.33
+        24.42,
+        66.68
       ],
       "STEP_alignment_error_mm": 1.5888218580782548e-14
     },
@@ -938,5 +938,21 @@
       2.8
     ]
   ],
-  "pcb_mounts_preserved": true
+  "pcb_mounts_preserved": true,
+  "rack_slot_mm": [
+    5.5,
+    3.4
+  ],
+  "usb_port_mm": {
+    "center_mm": [
+      136.5,
+      28.0
+    ],
+    "diameter_mm": 11.5,
+    "thread": "M11x1.0",
+    "bezel_od_mm": 13.8,
+    "nut_af_mm": 14.0
+  },
+  "pcb_revision": "revJ",
+  "pcb_board_drill_mm": 2.5
 }

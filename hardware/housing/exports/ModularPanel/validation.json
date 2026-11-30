@@ -1,5 +1,5 @@
 {
-  "base_closed_cut_regions": 27,
+  "base_closed_cut_regions": 28,
   "cover_closed_cut_regions": 5,
   "small_jack_columns_mm": [
     36,
@@ -19,7 +19,7 @@
   "audio_label_y_mm": 28.5,
   "slot_center_mm": [
     136.5,
-    18
+    13.0
   ],
   "slot_width_height_mm": [
     11,
@@ -75,9 +75,28 @@
   "pcb_screw": "M2",
   "pcb_holes_diameter_mm": 2.2,
   "pcb_mounts_preserved": true,
-  "combined_closed_cut_regions": 32,
+  "combined_closed_cut_regions": 33,
   "combined_panel_gap_mm": 4,
   "base_slot_horizontal": true,
   "front_hole_edge_material_mm": 2.1,
-  "base_slot_min_panel_edge_material_mm": 6.25
+  "base_slot_min_panel_edge_material_mm": 6.25,
+  "rack_slot_width_height_mm": [
+    5.5,
+    3.4
+  ],
+  "usb_port_center_mm": [
+    136.5,
+    28.0
+  ],
+  "usb_port_hole_diameter_mm": 11.5,
+  "usb_port_thread": "M11x1.0",
+  "usb_port_bezel_od_mm": 13.8,
+  "usb_port_nut_af_mm": 14.0,
+  "usb_port_nut_ac_mm": 16.17,
+  "pcb_revision": "revJ",
+  "pcb_mounting_hole_4_mm": [
+    24.42,
+    66.68
+  ],
+  "pcb_board_drill_mm": 2.5
 }

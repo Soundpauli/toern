@@ -9,8 +9,8 @@
   "min_part_clearance_mm": 3.9999999999999853,
   "min_plate_clearance_mm": 4.0,
   "entities": {
-    "SCHNITT": 1604,
-    "GRAVUR": 1000
+    "SCHNITT": 1600,
+    "GRAVUR": 1052
   },
   "duplicate_cut_lines_removed": 4,
   "text_outline_sampling_tolerance_mm": 0.001,

@@ -1,0 +1,11 @@
+{
+	"autodeskProduct":	"Fusion360",
+	"type":	"script",
+	"author":	"",
+	"description":	{
+		"":	"Update modular rail slots to 3.4 mm height, lower 11x12 slot to y=13, add M11 USB-C hole (11.5 mm) at (136.5, 28)"
+	},
+	"version":	"1.0.0",
+	"runOnStartup":	false,
+	"supportedOS":	"mac|windows"
+}

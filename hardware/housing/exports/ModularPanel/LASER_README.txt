@@ -17,7 +17,10 @@ Functional labels remain editable Space Grotesk Bold TEXT.
 IN/OUT words replaced by horizontal arrow/bar icons, 0.45 mm rounded strokes:
 upper row points right toward the bar (IN); lower row points left away from it (OUT).
 Icons are fixed engraving outlines on GRAVUR, excluded from SCHNITT.
-Three audio socket cutouts enlarged from diameter 11 to 11.5 mm. Other ports unchanged.
+Three audio socket cutouts are diameter 11.5 mm.
+Eurorack rail mounting slots enlarged to 5.5 x 3.4 mm (was 5.5 x 3.2 mm).
+Vertical 11 x 12 mm slot at x=136.5 mm lowered to y=13.0 mm (aligned with lower jack row).
+USB-C PANEL PORT: diameter 11.5 mm hole at (136.5, 28.0) mm for M11x1.0 threaded barrel (13.8 mm front bezel, 14.0 mm AF / 16.17 mm AC rear hex nut; +0.5 mm clearance over M11 major OD).
 The earlier 70 x 13 mm slot request remains pending placement; it is not applied here.
 
 FRONT CLAMP MOUNTING - M2.5
@@ -31,7 +34,7 @@ PCB mounts remain M2; do not use the larger clamp screws in the PCB holes.
 PCB MOUNTING - FLIPPED ORIENTATION
 Flat PCB underside faces the panel; component side faces into the case.
 PCB is rotated 180 degrees about its long X axis; all five baseplate mounting holes are mirrored vertically to match.
-Five 2.2 mm M2 holes are verified against the CURRENT KiCad board and regenerated STEP.
+Five 2.2 mm M2 panel holes (tight fit on panel; 2.5 mm clearance drills on revJ PCB) match toern_revJ.kicad_pcb (MountingHole4 updated to 24.42, 66.68 mm).
 See reference/PCB_MOUNTING_HOLES.csv. Use these updated coordinates, not the previous unflipped pattern.
 The five PCB screw heads lie beneath the LED: use flush-head mounting or provide an LED spacer gap.
 Rear standoffs are illustrated as 4 mm OD / 2.2 mm ID and 19.205 mm long. Length remains a visualization reference.

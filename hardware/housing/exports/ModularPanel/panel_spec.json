@@ -112,6 +112,12 @@
       "LINE IN"
     ],
     [
+      136.5,
+      28,
+      11.5,
+      "USB-C M11"
+    ],
+    [
       161.75,
       20.5,
       20,
@@ -128,6 +134,12 @@
       30,
       3,
       "DIN SCREW"
+    ],
+    [
+      24.42,
+      66.68,
+      2.2,
+      "PCB MountingHole4"
     ],
     [
       99.07,
@@ -148,12 +160,6 @@
       "PCB MountingHole5"
     ],
     [
-      14.62,
-      80.33,
-      2.2,
-      "PCB MountingHole4"
-    ],
-    [
       68.07,
       63.13,
       2.2,
@@ -165,25 +171,25 @@
       7.5,
       3,
       5.5,
-      3.2
+      3.4
     ],
     [
       7.5,
       125.5,
       5.5,
-      3.2
+      3.4
     ],
     [
       175.14,
       3,
       5.5,
-      3.2
+      3.4
     ],
     [
       175.14,
       125.5,
       5.5,
-      3.2
+      3.4
     ],
     [
       8.75,
@@ -211,7 +217,7 @@
     ],
     [
       136.5,
-      18,
+      13,
       11,
       12
     ]
@@ -378,6 +384,18 @@
       18,
       14.5,
       "HOLE + 1.5 mm"
+    ],
+    [
+      136.5,
+      28,
+      13.8,
+      "USB-C BEZEL 13.8 mm"
+    ],
+    [
+      136.5,
+      28,
+      16.2,
+      "USB-C M11 NUT AC 16.2 mm"
     ]
   ],
   "reference_rects": [
@@ -408,25 +426,25 @@
       7.5,
       3,
       8.3,
-      6
+      6.2
     ],
     [
       7.5,
       125.5,
       8.3,
-      6
+      6.2
     ],
     [
       175.14,
       3,
       8.3,
-      6
+      6.2
     ],
     [
       175.14,
       125.5,
       8.3,
-      6
+      6.2
     ]
   ],
   "direction_icons": [
@@ -1700,12 +1718,18 @@
   "cutout_clearance_slots": [
     [
       136.5,
-      18,
+      13,
       14,
       15
     ]
   ],
   "pcb_mount_holes": [
+    [
+      24.42,
+      66.68,
+      2.2,
+      "PCB MountingHole4"
+    ],
     [
       99.07,
       88.08,
@@ -1725,19 +1749,13 @@
       "PCB MountingHole5"
     ],
     [
-      14.62,
-      80.33,
-      2.2,
-      "PCB MountingHole4"
-    ],
-    [
       68.07,
       63.13,
       2.2,
       "PCB MountingHole3"
     ]
   ],
-  "pcb_mount_source": "/Users/jank/git/toern/hardware/PCB/toern_revH/toern_revH.kicad_pcb",
+  "pcb_mount_source": "/Users/jank/git/toern/hardware/PCB/toern_revJ/toern_revJ.kicad_pcb",
   "PCB_orientation": {
     "rotation_axis": "X",
     "rotation_degrees": 180,
@@ -1746,6 +1764,12 @@
     "standoff_reference_length_mm": 19.205
   },
   "pcb_mount_clearance_circles": [
+    [
+      24.42,
+      66.68,
+      5,
+      "M2 STANDOFF RESERVE"
+    ],
     [
       99.07,
       88.08,
@@ -1761,12 +1785,6 @@
     [
       147.82,
       70.28,
-      5,
-      "M2 STANDOFF RESERVE"
-    ],
-    [
-      14.62,
-      80.33,
       5,
       "M2 STANDOFF RESERVE"
     ],
