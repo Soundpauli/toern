@@ -11,7 +11,7 @@ parser.add_argument('--check', action='store_true', help='Report drift without w
 args = parser.parse_args()
 
 files = {}
-for name in ('app.js', 'encoder-assemblies.js', 'housing-assembly.js', 'led-lighting.js', 'style.css', 'brand.css'):
+for name in ('app.js', 'encoder-assemblies.js', 'housing-assembly.js', 'led-lighting.js', 'laser-cut-finish.js', 'style.css', 'brand.css'):
     files[Path(name)] = SOURCE / name
 for folder in ('assets', 'vendor'):
     for path in (SOURCE / folder).rglob('*'):

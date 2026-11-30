@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createLaserCutFinish } from './laser-cut-finish.js';
 
 function makeShape(outer, holes){
  const shape=new THREE.Shape();
@@ -383,6 +384,7 @@ function makeTouchStudGeometry(plateThickness){
  // inside the touchbutton between the inner acrylic face and the lower backing flange.
  const t=plateThickness;
  const ringSeat=0.48;
+ const topHeight=1.95*0.8; // 20% closer to the outer housing face (the cap base).
  const profile=[
   new THREE.Vector2(0.0, -t-ringSeat-1.65),
   new THREE.Vector2(4.05, -t-ringSeat-1.65),
@@ -393,8 +395,8 @@ function makeTouchStudGeometry(plateThickness){
   new THREE.Vector2(3.75, 0.0),
   new THREE.Vector2(4.75, 0.45),
   new THREE.Vector2(4.75, 0.95),
-  new THREE.Vector2(3.30, 1.95),
-  new THREE.Vector2(0.0, 1.95),
+  new THREE.Vector2(3.30, topHeight),
+  new THREE.Vector2(0.0, topHeight),
  ];
  // Separate profile segments preserve the hard junctions between the straight
  // conical bevel, cylindrical shoulder, and small planar top.
@@ -469,7 +471,7 @@ function makeHexNutGeometry(acrossFlats, thickness, boreRadius, bevel=0.28){
 
 function makeAudioJackEndCap(materials, rotateNut=false){
  // 6.35 mm (1/4") Neutrik panel end-cap mounted on outside of housing wall (local +Y outward, y=0 at outer wall):
- // Matte black stepped/beveled shoulder collar + compact chrome hex nut (11.0 mm AF) + chrome sleeve lip + dark 6.35 mm bore.
+ // Matte black stepped/beveled shoulder collar + satin metal hex nut (11.0 mm AF) + sleeve lip + dark 6.35 mm bore.
  const cap=new THREE.Group();
 
  // Stepped & beveled matte black shoulder collar (Ø 16.2 mm base -> Ø 12.4 mm nut seat, y = 0..2.0 mm)
@@ -484,8 +486,8 @@ function makeAudioJackEndCap(materials, rotateNut=false){
  ];
  cap.add(new THREE.Mesh(new THREE.LatheGeometry(washerProfile, 40), materials.blackCollar));
 
- // Polished chrome hex nut: same 11.0 mm flats, 20% thinner (1.90 -> 1.52 mm).
- const nut=new THREE.Mesh(materials.jack635NutGeo, materials.chrome);
+ // Satin metal hex nut: same 11.0 mm flats, 20% thinner (1.90 -> 1.52 mm).
+ const nut=new THREE.Mesh(materials.jack635NutGeo, materials.endCapMetal);
  nut.scale.y=0.8;
  nut.position.y=1.95;
  if(rotateNut)nut.rotation.y=Math.PI/2;
@@ -502,7 +504,7 @@ function makeAudioJackEndCap(materials, rotateNut=false){
   new THREE.Vector2(3.25, 3.65-0.38),
   new THREE.Vector2(3.25, -3.80),
  ];
- cap.add(new THREE.Mesh(new THREE.LatheGeometry(sleeveProfile, 36), materials.chrome));
+ cap.add(new THREE.Mesh(new THREE.LatheGeometry(sleeveProfile, 36), materials.endCapMetal));
 
  // Deep matte-black recessed 6.35 mm TRS bore
  const boreGeo=new THREE.CylinderGeometry(3.22, 3.22, 7.5, 28);
@@ -581,9 +583,12 @@ function makeEncoderKnob(colorHex, materials){
  // slightly translucent top LED diffuser ring (r=8.15..9.82 mm) + spun black center cap (Ø 16.3 mm).
  const knob=new THREE.Group();
 
- // Smooth bottom skirt (Ø 21.70 mm, y = 0..2.0 mm) + underside cap
+ // Smooth bottom skirt with an Ø15 mm underside counterbore around the
+ // bushing and hex nut, allowing 0.5 mm push travel. It narrows to the Ø6.2 mm shaft bore above it.
  const skirtProfile=[
-  new THREE.Vector2(3.10, 0.0),
+  new THREE.Vector2(3.10, 2.05),
+  new THREE.Vector2(7.50, 2.05),
+  new THREE.Vector2(7.50, 0.0),
   new THREE.Vector2(10.85, 0.0),
   new THREE.Vector2(10.85, 2.05),
   new THREE.Vector2(11.10, 2.15),
@@ -1587,6 +1592,22 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   depthWrite:true,
   side:THREE.FrontSide,
  });
+ // Fine laser travel striations and a little uneven edge haze. Filter the
+ // bands by pixel footprint so this finish cannot reintroduce shimmering.
+ plexiCutEdgeMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 vLaserCutLocal;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nvLaserCutLocal=position;');
+  shader.fragmentShader='varying vec3 vLaserCutLocal;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+   `#include <color_fragment>
+    float phase=(vLaserCutLocal.x*.71+vLaserCutLocal.y*.93)*85.0;
+    float footprint=fwidth(phase);
+    float striation=sin(phase)*exp(-footprint*footprint);
+    float haze=sin(vLaserCutLocal.x*.19+vLaserCutLocal.y*.13+vLaserCutLocal.z*.7);
+    diffuseColor.rgb*=1.0+.065*striation+.045*haze;`);
+ };
+ plexiCutEdgeMaterial.customProgramCacheKey=()=>'laser-cut-satin-edge-v1';
 
  const edgeMaterial=new THREE.LineBasicMaterial({
   color:0x4a515d,
@@ -1625,6 +1646,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   blackCollar:new THREE.MeshStandardMaterial({color:0x1c1f24, metalness:.12, roughness:.54}),
   nylonBlack:new THREE.MeshStandardMaterial({color:0x191b1f, metalness:.04, roughness:.68}),
   chrome:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.16, envMapIntensity:1.15}),
+  endCapMetal:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.45, envMapIntensity:.75}),
   brass:new THREE.MeshStandardMaterial({color:0xd8b153, metalness:.88, roughness:.24, envMapIntensity:1.1}),
   solderTin:new THREE.MeshStandardMaterial({color:0xc9cfd6, metalness:.88, roughness:.24}),
   darkBore:new THREE.MeshStandardMaterial({color:0x060709, metalness:0, roughness:.95}),
@@ -1656,9 +1678,11 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
 
   if(plate.id==='COMMON_1')topDeckOuterY=plate.origin[1]+depth;
 
-  const shape=makeShape(plate.outer,plate.holes);
+  const laserFinish=createLaserCutFinish(plate,depth);
+  const laserShape=region=>makeShape(laserFinish.path(region.outer),region.holes.map(path=>laserFinish.path(path)));
+  const shape=laserShape(plate);
   const engrShapes=plate.engravingPockets
-   ?plate.engravingPockets.map(pocket=>makeShape(pocket.outer,pocket.holes))
+   ?plate.engravingPockets.map(laserShape)
    :buildEngravingShapes(plate.engravings||[]);
   const isBack=plate.engraveW===0;
   const recess=engrShapes.length&&plate.surface?.length?(housingData.engravingDepth??0.2):0;
@@ -1671,6 +1695,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    if(isBack)geometry.translate(0,0,recess);
    removeOuterCap(geometry,isBack);
   }
+  laserFinish.apply(geometry);
   // Group 0 = satin matte faces (SC), Group 1 = smoother laser-cut 3.2 mm acrylic edges
   const mesh=new THREE.Mesh(geometry,[plate.id==='32_16_2'?matrixCoverMaterial:plexiMaterial,plexiCutEdgeMaterial]);
   mesh.receiveShadow=true;
@@ -1680,10 +1705,11 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
 
   if(recess){
    const skinGeometry=new THREE.ExtrudeGeometry(
-    plate.surface.map(region=>makeShape(region.outer,region.holes)),
+    plate.surface.map(laserShape),
     {depth:recess,bevelEnabled:false,curveSegments:1}
    );
    if(!isBack)skinGeometry.translate(0,0,depth-recess);
+   laserFinish.apply(skinGeometry);
    const skin=new THREE.Mesh(skinGeometry,[plexiMaterial,plexiCutEdgeMaterial]);
    skin.name=`${plate.id}_engraved_skin`;
    skin.receiveShadow=true;skin.castShadow=true;
@@ -1691,6 +1717,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   }
 
   const outlineGeometry=recess?new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:1}):geometry;
+  if(recess)laserFinish.apply(outlineGeometry);
   const edges=new THREE.LineSegments(new THREE.EdgesGeometry(outlineGeometry,35),edgeMaterial);
   if(recess)outlineGeometry.dispose();
   edges.renderOrder=3;
@@ -1700,6 +1727,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    const w=recess?(isBack?recess:depth-recess):(plate.engraveW??depth)+(isBack?-0.04:0.04);
    const engrGeo=new THREE.ShapeGeometry(engrShapes, 8);
    engrGeo.translate(0, 0, w);
+   laserFinish.apply(engrGeo);
    const engrMesh=new THREE.Mesh(engrGeo, isBack?engravingBackMaterial:engravingFillMaterial);
    engrMesh.receiveShadow=true;
    engrMesh.name=`${plate.id}_engraving_floor`;
@@ -1994,7 +2022,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
     bumpScale:.4,
    }),
   };
-  // Seat knob bottom 2.1 mm above COMMON_1 outer deck (push-switch travel clearance; encloses shaft tip inside 11 mm bore)
+  // Seat knob bottom 2.1 mm above COMMON_1; the underside recess clears the nut and bushing during push travel.
   const knobBottomY=topDeckOuterY+2.1;
   for(const [i,enc] of encoderCenters.entries()){
    const ref=`${enc.ref}.KNOB`;

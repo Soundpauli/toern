@@ -733,7 +733,9 @@ async function init(){
  boardRoot.traverse(o=>{if(o.isMesh){pickMeshes.push(o);o.castShadow=true;o.receiveShadow=true;}});
  const module=objects.get('U6');if(module)module.visible=moduleVisible;
  if($('module-toggle'))$('module-toggle').checked=moduleVisible;
- const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin});
+ const controlDeck=housingData?.plates.find(plate=>plate.id==='COMMON_1');
+ const panelTopY=controlDeck?controlDeck.origin[1]+housingData.thickness:undefined;
+ const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin,panelTopY});
  encoderGroup=encoders.group;setEncoderColor=encoders.setColor;setPcbColor('black');encoderGroup.visible=encodersVisible;
  encoderGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  parts.push(...encoders.parts);attachLabels();renderList();if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
