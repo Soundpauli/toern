@@ -54,6 +54,59 @@ def round_pts(pts, close=False):
     return out
 
 
+def engraving_regions(polylines, tolerance=0.06):
+    """Stitch the same engraving loops used by the viewer, preserving counters."""
+    loops, segments = [], []
+    for path in polylines:
+        if len(path) >= 4 and math.dist(path[0], path[-1]) < tolerance:
+            loops.append(path[:-1])
+        elif len(path) >= 2:
+            segments.append(path[:])
+    while segments:
+        chain = segments.pop(0)
+        changed = True
+        while changed:
+            changed = False
+            for i, segment in enumerate(segments):
+                if math.dist(chain[-1], segment[0]) < tolerance:
+                    chain += segment[1:]
+                elif math.dist(chain[-1], segment[-1]) < tolerance:
+                    chain += segment[-2::-1]
+                elif math.dist(chain[0], segment[-1]) < tolerance:
+                    chain = segment[:-1] + chain
+                elif math.dist(chain[0], segment[0]) < tolerance:
+                    chain = segment[:0:-1] + chain
+                else:
+                    continue
+                segments.pop(i)
+                changed = True
+                break
+        if len(chain) >= 4 and math.dist(chain[0], chain[-1]) < tolerance:
+            loops.append(chain[:-1])
+    polygons = sorted((Polygon(loop).buffer(0) for loop in loops), key=lambda p: -p.area)
+    regions = []
+    for i, polygon in enumerate(polygons):
+        if polygon.is_empty or polygon.area < 1e-4:
+            continue
+        depth = sum(parent.covers(polygon) for parent in polygons[:i])
+        if depth % 2 == 0:
+            children = [child for child in polygons[i + 1:] if polygon.covers(child)
+                        and sum(parent.covers(child) for parent in polygons[:i + 1]) == depth + 1
+                        and not any(mid.covers(child) and polygon.covers(mid) and mid.area > child.area
+                                    for mid in polygons[i + 1:] if mid is not child)]
+            regions.append(polygon.difference(unary_union(children)))
+    return unary_union(regions)
+
+
+def polygon_records(geometry):
+    if geometry.is_empty:
+        return []
+    polygons = [geometry] if geometry.geom_type == 'Polygon' else list(geometry.geoms)
+    return [{'outer': round_pts(p.exterior.coords, close=True),
+             'holes': [round_pts(ring.coords, close=True) for ring in p.interiors]}
+            for p in polygons if p.geom_type == 'Polygon' and p.area > 1e-5]
+
+
 def extract_parts():
     data = json.loads(SOURCE.read_text())
     extracted = {}
@@ -81,6 +134,10 @@ def extract_parts():
                     ep = round_pts([(x - x0, y - y0) for x, y in raw], close=False)
                     if len(ep) >= 2:
                         engr_2d.append(ep)
+            plate_region = Polygon(outer_2d, holes_2d)
+            pockets = engraving_regions(engr_2d).intersection(plate_region)
+            surface = plate_region.difference(pockets)
+            assert abs(surface.area + pockets.area - plate_region.area) < 1e-5
             extracted[name] = {
                 'name': name,
                 'width': round(x1 - x0, 3),
@@ -88,6 +145,8 @@ def extract_parts():
                 'outer': outer_2d,
                 'holes': holes_2d,
                 'engravings': engr_2d,
+                'engravingPockets': polygon_records(pockets),
+                'surface': polygon_records(surface),
             }
     return extracted
 
@@ -234,11 +293,14 @@ def build():
             'outer': src['outer'],
             'holes': src['holes'],
             'engravings': src['engravings'],
+            'engravingPockets': src['engravingPockets'],
+            'surface': src['surface'],
         })
 
     payload = {
         'variant': '32_16',
         'thickness': THICKNESS,
+        'engravingDepth': 0.2,
         'source': 'hardware/housing/exports/fusion_geometry.json',
         'plates': plates,
     }

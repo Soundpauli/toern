@@ -63,6 +63,7 @@ Everything under `exports/` is the reproducible pipeline used to generate and va
 - `ToernPlateExport/` — Fusion 360 script that extracts `COMMON`, `16_16`, and `32_16` sketch geometry to JSON and raw DXFs.
 - `v108_single_source/` — Raw DXFs (`*_v108_raw.dxf`) and `fusion_geometry.json` extracted from Fusion for the desktop plates.
 - `IconScaleUpdate/` — Idempotent Fusion script resizing the nine desktop engraving icons to 80% about each icon's center in both `16_16` and `32_16`; exports the current Fusion archive and geometry. `icon-scale-validation.json` records dimensions and verifies unchanged cuts and text.
+- `TopPanelRings/` — Maintains the smaller engraving ring around the 3 mm hole in `COMMON_1` (4.6 mm center diameter, 0.30 mm stroke), removing the former 6.6 mm ring; `top-ring-validation.json` records its center. The Fusion archive, desktop DXFs, production sheet, and board explorer share this geometry.
 - `export_single_layers.py` — Converts current `exports/fusion_geometry.json` into the clean top-level `COMMON.dxf`, `16_16.dxf`, and `32_16.dxf` (`SCHNITT`/`GRAVUR`, duplicate lines removed). Pass `--source exports/v108_single_source` to reproduce the older snapshot.
 - `nest_plate.py` — Packs 4 full desktop sets (`COMMON` + `32_16`, 32 parts, 4 mm clearance) onto a `750 × 500 mm` sheet.
 - `TOERN_COMMON_32_16_750x500_4sets.{dxf,json,png}` — Nested 4-set production sheet (`750 × 500 mm`), placement metadata, and preview image.

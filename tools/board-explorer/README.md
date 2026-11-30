@@ -17,6 +17,8 @@ npm run check --prefix tools/board-explorer
 
 Open `http://127.0.0.1:3813/`. The carrier and encoder PCBs default to black; the Teensy defaults to hidden. White component labels and the Ghost board control are omitted. Four DuPPa modules and their RGB encoders are selectable. Their header stack height is estimated; shaft illumination colors are illustrative.
 
+`build-housing.py` generates the assembled housing from the Fusion sketch export, including 0.2 mm engraving pockets for the viewer. The engraving floors and sidewalls use separate, non-overlapping geometry. Opaque acrylic occludes internal parts; the LED cover calculates diffused light and perspective fading explicitly.
+
 ## Keep the website embed current
 
 Edit the shared application here, then run:

@@ -10,7 +10,7 @@
   "min_plate_clearance_mm": 4.0,
   "entities": {
     "SCHNITT": 1600,
-    "GRAVUR": 1704
+    "GRAVUR": 1712
   },
   "duplicate_cut_lines_removed": 4,
   "text_outline_sampling_tolerance_mm": 0.001,

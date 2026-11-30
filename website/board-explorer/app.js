@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js';
 import { addHousingAssembly } from './housing-assembly.js';
+import { createLightRenderer } from './led-lighting.js';
 
 const $ = (id) => document.getElementById(id);
 const embedded = document.body.classList.contains('embedded');
@@ -20,6 +21,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const lightRenderer=createLightRenderer(renderer);
 
 function createStudioEnvironment(renderer){
  // Industrial-design product photography light tent: overhead softbox, warm front-left key,
@@ -244,6 +246,26 @@ const sanitize = THREE.PropertyBinding.sanitizeNodeName;
 const categoryMatches = (p) => category==='All' || (category==='Connectors' ? ['I/O','JST','Audio'].includes(p.category) && p.ref!=='MK1' : category==='Housing' ? p.category==='Housing'||Boolean(p.housing) : p.category===category);
 const queryMatches = (p) => !query || `${p.ref} ${p.title} ${p.value} ${p.footprint} ${p.description} ${p.pads.map(x=>x.net).join(' ')}`.toLowerCase().includes(query);
 const isMatch = p => categoryMatches(p) && queryMatches(p);
+
+function lowerSwitchHandle(root){
+ const powerSwitch=root.getObjectByName(sanitize('S1'));
+ if(!powerSwitch)return;
+ const handle=new THREE.Group();
+ handle.name='S1_HANDLE';
+ const faces=[];
+ powerSwitch.traverse(mesh=>{
+  if(!mesh.isMesh||mesh.material.name!=='mat_31')return;
+  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+  const box=mesh.geometry.boundingBox;
+  // EG2219 actuator faces, including its narrow root, in the GLB's metre units.
+  // The wide black housing, metal shell, and contacts stay in their original positions.
+  if(box.max.z>0.00331||(box.min.z>=0.00269&&box.max.x<0.0005))faces.push(mesh);
+ });
+ if(!faces.length)return;
+ faces.forEach(face=>handle.add(face));
+ handle.position.y=-0.0005; // lower the handle by 0.5 mm
+ powerSwitch.add(handle);
+}
 
 function finishMaterials(root){
  // These jack STEP files contain unpainted solids (or one blue CAD color),
@@ -572,7 +594,7 @@ function updateLabels(){
  }
 }
 function resize(){
- const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+ const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);lightRenderer.setSize(w,h);camera.aspect=w/h;
  camera.fov=mobileMq.matches?44:36;camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(viewport);
@@ -639,6 +661,7 @@ async function init(){
   fetch('./assets/housing-32_16.json').then(r=>r.ok?r.json():null).catch(()=>null)
  ]);
  boardRoot=gltf.scene;
+ lowerSwitchHandle(boardRoot);
  finishMaterials(boardRoot);
  // KiCad emits one primitive per CAD face. Merge by material within each
  // component to keep orbiting smooth while preserving part selection.
@@ -784,7 +807,7 @@ function animate(now){
  if(studioFloorGroup)studioFloorGroup.visible=camera.position.y>studioFloorY+1;
  if(matrixVisible&&updateMatrixLeds)updateMatrixLeds(now);
  controls.update();updateCameraLights();updateCameraDepth();
- renderer.render(scene,camera);
+ lightRenderer.render(scene,camera);
  // Always draw selection / pin overlays on top of translucent housing
  if(selectionOutline.visible||pinGroup.children.length){
   const prevAutoClear=renderer.autoClear;

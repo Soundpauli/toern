@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function makeShape(outer, holes){
  const shape=new THREE.Shape();
@@ -19,6 +20,26 @@ function makeShape(outer, holes){
   shape.holes.push(path);
  }
  return shape;
+}
+
+function removeOuterCap(geometry,isBack){
+ // The pocket floors and skin close this face. Remove the substrate cap so
+ // no engraving floor shares a plane with another rendered triangle.
+ const kept=[],groups=[];
+ for(const group of geometry.groups){
+  const start=kept.length;
+  for(let i=group.start;i<group.start+group.count;i+=3){
+   const vertex=geometry.index?geometry.index.getX(i):i;
+   const normal=geometry.attributes.normal.getZ(vertex);
+   if(group.materialIndex===0&&(isBack?normal<-.99:normal>.99))continue;
+   for(let j=0;j<3;j++)kept.push(geometry.index?geometry.index.getX(i+j):i+j);
+  }
+  groups.push({start,count:kept.length-start,materialIndex:group.materialIndex});
+ }
+ geometry.setIndex(kept);
+ geometry.clearGroups();
+ groups.forEach(group=>geometry.addGroup(group.start,group.count,group.materialIndex));
+ return geometry;
 }
 
 function pointInPoly(pt, poly){
@@ -326,6 +347,8 @@ function makeRubberFootGeometry(){
  });
  // Extrude was +Z; rotate so the adhesive face sits at y=0 and the body hangs in −Y.
  geo.rotateX(Math.PI/2);
+ // Reduce every dimension by 10% about the existing mounting centre.
+ geo.scale(0.9,0.9,0.9);
  return geo;
 }
 
@@ -369,16 +392,16 @@ function makeTouchStudGeometry(plateThickness){
   new THREE.Vector2(2.50, 0.0),
   new THREE.Vector2(3.75, 0.0),
   new THREE.Vector2(4.75, 0.45),
-  new THREE.Vector2(4.75, 1.45),
-  new THREE.Vector2(4.45, 1.75),
-  new THREE.Vector2(0.0, 1.75),
+  new THREE.Vector2(4.75, 0.95),
+  new THREE.Vector2(3.30, 1.95),
+  new THREE.Vector2(0.0, 1.95),
  ];
- const geometry=new THREE.LatheGeometry(profile, 48);
- // A planar machined top: do not interpolate the bevel's normals across its face.
- const positions=geometry.attributes.position, normals=geometry.attributes.normal;
- for(let i=0;i<positions.count;i++){
-  if(positions.getY(i)>1.749)normals.setXYZ(i,0,1,0);
- }
+ // Separate profile segments preserve the hard junctions between the straight
+ // conical bevel, cylindrical shoulder, and small planar top.
+ const sections=profile.slice(1).map((point,i)=>new THREE.LatheGeometry([profile[i],point],48));
+ const geometry=mergeGeometries(sections,false);
+ geometry.normalizeNormals();
+ sections.forEach(section=>section.dispose());
  return geometry;
 }
 
@@ -805,8 +828,8 @@ function makeLedMatrix(origin){
  const pkgMat=new THREE.MeshStandardMaterial({color:0xe5e8ec, roughness:.38, metalness:.06});
  const pkgInst=new THREE.InstancedMesh(pkgGeo, pkgMat, count);
  const dieGeo=new THREE.BoxGeometry(1.16, 0.22, 1.16);
- // Instance colors = WS2812 die output (DRAW-mode preview; Basic so acrylic doesn't wash them out)
- const dieMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+ // Preserve radiance above display white for exposed dies and the lens halo.
+ const dieMat=new THREE.MeshBasicMaterial({color:new THREE.Color(6,6,6),toneMapped:false});
  const dieInst=new THREE.InstancedMesh(dieGeo, dieMat, count);
  dieInst.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(count*3),3);
 
@@ -853,9 +876,9 @@ function makeLedMatrix(origin){
 
  const setLed=(x,y,r,g,b)=>{
   if(x<1||x>cols||y<1||y>rows)return;
-  // The installed panel is rotated 180° relative to the firmware's grid axes.
-  // Apply this once to both the physical dies and the cover's transmitted light.
-  const physicalPixel=(rows-y)*cols+(cols-x);
+  // Firmware Y runs toward the control deck; X follows the physical left/right axis.
+  // Share this mapping between the exposed dies and the light through the acrylic.
+  const physicalPixel=(rows-y)*cols+(x-1);
   const i=physicalPixel*3;
   ledRGB[i]=Math.min(1,r/255);ledRGB[i+1]=Math.min(1,g/255);ledRGB[i+2]=Math.min(1,b/255);
   const pixel=physicalPixel*4;
@@ -1446,8 +1469,8 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  }
 
  // PLEXIGLAS® LED Black & White II 9H04 SC (3.2 mm cast PMMA):
- // Frosted matte charcoal-black Satinice with subtle translucency (~94% opaque) and depthWrite:true
- // so front plates cleanly occlude back plates and engravings sit crisp on the outer face.
+ // Opaque satin faces occlude the internals. LED transmission is calculated
+ // explicitly below, without blending rear geometry into the housing.
  const {normalTex:satinNormalTex, roughTex:satinRoughTex, colorTex:satinColorTex}=makeSatinFrostedTexture();
  const plexiMaterial=new THREE.MeshPhysicalMaterial({
   color:0x363b43,
@@ -1462,8 +1485,8 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   specularColor:new THREE.Color(0xdce2ea),
   clearcoat:0,
   envMapIntensity:.48,
-  transparent:true,
-  opacity:.975,
+  transparent:false,
+  opacity:1,
   depthWrite:true,
   side:THREE.FrontSide,
  });
@@ -1491,13 +1514,14 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  };
  plexiMaterial.customProgramCacheKey=()=>'plexi-9h04sc-sandpaper-v5';
 
- // Diffusion belongs to the cover surface itself, with one soft light footprint per die.
- // World-space sampling follows the real 4.95 mm matrix pitch without another display mesh.
+ // Trace through the satin acrylic to the recessed LED plane. The bright centre
+ // moves with the viewing angle; scattered light spreads within the cover.
  const matrixLightUniforms={
   matrixRadiance:{value:null},
   matrixLightEnabled:{value:0},
   matrixCenter:{value:new THREE.Vector2(111-origin.x,-23.2-origin.z)},
   matrixCoverTop:{value:8.375-origin.y},
+  matrixEmitterY:{value:4.55-origin.y},
  };
  const matrixCoverMaterial=plexiMaterial.clone();
  matrixCoverMaterial.onBeforeCompile=shader=>{
@@ -1507,12 +1531,21 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    uniform float matrixLightEnabled;
    uniform vec2 matrixCenter;
    uniform float matrixCoverTop;
+   uniform float matrixEmitterY;
    `+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace(
    '#include <emissivemap_fragment>',
    `#include <emissivemap_fragment>
    if(matrixLightEnabled>0.5 && vPlexiWorldPos.y>matrixCoverTop-0.01){
-    vec2 grid=(vPlexiWorldPos.xz-matrixCenter)/4.95+vec2(15.5,7.5);
+    vec3 surfaceToEye=normalize(cameraPosition-vPlexiWorldPos);
+    vec3 intoAcrylic=refract(-surfaceToEye,vec3(0.0,1.0,0.0),1.0/1.49);
+    float acrylicDepth=3.2;
+    float airGap=max(0.0,matrixCoverTop-acrylicDepth-matrixEmitterY);
+    vec2 rayShift=intoAcrylic.xz*acrylicDepth/max(0.2,-intoAcrylic.y)
+     -surfaceToEye.xz*airGap/max(0.2,surfaceToEye.y);
+    vec2 grid=(vPlexiWorldPos.xz+rayShift-matrixCenter)/4.95+vec2(15.5,7.5);
+    vec2 gridDx=dFdx(grid*4.95),gridDy=dFdy(grid*4.95);
+    float pixelSpread=(dot(gridDx,gridDx)+dot(gridDy,gridDy))/12.0;
     vec2 nearestDie=floor(grid+0.5);
     vec3 transmitted=vec3(0.0);
     for(int row=-1;row<=1;row++){
@@ -1521,17 +1554,23 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
       if(die.x>=0.0 && die.x<32.0 && die.y>=0.0 && die.y<16.0){
        vec2 delta=(grid-die)*4.95;
        float distanceSquared=dot(delta,delta);
-       // Tight luminous centre plus faint scattered light in the 3.2 mm satin acrylic.
-       float diffusion=exp(-distanceSquared/1.65)+0.07*exp(-distanceSquared/6.0);
-       transmitted+=texture2D(matrixRadiance,(die+0.5)/vec2(32.0,16.0)).rgb*diffusion;
+       vec3 radiance=texture2D(matrixRadiance,(die+0.5)/vec2(32.0,16.0)).rgb;
+       // A hot die seen through the diffuser, surrounded by scattered coloured light.
+       float core=0.85/(0.85+pixelSpread)*exp(-distanceSquared/(0.85+pixelSpread));
+       float scatter=5.5/(5.5+pixelSpread)*exp(-distanceSquared/(5.5+pixelSpread));
+       float energy=max(radiance.r,max(radiance.g,radiance.b));
+       transmitted+=radiance*(core*2.6+scatter*0.22)
+        +vec3(energy*energy)*core*0.08;
       }
      }
     }
-    totalEmissiveRadiance+=transmitted*2.2;
+    // The recessed emitters fade behind the diffuser at oblique viewing angles.
+    float escape=pow(clamp(surfaceToEye.y,0.0,1.0),1.65);
+    totalEmissiveRadiance+=transmitted*escape;
    }`
   );
  };
- matrixCoverMaterial.customProgramCacheKey=()=>'plexi-diffused-led-cover-v1';
+ matrixCoverMaterial.customProgramCacheKey=()=>'plexi-recessed-led-cover-v4';
 
  // Laser-cut 3.2 mm acrylic edges & hole walls are flame-polished by the laser beam:
  // solid dark charcoal with crisp specular edge sheen so the 3.2 mm plate thickness reads clearly.
@@ -1543,8 +1582,8 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   specularIntensity:.65,
   specularColor:new THREE.Color(0xeef3fa),
   envMapIntensity:.95,
-  transparent:true,
-  opacity:.99,
+  transparent:false,
+  opacity:1,
   depthWrite:true,
   side:THREE.FrontSide,
  });
@@ -1556,7 +1595,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   depthWrite:false,
  });
 
- // Laser-engraved matte chalk-white fill on outer face ONLY (strictly single-sided, physically lit).
+ // Matte pale engraving floors, physically recessed into the outer face.
  const engravingFillMaterial=new THREE.MeshStandardMaterial({
   color:0xdfe3e8,
   roughness:.92,
@@ -1564,9 +1603,6 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   envMapIntensity:.35,
   side:THREE.FrontSide,
   depthWrite:true,
-  polygonOffset:true,
-  polygonOffsetFactor:-1,
-  polygonOffsetUnits:-1,
  });
  const engravingBackMaterial=engravingFillMaterial.clone();
  engravingBackMaterial.side=THREE.BackSide;
@@ -1621,11 +1657,20 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   if(plate.id==='COMMON_1')topDeckOuterY=plate.origin[1]+depth;
 
   const shape=makeShape(plate.outer,plate.holes);
+  const engrShapes=plate.engravingPockets
+   ?plate.engravingPockets.map(pocket=>makeShape(pocket.outer,pocket.holes))
+   :buildEngravingShapes(plate.engravings||[]);
+  const isBack=plate.engraveW===0;
+  const recess=engrShapes.length&&plate.surface?.length?(housingData.engravingDepth??0.2):0;
   const geometry=new THREE.ExtrudeGeometry(shape,{
-   depth,
+   depth:depth-recess,
    bevelEnabled:false,
    curveSegments:1,
   });
+  if(recess){
+   if(isBack)geometry.translate(0,0,recess);
+   removeOuterCap(geometry,isBack);
+  }
   // Group 0 = satin matte faces (SC), Group 1 = smoother laser-cut 3.2 mm acrylic edges
   const mesh=new THREE.Mesh(geometry,[plate.id==='32_16_2'?matrixCoverMaterial:plexiMaterial,plexiCutEdgeMaterial]);
   mesh.receiveShadow=true;
@@ -1633,22 +1678,32 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   mesh.renderOrder=2; // after opaque PCB/internals, before outer engravings
   holder.add(mesh);
 
-  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,35),edgeMaterial);
+  if(recess){
+   const skinGeometry=new THREE.ExtrudeGeometry(
+    plate.surface.map(region=>makeShape(region.outer,region.holes)),
+    {depth:recess,bevelEnabled:false,curveSegments:1}
+   );
+   if(!isBack)skinGeometry.translate(0,0,depth-recess);
+   const skin=new THREE.Mesh(skinGeometry,[plexiMaterial,plexiCutEdgeMaterial]);
+   skin.name=`${plate.id}_engraved_skin`;
+   skin.receiveShadow=true;skin.castShadow=true;
+   holder.add(skin);
+  }
+
+  const outlineGeometry=recess?new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:1}):geometry;
+  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(outlineGeometry,35),edgeMaterial);
+  if(recess)outlineGeometry.dispose();
   edges.renderOrder=3;
   holder.add(edges);
 
-  if(plate.engravings?.length){
-   const isBack=plate.engraveW===0;
-   const w=(plate.engraveW??depth)+(isBack?-0.04:0.04);
-   const engrShapes=buildEngravingShapes(plate.engravings);
-   if(engrShapes.length){
-    const engrGeo=new THREE.ShapeGeometry(engrShapes, 8);
-    engrGeo.translate(0, 0, w);
-    const engrMesh=new THREE.Mesh(engrGeo, isBack?engravingBackMaterial:engravingFillMaterial);
-    engrMesh.receiveShadow=true;
-    engrMesh.renderOrder=5; // always render crisp on top of the outer acrylic face
-    holder.add(engrMesh);
-   }
+  if(engrShapes.length){
+   const w=recess?(isBack?recess:depth-recess):(plate.engraveW??depth)+(isBack?-0.04:0.04);
+   const engrGeo=new THREE.ShapeGeometry(engrShapes, 8);
+   engrGeo.translate(0, 0, w);
+   const engrMesh=new THREE.Mesh(engrGeo, isBack?engravingBackMaterial:engravingFillMaterial);
+   engrMesh.receiveShadow=true;
+   engrMesh.name=`${plate.id}_engraving_floor`;
+   holder.add(engrMesh);
   }
 
   // Fit panel-mounted hardware into housing cutouts:
@@ -1748,7 +1803,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   group.add(holder);
  }
 
- // Four 10×10 mm square rubber feet on the underside of 32_16_1, each inset 10 mm from the outer edges.
+ // Four rubber feet, 90% of their original size, at the same underside mounting centres.
  {
   const bottom=housingData.plates.find(p=>p.id==='32_16_1');
   if(bottom){

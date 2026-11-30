@@ -1,0 +1,13 @@
+{
+  "hole_diameter_mm": 3.0,
+  "ring_center_diameters_mm": [
+    4.6
+  ],
+  "stroke_mm": 0.3,
+  "center_mm": [
+    207.24291474740028,
+    -241.8747575736404,
+    0.0
+  ],
+  "cut_geometry_preserved": true
+}

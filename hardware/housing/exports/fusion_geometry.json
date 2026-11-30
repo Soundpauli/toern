@@ -2052,6 +2052,38 @@
           ],
           "fixed": false,
           "construction": true
+        },
+        {
+          "type": "Circle3D",
+          "center": [
+            207.24291474740028,
+            -241.8747575736404,
+            0.0
+          ],
+          "radius": 2.1499999999999986,
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Circle3D",
+          "center": [
+            207.24291474740028,
+            -241.8747575736404,
+            0.0
+          ],
+          "radius": 2.45000000000001,
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "fixed": true,
+          "construction": false
         }
       ],
       "texts": [
