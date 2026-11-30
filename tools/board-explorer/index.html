@@ -8,24 +8,64 @@
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
- <header><a class="brand" href="./">TŒRN<span>revJ</span></a><span class="headline">Inside the instrument</span><span class="header-note">Interactive board explorer <span class="divider">/</span> Three.js</span></header>
  <main>
-  <aside class="catalog">
-   <div class="catalog-head"><div class="eyebrow">// THE HARDWARE</div><h1>Every connection.<br>In context.</h1><p>Explore the real board. Select a part to see what it does and where its pins go.</p></div>
+  <aside class="catalog sheet" id="catalog" aria-label="Board components">
+   <div class="sheet-chrome">
+    <span class="sheet-grab" aria-hidden="true"></span>
+    <div class="sheet-chrome-row"><span class="sheet-title">Parts</span><button type="button" class="sheet-close quiet" data-close-panel>Close</button></div>
+   </div>
+   <div class="catalog-brand">
+    <a class="brand" href="./">TŒRN<span>revJ</span></a>
+    <span class="headline">Inside the instrument</span>
+   </div>
+   <p class="catalog-lede">Explore the board. Select a part to see what it does and where its pins go.</p>
    <label class="search"><span>Find a part or signal</span><input id="search" placeholder="JST, USB, GPIO, J16…" type="search" autocomplete="off"></label>
    <div class="filters" id="filters" aria-label="Component categories"></div>
    <div class="list-heading"><span id="list-title">I/O & connectors</span><span id="count"></span></div>
    <div id="part-list" class="part-list" aria-label="Board components"></div>
-   <div class="catalog-footer">Current revJ PCB <span>1.6 mm · four copper layers</span></div>
   </aside>
-  <section class="workspace" aria-label="Interactive 3D board">
-   <div class="viewbar"><div class="segmented" id="views"><button data-view="iso" aria-pressed="true">Perspective</button><button data-view="top" aria-pressed="false">Top</button><button data-view="bottom" aria-pressed="false">Bottom</button></div><button id="fit" class="quiet">Fit board</button></div>
-   <div id="viewport"><canvas id="scene" aria-label="3D model of the TŒRN revJ circuit board. Drag to orbit, scroll to zoom; use the component list for keyboard selection."></canvas><div id="labels"></div><div id="loading" role="status"><span class="loader-mark">TŒRN</span><span id="loading-text">Loading board geometry…</span></div><div id="hover" hidden></div></div>
-   <div class="scene-bottom"><div class="toggles"><label>PCB color <select id="pcb-color"><option value="green">Green</option><option value="black" selected>Black</option></select></label><label><input id="module-toggle" type="checkbox">Teensy module</label><label><input id="encoders-toggle" type="checkbox" checked>Encoder boards</label></div><span class="navigation-hint">Drag to orbit · scroll to zoom · right-drag to pan</span></div>
-   <div class="selection-strip"><span class="selection-indicator"></span><span id="selection-status">J33 / USB host</span><button id="focus" class="quiet">Focus selected</button><span class="model-note">Actual KiCad geometry</span></div>
+  <section class="workspace" id="workspace" aria-label="Interactive 3D board">
+   <div class="viewbar">
+    <div class="segmented" id="views">
+     <button data-view="iso" aria-pressed="true">Perspective</button>
+     <button data-view="top" aria-pressed="false">Top</button>
+    </div>
+   </div>
+   <div id="viewport">
+    <canvas id="scene" aria-label="3D model of the TŒRN revJ circuit board. Drag to orbit, pinch to zoom; use Parts for keyboard selection."></canvas>
+    <div id="labels"></div>
+    <aside class="layers-rail" id="layers-rail" aria-label="Display layers">
+     <div class="toggles">
+      <label><input id="housing-toggle" type="checkbox" checked>Housing</label>
+      <label><input id="module-toggle" type="checkbox" checked>Teensy module</label>
+      <label><input id="encoders-toggle" type="checkbox" checked>Encoder boards</label>
+      <label><input id="knobs-toggle" type="checkbox" checked>Knobs</label>
+      <label><input id="touch-toggle" type="checkbox" checked>Touch buttons</label>
+      <label><input id="pj-toggle" type="checkbox" checked>3.5 mm jacks</label>
+      <label><input id="matrix-toggle" type="checkbox" checked>LED matrix</label>
+      <label><input id="foam-toggle" type="checkbox" checked>Matrix isolation</label>
+      <label><input id="battery-toggle" type="checkbox" checked>Battery</label>
+     </div>
+    </aside>
+    <aside class="inspector sheet" id="inspector" aria-label="Selected component details" hidden aria-hidden="true">
+     <div class="sheet-chrome">
+      <span class="sheet-grab" aria-hidden="true"></span>
+      <div class="sheet-chrome-row"><span class="sheet-title">Details</span><button type="button" class="sheet-close quiet" data-close-panel>Close</button></div>
+     </div>
+     <div class="inspector-body" id="inspector-body"></div>
+    </aside>
+    <div id="loading" role="status"><span class="loader-mark">TŒRN</span><span id="loading-text">Loading board geometry…</span></div>
+    <div id="hover" hidden></div>
+    <span class="navigation-hint navigation-hint--desktop">Drag to orbit · scroll to zoom · right-drag to pan</span>
+    <span class="navigation-hint navigation-hint--touch">Drag to orbit · pinch to zoom · two-finger pan</span>
+   </div>
   </section>
-  <aside class="inspector" id="inspector" aria-label="Selected component details"></aside>
  </main>
+ <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+ <nav class="mobile-dock" id="mobile-dock" aria-label="Mobile panels">
+  <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
+  <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
+ </nav>
  <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ All DXFs are **millimetres, 1:1, R2010** with two manufacturing layers:
 
 | File | Description |
 |---|---|
-| `toern_final_v3_modular.f3d` | Checked-in Fusion 360 archive matching Fusion Cloud **`toern_final_v3_v118` (v2)**. Contains **both** the desktop sketches (`COMMON`, `16_16`, `32_16`) and the modular Eurorack sketches (`modular`, `modular_front`, `modular_clearances`) plus the 3D PCB/stack reference assembly. |
+| `toern_final_v3_modular.f3d` | Fusion archive exported from **`toern_final_v3_v118` (v4)** with the desktop icons resized to 80% about their centers. Contains **both** the desktop sketches (`COMMON`, `16_16`, `32_16`) and the modular Eurorack sketches (`modular`, `modular_front`, `modular_clearances`) plus the 3D PCB/stack reference assembly. |
 
 **Editing workflow:** Make changes in the single Fusion Cloud document (`toern_final_v3_v118`), save in Fusion (`Cmd+S`), then re-export `toern_final_v3_modular.f3d` and the DXFs here and commit. Do not edit directly from the checked-in `.f3d` without syncing back to that cloud document.
 
@@ -62,10 +62,11 @@ Everything under `exports/` is the reproducible pipeline used to generate and va
 ### Desktop export & nesting (`exports/`)
 - `ToernPlateExport/` — Fusion 360 script that extracts `COMMON`, `16_16`, and `32_16` sketch geometry to JSON and raw DXFs.
 - `v108_single_source/` — Raw DXFs (`*_v108_raw.dxf`) and `fusion_geometry.json` extracted from Fusion for the desktop plates.
-- `export_single_layers.py` — Converts `v108_single_source/fusion_geometry.json` into the clean top-level `COMMON.dxf`, `16_16.dxf`, and `32_16.dxf` (`SCHNITT`/`GRAVUR`, duplicate lines removed).
+- `IconScaleUpdate/` — Idempotent Fusion script resizing the nine desktop engraving icons to 80% about each icon's center in both `16_16` and `32_16`; exports the current Fusion archive and geometry. `icon-scale-validation.json` records dimensions and verifies unchanged cuts and text.
+- `export_single_layers.py` — Converts current `exports/fusion_geometry.json` into the clean top-level `COMMON.dxf`, `16_16.dxf`, and `32_16.dxf` (`SCHNITT`/`GRAVUR`, duplicate lines removed). Pass `--source exports/v108_single_source` to reproduce the older snapshot.
 - `nest_plate.py` — Packs 4 full desktop sets (`COMMON` + `32_16`, 32 parts, 4 mm clearance) onto a `750 × 500 mm` sheet.
 - `TOERN_COMMON_32_16_750x500_4sets.{dxf,json,png}` — Nested 4-set production sheet (`750 × 500 mm`), placement metadata, and preview image.
-- `COMMON_v108_raw.dxf`, `32_16_v108_raw.dxf`, `fusion_geometry.json`, `source_geometry.png` — Earlier `COMMON` + `32_16` raw export snapshot used as input to `nest_plate.py`.
+- `fusion_geometry.json`, `source_geometry.png` — Current Fusion geometry and desktop sheet preview used by the DXF and board-explorer generators. `COMMON_v108_raw.dxf` and `32_16_v108_raw.dxf` remain historical snapshots.
 
 ### Modular panel scripts & audits (`exports/ModularPanel/`)
 - `ModularPanel.py`, `prepare.py`, `panel_spec.json` — Fusion script and geometry specification that built the initial 36 HP modular sketches and 3D stack/PCB reference assembly.

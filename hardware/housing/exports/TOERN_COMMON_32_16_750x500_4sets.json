@@ -1,5 +1,5 @@
 {
-  "source": "toern_final_v3 v108",
+  "source": "toern_final_v3_v118 v4",
   "plate_mm": [
     750,
     500
@@ -10,7 +10,7 @@
   "min_plate_clearance_mm": 4.0,
   "entities": {
     "SCHNITT": 1600,
-    "GRAVUR": 1052
+    "GRAVUR": 1704
   },
   "duplicate_cut_lines_removed": 4,
   "text_outline_sampling_tolerance_mm": 0.001,

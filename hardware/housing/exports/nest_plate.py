@@ -9,6 +9,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 ROOT=Path(__file__).resolve().parent
 DATA=json.load(open(ROOT/'fusion_geometry.json'))
+DATA['sketches']=[s for s in DATA['sketches'] if s['name'].upper() in ('COMMON','32_16')]
 def points(c):
  t=c['type']
  if t=='Line3D': return [c['start'][:2],c['end'][:2]]

@@ -1,13 +1,14 @@
 from pathlib import Path
-import json,math,collections,os
+import json,math,collections,os,argparse
 import ezdxf
 ROOT=Path(__file__).resolve().parent
-SOURCE=ROOT/'v108_single_source'
 DEST=ROOT.parent
 
 def main():
- data=json.loads((SOURCE/'fusion_geometry.json').read_text())
- assert data['document']=='toern_final_v3 v108'
+ parser=argparse.ArgumentParser(description='Export laser DXFs from current Fusion geometry (or an explicit snapshot).')
+ parser.add_argument('--source',type=Path,default=ROOT)
+ args=parser.parse_args()
+ data=json.loads((args.source/'fusion_geometry.json').read_text())
  assert {s['name'].upper() for s in data['sketches']}=={'COMMON','16_16','32_16'}
  staged=[]
  for s in data['sketches']:
@@ -34,7 +35,7 @@ def main():
     pts=[p[:2] for p in c['points']];closed=math.dist(pts[0],pts[-1])<1e-7
     ms.add_lwpolyline(pts[:-1] if closed else pts,close=closed,dxfattribs=a)
   name=s['name'].upper() if s['name'].upper()=='COMMON' else s['name']
-  file=SOURCE/(name+'.dxf');doc.saveas(file)
+  file=ROOT/(name+'.dxf');doc.saveas(file)
   verify=ezdxf.readfile(file);assert not verify.audit().has_errors
   assert len(verify.modelspace())==len(curves)-removed
   print(name,dict(collections.Counter(e.dxf.layer for e in verify.modelspace())),'duplicate lines removed:',removed)

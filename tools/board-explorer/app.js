@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js';
+import { addHousingAssembly } from './housing-assembly.js';
 
 const $ = (id) => document.getElementById(id);
 const embedded = document.body.classList.contains('embedded');
@@ -12,19 +12,49 @@ const viewport = $('viewport'), canvas = $('scene');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 4, 800);
 camera.position.set(0, 190, 155);
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1;
-const environmentGenerator = new THREE.PMREMGenerator(renderer);
-const studio = new RoomEnvironment();
-const environment = environmentGenerator.fromScene(studio, .04);
-scene.environment = environment.texture;
-scene.environmentIntensity = .65;
-studio.dispose();
-environmentGenerator.dispose();
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function createStudioEnvironment(renderer){
+ // Industrial-design product photography light tent: overhead softbox, warm front-left key,
+ // cool right-rear rim strip, and dark negative-fill walls for realistic metal & matte acrylic contrast.
+ const pmrem = new THREE.PMREMGenerator(renderer);
+ const envScene = new THREE.Scene();
+ envScene.background = new THREE.Color(0x1f2329);
+ const panelGeo = new THREE.PlaneGeometry(1, 1);
+ const addCard = (color, intensity, pos, rot, sx, sy) => {
+  const mat = new THREE.MeshBasicMaterial({color: new THREE.Color(color).multiplyScalar(intensity), side: THREE.DoubleSide});
+  const m = new THREE.Mesh(panelGeo, mat);
+  m.position.set(...pos);
+  m.rotation.set(...rot);
+  m.scale.set(sx, sy, 1);
+  envScene.add(m);
+ };
+ // Overhead main diffuser softbox
+ addCard(0xfffaf2, 2.6, [0, 14, 2], [Math.PI/2, 0, 0], 18, 12);
+ // Front-left warm key softbox
+ addCard(0xfff4e6, 2.0, [12, 8, 12], [0.45, -Math.PI/4, 0], 12, 8);
+ // Cool right-rear rim strip (defines anodized knobs & matte acrylic edges)
+ addCard(0xd4e4ff, 2.4, [-12, 7, -11], [-0.4, Math.PI/4, 0], 16, 4.5);
+ // Subtle side fill card
+ addCard(0xe6ecf5, 1.1, [-15, 4, 4], [0, Math.PI/2, 0], 10, 6);
+ // Soft neutral studio floor bounce
+ addCard(0xc8ccd2, 0.45, [0, -10, 0], [-Math.PI/2, 0, 0], 28, 28);
+ const env = pmrem.fromScene(envScene, 0.045);
+ panelGeo.dispose();
+ envScene.traverse(o => { if (o.material) o.material.dispose(); });
+ pmrem.dispose();
+ return env.texture;
+}
+
+scene.environment = createStudioEnvironment(renderer);
+scene.environmentIntensity = .72;
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 if(embedded){
@@ -36,10 +66,100 @@ controls.dampingFactor = .09;
 controls.minDistance = 6;
 controls.maxDistance = 650;
 controls.target.set(0, 2, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, .55));
-for (const [pos, intensity] of [[[20,180,60],2.2], [[-150,70,-100],.65], [[80,-120,50],.7]]) {
- const light = new THREE.DirectionalLight(0xffffff, intensity);
- light.position.set(...pos); scene.add(light);
+
+// Camera-relative soft studio rig: key comes from the viewer's side, angled up-left enough
+// to sculpt 3D form and cast a visible soft shadow beside the housing (not hidden directly behind it).
+scene.add(new THREE.HemisphereLight(0xf4f7fb, 0x484e57, .52));
+const keyLight = new THREE.DirectionalLight(0xfff9f2, 1.72);
+keyLight.position.set(62, 190, 92);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 40;
+keyLight.shadow.camera.far = 520;
+keyLight.shadow.camera.left = -165;
+keyLight.shadow.camera.right = 165;
+keyLight.shadow.camera.top = 145;
+keyLight.shadow.camera.bottom = -145;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.45;
+keyLight.shadow.radius = 6;
+scene.add(keyLight);
+scene.add(keyLight.target);
+
+const fillLight = new THREE.DirectionalLight(0xe2ecf8, .62);
+fillLight.position.set(-145, 95, -65);
+scene.add(fillLight);
+scene.add(fillLight.target);
+
+const rimLight = new THREE.DirectionalLight(0xeef4ff, .78);
+rimLight.position.set(-35, 85, -170);
+scene.add(rimLight);
+scene.add(rimLight.target);
+
+const _lightForward = new THREE.Vector3(), _lightRight = new THREE.Vector3(), _lightUp = new THREE.Vector3();
+function updateCameraLights(){
+ _lightForward.subVectors(camera.position, controls.target);
+ if(_lightForward.lengthSq() < 1e-6) return;
+ _lightForward.normalize();
+ const worldUp = Math.abs(_lightForward.y) > 0.96 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+ _lightRight.crossVectors(worldUp, _lightForward).normalize();
+ _lightUp.crossVectors(_lightForward, _lightRight).normalize();
+ const R = 230;
+ // Viewer-perspective key light: mostly from camera direction with a gentle up-left offset for soft depth & floor shadow
+ keyLight.position.copy(controls.target)
+  .addScaledVector(_lightForward, R * 0.88)
+  .addScaledVector(_lightRight, -R * 0.24)
+  .addScaledVector(_lightUp, R * 0.40);
+ keyLight.target.position.copy(controls.target);
+ fillLight.position.copy(controls.target)
+  .addScaledVector(_lightForward, R * 0.84)
+  .addScaledVector(_lightRight, R * 0.45)
+  .addScaledVector(_lightUp, R * 0.18);
+ fillLight.target.position.copy(controls.target);
+ rimLight.position.copy(controls.target)
+  .addScaledVector(_lightForward, -R * 0.72)
+  .addScaledVector(_lightRight, R * 0.25)
+  .addScaledVector(_lightUp, R * 0.58);
+ rimLight.target.position.copy(controls.target);
+}
+
+// Grounded studio shadow catcher + subtle radial contact AO (auto-hides in bottom view)
+let studioFloorGroup = null, studioFloorY = -10;
+function buildStudioFloor(bounds){
+ const g = new THREE.Group();
+ const y = bounds.min.y - 0.15;
+ studioFloorY = y;
+ const center = bounds.getCenter(new THREE.Vector3());
+ const size = bounds.getSize(new THREE.Vector3());
+ // Soft directional cast shadow receiver
+ const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(520, 420),
+  new THREE.ShadowMaterial({color: 0x0b0e14, opacity: .32, depthWrite: false})
+ );
+ shadowPlane.rotation.x = -Math.PI / 2;
+ shadowPlane.position.set(center.x, y, center.z);
+ shadowPlane.receiveShadow = true;
+ g.add(shadowPlane);
+ // Soft radial ambient-occlusion contact shadow directly under the housing footprint
+ const c = document.createElement('canvas');
+ c.width = 256; c.height = 256;
+ const ctx = c.getContext('2d');
+ const grad = ctx.createRadialGradient(128, 128, 22, 128, 128, 122);
+ grad.addColorStop(0, 'rgba(10,12,16,0.30)');
+ grad.addColorStop(0.55, 'rgba(10,12,16,0.14)');
+ grad.addColorStop(1, 'rgba(10,12,16,0.0)');
+ ctx.fillStyle = grad;
+ ctx.fillRect(0, 0, 256, 256);
+ const aoTex = new THREE.CanvasTexture(c);
+ const aoPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(size.x * 1.32, size.z * 1.36),
+  new THREE.MeshBasicMaterial({map: aoTex, transparent: true, depthWrite: false})
+ );
+ aoPlane.rotation.x = -Math.PI / 2;
+ aoPlane.position.set(center.x, y + 0.04, center.z);
+ g.add(aoPlane);
+ scene.add(g);
+ studioFloorGroup = g;
 }
 const modelGroup = new THREE.Group();
 modelGroup.scale.setScalar(1000);
@@ -47,19 +167,73 @@ scene.add(modelGroup);
 const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
 const objects = new Map(), boxes = new Map(), labelNodes = new Map();
 const pickMeshes = [];
-const selectionOutline = new THREE.Box3Helper(new THREE.Box3(), 0xff3b30);
-selectionOutline.visible = false; selectionOutline.material.depthTest=false;
-selectionOutline.renderOrder = 20; scene.add(selectionOutline);
-const pinGroup = new THREE.Group(); scene.add(pinGroup);
+// Oriented selection wireframe (object-local AABB → world). Drawn in a post-pass
+// overlay scene after clearing depth so frosted acrylic never hides it.
+const overlayScene=new THREE.Scene();
+const _selLocalBox=new THREE.Box3(), _selCorner=new THREE.Vector3(), _selInv=new THREE.Matrix4();
+const selectionOutline=new THREE.LineSegments(
+ (()=>{
+  const g=new THREE.BufferGeometry();
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array([0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7]),1));
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3));
+  return g;
+ })(),
+ new THREE.LineBasicMaterial({color:0xff3b30,depthTest:false,depthWrite:false,toneMapped:false})
+);
+selectionOutline.visible=false;
+selectionOutline.frustumCulled=false;
+overlayScene.add(selectionOutline);
+function writeSelectionCorners(corners){
+ const pos=selectionOutline.geometry.attributes.position;
+ for(let i=0;i<8;i++)pos.setXYZ(i,corners[i].x,corners[i].y,corners[i].z);
+ pos.needsUpdate=true;
+ selectionOutline.geometry.computeBoundingSphere();
+}
+function computeObjectLocalBox(object,target){
+ target.makeEmpty();
+ object.updateWorldMatrix(true,true);
+ _selInv.copy(object.matrixWorld).invert();
+ object.traverse(child=>{
+  if(!child.isMesh||!child.geometry)return;
+  if(child.material&&child.material.visible===false)return;
+  const geo=child.geometry;
+  if(!geo.boundingBox)geo.computeBoundingBox();
+  const bb=geo.boundingBox;
+  for(const x of [bb.min.x,bb.max.x])for(const y of [bb.min.y,bb.max.y])for(const z of [bb.min.z,bb.max.z]){
+   _selCorner.set(x,y,z).applyMatrix4(child.matrixWorld).applyMatrix4(_selInv);
+   target.expandByPoint(_selCorner);
+  }
+ });
+ return target;
+}
+const pinGroup = new THREE.Group(); overlayScene.add(pinGroup);
 let data, parts=[], byRef, boardRoot, selected, selectedPin=null, category='Connectors', query='';
 let origin = new THREE.Vector3(), animation=null, pointerDown=null, currentView='iso';
-let moduleVisible=false, ready=false;
+let moduleVisible=true, ready=false;
 let encodersVisible=true, encoderGroup, setEncoderColor;
+let housingVisible=!embedded, knobsVisible=!embedded, touchVisible=!embedded;
+let matrixVisible=!embedded, foamVisible=!embedded, batteryVisible=!embedded, pjVisible=!embedded;
+let housingGroup, endCapsGroup, housingKnobsGroup, housingTouchGroup, housingMatrixGroup, housingFoamGroup, housingBatteryGroup, housingPjGroup;
+let updateMatrixLeds=null;
+function isPartVisible(ref){
+ if(ref==='U6')return moduleVisible;
+ if(ref.endsWith('.KNOB'))return knobsVisible;
+ if(ref.startsWith('ENC'))return encodersVisible;
+ if(ref.startsWith('TOUCH'))return touchVisible;
+ if(ref==='MATRIX')return matrixVisible;
+ if(ref==='FOAM1')return foamVisible;
+ if(ref==='BAT1')return batteryVisible;
+ if(ref.startsWith('PJ'))return pjVisible;
+ return true;
+}
 const pcbMaterials=[];
 function setPcbColor(value){
- const mask=value==='black'?0x151b18:0x0b512f;
- const edge=value==='black'?0x101412:0x30452b;
- for(const [material,isEdge] of pcbMaterials)material.color.set(isEdge?edge:mask);
+ const mask=value==='black'?0x16191d:0x0b512f;
+ const edge=value==='black'?0x111417:0x30452b;
+ for(const [material,isEdge] of pcbMaterials){
+  material.color.set(isEdge?edge:mask);
+  if(!isEdge&&value==='black'){material.roughness=.48;material.metalness=.04;}
+ }
  setEncoderColor?.(mask);
 }
 const dotMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false});
@@ -67,7 +241,7 @@ const peerMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false
 const guideMaterial = new THREE.LineBasicMaterial({color:0xff3b30,transparent:true,opacity:.55,depthTest:false});
 const point = (p, height=3.2) => new THREE.Vector3(p.x-origin.x, (p.height??height)-origin.y, p.z-origin.z);
 const sanitize = THREE.PropertyBinding.sanitizeNodeName;
-const categoryMatches = (p) => category==='All' || (category==='Connectors' ? ['I/O','JST','Audio'].includes(p.category) && p.ref!=='MK1' : p.category===category);
+const categoryMatches = (p) => category==='All' || (category==='Connectors' ? ['I/O','JST','Audio'].includes(p.category) && p.ref!=='MK1' : category==='Housing' ? p.category==='Housing'||Boolean(p.housing) : p.category===category);
 const queryMatches = (p) => !query || `${p.ref} ${p.title} ${p.value} ${p.footprint} ${p.description} ${p.pads.map(x=>x.net).join(' ')}`.toLowerCase().includes(query);
 const isMatch = p => categoryMatches(p) && queryMatches(p);
 
@@ -83,7 +257,32 @@ function finishMaterials(root){
  }
  const moduleCopies=new Map();
  root.getObjectByName(sanitize('U6'))?.traverse(mesh=>{if(!mesh.isMesh)return;
-  const finish=m=>{if(m.name)return m;if(moduleCopies.has(m))return moduleCopies.get(m);const material=m.clone();material.color.set(0x7a8083);moduleCopies.set(m,material);return material;};
+  const finish=m=>{
+   if(m.name)return m;
+   if(moduleCopies.has(m))return moduleCopies.get(m);
+   const material=m.clone();
+   material.name='teensy-module';
+   material.color.set(0xffffff);
+   material.metalness=.08;
+   material.roughness=.50;
+   // Color the single-material Teensy 4.1 STEP solid: classic emerald green PCB (y=0..1.6 mm),
+   // matte charcoal-black MCU/IC packages, and silver microUSB + microSD metal cages.
+   material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vTeensyPos;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTeensyPos = position;');
+    shader.fragmentShader='varying vec3 vTeensyPos;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     bool isTeensyPcb = vTeensyPos.y >= -0.00002 && vTeensyPos.y <= 0.00162 && abs(vTeensyPos.x) <= 0.03055;
+     bool isMetalShell = vTeensyPos.y > 0.00162 && (vTeensyPos.x < -0.0255 || (vTeensyPos.x > 0.0186 && abs(vTeensyPos.z) < 0.0061));
+     vec3 teensyGreen = vec3(0.016, 0.195, 0.048);
+     vec3 teensyBlack = vec3(0.018, 0.020, 0.024);
+     vec3 teensyMetal = vec3(0.46, 0.49, 0.53);
+     diffuseColor.rgb = isTeensyPcb ? teensyGreen : (isMetalShell ? teensyMetal : teensyBlack);`);
+   };
+   material.customProgramCacheKey=()=>'teensy-green-black-v1';
+   moduleCopies.set(m,material);
+   return material;
+  };
   mesh.material=Array.isArray(mesh.material)?mesh.material.map(finish):finish(mesh.material);
  });
  const finished=new Set();
@@ -94,7 +293,9 @@ function finishMaterials(root){
   for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
    if(finished.has(material))continue;finished.add(material);
    const color=material.color;
-   if(material.name==='mat_39'||material.name==='mat_40'){
+   if(material.name==='teensy-module'){
+    material.needsUpdate=true;continue;
+   }else if(material.name==='mat_39'||material.name==='mat_40'){
     pcbMaterials.push([material,false]);
     color.set(0x0b512f);material.metalness=0;material.roughness=.58;
     material.opacity=1;material.transparent=false;material.depthWrite=true;
@@ -128,7 +329,7 @@ function finishMaterials(root){
 }
 
 function makeFilters(){
- $('filters').innerHTML=['Connectors','JST','Audio','Encoders','Core','Power','Passives','All'].map(x=>`<button aria-pressed="${category===x}" data-category="${x}">${x==='Connectors'?'I/O':x}</button>`).join('');
+ $('filters').innerHTML=['Connectors','JST','Audio','Encoders','Housing','Core','Power','Passives','All'].map(x=>`<button aria-pressed="${category===x}" data-category="${x}">${x==='Connectors'?'I/O':x}</button>`).join('');
  for(const b of $('filters').querySelectorAll('button')) b.onclick=()=>{category=b.dataset.category; makeFilters();renderList();};
 }
 function renderList(){
@@ -144,10 +345,44 @@ function updateGeometryNotice(){
  notice.textContent=objects.has(selected.ref)?'':'No component solid was exported for this footprint. Selection uses its PCB position and pad extent.';
  notice.hidden=objects.has(selected.ref);
 }
+const inspectorRoot = () => $('inspector-body') || $('inspector');
+const mobileMq = matchMedia('(max-width: 900px)');
+const panelMap = {catalog:'catalog', inspector:'inspector'};
+function openPanel(name){
+ const panel = name && panelMap[name] ? name : null;
+ document.body.dataset.panel = panel || '';
+ document.body.classList.toggle('panel-open', Boolean(panel));
+ for(const [key,id] of Object.entries(panelMap)){
+  $(id)?.classList.toggle('is-open', panel===key);
+ }
+ const backdrop=$('sheet-backdrop');
+ if(backdrop) backdrop.hidden=!panel;
+ for(const b of document.querySelectorAll('#mobile-dock [data-panel]')){
+  b.setAttribute('aria-pressed', b.dataset.panel===panel ? 'true' : 'false');
+ }
+ if(panel==='catalog') queueMicrotask(()=>$('search')?.focus({preventScroll:true}));
+}
+function closePanel(){ openPanel(null); }
+function setInspectorOpen(open){
+ const el=$('inspector'); if(!el)return;
+ el.hidden=!open;
+ el.classList.toggle('is-open',open);
+ el.setAttribute('aria-hidden', open?'false':'true');
+ if(!open && mobileMq.matches && document.body.dataset.panel==='inspector') closePanel();
+}
 function renderInspector(){
  const p=selected;
- $('inspector').innerHTML=`<div class="eyebrow">COMPONENT INSPECTOR</div><div class="component-ref">${esc(p.ref)}</div><h2>${esc(p.title)}</h2><span class="tag">${esc(p.category)}</span>${p.category==='JST'?`<span class="tag">PH · 2.00 mm · ${p.pads.length} pin</span>`:''}<p class="description">${esc(p.description || `${p.value}. Select a pin to inspect its electrical connections.`)}</p>${p.caution?`<div class="caution">${esc(p.caution)}</div>`:''}<div id="geometry-notice" class="model-warning" hidden></div><h3 class="section-title">${p.pads.length?'Pin connections':'Footprint'}</h3>${p.pads.length?'<p class="pin-note">Select a pad to mark it in 3D and see parts on the same net. Pad numbers follow KiCad, viewed on the board.</p>':''}<div class="pins">${p.pads.map((pad,i)=>`<button class="pin-row ${pad.net.startsWith('unconnected-')?'nc':''} ${['GND','+5V','+3.3V','+3.3VA','VBAT','VBUS','5V-HOST'].includes(pad.net)?'power':''}" data-pin="${i}" aria-pressed="false"><span class="pin-number">${esc(pad.number)}</span><span class="pin-name">${pad.label?esc(pad.label)+'<br>':''}${esc(pad.net.startsWith('unconnected-')?'Not connected':pad.net||'No assigned net')}</span></button>`).join('')}</div><div id="pin-detail" class="pin-detail" aria-live="polite"></div><h3 class="section-title">Board data</h3><dl class="facts"><dt>Value</dt><dd>${esc(p.value)}</dd><dt>Footprint</dt><dd>${esc(p.footprint)}</dd><dt>Position</dt><dd>${p.x.toFixed(2)}, ${p.z.toFixed(2)} mm</dd><dt>Rotation</dt><dd>${p.angle}° · ${esc(p.side)}</dd>${p.lcsc?`<dt>LCSC</dt><dd>${esc(p.lcsc)}</dd>`:''}</dl><div class="sources">Source: current <code>toern_revJ.kicad_pcb</code>, board silkscreen and revJ README. GPIO aliases describe net names; active functions depend on firmware. Connection guides show net membership, not copper routing.<br>PCB fingerprint: ${esc(data.sha256.slice(0,12))}<br>Viewer: <a href="https://threejs.org/docs/pages/GLTFLoader.html" target="_blank" rel="noopener">Three.js GLTFLoader</a></div>`;
- for(const b of $('inspector').querySelectorAll('[data-pin]')) b.onclick=()=>selectPin(Number(b.dataset.pin));
+ const root=inspectorRoot();
+ const el=$('inspector');
+ if(!p){
+  root.innerHTML='';
+  setInspectorOpen(false);
+  return;
+ }
+ setInspectorOpen(true);
+ root.innerHTML=`<div class="inspector-head"><div class="eyebrow">COMPONENT INSPECTOR</div><button type="button" class="inspector-close" id="inspector-close" aria-label="Close inspector">×</button></div><div class="component-ref">${esc(p.ref)}</div><h2>${esc(p.title)}</h2><span class="tag">${esc(p.category)}</span>${p.category==='JST'?`<span class="tag">PH · 2.00 mm · ${p.pads.length} pin</span>`:''}<p class="description">${esc(p.description || `${p.value}. Select a pin to inspect its electrical connections.`)}</p>${p.caution?`<div class="caution">${esc(p.caution)}</div>`:''}<div id="geometry-notice" class="model-warning" hidden></div><h3 class="section-title">${p.pads.length?'Pin connections':'Footprint'}</h3>${p.pads.length?'<p class="pin-note">Select a pad to mark it in 3D and see parts on the same net. Pad numbers follow KiCad, viewed on the board.</p>':''}<div class="pins">${p.pads.map((pad,i)=>`<button class="pin-row ${pad.net.startsWith('unconnected-')?'nc':''} ${['GND','+5V','+3.3V','+3.3VA','VBAT','VBUS','5V-HOST'].includes(pad.net)?'power':''}" data-pin="${i}" aria-pressed="false"><span class="pin-number">${esc(pad.number)}</span><span class="pin-name">${pad.label?esc(pad.label)+'<br>':''}${esc(pad.net.startsWith('unconnected-')?'Not connected':pad.net||'No assigned net')}</span></button>`).join('')}</div><div id="pin-detail" class="pin-detail" aria-live="polite"></div><h3 class="section-title">Board data</h3><dl class="facts"><dt>Value</dt><dd>${esc(p.value)}</dd><dt>Footprint</dt><dd>${esc(p.footprint)}</dd><dt>Position</dt><dd>${p.x.toFixed(2)}, ${p.z.toFixed(2)} mm</dd><dt>Rotation</dt><dd>${p.angle}° · ${esc(p.side)}</dd>${p.lcsc?`<dt>LCSC</dt><dd>${esc(p.lcsc)}</dd>`:''}</dl>`;
+ for(const b of root.querySelectorAll('[data-pin]')) b.onclick=()=>selectPin(Number(b.dataset.pin));
+ $('inspector-close')?.addEventListener('click',()=>clearSelection());
  if(embedded){
  const pickerLabel=document.createElement('label');pickerLabel.className='component-picker-label';pickerLabel.textContent='Component';
  const picker=document.createElement('select');picker.id='component-picker';picker.setAttribute('aria-label','Select a board component');
@@ -159,29 +394,31 @@ function renderInspector(){
   }
   picker.append(group);
  }
- picker.onchange=()=>select(picker.value);pickerLabel.append(picker);$('inspector').querySelector('.eyebrow').after(pickerLabel);
-
- }
- if(p.category==='Encoders'){
-  const source=document.createElement('div');source.className='sources';
-  source.innerHTML='Encoder models: DuPPa / Simone Caron, upstream revision d47fd5a. <a href="./assets/encoder-NOTICE.txt" target="_blank">Attribution and model notes</a> · <a href="./assets/encoder-LICENSE.txt" target="_blank">GPLv3</a>.';
-  $('inspector').append(source);
+ picker.onchange=()=>select(picker.value);pickerLabel.append(picker);root.querySelector('.eyebrow')?.parentElement?.after(pickerLabel);
  }
  updateGeometryNotice();
 }
-function select(ref){
+function select(ref,{openDetails=true}={}){
  const p=byRef.get(ref); if(!p)return;
  selected=p;selectedPin=null;clearPins();renderList();renderInspector();
- $('selection-status').textContent=`${p.ref} / ${p.title}`;
  updateSelection();
  history.replaceState(null,'',`#${encodeURIComponent(p.ref)}`);
+ if(openDetails && mobileMq.matches) openPanel('inspector');
+}
+function clearSelection(){
+ if(!selected && $('inspector')?.hidden)return;
+ selected=null;selectedPin=null;clearPins();
+ selectionOutline.visible=false;
+ renderList();renderInspector();
+ history.replaceState(null,'',`${location.pathname}${location.search}`);
+ updateSelection();
 }
 function clearPins(){
  for(const child of [...pinGroup.children]){pinGroup.remove(child);child.geometry?.dispose();}
 }
 function selectPin(index){
  selectedPin=selected.pads[index];clearPins();
- for(const b of $('inspector').querySelectorAll('[data-pin]')){const active=Number(b.dataset.pin)===index;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}
+ for(const b of inspectorRoot().querySelectorAll('[data-pin]')){const active=Number(b.dataset.pin)===index;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}
  const pad=selectedPin;
  const endpoints=pad.net.startsWith('unconnected-')||!pad.net?[]:pad.peers.filter(x=>x.ref!==selected.ref);
  const unique=[...new Set(endpoints.map(x=>x.ref))];
@@ -196,36 +433,98 @@ function selectPin(index){
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos,end]),guideMaterial);line.renderOrder=21;pinGroup.add(line);
  }
 }
+function padBounds(p){
+ // Fallback volume from footprint pads / placement — used when the GLTF has no solid
+ // or only a paper-thin copper/silk fragment that would make an invisible selection box.
+ const y0=(p.height??1.6)-origin.y;
+ const y1=y0+Math.max(1.4,(p.height??1.6));
+ const pts=[];
+ if(p.pads?.length){
+  for(const pad of p.pads){
+   const sx=Math.max((pad.size?.[0]||1.2)/2,.6), sz=Math.max((pad.size?.[1]||1.2)/2,.6);
+   const x=pad.x-origin.x, z=pad.z-origin.z;
+   pts.push(new THREE.Vector3(x-sx,y0,z-sz),new THREE.Vector3(x+sx,y1,z+sz));
+  }
+ }else{
+  const x=p.x-origin.x, z=p.z-origin.z;
+  pts.push(new THREE.Vector3(x-2,y0,z-2),new THREE.Vector3(x+2,y1,z+2));
+ }
+ return new THREE.Box3().setFromPoints(pts).expandByScalar(.5);
+}
+function ensureSelectionBox(ref){
+ const p=byRef.get(ref); if(!p)return null;
+ let box=boxes.get(ref)?.clone();
+ const pads=padBounds(p);
+ if(!box||box.isEmpty()) box=pads.clone();
+ else{
+  const size=box.getSize(new THREE.Vector3());
+  // Paper-thin CAD faces / missing body solids → union pad extent so the red box stays visible
+  if(size.x<1.2||size.y<.6||size.z<1.2||size.x*size.y*size.z<1.5) box.union(pads);
+ }
+ const center=box.getCenter(new THREE.Vector3()), size=box.getSize(new THREE.Vector3());
+ box.setFromCenterAndSize(center,new THREE.Vector3(Math.max(size.x,2.4),Math.max(size.y,1.5),Math.max(size.z,2.4)));
+ boxes.set(ref,box.clone());
+ return box;
+}
 function updateSelection(){
- if(!selected || !ready)return;
- if((selected.ref.startsWith('ENC')&&!encodersVisible)||(selected.ref==='U6'&&!moduleVisible)){selectionOutline.visible=false;return;}
- const box=boxes.get(selected.ref);
- if(box){selectionOutline.box.copy(box).expandByScalar(.5);selectionOutline.visible=true;}
+ if(!selected || !ready){selectionOutline.visible=false;return;}
+ if(!isPartVisible(selected.ref)){selectionOutline.visible=false;return;}
+ const obj=objects.get(selected.ref);
+ const corners=[];
+ if(obj){
+  computeObjectLocalBox(obj,_selLocalBox);
+  if(!_selLocalBox.isEmpty()){
+   const size=_selLocalBox.getSize(new THREE.Vector3());
+   // Prefer object-oriented box only when it has real volume (not a flat silk fragment)
+   if(size.x>=1.2&&size.y>=.6&&size.z>=1.2&&size.x*size.y*size.z>=1.5){
+    _selLocalBox.expandByScalar(.45);
+    const {min,max}=_selLocalBox;
+    const local=[
+     [max.x,max.y,max.z],[min.x,max.y,max.z],[min.x,min.y,max.z],[max.x,min.y,max.z],
+     [max.x,max.y,min.z],[min.x,max.y,min.z],[min.x,min.y,min.z],[max.x,min.y,min.z],
+    ];
+    for(const [x,y,z] of local)corners.push(_selCorner.set(x,y,z).applyMatrix4(obj.matrixWorld).clone());
+   }
+  }
+ }
+ if(!corners.length){
+  const box=ensureSelectionBox(selected.ref);
+  if(!box||box.isEmpty()){selectionOutline.visible=false;return;}
+  const expanded=box.clone().expandByScalar(.35);
+  const {min,max}=expanded;
+  corners.push(
+   new THREE.Vector3(max.x,max.y,max.z),new THREE.Vector3(min.x,max.y,max.z),
+   new THREE.Vector3(min.x,min.y,max.z),new THREE.Vector3(max.x,min.y,max.z),
+   new THREE.Vector3(max.x,max.y,min.z),new THREE.Vector3(min.x,max.y,min.z),
+   new THREE.Vector3(min.x,min.y,min.z),new THREE.Vector3(max.x,min.y,min.z),
+  );
+ }
+ writeSelectionCorners(corners);
+ selectionOutline.visible=true;
 }
 function fit(view='iso',focus=false){
  currentView=view;
  const box=focus&&selected?boxes.get(selected.ref):new THREE.Box3().setFromObject(modelGroup);
- if(!focus&&encoderGroup?.visible)box.union(new THREE.Box3().setFromObject(encoderGroup));
- if(!box)return;
- const target=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
- const dim=Math.max(size.x, size.z, size.y, focus?14:80);
- let distance=(dim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))) / Math.min(camera.aspect,1) * (focus?1.55:1.15);
- const direction=view==='top'?new THREE.Vector3(0,1,.0001):view==='bottom'?new THREE.Vector3(0,-1,.0001):new THREE.Vector3(.12,1,.83).normalize();
- if(embedded){
-  // Fit the projected bounds to both axes, using the full website canvas
-  // rather than reserving the standalone explorer's sidebar-sized space.
-  const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
-  const up=new THREE.Vector3().crossVectors(direction,right).normalize();
-  const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  distance=6;
-  for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
-   const offset=new THREE.Vector3(x,y,z).sub(target),depth=offset.dot(direction);
-   distance=Math.max(distance,depth+Math.abs(offset.dot(right))/(tangent*camera.aspect),depth+Math.abs(offset.dot(up))/tangent);
+ if(!focus){
+  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup]){
+   if(grp?.visible)box.union(new THREE.Box3().setFromObject(grp));
   }
-  distance*=focus?1.4:1.12;
  }
-  animation={start:performance.now(),fromPosition:camera.position.clone(),fromTarget:controls.target.clone(),toPosition:target.clone().addScaledVector(direction,distance),toTarget:target};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)animation.start-=500;
+ if(!box||box.isEmpty())return;
+ const target=box.getCenter(new THREE.Vector3());
+ const direction=view==='top'?new THREE.Vector3(0,1,.0001):view==='bottom'?new THREE.Vector3(0,-1,.0001):new THREE.Vector3(.12,1,.83).normalize();
+ // Fit projected 8-corner bounds to the full canvas on every view (desktop + mobile).
+ const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
+ const up=new THREE.Vector3().crossVectors(direction,right).normalize();
+ const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+ let distance=6;
+ for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+  const offset=new THREE.Vector3(x,y,z).sub(target),depth=offset.dot(direction);
+  distance=Math.max(distance,depth+Math.abs(offset.dot(right))/(tangent*camera.aspect),depth+Math.abs(offset.dot(up))/tangent);
+ }
+ distance*=focus?1.28:(camera.aspect<1?1.06:1.04);
+ animation={start:performance.now(),fromPosition:camera.position.clone(),fromTarget:controls.target.clone(),toPosition:target.clone().addScaledVector(direction,distance),toTarget:target};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)animation.start-=500;
  for(const b of $('views').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.view===view);
 }
 function attachLabels(){
@@ -234,18 +533,23 @@ function attachLabels(){
   const b=document.createElement('button');b.className='part-label';b.dataset.ref=p.ref;b.setAttribute('aria-label',`${p.ref}: ${p.title}`);b.hidden=true;b.onclick=()=>select(p.ref);$('labels').append(b);labelNodes.set(p.ref,b);
  }
 }
+const _labelViewDir=new THREE.Vector3();
 function updateLabels(){
  const width=viewport.clientWidth,height=viewport.clientHeight;
  const occupied=[];
- const visibleBoxes=[...boxes].filter(([ref])=>(moduleVisible||ref!=='U6')&&(encodersVisible||!ref.startsWith('ENC')));
+ const visibleBoxes=[...boxes].filter(([ref])=>isPartVisible(ref));
+ // Top-face labels only: hide when looking up at the board underside.
+ _labelViewDir.subVectors(controls.target,camera.position).normalize();
+ const underside=_labelViewDir.y>0.06;
  const ordered=[...parts].sort((a,b)=>(a.ref===selected?.ref?-1:b.ref===selected?.ref?1:0));
  for(const p of ordered){
   const el=labelNodes.get(p.ref);if(!el)continue;
   const active=p.ref===selected?.ref;
-  const canShow=active&&(moduleVisible||p.ref!=='U6')&&(encodersVisible||!p.ref.startsWith('ENC'));
+  const canShow=active&&isPartVisible(p.ref)&&!underside;
   if(!canShow){el.hidden=true;continue;}
   const box=boxes.get(p.ref);if(!box){el.hidden=true;continue;}
-  const anchor=box.getCenter(new THREE.Vector3());anchor.y=camera.position.y>=0?box.max.y+1:box.min.y-1;
+  const anchor=box.getCenter(new THREE.Vector3());
+  anchor.y=box.max.y+1;
   const world=anchor.clone();const projection=anchor.project(camera);
   if(projection.z>1||projection.z< -1){el.hidden=true;continue;}
   let x=(projection.x*.5+.5)*width,y=(-projection.y*.5+.5)*height;
@@ -268,7 +572,8 @@ function updateLabels(){
  }
 }
 function resize(){
- const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+ camera.fov=mobileMq.matches?44:36;camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(viewport);
 function hitPart(event){
@@ -282,7 +587,14 @@ function hitPart(event){
  return null;
 }
 canvas.addEventListener('pointerdown',e=>{pointerDown={x:e.clientX,y:e.clientY};animation=null;});
-canvas.addEventListener('pointerup',e=>{if(pointerDown&&Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)<5){const ref=hitPart(e);if(ref)select(ref);}pointerDown=null;});
+canvas.addEventListener('pointerup',e=>{
+ if(pointerDown&&Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)<5){
+  const ref=hitPart(e);
+  if(ref)select(ref);
+  else clearSelection();
+ }
+ pointerDown=null;
+});
 canvas.addEventListener('pointermove',e=>{
  if(e.buttons||!ready){$('hover').hidden=true;return;}
  const ref=hitPart(e),p=byRef.get(ref);canvas.style.cursor=p?'pointer':'grab';
@@ -293,20 +605,38 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',()=>{$('hover').hidden=true;});
 canvas.addEventListener('dblclick',e=>{const ref=hitPart(e);if(ref){select(ref);fit(currentView,true);}});
 for(const b of $('views').querySelectorAll('button'))b.onclick=()=>fit(b.dataset.view);
-$('fit').onclick=()=>fit();$('focus').onclick=()=>fit(currentView,true);
+for(const b of document.querySelectorAll('#mobile-dock [data-panel]')){
+ b.addEventListener('click',()=>{
+  const name=b.dataset.panel;
+  openPanel(document.body.dataset.panel===name ? null : name);
+ });
+}
+$('sheet-backdrop')?.addEventListener('click',closePanel);
+for(const b of document.querySelectorAll('[data-close-panel]')) b.addEventListener('click',closePanel);
+window.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.dataset.panel) closePanel(); });
+mobileMq.addEventListener?.('change',()=>{ if(!mobileMq.matches) closePanel(); });
 $('search').oninput=e=>{query=e.target.value.trim().toLowerCase();renderList();};
-$('pcb-color').onchange=e=>setPcbColor(e.target.value);
-$('module-toggle').onchange=e=>{moduleVisible=e.target.checked;const module=objects.get('U6');if(module)module.visible=moduleVisible;};
-$('encoders-toggle').onchange=e=>{encodersVisible=e.target.checked;if(encoderGroup)encoderGroup.visible=encodersVisible;updateSelection();};
+$('module-toggle').onchange=e=>{moduleVisible=e.target.checked;const module=objects.get('U6');if(module)module.visible=moduleVisible;updateSelection();updateLabels();};
+$('encoders-toggle').onchange=e=>{encodersVisible=e.target.checked;if(encoderGroup)encoderGroup.visible=encodersVisible;updateSelection();updateLabels();};
+if($('knobs-toggle'))$('knobs-toggle').onchange=e=>{knobsVisible=e.target.checked;if(housingKnobsGroup)housingKnobsGroup.visible=knobsVisible;updateSelection();updateLabels();};
+if($('touch-toggle'))$('touch-toggle').onchange=e=>{touchVisible=e.target.checked;if(housingTouchGroup)housingTouchGroup.visible=touchVisible;updateSelection();updateLabels();};
+if($('matrix-toggle'))$('matrix-toggle').onchange=e=>{matrixVisible=e.target.checked;if(housingMatrixGroup)housingMatrixGroup.visible=matrixVisible;updateSelection();updateLabels();};
+if($('foam-toggle'))$('foam-toggle').onchange=e=>{foamVisible=e.target.checked;if(housingFoamGroup)housingFoamGroup.visible=foamVisible;updateSelection();updateLabels();};
+if($('battery-toggle'))$('battery-toggle').onchange=e=>{batteryVisible=e.target.checked;if(housingBatteryGroup)housingBatteryGroup.visible=batteryVisible;updateSelection();updateLabels();};
+if($('pj-toggle'))$('pj-toggle').onchange=e=>{pjVisible=e.target.checked;if(housingPjGroup)housingPjGroup.visible=pjVisible;updateSelection();updateLabels();};
+if($('housing-toggle'))$('housing-toggle').onchange=e=>{housingVisible=e.target.checked;if(housingGroup)housingGroup.visible=housingVisible;updateSelection();updateLabels();};
 window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.hash.slice(1));if(byRef?.has(ref))select(ref);});
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();select(byRef.has(requestedRef)?requestedRef:'J33');
- const [gltf,encoderGLTF,rotaryGLTF]=await Promise.all([
+ const response=await fetch('./assets/board-data.json');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ else{renderList();renderInspector();}
+ const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([
   new GLTFLoader().loadAsync('./assets/revj.glb',event=>{if(event.total)$('loading-text').textContent=`Loading board geometry · ${Math.round(event.loaded/event.total*100)}%`;}),
   new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
-  new GLTFLoader().loadAsync('./assets/rgb-encoder.glb')
+  new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
+  fetch('./assets/housing-32_16.json').then(r=>r.ok?r.json():null).catch(()=>null)
  ]);
  boardRoot=gltf.scene;
  finishMaterials(boardRoot);
@@ -330,6 +660,37 @@ async function init(){
   }
   if(merged.length===groups.size){node.clear();for(const mesh of merged)node.add(mesh);}
  }
+ // Add 2x24 gold male header pins & top solder domes to Teensy U6 (no black plastic header bars)
+ const teensyNode=boardRoot.getObjectByName(sanitize('U6'));
+ if(teensyNode){
+  const pinsGroup=new THREE.Group();
+  pinsGroup.name='U6_PINS';
+  pinsGroup.scale.setScalar(0.001); // U6 local space is in metres (modelGroup scales by 1000)
+  const pinGold=new THREE.MeshStandardMaterial({color:0xd8b04c,roughness:.26,metalness:.88});
+  const solderTin=new THREE.MeshStandardMaterial({color:0xc9cfd6,roughness:.22,metalness:.92});
+  const pinGeo=new THREE.BoxGeometry(0.64, 9.5, 0.64);
+  const pinInst=new THREE.InstancedMesh(pinGeo, pinGold, 48);
+  const domeGeo=new THREE.ConeGeometry(0.74, 0.56, 10);
+  const domeInst=new THREE.InstancedMesh(domeGeo, solderTin, 48);
+  const dummy=new THREE.Object3D();
+  let pi=0;
+  for(const rz of [-7.62, 7.62]){
+   for(let col=0;col<24;col++){
+    const rx=(col-11.5)*2.54;
+    dummy.position.set(rx, -2.45, rz);
+    dummy.updateMatrix();
+    pinInst.setMatrixAt(pi, dummy.matrix);
+    dummy.position.set(rx, 1.88, rz);
+    dummy.updateMatrix();
+    domeInst.setMatrixAt(pi, dummy.matrix);
+    pi++;
+   }
+  }
+  pinInst.instanceMatrix.needsUpdate=true;
+  domeInst.instanceMatrix.needsUpdate=true;
+  pinsGroup.add(pinInst, domeInst);
+  teensyNode.add(pinsGroup);
+ }
  modelGroup.add(boardRoot);modelGroup.updateMatrixWorld(true);
  const fullBox=new THREE.Box3().setFromObject(modelGroup);
  origin=fullBox.getCenter(new THREE.Vector3());origin.y=0;
@@ -337,21 +698,70 @@ async function init(){
  for(const p of parts){
   const obj=boardRoot.getObjectByName(sanitize(p.ref));
   if(obj){objects.set(p.ref,obj);obj.traverse(child=>{if(child.isMesh)child.userData.ref=p.ref;});}
-  const box=obj?new THREE.Box3().setFromObject(obj):new THREE.Box3().setFromPoints([point(p,0),...p.pads.map(x=>point(x,2))]).expandByScalar(1);
+  let box=obj?new THREE.Box3().setFromObject(obj):new THREE.Box3();
+  const pads=padBounds(p);
+  if(!box||box.isEmpty()) box=pads.clone();
+  else{
+   const size=box.getSize(new THREE.Vector3());
+   if(size.x<1.2||size.y<.6||size.z<1.2||size.x*size.y*size.z<1.5) box.union(pads);
+  }
   boxes.set(p.ref,box);
  }
- boardRoot.traverse(o=>{if(o.isMesh)pickMeshes.push(o);});
+ boardRoot.traverse(o=>{if(o.isMesh){pickMeshes.push(o);o.castShadow=true;o.receiveShadow=true;}});
  const module=objects.get('U6');if(module)module.visible=moduleVisible;
+ if($('module-toggle'))$('module-toggle').checked=moduleVisible;
  const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin});
- encoderGroup=encoders.group;setEncoderColor=encoders.setColor;setPcbColor($('pcb-color').value);encoderGroup.visible=encodersVisible;parts.push(...encoders.parts);attachLabels();renderList();if(byRef.has(requestedRef))select(requestedRef);
- // Missing solids still get a selectable pad-sized volume, invisible in the rendered view.
- for(const p of parts){if(objects.has(p.ref))continue;
-  const box=boxes.get(p.ref),size=box.getSize(new THREE.Vector3());
-  const proxy=new THREE.Mesh(new THREE.BoxGeometry(Math.max(size.x,2),Math.max(size.y,1),Math.max(size.z,2)),new THREE.MeshBasicMaterial({visible:false}));proxy.position.copy(box.getCenter(new THREE.Vector3()));proxy.userData.ref=p.ref;scene.add(proxy);pickMeshes.push(proxy);
+ encoderGroup=encoders.group;setEncoderColor=encoders.setColor;setPcbColor('black');encoderGroup.visible=encodersVisible;
+ encoderGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ parts.push(...encoders.parts);attachLabels();renderList();if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ if(housingData){
+  const housing=addHousingAssembly({scene,housingData,origin,encoderCenters:encoders.centers,byRef,objects,boxes,pickMeshes});
+  housingGroup=housing.group;
+  endCapsGroup=housing.endCapsGroup;
+  housingKnobsGroup=housing.knobsGroup;
+  housingTouchGroup=housing.touchGroup;
+  housingMatrixGroup=housing.matrixGroup;
+  housingFoamGroup=housing.foamGroup;
+  housingBatteryGroup=housing.batteryGroup;
+  housingPjGroup=housing.pjGroup;
+  updateMatrixLeds=housing.updateMatrixLeds||null;
+  for(const grp of [endCapsGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup]){
+   grp?.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  }
+  housingGroup.visible=housingVisible;
+  housingKnobsGroup.visible=knobsVisible;
+  housingTouchGroup.visible=touchVisible;
+  housingMatrixGroup.visible=matrixVisible;
+  housingFoamGroup.visible=foamVisible;
+  housingBatteryGroup.visible=batteryVisible;
+  housingPjGroup.visible=pjVisible;
+  for(const [id,val] of [['housing-toggle',housingVisible],['knobs-toggle',knobsVisible],['touch-toggle',touchVisible],['matrix-toggle',matrixVisible],['foam-toggle',foamVisible],['battery-toggle',batteryVisible],['pj-toggle',pjVisible]]){
+   if($(id))$(id).checked=val;
+  }
+  parts.push(...housing.parts);
+  attachLabels();
+  renderList();
+  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ }
+ // Grounded studio shadow plane underneath the lowest housing/board point
+ const floorBox=new THREE.Box3().setFromObject(modelGroup);
+ if(housingGroup)floorBox.expandByObject(housingGroup);
+ buildStudioFloor(floorBox);
+ // Missing / paper-thin solids get a selectable pad-sized volume (invisible) so pick + red box always work.
+ for(const p of parts){
+  const box=ensureSelectionBox(p.ref); if(!box)continue;
+  if(objects.has(p.ref))continue;
+  const size=box.getSize(new THREE.Vector3());
+  const proxy=new THREE.Mesh(new THREE.BoxGeometry(Math.max(size.x,2.4),Math.max(size.y,1.5),Math.max(size.z,2.4)),new THREE.MeshBasicMaterial({visible:false}));
+  proxy.position.copy(box.getCenter(new THREE.Vector3()));
+  proxy.userData.ref=p.ref;
+  scene.add(proxy);
+  objects.set(p.ref,proxy);
+  pickMeshes.push(proxy);
  }
  ready=true;resize();fit();updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible}),select,selectPin,fit};
+ window.boardExplorer={getState:()=>({ready,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,housingVisible}),select,selectPin,fit};
 }
 let lastLabels=0;
 let canvasVisible=true;
@@ -371,7 +781,18 @@ function animate(now){
  requestAnimationFrame(animate);
  if(!canvasVisible)return;
  if(animation){const t=Math.max(0,Math.min((now-animation.start)/500,1)),e=t*t*(3-2*t);camera.position.lerpVectors(animation.fromPosition,animation.toPosition,e);controls.target.lerpVectors(animation.fromTarget,animation.toTarget,e);if(t===1)animation=null;}
- controls.update();updateCameraDepth();renderer.render(scene,camera);
+ if(studioFloorGroup)studioFloorGroup.visible=camera.position.y>studioFloorY+1;
+ if(matrixVisible&&updateMatrixLeds)updateMatrixLeds(now);
+ controls.update();updateCameraLights();updateCameraDepth();
+ renderer.render(scene,camera);
+ // Always draw selection / pin overlays on top of translucent housing
+ if(selectionOutline.visible||pinGroup.children.length){
+  const prevAutoClear=renderer.autoClear;
+  renderer.autoClear=false;
+  renderer.clearDepth();
+  renderer.render(overlayScene,camera);
+  renderer.autoClear=prevAutoClear;
+ }
  if(ready&&now-lastLabels>90){updateLabels();lastLabels=now;}
 }
 requestAnimationFrame(animate);

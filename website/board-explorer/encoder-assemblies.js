@@ -92,5 +92,5 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
   netMembers.get(pad.net).push({ref:part.ref,pin:pad.number});
  }
  for(const part of carrierParts)for(const pad of part.pads)if(pad.net)pad.peers=netMembers.get(pad.net);
- return {group:assemblies,parts:added,setColor:color=>boardColor.set(color)};
+ return {group:assemblies,parts:added,centers:pairs.map((pair,i)=>{const l=byRef.get(pair[0]),r=byRef.get(pair[1]);return {ref:`ENC${i+1}`,x:(l.x+r.x)/2,z:l.z+5.08,topY:Math.max(boxes.get(l.ref).max.y,boxes.get(r.ref).max.y)+origin.y+2.54+1.6,color:colors[i]};}),setColor:color=>boardColor.set(color)};
 }
