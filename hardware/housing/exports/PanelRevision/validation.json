@@ -1,0 +1,78 @@
+{
+  "revision": "desktop_panel_revision_20261201",
+  "clock_rotation_deg": 180,
+  "icon_scale": 0.8,
+  "new_icon_height_mm": 3.2256,
+  "labels": [
+    {
+      "sketch": "16_16",
+      "text": "HOST",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        35.07466714614424,
+        -100.2
+      ]
+    },
+    {
+      "sketch": "16_16",
+      "text": "POWER",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        48.68466714614424,
+        -100.2
+      ]
+    },
+    {
+      "sketch": "16_16",
+      "text": "ON/OFF",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        286.87837038334004,
+        -115.3
+      ]
+    },
+    {
+      "sketch": "32_16",
+      "text": "HOST",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        35.07466714614424,
+        -100.2
+      ]
+    },
+    {
+      "sketch": "32_16",
+      "text": "POWER",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        48.68466714614424,
+        -100.2
+      ]
+    },
+    {
+      "sketch": "32_16",
+      "text": "ON/OFF",
+      "font": "Bebas Neue",
+      "style": 1,
+      "center_mm": [
+        286.87837038334004,
+        -115.3
+      ]
+    }
+  ],
+  "switch_label": {
+    "font": "Bebas Neue",
+    "bold": true,
+    "center_mm": [
+      286.87837038334004,
+      -115.3
+    ],
+    "rotation_deg": 0,
+    "moved_across_s1": true
+  }
+}

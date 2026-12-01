@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js';
 import { addHousingAssembly } from './housing-assembly.js';
 import { createLightRenderer } from './led-lighting.js';
+import { addSpeakerAssembly } from './speaker-assembly.js';
 
 const $ = (id) => document.getElementById(id);
 const embedded = document.body.classList.contains('embedded');
@@ -215,6 +216,7 @@ let moduleVisible=true, ready=false;
 let encodersVisible=true, encoderGroup, setEncoderColor;
 let housingVisible=!embedded, knobsVisible=!embedded, touchVisible=!embedded;
 let matrixVisible=!embedded, foamVisible=!embedded, batteryVisible=!embedded, pjVisible=!embedded;
+let speakerVisible=!embedded,speakerGroup;
 let housingGroup, endCapsGroup, housingKnobsGroup, housingTouchGroup, housingMatrixGroup, housingFoamGroup, housingBatteryGroup, housingPjGroup;
 let updateMatrixLeds=null;
 function isPartVisible(ref){
@@ -225,6 +227,7 @@ function isPartVisible(ref){
  if(ref==='MATRIX')return matrixVisible;
  if(ref==='FOAM1')return foamVisible;
  if(ref==='BAT1')return batteryVisible;
+ if(ref==='SPK1')return speakerVisible;
  if(ref.startsWith('PJ'))return pjVisible;
  return true;
 }
@@ -528,7 +531,7 @@ function fit(view='iso',focus=false){
  currentView=view;
  const box=focus&&selected?boxes.get(selected.ref):new THREE.Box3().setFromObject(modelGroup);
  if(!focus){
-  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup]){
+  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,speakerGroup]){
    if(grp?.visible)box.union(new THREE.Box3().setFromObject(grp));
   }
  }
@@ -646,6 +649,7 @@ if($('matrix-toggle'))$('matrix-toggle').onchange=e=>{matrixVisible=e.target.che
 if($('foam-toggle'))$('foam-toggle').onchange=e=>{foamVisible=e.target.checked;if(housingFoamGroup)housingFoamGroup.visible=foamVisible;updateSelection();updateLabels();};
 if($('battery-toggle'))$('battery-toggle').onchange=e=>{batteryVisible=e.target.checked;if(housingBatteryGroup)housingBatteryGroup.visible=batteryVisible;updateSelection();updateLabels();};
 if($('pj-toggle'))$('pj-toggle').onchange=e=>{pjVisible=e.target.checked;if(housingPjGroup)housingPjGroup.visible=pjVisible;updateSelection();updateLabels();};
+if($('speaker-toggle'))$('speaker-toggle').onchange=e=>{speakerVisible=e.target.checked;if(speakerGroup)speakerGroup.visible=speakerVisible;updateSelection();updateLabels();};
 if($('housing-toggle'))$('housing-toggle').onchange=e=>{housingVisible=e.target.checked;if(housingGroup)housingGroup.visible=housingVisible;updateSelection();updateLabels();};
 window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.hash.slice(1));if(byRef?.has(ref))select(ref);});
 
@@ -768,9 +772,17 @@ async function init(){
   renderList();
   if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  }
+ const speaker=addSpeakerAssembly({scene,origin,byRef,objects,boxes,pickMeshes,pcbTopY:data.thickness,sdEdgeZ:96});
+ if(speaker){
+  speakerGroup=speaker.group;speakerGroup.visible=speakerVisible;
+  if($('speaker-toggle'))$('speaker-toggle').checked=speakerVisible;
+  parts.push(speaker.part);attachLabels();renderList();
+  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ }
  // Grounded studio shadow plane underneath the lowest housing/board point
  const floorBox=new THREE.Box3().setFromObject(modelGroup);
  if(housingGroup)floorBox.expandByObject(housingGroup);
+ if(speakerGroup)floorBox.expandByObject(speakerGroup);
  buildStudioFloor(floorBox);
  // Missing / paper-thin solids get a selectable pad-sized volume (invisible) so pick + red box always work.
  for(const p of parts){
@@ -786,7 +798,7 @@ async function init(){
  }
  ready=true;resize();fit();updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,housingVisible}),select,selectPin,fit};
+ window.boardExplorer={getState:()=>({ready,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
 }
 let lastLabels=0;
 let canvasVisible=true;

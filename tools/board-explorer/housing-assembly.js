@@ -718,7 +718,7 @@ function makeWireCurve(points, radius, color, segments=44){
  return new THREE.Mesh(geo, mat);
 }
 
-function makeJstPlug(pins, position, rotationY=0){
+export function makeJstPlug(pins, position, rotationY=0){
  // Molded off-white JST-PH mating plug seated over carrier pin header
  const w=pins*2.0+1.8,h=4.6,d=4.4;
  const mat=new THREE.MeshStandardMaterial({color:0xe3e1da, roughness:.68, metalness:0});
@@ -1189,7 +1189,7 @@ const PJ_CLOCK_SPECS=[
   headerRef:'J27', signalNet:'Net-(J27-Pin_1)',
   tipLabel:'Tip · J27 pin 1 (SIDEC-5V · GPIO28 via U16/R32)',
   sleeveLabel:'Sleeve · J27 pin 2 (GND)',
-  description:'3.5 mm TS/TRS panel-mount jack (PJ-392A) beside the lightning-bolt engraving on 32_16_4, wired with a 2-pin JST-PH harness to J27 (SIDEC-5V). Buffered 5 V voice-trigger output from Teensy GPIO28 through U16 (74AHCT1G125) and R32.',
+  description:'3.5 mm TS/TRS panel-mount jack (PJ-392A) beside the chain engraving on 32_16_4, wired with a 2-pin JST-PH harness to J27 (SIDEC-5V). Buffered 5 V voice-trigger output from Teensy GPIO28 through U16 (74AHCT1G125) and R32.',
   caution:'5 V digital trigger output (not an audio input). Tip = J27 pin 1, Sleeve = J27 pin 2 (GND).',
  },
  {
@@ -1737,7 +1737,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   // Fit panel-mounted hardware into housing cutouts:
   //  - Ø 5.25 mm holes -> Touch 1-5 capacitive studs
   //  - Ø 12.00 mm holes -> 6.35 mm audio jack exterior end-caps (black beveled washer + chrome hex nut)
-  //  - Ø 6.30 mm holes -> PJ392A 3.5 mm stereo 3-pin panel-mount jacks (5x, centered to hole)
+  //  - Ø 6.30 mm holes -> PJ392A 3.5 mm stereo 3-pin panel-mount jacks (4x, centered to hole)
   for(const hole of plate.holes){
    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
    for(const [hx,hy] of hole){
@@ -1853,18 +1853,19 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   }
  }
 
- // Fit 5x PJ392A 3.5 mm stereo 3-pin panel jacks centered on all Ø 6.30 mm housing holes (rotated 90° CW looking from outside)
+ // Fit 4x PJ392A 3.5 mm stereo 3-pin panel jacks centered on all Ø 6.30 mm housing holes (rotated 90° CW looking from outside)
  const pjCwRot=new THREE.Quaternion().setFromAxisAngle(upAxis, -Math.PI/2);
  pjPlacements.sort((a,b)=>a.plateId===b.plateId?(a.kicadZ-b.kicadZ||a.kicadX-b.kicadX):a.plateId.localeCompare(b.plateId));
- for(const [i,pj] of pjPlacements.entries()){
-  const ref=`PJ${i+1}`;
+ for(const pj of pjPlacements){
+  const clkSpec=matchPjClockSpec(pj.plateId, pj.kicadZ);
+  // Preserve connector identities after removing PJ1 and moving PJ2 over the SD slot.
+  const ref=clkSpec?({J27:'PJ3',J25:'PJ4',J26:'PJ5'}[clkSpec.headerRef]):'PJ2';
   const jack=makePJ392A(depth, jackMaterials);
   jack.name=ref;
   jack.position.copy(pj.worldOuter);
   jack.quaternion.setFromUnitVectors(upAxis, pj.outwardNormal).multiply(pjCwRot);
   pjGroup.add(jack);
   register(ref, jack);
-  const clkSpec=matchPjClockSpec(pj.plateId, pj.kicadZ);
   let pads=[];
   if(clkSpec){
    // Compute exact world positions of Tip (local x=+2.25, y=-15.6, z=-1.10) & Sleeve (local x=0, y=-16.4, z=+2.20) solder lugs
@@ -1878,7 +1879,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   }
   added.push({
    ref,
-   title:clkSpec?clkSpec.title:`PJ392A 3.5 mm jack ${i+1}`,
+   title:clkSpec?clkSpec.title:`PJ392A 3.5 mm jack ${ref.slice(2)}`,
    value:'PJ392A · 3.5 mm stereo · 3-pin',
    category:'Housing',
    housing:true,

@@ -135,7 +135,9 @@ def extract_parts():
                     if len(ep) >= 2:
                         engr_2d.append(ep)
             plate_region = Polygon(outer_2d, holes_2d)
-            pockets = engraving_regions(engr_2d).intersection(plate_region)
+            # Endpoints are rounded to 0.001 mm. A wider stitching tolerance
+            # prematurely closes short arcs in small symbols such as SUN rays.
+            pockets = engraving_regions(engr_2d, tolerance=0.002).intersection(plate_region)
             surface = plate_region.difference(pockets)
             assert abs(surface.area + pockets.area - plate_region.area) < 1e-5
             extracted[name] = {

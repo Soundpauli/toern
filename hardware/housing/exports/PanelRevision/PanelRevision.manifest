@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "",
+  "description": {
+    "": "Revise desktop panel jack layout, reference engravings and Bebas Neue labels; export CAD"
+  },
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac|windows"
+}

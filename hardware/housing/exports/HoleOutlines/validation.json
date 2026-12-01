@@ -1,0 +1,41 @@
+{
+  "revision": "clock_up20_left20_20261201",
+  "gap_mm": 0.9,
+  "stroke_mm": 0.2,
+  "artwork_clearance_mm": 0.5,
+  "panel_clearance_mm": 0.5,
+  "grille_outlines": false,
+  "top_logo_outline": false,
+  "standard_chevron_circles": true,
+  "clockface_layout": true,
+  "sd_outline_separate": true,
+  "onoff_priority": true,
+  "onoff_outline_clearance_mm": 0.5,
+  "sd_outline_clearance_mm": 0.5,
+  "fixed_artwork_reference": "layout-reference.json",
+  "cut_geometry_preserved": true,
+  "text_preserved": true,
+  "sketches": [
+    {
+      "name": "COMMON",
+      "openings": 9,
+      "icons": 0,
+      "texts": 1,
+      "merged_contours": 9
+    },
+    {
+      "name": "16_16",
+      "openings": 14,
+      "icons": 11,
+      "texts": 4,
+      "merged_contours": 12
+    },
+    {
+      "name": "32_16",
+      "openings": 14,
+      "icons": 11,
+      "texts": 4,
+      "merged_contours": 12
+    }
+  ]
+}

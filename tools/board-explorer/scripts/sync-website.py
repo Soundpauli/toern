@@ -11,7 +11,7 @@ parser.add_argument('--check', action='store_true', help='Report drift without w
 args = parser.parse_args()
 
 files = {}
-for name in ('app.js', 'encoder-assemblies.js', 'housing-assembly.js', 'led-lighting.js', 'laser-cut-finish.js', 'style.css', 'brand.css'):
+for name in ('app.js', 'encoder-assemblies.js', 'housing-assembly.js', 'led-lighting.js', 'laser-cut-finish.js', 'speaker-assembly.js', 'style.css', 'brand.css'):
     files[Path(name)] = SOURCE / name
 for folder in ('assets', 'vendor'):
     for path in (SOURCE / folder).rglob('*'):
@@ -22,16 +22,18 @@ for name in ('embed.css', 'embed.js', 'section.css', 'section.js'):
 
 html = (SOURCE / 'index.html').read_text()
 html = html.replace('<body>', '<body class="embedded">')
-html = html.replace('<aside class="catalog">', '<aside class="catalog" hidden>')
+html, catalog_count = re.subn(r'(<aside\b[^>]*\bid="catalog"[^>]*)(>)', r'\1 hidden\2', html)
+assert catalog_count == 1, 'Expected one catalog to hide in the website embed'
 html = html.replace('<div class="scene-bottom">', '<div class="scene-bottom" hidden>')
 html = html.replace('<div class="selection-strip">', '<div class="selection-strip" hidden>')
-html = html.replace('  <aside class="inspector" id="inspector"',
-                    '  <button id="inspector-toggle" class="sidebar-toggle" type="button" '
+html, inspector_count = re.subn(r'(<aside\b[^>]*\bid="inspector"[^>]*)(>)',
+                    lambda match: '<button id="inspector-toggle" class="sidebar-toggle" type="button" '
                     'aria-label="Open component details" aria-expanded="false" aria-controls="inspector">'
                     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
                     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                     '<path d="m14 6-6 6 6 6"/></svg></button>\n'
-                    '  <aside class="inspector" id="inspector" inert aria-hidden="true"')
+                    + match.group(1) + ' inert>', html)
+assert inspector_count == 1, 'Expected one inspector in the website embed'
 html = re.sub(r' <header>.*?</header>\n', '', html)
 html = html.replace('<link rel="stylesheet" href="brand.css">',
                     '<link rel="stylesheet" href="brand.css">\n <link rel="stylesheet" href="embed.css">')

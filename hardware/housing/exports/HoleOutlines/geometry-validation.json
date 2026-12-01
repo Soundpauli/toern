@@ -1,0 +1,29 @@
+[
+  {
+    "sketch": "COMMON",
+    "cutouts_preserved": true,
+    "icon_layout_verified": true,
+    "labels_verified": true,
+    "sd_outline_gap_mm": null,
+    "onoff_priority_gap_mm": null,
+    "text_circles": 1
+  },
+  {
+    "sketch": "16_16",
+    "cutouts_preserved": true,
+    "icon_layout_verified": true,
+    "labels_verified": true,
+    "sd_outline_gap_mm": 0.51,
+    "onoff_priority_gap_mm": 1.1756,
+    "text_circles": 4
+  },
+  {
+    "sketch": "32_16",
+    "cutouts_preserved": true,
+    "icon_layout_verified": true,
+    "labels_verified": true,
+    "sd_outline_gap_mm": 0.51,
+    "onoff_priority_gap_mm": 1.1756,
+    "text_circles": 4
+  }
+]

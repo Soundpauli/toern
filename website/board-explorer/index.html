@@ -10,7 +10,7 @@
 </head>
 <body class="embedded">
  <main>
-  <aside class="catalog sheet" id="catalog" aria-label="Board components">
+  <aside class="catalog sheet" id="catalog" aria-label="Board components" hidden>
    <div class="sheet-chrome">
     <span class="sheet-grab" aria-hidden="true"></span>
     <div class="sheet-chrome-row"><span class="sheet-title">Parts</span><button type="button" class="sheet-close quiet" data-close-panel>Close</button></div>
@@ -43,12 +43,14 @@
       <label><input id="knobs-toggle" type="checkbox" checked>Knobs</label>
       <label><input id="touch-toggle" type="checkbox" checked>Touch buttons</label>
       <label><input id="pj-toggle" type="checkbox" checked>3.5 mm jacks</label>
+      <label><input id="speaker-toggle" type="checkbox" checked>Speaker</label>
       <label><input id="matrix-toggle" type="checkbox" checked>LED matrix</label>
       <label><input id="foam-toggle" type="checkbox" checked>Matrix isolation</label>
       <label><input id="battery-toggle" type="checkbox" checked>Battery</label>
      </div>
     </aside>
-    <aside class="inspector sheet" id="inspector" aria-label="Selected component details" hidden aria-hidden="true">
+    <button id="inspector-toggle" class="sidebar-toggle" type="button" aria-label="Open component details" aria-expanded="false" aria-controls="inspector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+<aside class="inspector sheet" id="inspector" aria-label="Selected component details" hidden aria-hidden="true" inert>
      <div class="sheet-chrome">
       <span class="sheet-grab" aria-hidden="true"></span>
       <div class="sheet-chrome-row"><span class="sheet-title">Details</span><button type="button" class="sheet-close quiet" data-close-panel>Close</button></div>
