@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=downbeat-pulse-20261202';
+import { makeJstPlug } from './housing-assembly.js?v=every-beat-pulse-20261202';
 
 const DATASHEET='https://www.sameskydevices.com/product/resource/ces-402414-28-l200.pdf';
 export const SPEAKER_SIZE={width:40.5,depth:24.9,height:16.3};

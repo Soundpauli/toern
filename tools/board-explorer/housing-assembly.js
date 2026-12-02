@@ -1,4 +1,4 @@
-import { createEncoderPlaybackLight } from './encoder-lighting.js?v=downbeat-pulse-20261202';
+import { createEncoderPlaybackLight } from './encoder-lighting.js?v=every-beat-pulse-20261202';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createLaserCutFinish } from './laser-cut-finish.js';
@@ -2056,7 +2056,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
     lcsc:'',
     datasheet:'',
     description:`Diamond-knurled black anodized aluminum knob with frosted 360° RGB diffuser ring for ${ENCODER_ROLES[i]||enc.ref}. Press-fits onto the illuminated shaft of ${enc.ref}.ROT1 above the COMMON_1 control deck.`,
-    caution:'Diffuser illumination matches the shaft: encoders 1 and 4 share a color, encoder 2 is blue, and encoder 3 pulses red on beat 1 of each 4/4 bar at 100 BPM, staying dim red between accents.',
+    caution:'Diffuser illumination matches the shaft: encoders 1 and 4 share a color, encoder 2 is blue, and encoder 3 pulses red on beats 1, 2, 3 and 4 at 100 BPM, staying dim red between pulses.',
     pads:[],
    });
   }
