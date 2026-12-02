@@ -1,5 +1,5 @@
 {
-  "revision": "clock_up20_left20_20261201",
+  "revision": "chest_icon_20261202",
   "gap_mm": 0.9,
   "stroke_mm": 0.2,
   "artwork_clearance_mm": 0.5,
@@ -19,21 +19,21 @@
     {
       "name": "COMMON",
       "openings": 9,
-      "icons": 0,
+      "icons": 8,
       "texts": 1,
       "merged_contours": 9
     },
     {
       "name": "16_16",
       "openings": 14,
-      "icons": 11,
+      "icons": 12,
       "texts": 4,
       "merged_contours": 12
     },
     {
       "name": "32_16",
       "openings": 14,
-      "icons": 11,
+      "icons": 12,
       "texts": 4,
       "merged_contours": 12
     }

@@ -1,3 +1,4 @@
+import { ENCODER_COLORS, createEncoderPlaybackLight } from './encoder-lighting.js?v=downbeat-pulse-20261202';
 import * as THREE from 'three';
 
 function makeEncoderThreadGeometry(){
@@ -79,7 +80,8 @@ function addEncoderMounting(rotary,panelTop){
 export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, objects, boxes, pickMeshes, origin, panelTopY}){
  const assemblies=new THREE.Group();assemblies.name='Encoder assemblies';scene.add(assemblies);
  const added=[];
- const colors=[0xff3b30,0x38b6ff,0xffbf39,0x53df86];
+ const colors=ENCODER_COLORS;
+ const playbackLights=[];
  const boardColor=new THREE.Color(0x0b512f),plastic=new THREE.Color(0x363a3e);
  const boardMaterials=new Map();
  moduleModel.traverse(mesh=>{if(!mesh.isMesh)return;
@@ -140,6 +142,7 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
     const m=source.clone();const c=m.color;
     if(c.g>c.r*1.4&&c.g>c.b*1.4){
      m.color.set(colors[i]);m.emissive.set(colors[i]);m.emissiveIntensity=.18;m.metalness=0;m.roughness=.3;
+     if(i===2)playbackLights.push(createEncoderPlaybackLight(m));
     }else if(Math.max(c.r,c.g,c.b)<.03){m.color.copy(plastic);m.metalness=0;m.roughness=.8;}
     else{m.metalness=.82;m.roughness=.32;}
     rotaryMaterials.set(source,m);
@@ -155,7 +158,7 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
   const rgbPins=[['A','ENC_A',-2.500122,7.500112],['C','GND',0,7.500112],['B','ENC_B',2.500122,7.500112],['LR','PWM_LR_GP3',-3.999992,-6.999986],['LG','PWM_LG_SW',-1.999996,-6.999986],['SW','SW_RGB',0,-6.999986],['LB','PWM_LB_SWC',1.999996,-6.999986],['COM','VCC',3.999992,-6.999986]];
   added.push({...base,ref:rotaryRef,value:'RGB rotary encoder',title:`RGB rotary encoder ${i+1}`,footprint:'Encoder:ROT1_DuPPa',
    description:`Upstream RGB encoder STEP mounted at the center of ${ref}, with a threaded mounting bushing, flat washer and hex nut securing it to the top panel. It combines a mechanical quadrature encoder, push switch and common-anode RGB illumination. Local pin names come from ROT1 in the encoder KiCad PCB.`,
-   caution:'Shaft illumination colors are illustrative, not live firmware status. Placement uses the source model; the installed header stack height is estimated.',
+   caution:'Shaft illumination shows demo status: encoders 1 and 4 match, encoder 2 is blue, and encoder 3 pulses red on beat 1, remaining dimly lit between accents. Placement uses the source model; the installed header stack height is estimated.',
    pads:rgbPins.map(([number,net,px,pz])=>({number,net,x:x+px,z:z+pz,size:[1.5,1.5],height:top,peers:[{ref,pin:'module'}]}))});
  }
  for(const part of added)byRef.set(part.ref,part);
@@ -169,5 +172,5 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
   netMembers.get(pad.net).push({ref:part.ref,pin:pad.number});
  }
  for(const part of carrierParts)for(const pad of part.pads)if(pad.net)pad.peers=netMembers.get(pad.net);
- return {group:assemblies,parts:added,centers:pairs.map((pair,i)=>{const l=byRef.get(pair[0]),r=byRef.get(pair[1]);return {ref:`ENC${i+1}`,x:(l.x+r.x)/2,z:l.z+5.08,topY:Math.max(boxes.get(l.ref).max.y,boxes.get(r.ref).max.y)+origin.y+2.54+1.6,color:colors[i]};}),setColor:color=>boardColor.set(color)};
+ return {group:assemblies,parts:added,updateLeds:now=>{for(const update of playbackLights)update(now);},centers:pairs.map((pair,i)=>{const l=byRef.get(pair[0]),r=byRef.get(pair[1]);return {ref:`ENC${i+1}`,x:(l.x+r.x)/2,z:l.z+5.08,topY:Math.max(boxes.get(l.ref).max.y,boxes.get(r.ref).max.y)+origin.y+2.54+1.6,color:colors[i]};}),setColor:color=>boardColor.set(color)};
 }

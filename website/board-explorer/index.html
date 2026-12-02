@@ -3,8 +3,8 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>TŒRN revJ · Board explorer</title>
- <link rel="stylesheet" href="style.css">
- <link rel="stylesheet" href="brand.css">
+ <link rel="stylesheet" href="style.css?v=downbeat-pulse-20261202">
+ <link rel="stylesheet" href="brand.css?v=downbeat-pulse-20261202">
  <link rel="stylesheet" href="embed.css">
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
@@ -26,16 +26,16 @@
    <div id="part-list" class="part-list" aria-label="Board components"></div>
   </aside>
   <section class="workspace" id="workspace" aria-label="Interactive 3D board">
-   <div class="viewbar">
+   <div id="viewport">
+    <canvas id="scene" aria-label="3D model of the TŒRN revJ circuit board. Drag to orbit, pinch to zoom; use Parts for keyboard selection."></canvas>
+    <div id="labels"></div>
+    <details class="layers-rail viewer-controls" id="layers-rail" aria-label="Viewer controls" open>
+     <summary>View &amp; layers</summary>
+     <div class="viewer-controls-body">
     <div class="segmented" id="views">
      <button data-view="iso" aria-pressed="true">Perspective</button>
      <button data-view="top" aria-pressed="false">Top</button>
     </div>
-   </div>
-   <div id="viewport">
-    <canvas id="scene" aria-label="3D model of the TŒRN revJ circuit board. Drag to orbit, pinch to zoom; use Parts for keyboard selection."></canvas>
-    <div id="labels"></div>
-    <aside class="layers-rail" id="layers-rail" aria-label="Display layers">
      <div class="toggles">
       <label><input id="housing-toggle" type="checkbox" checked>Housing</label>
       <label><input id="module-toggle" type="checkbox" checked>Teensy module</label>
@@ -48,7 +48,8 @@
       <label><input id="foam-toggle" type="checkbox" checked>Matrix isolation</label>
       <label><input id="battery-toggle" type="checkbox" checked>Battery</label>
      </div>
-    </aside>
+     </div>
+    </details>
     <button id="inspector-toggle" class="sidebar-toggle" type="button" aria-label="Open component details" aria-expanded="false" aria-controls="inspector"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
 <aside class="inspector sheet" id="inspector" aria-label="Selected component details" hidden aria-hidden="true" inert>
      <div class="sheet-chrome">
@@ -69,7 +70,7 @@
   <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
   <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
  </nav>
- <script type="module" src="app.js"></script>
+ <script type="module" src="app.js?v=downbeat-pulse-20261202"></script>
  <script src="embed.js" defer></script>
 </body>
 </html>

@@ -112,3 +112,20 @@ input[type=checkbox]{accent-color:var(--accent)}
  .catalog,.inspector{transition:none}
 }
 .toggles select{font:inherit;color:var(--text);background:#fff;border:1px solid rgba(0,0,0,.18);border-radius:4px;padding:4px 8px;min-height:28px;cursor:pointer}
+
+/* Camera presets and display layers share one floating panel. */
+.viewer-controls.layers-rail{display:block;left:14px;top:14px;width:180px;max-width:calc(100% - 28px);max-height:calc(100% - 28px)}
+.viewer-controls summary{display:none;list-style:none;cursor:pointer;color:#d5dde6;font-size:12px;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 10px;border-radius:3px}
+.viewer-controls summary::-webkit-details-marker{display:none}
+.viewer-controls summary::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 3px 4px 0}
+.viewer-controls[open] summary::after{transform:rotate(225deg);margin-top:5px}
+.viewer-controls summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.viewer-controls .segmented{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.16);border-radius:0;padding:0 0 4px;margin:0 0 4px;display:flex}
+.viewer-controls .segmented button{flex:1;padding:9px 7px}
+.viewer-controls:not([open]) .viewer-controls-body{display:none}
+@media(max-width:900px){
+ .viewer-controls.layers-rail{left:10px;top:10px;max-height:calc(100% - 20px);max-width:calc(100% - 20px)}
+ .viewer-controls summary{display:flex}
+ .viewer-controls .toggles label{min-height:36px;font-size:11px;padding:7px 10px}
+ .viewer-controls .segmented button{min-height:40px}
+}

@@ -6,7 +6,7 @@ from shapely import affinity
 sys.path.insert(0,'hardware/housing/exports');import nest_plate as n
 sys.path.insert(0,'hardware/housing/exports/HoleOutlines');from curve_keys import curve_key as key
 mod=importlib.util.spec_from_file_location('build','tools/board-explorer/build-housing.py');b=importlib.util.module_from_spec(mod);mod.loader.exec_module(b)
-old=json.load(open(sys.argv[1] if len(sys.argv)>1 else '/tmp/panel_before_clock_up20_left20.json'))
+old=json.load(open(sys.argv[1] if len(sys.argv)>1 else '/tmp/panel_before_touch_icons.json'))
 current=json.load(open('hardware/housing/exports/fusion_geometry.json'));plans=json.load(open('hardware/housing/exports/HoleOutlines/outlines.json'))
 def records(ps):return unary_union([Polygon(p['outer'],p['holes']) for p in ps])
 def midpoint(t):
@@ -51,7 +51,49 @@ for before,after in zip(old['sketches'],current['sketches']):
   trio=[i['circle_radius'] for i in icons if i['name'] in ('microphone','sun','audio-in')]
   assert len(set(trio))==1
  else:
-  assert len(plan['outline_curves'])==18 and all(c['type']=='Circle3D' for c in plan['outline_curves'])
+  icons=[i for i in plan['icons_metadata'] if 'encoder' in i]
+  assert [i['name'] for i in icons]==['compass','rudder','wind','anchor']
+  assert len(set(i['circle_radius'] for i in icons))==1
+  from shapely.geometry import Point
+  glyphs=[]
+  spec=json.load(open('hardware/housing/exports/HoleOutlines/top-icons.json'))
+  for icon,reference,angle in zip(icons,spec['icons'],spec['angles_deg']):
+   x,y=icon['center'];ax,ay=icon['anchor']
+   assert abs(math.dist((x,y),(ax,ay))-16)<1e-8
+   assert abs((math.degrees(math.atan2(x-ax,-(y-ay)))%360)-angle)<1e-8
+   paths=[n.points(plan['fixed_reference'][j]) for j in icon['curve_indices']]
+   glyph=b.engraving_regions(paths,tolerance=.000001);glyphs.append(glyph)
+   normalized=affinity.affine_transform(glyph,[0,-1,1,0,y,-x]);reference_shape=records(reference['regions'])
+   assert normalized.symmetric_difference(reference_shape).area<max(.05,reference_shape.area*.02),'Glyph differs from supplied reference'
+   bounds=glyph.bounds;assert abs(max(bounds[2]-bounds[0],bounds[3]-bounds[1])-reference.get('display_size_mm',6.4512))<.04
+   assert glyph.distance(Point(ax,ay).buffer(11.1))>=.499,'Icon intersects knob envelope'
+   assert glyph.distance(unary_union([n.line(c) for c in cuts(after)]))>=.499
+   intended=records(plan['regions'])
+   contours=[intended] if intended.geom_type=='Polygon' else list(intended.geoms)
+   assert any(Polygon(q.exterior).covers(Point(x,y)) and Polygon(q.exterior).covers(Point(ax,ay)) for q in contours),'Icon outline does not merge with its knob'
+  assert plan['merged_contours']==9,'Unexpected top contour groups'
+
+ touch_spec=json.load(open('hardware/housing/exports/HoleOutlines/touch-icons.json'))
+ touch_icons=[i for i in plan['icons_metadata'] if 'touch' in i]
+ assert {i['touch'] for i in touch_icons}==({1,2,4,5} if after['name']=='COMMON' else {3})
+ from shapely.geometry import Point
+ intended=records(plan['regions']);contours=[intended] if intended.geom_type=='Polygon' else list(intended.geoms)
+ for icon in touch_icons:
+  assert icon['circle_radius']==touch_spec['circle_radius_mm']
+  x,y=icon['center'];ax,ay=icon['anchor'];dx=x-ax;dy=y-ay
+  if icon['frame']=='top':right,up=-dy,dx;matrix=[0,-1,1,0,y,-x]
+  elif icon['frame']=='bezel':right,up=dx,-dy;matrix=[1,0,0,-1,-x,y]
+  else:right,up=dx,dy;matrix=[1,0,0,1,-x,-y]
+  placement=touch_spec.get('placement_overrides',{}).get(str(icon['touch']),{})
+  assert abs((math.degrees(math.atan2(up,right))-placement.get('angle_deg',35)+180)%360-180)<1e-8 and abs(math.hypot(dx,dy)-placement.get('radial_distance_mm',8))<1e-8
+  paths=[n.points(plan['fixed_reference'][j]) for j in icon['curve_indices']]
+  glyph=b.engraving_regions(paths,tolerance=.000001)
+  assert glyph.distance(Point(ax,ay).buffer(4.75))>=.499,'Touch icon intersects stud'
+  assert glyph.distance(unary_union([n.line(c) for c in cuts(after)]))>=.499,'Touch icon too close to cutout'
+  reference=next(i for i in touch_spec['icons'] if i['touch']==icon['touch'])
+  normalized=affinity.affine_transform(glyph,matrix);ref_shape=records(reference['regions'])
+  assert normalized.symmetric_difference(ref_shape).area<max(.05,ref_shape.area*.02),'Touch glyph differs from reference'
+  assert any(Polygon(q.exterior).covers(Point(x,y)) and Polygon(q.exterior).covers(Point(ax,ay)) for q in contours),'Touch outline does not merge'
  wanted=collections.Counter(key(c) for c in plan['fixed_reference']);outline=[]
  for c in after['curves']:
   if not c['fixed'] or c['construction']:continue

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addEncoderAssemblies } from './encoder-assemblies.js';
-import { addHousingAssembly } from './housing-assembly.js';
+import { addEncoderAssemblies } from './encoder-assemblies.js?v=downbeat-pulse-20261202';
+import { addHousingAssembly } from './housing-assembly.js?v=downbeat-pulse-20261202';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
 
@@ -219,6 +219,7 @@ let matrixVisible=!embedded, foamVisible=!embedded, batteryVisible=!embedded, pj
 let speakerVisible=!embedded,speakerGroup;
 let housingGroup, endCapsGroup, housingKnobsGroup, housingTouchGroup, housingMatrixGroup, housingFoamGroup, housingBatteryGroup, housingPjGroup;
 let updateMatrixLeds=null;
+const encoderLightUpdates=[];
 function isPartVisible(ref){
  if(ref==='U6')return moduleVisible;
  if(ref.endsWith('.KNOB'))return knobsVisible;
@@ -372,6 +373,10 @@ function updateGeometryNotice(){
 }
 const inspectorRoot = () => $('inspector-body') || $('inspector');
 const mobileMq = matchMedia('(max-width: 900px)');
+const viewerControls=$('layers-rail');
+function resetViewerControls(){ if(viewerControls)viewerControls.open=!mobileMq.matches; }
+resetViewerControls();
+mobileMq.addEventListener?.('change',resetViewerControls);
 const panelMap = {catalog:'catalog', inspector:'inspector'};
 function openPanel(name){
  const panel = name && panelMap[name] ? name : null;
@@ -655,7 +660,7 @@ window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ const response=await fetch('./assets/board-data.json?v=downbeat-pulse-20261202');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  else{renderList();renderInspector();}
  const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([
@@ -740,6 +745,7 @@ async function init(){
  const controlDeck=housingData?.plates.find(plate=>plate.id==='COMMON_1');
  const panelTopY=controlDeck?controlDeck.origin[1]+housingData.thickness:undefined;
  const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin,panelTopY});
+ encoderLightUpdates.push(encoders.updateLeds);
  encoderGroup=encoders.group;setEncoderColor=encoders.setColor;setPcbColor('black');encoderGroup.visible=encodersVisible;
  encoderGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  parts.push(...encoders.parts);attachLabels();renderList();if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
@@ -754,6 +760,7 @@ async function init(){
   housingBatteryGroup=housing.batteryGroup;
   housingPjGroup=housing.pjGroup;
   updateMatrixLeds=housing.updateMatrixLeds||null;
+  encoderLightUpdates.push(housing.updateEncoderLeds);
   for(const grp of [endCapsGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup]){
    grp?.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   }
@@ -820,6 +827,7 @@ function animate(now){
  if(animation){const t=Math.max(0,Math.min((now-animation.start)/500,1)),e=t*t*(3-2*t);camera.position.lerpVectors(animation.fromPosition,animation.toPosition,e);controls.target.lerpVectors(animation.fromTarget,animation.toTarget,e);if(t===1)animation=null;}
  if(studioFloorGroup)studioFloorGroup.visible=camera.position.y>studioFloorY+1;
  if(matrixVisible&&updateMatrixLeds)updateMatrixLeds(now);
+ for(const update of encoderLightUpdates)update?.(now);
  controls.update();updateCameraLights();updateCameraDepth();
  lightRenderer.render(scene,camera);
  // Always draw selection / pin overlays on top of translucent housing

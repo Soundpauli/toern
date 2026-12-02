@@ -51,7 +51,10 @@ def fit_ring(ring):
  arr=np.array(ps[:-1]);mid=arr.mean(0)
  A=np.c_[2*arr[:,0],2*arr[:,1],np.ones(len(arr))];rhs=(arr*arr).sum(1)
  cx,cy,k=np.linalg.lstsq(A,rhs,rcond=None)[0];r=math.sqrt(max(0,k+cx*cx+cy*cy))
- if max(abs(np.linalg.norm(p-[cx,cy])-r) for p in arr)<=FIT:
+ # Rectangle corners are also cocircular. Check edge midpoints as well so
+ # straight bars and square marks retain their reference silhouettes.
+ checks=np.vstack([arr,(arr+np.roll(arr,-1,axis=0))/2])
+ if max(abs(np.linalg.norm(p-[cx,cy])-r) for p in checks)<=FIT:
   return [{'type':'Circle3D','center':[float(cx),float(cy)],'radius':r}]
  mid=len(ps)//2
  return fit_open(ps[:mid+1])+fit_open(ps[mid:])
@@ -61,6 +64,8 @@ def prepare():
  for sk in CURRENT['sketches']:
   ref=next(s for s in REFERENCE['sketches'] if s['name']==sk['name'])
   fixed=[c for c in ref['curves'] if not old_ring(c)]
+  fixed_indices={old:new for new,old in enumerate(i for i,c in enumerate(ref['curves']) if not old_ring(c))}
+  icon_metadata=[dict(icon,curve_indices=[fixed_indices[i] for i in icon['curve_indices']]) for icon in ref.get('icons',[])]
   cuts=[c for c in sk['curves'] if not c['fixed'] and not c['construction']]
   pieces=list(polygonize(unary_union([n.line(c) for c in cuts])))
   shells=[Polygon(p.exterior) for p in pieces]
@@ -71,6 +76,11 @@ def prepare():
   blockers=[artwork];icon_bodies=[]
   for icon in ref.get('icons',[]):
    paths=[n.line(ref['curves'][i]) for i in icon['curve_indices']]
+   if 'touch' in icon:
+    glyph=build.engraving_regions([n.points(ref['curves'][i]) for i in icon['curve_indices']],tolerance=.000001)
+    panel=next(p for p in panels if p.covers(Point(*icon['anchor'])))
+    assert panel.buffer(-.499).covers(glyph), 'Touch glyph crosses a panel edge or finger joint: '+icon['name']
+    assert glyph.distance(unary_union([n.line(c) for c in cuts]))>=.499, 'Touch glyph too close to a cutout: '+icon['name']
    blockers.append(unary_union(paths).convex_hull)
    icon_bodies.append(Point(*icon['center']).buffer(icon['circle_radius'],quad_segs=96))
   text_bodies=[];sd_bodies=[];onoff_bodies=[]
@@ -141,7 +151,7 @@ def prepare():
    if candidates:curves+=candidates;reused+=len(candidates)
    else:
     for ring in [p.exterior]+list(p.interiors):curves+=fit_ring(ring)
-  result['sketches'].append({'name':sk['name'],'fixed_reference':fixed,'text_reference':ref['texts'],'outline_curves':curves,'opening_count':opening_count,'icon_count':len(icon_bodies),'icons_metadata':ref.get('icons',[]),'reused_curves':reused,'text_count':len(ref['texts']),'merged_contours':len(polygons(blobs))+len(polygons(sd_blob))+len(polygons(onoff_blob)),'onoff_regions':build.polygon_records(onoff_strokes),'onoff_envelope':build.polygon_records(onoff_blob),'sd_regions':build.polygon_records(sd_strokes),'main_regions':build.polygon_records(main_strokes),'regions':build.polygon_records(strokes)})
+  result['sketches'].append({'name':sk['name'],'fixed_reference':fixed,'text_reference':ref['texts'],'outline_curves':curves,'opening_count':opening_count,'icon_count':len(icon_bodies),'icons_metadata':icon_metadata,'reused_curves':reused,'text_count':len(ref['texts']),'merged_contours':len(polygons(blobs))+len(polygons(sd_blob))+len(polygons(onoff_blob)),'onoff_regions':build.polygon_records(onoff_strokes),'onoff_envelope':build.polygon_records(onoff_blob),'sd_regions':build.polygon_records(sd_strokes),'main_regions':build.polygon_records(main_strokes),'regions':build.polygon_records(strokes)})
   print(sk['name'],opening_count,'openings +',len(icon_bodies),'icons +',len(ref['texts']),'texts ->',len(polygons(blobs))+len(polygons(sd_blob))+len(polygons(onoff_blob)),'merged contours;',len(curves),'CAD curves')
  (HERE/'outlines.json').write_text(json.dumps(result,indent=2)+'\n')
  return result

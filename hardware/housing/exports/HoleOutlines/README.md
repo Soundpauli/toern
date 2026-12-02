@@ -21,3 +21,21 @@ CLOCK is then raised by a further 1.6128 mm, half its 3.2256 mm height, with no 
 The next CLOCK-only refinement adds 0.64512 mm upward and 0.96768 mm leftward (20% height and 30% width), moving its circular envelope with it.
 
 The following CLOCK-only refinement adds another 0.64512 mm upward and 0.64512 mm leftward (20% in each direction). The normal contour union rules apply where its envelope meets nearby outlines.
+
+Four nautical glyphs on COMMON_1 use the supplied compass, rudder, wind and anchor references. `top-icons.json` stores normalized vector contours. `add-top-icons.py` installs or replaces the top icon set in the reference; prepare and apply the native script afterwards. Each glyph has a 6.4512 mm maximum dimension (twice CLOCK), a shared enclosing-circle radius, and a 16 mm radial offset from encoders 1–4. Assembled top-view angles are 320°, 230°, 180° and 60° (0° right, positive counterclockwise). Glyphs remain upright. Their circles merge into the respective knob outlines. Bitmap-derived contours are simplified by at most 0.012 mm before fitting. TŒRN and the grille remain without outlines.
+
+The compass and wind references are subsequently replaced with the supplied compass rose and three-streak wind symbol. Relative to the first placement, compass rotates 180° around encoder 1 (to 140° in the documented convention) and wind rotates 90° CCW around encoder 3 (to 270°). Rudder and anchor are preserved. The compass screenshot’s hover tooltip is reconstructed from the opposite symmetric spoke before tracing; it is not part of the engraving. Glyph fitting checks edge midpoints as well as corners to prevent rectangular bars from being mistaken for circles.
+
+The compass is then replaced by the supplied solid needle symbol with a round centre cutout. The diagonal silhouette is uniformly fitted to the existing circular envelope (5.41631 mm width/height, 7.53460 mm maximum radial diameter), preserving all four circle radii. Rudder moves to 240° and anchor to 75° at the existing 16 mm offset; compass remains at 140° and wind at 270°.
+
+`touch-icons.json` stores the supplied menu (Touch 1), eye (Touch 2), wave (Touch 3), hook (Touch 4) and knot (Touch 5) vectors. `add-touch-icons.py` installs or replaces them while preserving other artwork. Every glyph uses SUN’s enclosing-circle radius of 1.613056 mm. Centres sit 8 mm from their studs at 35° above-right in each panel’s assembled view; glyphs stay upright. The common angle fits the narrow bezel and right-edge rear touch location with at least 0.5 mm panel and artwork clearance. Circles merge into their respective stud outlines. Both desktop variants receive Touch 3; shared COMMON panels receive the other four.
+
+Touch 3 uses the spacing exception allowed by the request: 12° above-right at a 6.9 mm radius. This clears the rear-wall finger-joint step while keeping the full icon and circle inside the panel; the other four remain at 35° and 8 mm. Glyph clearance is checked against every actual cut segment, including finger joints, as well as the stud envelope.
+
+Touch assignments are corrected to hook at the previous menu location (Touch 1), knot at the previous eye location (Touch 2), eye at the previous hook location (Touch 4), and menu at the previous knot location (Touch 5). Knot uses the mirrored 145° above-left placement at 8 mm. Wave uses 240°, matching the rudder, at its existing 6.9 mm radius. Glyph orientation stays upright; the angles describe placement around the touch studs.
+
+Compass artwork is uniformly reduced by 10% around its existing centre, preserving its envelope and all outline geometry. Supplied flag and propeller references replace knot (Touch 2) and hook (Touch 1), respectively, fitted to the same SUN-sized enclosing radius. Every centre, circle size, and placement angle is preserved.
+
+The supplied telescope silhouette replaces the propeller on the top-left touch stud (explorer Touch 4), using the same artwork enclosing radius, circle, centre and placement angle. Other glyphs are preserved.
+
+The supplied chest silhouette replaces the three-bar menu artwork on the right angled-bezel touch stud (explorer Touch 2), preserving its circle, enclosing radius, centre, and placement angle. Titles and descriptions stay unchanged.

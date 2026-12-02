@@ -1,3 +1,4 @@
+import { createEncoderPlaybackLight } from './encoder-lighting.js?v=downbeat-pulse-20261202';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createLaserCutFinish } from './laser-cut-finish.js';
@@ -632,6 +633,7 @@ function makeEncoderKnob(colorHex, materials){
  const ringMesh=new THREE.Mesh(new THREE.LatheGeometry(ringProfile, 48), ringMat);
  ringMesh.renderOrder=7;
  knob.add(ringMesh);
+ knob.userData.updatePlaybackLight=createEncoderPlaybackLight(ringMat);
 
  // Center spun-aluminum black top cap with concentric grooves (Ø 16.30 mm, y = 14.98 mm)
  const capGeo=new THREE.CylinderGeometry(8.15, 8.15, 0.35, 48);
@@ -903,7 +905,10 @@ function makeLedMatrix(origin){
   // perc (ch4)
   [7,5,4],[15,5,4],[23,5,4],[31,5,4],
  ];
+ const DEMO_BPM=100;
+ const STEP_MS=60000/DEMO_BPM/4; // Sixteenth notes: 150 ms, 32 steps per loop.
  function paintDrawMode(now=0){
+  const playhead=1+Math.floor(now/STEP_MS)%cols;
   // Row base stripes (y=1..15) + black page strip (y=16)
   for(let y=1;y<rows;y++){
    const base=COL_BASE[y-1]||[0,0,0];
@@ -911,21 +916,23 @@ function makeLedMatrix(origin){
    for(let x=1;x<=cols;x++)setLed(x,y,r,g,b);
   }
   for(let x=1;x<=cols;x++)setLed(x,rows,0,0,0);
-  // Monitor helper dots on y=1 every 4 steps (DRAW idle)
+  // Monitor helper dots on y=1 every 4 steps
   for(let x=1;x<=cols-3;x+=4)setLed(x,1,50,50,50);
   // Page indicators on y=16: page 1 playing+edit (yellow-green), others empty dim red
   for(let p=1;p<=8;p++){
    if(p===1)setLed(p,rows,255,255,50);
    else setLed(p,rows,40,0,0);
   }
-  // Demo notes
+  // Moving DRAW playhead; active notes below override its dim red column.
+  for(let y=1;y<rows;y++)setLed(playhead,y,10,0,0);
+  // Demo notes turn white for the step in which they are playing.
   for(const [x,y,ch] of DEMO_NOTES){
-   const c=COL[ch]||[255,255,255];
+   const c=x===playhead?[255,255,255]:(COL[ch]||[255,255,255]);
    setLed(x,y,c[0],c[1],c[2]);
   }
   // Blinking DRAW cursor at (8,4) — HSV pulse like firmware drawCursor on an empty cell
-  const pulse=0.5+0.5*Math.sin(now*0.0075);
-  const hue=(now*0.04)%360;
+  const pulse=0.5+0.5*Math.sin(now*0.0225);
+  const hue=(now*0.12)%360;
   const h=hue/60, hi=Math.floor(h), f=h-hi;
   const q=1-f;
   let cr,cg,cb;
@@ -1149,14 +1156,14 @@ function makeBattery(origin){
 
 const TOUCH_SPECS=[
  {
-  ref:'TOUCH1', title:'Touch 1 · Single (L)', j13Pin:'1', net:'2_OUT2', gpio:'GPIO2',
+  ref:'TOUCH4', wireRef:'TOUCH1', title:'Touch 4 · Audition', j13Pin:'1', net:'2_OUT2', gpio:'GPIO2',
   plate:'COMMON_1', side:'left', flagYaw:Math.PI,
-  description:'Left capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 1 (Teensy GPIO2). Toggles DRAW / SINGLE mode; tap left-first with Touch 2 for the sample browser; hold at power-on for FULL / RAM reset.',
+  description:'Left capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 1 (Teensy GPIO2). Auditions the selected voice; press together with Touch 5 during playback to queue a two-page performance fill.',
  },
  {
-  ref:'TOUCH2', title:'Touch 2 · Menu (R)', j13Pin:'3', net:'3_LRCLK2', gpio:'GPIO3',
+  ref:'TOUCH5', wireRef:'TOUCH2', title:'Touch 5 · FN', j13Pin:'3', net:'3_LRCLK2', gpio:'GPIO3',
   plate:'COMMON_1', side:'right', flagYaw:Math.PI,
-  description:'Right capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 3 (Teensy GPIO3). Opens or exits the menu; tap right-first with Touch 1 for filters; flips filter pages.',
+  description:'Right capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 3 (Teensy GPIO3). Momentary FN modifier for pattern generation, subpatterns, reverse playback and AGEN motif switching; pairs with Touch 4 for fills.',
  },
  {
   ref:'TOUCH3', title:'Touch 3 · Record', j13Pin:'2', net:'4_BCLK2', gpio:'GPIO4',
@@ -1164,14 +1171,14 @@ const TOUCH_SPECS=[
   description:'Bottom-right edge capacitive touch stud on the front rim wall (32_16_3) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 2 (Teensy GPIO4). Dedicated to live / fast sample recording on the grid and record mode in the sample browser.',
  },
  {
-  ref:'TOUCH4', title:'Touch 4 · Audition', j13Pin:'4', net:'6_OUT1D', gpio:'GPIO6',
+  ref:'TOUCH1', wireRef:'TOUCH4', title:'Touch 1 · Singlemode', j13Pin:'4', net:'6_OUT1D', gpio:'GPIO6',
   plate:'COMMON_2', side:'left', flagYaw:0.40,
-  description:'Left capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 4 (Teensy GPIO6). Auditions the selected voice; press together with Touch 5 during playback to queue a two-page performance fill.',
+  description:'Left capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 4 (Teensy GPIO6). Toggles DRAW / SINGLE mode; tap left-first with Touch 2 for the sample browser; hold at power-on for FULL / RAM reset.',
  },
  {
-  ref:'TOUCH5', title:'Touch 5 · FN', j13Pin:'5', net:'39_MISO1_OUT1A', gpio:'GPIO39',
+  ref:'TOUCH2', wireRef:'TOUCH5', title:'Touch 2 · Menu', j13Pin:'5', net:'39_MISO1_OUT1A', gpio:'GPIO39',
   plate:'COMMON_2', side:'right', flagYaw:Math.PI,
-  description:'Right capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 5 (Teensy GPIO39). Momentary FN modifier for pattern generation, subpatterns, reverse playback and AGEN motif switching; pairs with Touch 4 for fills.',
+  description:'Right capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 5 (Teensy GPIO39). Opens or exits the menu; tap right-first with Touch 1 for filters; flips filter pages.',
  },
 ];
 
@@ -1445,6 +1452,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
 
  const knobsGroup=new THREE.Group();
  knobsGroup.name='Encoder knobs';
+ const encoderPlaybackLights=[];
  scene.add(knobsGroup);
 
  const matrixGroup=new THREE.Group();
@@ -1779,7 +1787,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
      const flagEyelet=localEyelet.clone().applyQuaternion(studAssembly.quaternion).add(studAssembly.position);
      const localWireEnd=new THREE.Vector3(Math.cos(flagYaw)*9.2, -(depth+0.62), -Math.sin(flagYaw)*9.2);
      const wireEnd=localWireEnd.clone().applyQuaternion(studAssembly.quaternion).add(studAssembly.position);
-     touchTerminals.set(spec.ref, {worldOuter:worldOuter.clone(), outwardNormal:outwardNormal.clone(), flagEyelet, wireEnd});
+     touchTerminals.set(spec.wireRef??spec.ref, {worldOuter:worldOuter.clone(), outwardNormal:outwardNormal.clone(), flagEyelet, wireEnd});
      added.push({
       ref:spec.ref,
       title:spec.title,
@@ -2029,6 +2037,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    const ref=`${enc.ref}.KNOB`;
    const knob=makeEncoderKnob(enc.color,knobMaterials);
    knob.name=ref;
+   if(i===2)encoderPlaybackLights.push(knob.userData.updatePlaybackLight);
    knob.position.set(enc.x-origin.x, knobBottomY-origin.y, enc.z-origin.z);
    knobsGroup.add(knob);
    register(ref, knob);
@@ -2047,7 +2056,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
     lcsc:'',
     datasheet:'',
     description:`Diamond-knurled black anodized aluminum knob with frosted 360° RGB diffuser ring for ${ENCODER_ROLES[i]||enc.ref}. Press-fits onto the illuminated shaft of ${enc.ref}.ROT1 above the COMMON_1 control deck.`,
-    caution:'Diffuser ring tint is illustrative, matching the underlying encoder shaft preview rather than live firmware state.',
+    caution:'Diffuser illumination matches the shaft: encoders 1 and 4 share a color, encoder 2 is blue, and encoder 3 pulses red on beat 1 of each 4/4 bar at 100 BPM, staying dim red between accents.',
     pads:[],
    });
   }
@@ -2075,5 +2084,5 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  foamGroup.updateMatrixWorld(true);
  batteryGroup.updateMatrixWorld(true);
  pjGroup.updateMatrixWorld(true);
- return {group, endCapsGroup, knobsGroup, touchGroup, matrixGroup, matrixCable:matrix.cable, foamGroup, batteryGroup, batteryCable:battery.cable, pjGroup, parts:added, material:plexiMaterial, updateMatrixLeds:matrix.updateLeds};
+ return {group, endCapsGroup, knobsGroup, touchGroup, matrixGroup, matrixCable:matrix.cable, foamGroup, batteryGroup, batteryCable:battery.cable, pjGroup, parts:added, material:plexiMaterial, updateMatrixLeds:matrix.updateLeds,updateEncoderLeds:now=>{for(const update of encoderPlaybackLights)update(now);}};
 }
