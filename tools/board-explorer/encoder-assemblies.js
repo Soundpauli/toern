@@ -1,4 +1,4 @@
-import { ENCODER_COLORS, createEncoderPlaybackLight } from './encoder-lighting.js?v=every-beat-pulse-20261202';
+import { ENCODER_COLORS, createEncoderPlaybackLight } from './encoder-lighting.js?v=midi-chevrons-cw20-20261202';
 import * as THREE from 'three';
 
 function makeEncoderThreadGeometry(){
@@ -158,7 +158,7 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
   const rgbPins=[['A','ENC_A',-2.500122,7.500112],['C','GND',0,7.500112],['B','ENC_B',2.500122,7.500112],['LR','PWM_LR_GP3',-3.999992,-6.999986],['LG','PWM_LG_SW',-1.999996,-6.999986],['SW','SW_RGB',0,-6.999986],['LB','PWM_LB_SWC',1.999996,-6.999986],['COM','VCC',3.999992,-6.999986]];
   added.push({...base,ref:rotaryRef,value:'RGB rotary encoder',title:`RGB rotary encoder ${i+1}`,footprint:'Encoder:ROT1_DuPPa',
    description:`Upstream RGB encoder STEP mounted at the center of ${ref}, with a threaded mounting bushing, flat washer and hex nut securing it to the top panel. It combines a mechanical quadrature encoder, push switch and common-anode RGB illumination. Local pin names come from ROT1 in the encoder KiCad PCB.`,
-   caution:'Shaft illumination shows demo status: encoders 1 and 4 match, encoder 2 is blue, and encoder 3 pulses red on every beat, remaining dimly lit between pulses. Placement uses the source model; the installed header stack height is estimated.',
+   caution:'Shaft illumination shows demo status: encoders 1 and 4 match, encoder 2 is blue, and encoder 3 pulses red every two beats, remaining dimly lit between pulses. Placement uses the source model; the installed header stack height is estimated.',
    pads:rgbPins.map(([number,net,px,pz])=>({number,net,x:x+px,z:z+pz,size:[1.5,1.5],height:top,peers:[{ref,pin:'module'}]}))});
  }
  for(const part of added)byRef.set(part.ref,part);

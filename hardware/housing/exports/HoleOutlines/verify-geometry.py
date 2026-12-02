@@ -48,11 +48,33 @@ for before,after in zip(old['sketches'],current['sketches']):
     assert abs(hour-icon['hour'])<.001
   row=[i['center'][1] for i in icons if i['name'] in ('chain','clock-out-chevron','clock-in-chevron')]
   assert max(row)-min(row)<1e-8,'Clock and chain icons not horizontally aligned'
+  from shapely.geometry import Point
+  sun=next(i for i in icons if i['name']=='sun')
+  sun_glyph=b.engraving_regions([n.points(plan['fixed_reference'][j]) for j in sun['curve_indices']],tolerance=.000001)
+  assert sun_glyph.covers(Point(*sun['center'])),'SUN centre is not filled'
+  hourglass=next(i for i in icons if i['name']=='hourglass');cx,cy=hourglass['center']
+  glyph=b.engraving_regions([n.points(plan['fixed_reference'][j]) for j in hourglass['curve_indices']],tolerance=.000001)
+  normalized=affinity.affine_transform(glyph,[-1,0,0,-1,cx,cy])
+  reference=records(json.load(open('hardware/housing/exports/HoleOutlines/panel-symbols.json'))['hourglass']['regions'])
+  assert normalized.symmetric_difference(reference).area<max(.05,reference.area*.02),'Hourglass differs from reference'
+  io_spec=json.load(open('hardware/housing/exports/HoleOutlines/panel-symbols.json'))
+  for icon in (i for i in icons if i['name'] in ('audio-in','audio-out')):
+   assert icon['symbol']=='original-arrow'
+   wanted=io_spec['line_icons'][after['name']][icon['name']]['curves']
+   actual=[plan['fixed_reference'][j] for j in icon['curve_indices']]
+   assert collections.Counter(key(c) for c in actual)==collections.Counter(key(c) for c in wanted),'Line arrow was not restored exactly'
+  midi=next(i for i in icons if i['name']=='midi');m=io_spec['midi_layout'][after['name']]
+  old_glyph=b.engraving_regions([n.points(c) for c in m['source_curves']],tolerance=.000001)
+  expected=affinity.translate(affinity.scale(old_glyph,m['scale'],m['scale'],origin=tuple(m['source_center'])),*m['offset_mm'])
+  new_glyph=b.engraving_regions([n.points(plan['fixed_reference'][j]) for j in midi['curve_indices']],tolerance=.000001)
+  assert expected.symmetric_difference(new_glyph).area<.001,'MIDI scaling or position changed'
+  assert math.dist(midi['center'],[a+b for a,b in zip(m['source_center'],m['offset_mm'])])<1e-8
+  assert midi['circle_radius']==m['circle_radius']
   trio=[i['circle_radius'] for i in icons if i['name'] in ('microphone','sun','audio-in')]
   assert len(set(trio))==1
  else:
   icons=[i for i in plan['icons_metadata'] if 'encoder' in i]
-  assert [i['name'] for i in icons]==['compass','rudder','wind','anchor']
+  assert [i['name'] for i in icons]==[i['name'] for i in json.load(open('hardware/housing/exports/HoleOutlines/top-icons.json'))['icons']]
   assert len(set(i['circle_radius'] for i in icons))==1
   from shapely.geometry import Point
   glyphs=[]

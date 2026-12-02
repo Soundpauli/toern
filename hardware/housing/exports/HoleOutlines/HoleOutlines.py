@@ -1,7 +1,7 @@
 """Restore fixed artwork; engrave clipped, smoothly merged clearance contours."""
 import adsk.core,adsk.fusion,importlib.util,json,os,traceback,collections
 HERE=os.path.dirname(__file__);OUT=os.path.dirname(HERE);HOUSING=os.path.dirname(OUT)
-REVISION='chest_icon_20261202'
+REVISION='midi_chevrons_cw20_20261202'
 STATUS='/tmp/toern_hole_outlines_status.txt'
 def status(message):
  with open(STATUS,'w') as f:f.write(message)
@@ -134,7 +134,7 @@ def run(context):
   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
   with open(os.path.join(HERE,'validation.json'),'w') as f:json.dump({'revision':REVISION,'gap_mm':spec['gap_mm'],'stroke_mm':spec['stroke_mm'],'artwork_clearance_mm':.5,'panel_clearance_mm':.5,'grille_outlines':False,'top_logo_outline':False,'standard_chevron_circles':True,'clockface_layout':True,'sd_outline_separate':True,'onoff_priority':True,'onoff_outline_clearance_mm':.5,'sd_outline_clearance_mm':.5,'fixed_artwork_reference':'layout-reference.json','cut_geometry_preserved':True,'text_preserved':True,'sketches':[{'name':s['name'],'openings':s['opening_count'],'icons':s['icon_count'],'texts':s['text_count'],'merged_contours':s['merged_contours']} for s in spec['sketches']]},f,indent=2)
   status('OK')
-  ui.messageBox('Replaced menu artwork with chest. All positions, circle sizes and other artwork preserved. Archive and geometry exported.')
+  ui.messageBox('MIDI chevrons and circles moved 20 degrees clockwise around their holes. Archive and geometry exported.')
  except:
   try:
    for sk in sketches:sk.isComputeDeferred=False

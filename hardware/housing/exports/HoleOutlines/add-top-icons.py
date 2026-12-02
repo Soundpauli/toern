@@ -24,10 +24,10 @@ def main():
  spec=json.load(open(HERE/'top-icons.json'))
  if sk.get('icons'):
   names={i['name'] for i in spec['icons']}
-  replaced={j for icon in sk['icons'] if icon['name'] in names for j in icon['curve_indices']}
+  replaced={j for icon in sk['icons'] if 'encoder' in icon for j in icon['curve_indices']}
   kept=[j for j in range(len(sk['curves'])) if j not in replaced];remap={j:k for k,j in enumerate(kept)}
   sk['curves']=[sk['curves'][j] for j in kept]
-  sk['icons']=[dict(icon,curve_indices=[remap[j] for j in icon['curve_indices']]) for icon in sk['icons'] if icon['name'] not in names]
+  sk['icons']=[dict(icon,curve_indices=[remap[j] for j in icon['curve_indices']]) for icon in sk['icons'] if 'encoder' not in icon]
  holes=sorted([i for i in prep.ENVELOPES if i['sketch']=='COMMON' and i.get('opening_radius')==5.5],key=lambda i:-i['center'][1])
  assert len(holes)==4
  history=json.load(open(HERE/'artwork-history-keys.json'));report=[]

@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addEncoderAssemblies } from './encoder-assemblies.js?v=every-beat-pulse-20261202';
-import { addHousingAssembly } from './housing-assembly.js?v=every-beat-pulse-20261202';
+import { addEncoderAssemblies } from './encoder-assemblies.js?v=midi-chevrons-cw20-20261202';
+import { addHousingAssembly } from './housing-assembly.js?v=midi-chevrons-cw20-20261202';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
 
@@ -660,14 +660,14 @@ window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json?v=every-beat-pulse-20261202');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ const response=await fetch('./assets/board-data.json?v=midi-chevrons-cw20-20261202');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  else{renderList();renderInspector();}
  const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([
   new GLTFLoader().loadAsync('./assets/revj.glb',event=>{if(event.total)$('loading-text').textContent=`Loading board geometry · ${Math.round(event.loaded/event.total*100)}%`;}),
   new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
   new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
-  fetch('./assets/housing-32_16.json').then(r=>r.ok?r.json():null).catch(()=>null)
+  fetch('./assets/housing-32_16.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
  ]);
  boardRoot=gltf.scene;
  lowerSwitchHandle(boardRoot);

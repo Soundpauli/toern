@@ -1,4 +1,4 @@
-import { createEncoderPlaybackLight } from './encoder-lighting.js?v=every-beat-pulse-20261202';
+import { createEncoderPlaybackLight } from './encoder-lighting.js?v=midi-chevrons-cw20-20261202';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createLaserCutFinish } from './laser-cut-finish.js';
@@ -610,6 +610,24 @@ function makeEncoderKnob(colorHex, materials){
  ];
  knob.add(new THREE.Mesh(new THREE.LatheGeometry(chamferProfile, 48), materials.anodized));
 
+ // Opaque inner walls, floor and LED backing close the hollow barrel. The
+ // translucent diffuser must reveal black material, never the scene behind it.
+ const linerMaterial=materials.anodized.clone();
+ linerMaterial.side=THREE.DoubleSide;
+ linerMaterial.transparent=false;
+ linerMaterial.opacity=1;
+ linerMaterial.depthWrite=true;
+ const linerProfile=[
+  new THREE.Vector2(3.10,2.05),
+  new THREE.Vector2(10.95,2.05),
+  new THREE.Vector2(10.95,14.53),
+  new THREE.Vector2(3.10,14.53),
+  new THREE.Vector2(3.10,2.05),
+ ];
+ const liner=new THREE.Mesh(new THREE.LatheGeometry(linerProfile,64),linerMaterial);
+ liner.name='Opaque knob interior and diffuser backing';
+ knob.add(liner);
+
  // Frosted RGB diffuser ring — tinted by the encoder LED color (not washed-out white/gray)
  const ringColor=new THREE.Color(colorHex);
  const ringMat=new THREE.MeshPhysicalMaterial({
@@ -621,6 +639,7 @@ function makeEncoderKnob(colorHex, materials){
   clearcoat:.18,
   clearcoatRoughness:.55,
   transparent:true,
+  depthWrite:false,
   opacity:.78,
   side:THREE.DoubleSide,
  });
@@ -1161,9 +1180,9 @@ const TOUCH_SPECS=[
   description:'Left capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 1 (Teensy GPIO2). Auditions the selected voice; press together with Touch 5 during playback to queue a two-page performance fill.',
  },
  {
-  ref:'TOUCH5', wireRef:'TOUCH2', title:'Touch 5 · FN', j13Pin:'3', net:'3_LRCLK2', gpio:'GPIO3',
+  ref:'TOUCH5', wireRef:'TOUCH2', title:'Touch 5 · FN (Multi-Use)', j13Pin:'3', net:'3_LRCLK2', gpio:'GPIO3',
   plate:'COMMON_1', side:'right', flagYaw:Math.PI,
-  description:'Right capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 3 (Teensy GPIO3). Momentary FN modifier for pattern generation, subpatterns, reverse playback and AGEN motif switching; pairs with Touch 4 for fills.',
+  description:'Right capacitive touch stud on the top control deck (COMMON_1) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 3 (Teensy GPIO3). Multi-use FN modifier for pattern generation, subpatterns, reverse playback and AGEN motif switching; pairs with Touch 4 for fills.',
  },
  {
   ref:'TOUCH3', title:'Touch 3 · Record', j13Pin:'2', net:'4_BCLK2', gpio:'GPIO4',
@@ -2056,7 +2075,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
     lcsc:'',
     datasheet:'',
     description:`Diamond-knurled black anodized aluminum knob with frosted 360° RGB diffuser ring for ${ENCODER_ROLES[i]||enc.ref}. Press-fits onto the illuminated shaft of ${enc.ref}.ROT1 above the COMMON_1 control deck.`,
-    caution:'Diffuser illumination matches the shaft: encoders 1 and 4 share a color, encoder 2 is blue, and encoder 3 pulses red on beats 1, 2, 3 and 4 at 100 BPM, staying dim red between pulses.',
+    caution:'Diffuser illumination matches the shaft: encoders 1 and 4 share a color, encoder 2 is blue, and encoder 3 pulses red every two beats at 100 BPM, staying dim red between pulses.',
     pads:[],
    });
   }

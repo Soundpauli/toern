@@ -1,5 +1,5 @@
 {
-  "revision": "chest_icon_20261202",
+  "revision": "midi_chevrons_cw20_20261202",
   "gap_mm": 0.9,
   "stroke_mm": 0.2,
   "artwork_clearance_mm": 0.5,
@@ -26,16 +26,16 @@
     {
       "name": "16_16",
       "openings": 14,
-      "icons": 12,
+      "icons": 13,
       "texts": 4,
-      "merged_contours": 12
+      "merged_contours": 13
     },
     {
       "name": "32_16",
       "openings": 14,
-      "icons": 12,
+      "icons": 13,
       "texts": 4,
-      "merged_contours": 12
+      "merged_contours": 11
     }
   ]
 }

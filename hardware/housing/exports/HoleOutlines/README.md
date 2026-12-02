@@ -39,3 +39,19 @@ Compass artwork is uniformly reduced by 10% around its existing centre, preservi
 The supplied telescope silhouette replaces the propeller on the top-left touch stud (explorer Touch 4), using the same artwork enclosing radius, circle, centre and placement angle. Other glyphs are preserved.
 
 The supplied chest silhouette replaces the three-bar menu artwork on the right angled-bezel touch stud (explorer Touch 2), preserving its circle, enclosing radius, centre, and placement angle. Titles and descriptions stay unchanged.
+
+Supplied two-line sea waves replace encoder 1 compass artwork at its existing 4.874679 mm maximum dimension. Encoder 4 reuses the supplied flag at 6.4512 mm maximum dimension, replacing the anchor. The octopus replaces the FN flag (explorer Touch 5; source touch index 2); the message-in-a-bottle replaces Record waveform (Touch 3). Touch glyphs keep the 1.613056 mm artwork enclosing radius. All icon centres, placement angles, circular envelopes and generated merged outlines are unchanged.
+
+The wave is subsequently replaced by the supplied crest-and-three-bands silhouette at the same 4.874679 mm maximum dimension. Encoder 4 flag artwork is reduced by 20% about its centre to 5.16096 mm, without changing its circular envelope or position. Octopus and bottle remain as prepared.
+
+The supplied propeller replaces encoder 3 wind artwork at its existing 6.4512 mm maximum dimension. Encoder 4 flag moves from 75° to 50° (25° clockwise) around its encoder at the existing 16 mm offset; its circle follows and the artwork stays upright. `panel-symbols.json` stores the supplied hourglass fitted to the former clock envelope; `update-panel-symbols.py` replaces that glyph at the exact same centre and fills SUN by removing only its inner central circle, preserving the rays and outer disc. Prepare/apply/export as usual.
+
+Rudder and its circular envelope are subsequently moved 10° clockwise around encoder 2, from 240° to 230°, preserving artwork orientation, size and the 16 mm offset.
+
+Supplied starfish replaces the FN octopus with its enclosing radius and position preserved. The hourglass uses the revised supplied reference at its existing enclosing radius. Harpoons replace audio-in/out while retaining the existing arrowhead directions and circular envelopes. `update-io-icons.py` also reduces the existing MIDI lettering by 20% about its own centre and adds a circular envelope, merging/clipping by the usual rules. The rudder loses only its thin outer decorative ring; eight spokes and the thick wheel remain.
+
+Line-in/out are restored exactly to their pre-harpoon arrows. MIDI and its circle move downward in the assembled right-panel view by 30% of the current MIDI lettering height (0.516458 mm for 16_16, 0.723040 mm for 32_16), keeping the 20% scale reduction and circle sizes. Canonical original line curves and MIDI source curves/placement are stored in `panel-symbols.json` and applied by `update-io-icons.py`.
+
+MIDI lettering and circle lowered by another 100% of lettering height (1.72153 mm for 16_16; 2.41013 mm for 32_16). Size and circle radius retained.
+
+MIDI IN/OUT chevrons and their circles move 20° clockwise around their respective holes (4:00 to 4:40), preserving glyph orientation, size and 6.4 mm radial distance.
