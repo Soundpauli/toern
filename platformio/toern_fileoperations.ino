@@ -469,6 +469,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   uint8_t identity[8] = {};
   drawNoSD();
   stopSdPreviewIfPlaying();
+  if(autoload)Serial.println("BOOT pattern preview stopped");
   // Menu load runs with I2S DMA + encoder/fader I2C already live. Byte-at-a-time
   // SD reads deadlock the eDMA (hang, no CrashReport). Autoload is before initEncoders.
   if (!autoload) {
@@ -496,6 +497,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   snprintf(backupPath, sizeof(backupPath), "%s.bak", OUTPUTf);
   recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
   if (!autoload) storageTransferBegin(false,false);
+  if(autoload)Serial.println("BOOT pattern recovery done");
   bool loadedOk = false;
   const size_t expectedNotes = (size_t)(maxlen - 1) * (size_t)maxY;
 
@@ -505,6 +507,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
                               + sizeof(SMP) + sizeof(PITCH_EXTENSION_HEADER)];
   const size_t baseBytes = expectedNotes * 4u + 2u + sizeof(SMP);
   File loadFile = SD.open(OUTPUTf);
+  if(autoload)Serial.println("BOOT pattern file opened");
   bool pitchPresent = false;
   if (loadFile) {
     size_t offset = 0;
@@ -513,9 +516,11 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
       const size_t count = min((size_t)512, baseBytes - offset);
       readOk = loadFile.read(payload + offset, count) == (int)count;
       offset += count;
+      if(autoload&&offset==count)Serial.println("BOOT pattern first block read");
       if(!autoload)storageTransferProgress((unsigned)((uint64_t)offset*90u/std::max(baseBytes,(size_t)loadFile.size())));
       sdIoYield();
     }
+    if(autoload)Serial.println("BOOT pattern payload read");
     readOk = readOk && payload[expectedNotes * 4u] == 0xFF
                     && payload[expectedNotes * 4u + 1u] == 0xFE;
     if (readOk && loadFile.available() >= (int)(sizeof(PITCH_EXTENSION_HEADER) + expectedNotes)) {
@@ -646,8 +651,10 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   updateLastPage();
   subpatternNotePagesLoaded();
   
+  if(autoload)Serial.println("BOOT pattern metadata ready");
   // Load SMP settings
   if (autoload || SMP_LOAD_SETTINGS) loadSMPSettings();
+  if(autoload)Serial.println("BOOT pattern sound restored");
   // samplePathRel/sp0Active are valid now (kit load on boot ran earlier with empty paths).
   extern void syncVoiceLoadedPathsFromStored();
   syncVoiceLoadedPathsFromStored();

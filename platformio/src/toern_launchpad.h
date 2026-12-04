@@ -53,6 +53,7 @@ unsigned launchpadKeysPageCount();                  // reachable pages in curren
 bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page);
 void launchpadSelectKeysCell(uint8_t slot, unsigned page);
 bool launchpadCopyKeysCell(uint8_t slot, unsigned page); // copy active page, no activation
+void launchpadNotifyPageCopied(uint8_t sourceSlot,unsigned sourcePage,uint8_t targetSlot,unsigned targetPage);
 void launchpadNotifyStateChanged();
 bool launchpadKeysViewActive();
 

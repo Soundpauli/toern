@@ -18,7 +18,8 @@ static uint8_t subpatternGridSlot=255,subpatternViewSlot=0;
 static unsigned subpatternViewPage=1,subpatternSelectedPage=0;
 static unsigned subpatternPendingPage=0,subpatternAppliedPage=1,subpatternAppliedX=1;
 static bool subpatternPageCopyBusy=false;
-static uint8_t subpatternPageCopySlot=0;
+static uint8_t subpatternPageCopySlot=0,subpatternPageCopySourceSlot=0;
+static unsigned subpatternPageCopySourcePage=1;
 static unsigned subpatternPageCopyPage=1,subpatternPageCopyWidth=0,subpatternPageCopyFile=0;
 DMAMEM static Note subpatternPageCopyNotes[32][maxY];
 static bool subpatternPageCopyMutes[maxY];
@@ -337,7 +338,7 @@ FLASHMEM static void drawSubpatternOverlay() {
   const unsigned page=std::min(std::max(requestedPage?requestedPage:std::max(GLOB.edit,1u),1u),maxPg);
   snprintf(text,sizeof(text),"%c%u",'A'+subpatternSelected,page);
   const CRGB labelColor=subpatternCellHasNotes(subpatternSelected,page)?UI_GREEN:UI_BLUE;
-  if(maxX<32){drawCenteredOverlayLabel(text,labelColor);return;}
+  if(maxX<32||!subpatternSelector){drawCenteredOverlayLabel(text,labelColor);return;}
   // The overlay is transient: FastLEDshow restores the underlying note matrix.
   for(unsigned x=1;x<=maxX;++x)for(unsigned y=1;y<=maxY;++y)light(x,y,CRGB(0,0,0));
   drawText(text,2,7,labelColor);
@@ -411,6 +412,7 @@ FLASHMEM static void applyCommittedSubpatternUi() {
     GLOB.edit=subpatternAppliedPage;editpage=subpatternAppliedPage;GLOB.x=subpatternAppliedX;
     subpatternApplied=false;
   }
+  showPageSelectionOverlay();
   if(currentMode==&draw||currentMode==&singleMode){
     currentMode->pos[3]=GLOB.x;Encoder[3].writeCounter((int32_t)GLOB.x);
     if(ctrlMode==0){currentMode->pos[1]=GLOB.edit;Encoder[1].writeMax((int32_t)encoderPageMax());Encoder[1].writeCounter((int32_t)GLOB.edit);}
@@ -1203,6 +1205,7 @@ FLASHMEM static void serviceSubpatternPageCopy() {
   subpatternPageCopyBusy=false;subpatternCancelPreview();
   if(target==subpatternSlot)updateLastPage();
   ++patternStorageRevision;launchpadNotifyStateChanged();
+  launchpadNotifyPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,subpatternPageCopyPage);
 }
 
 bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
@@ -1215,6 +1218,7 @@ bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
     subpatternReady=false;subpatternSwitchArmed=false;pendingPage=0;
     unsigned sourcePage=isNowPlaying?launchpadPlayheadPage():(subpatternApplied?subpatternAppliedPage:std::max(GLOB.edit,1u));
     sourcePage=std::min(std::max(sourcePage,1u),(unsigned)effectivePageCount());
+    subpatternPageCopySourceSlot=subpatternSlot;subpatternPageCopySourcePage=sourcePage;
     samePage=target==subpatternSlot&&page==sourcePage;
     if(!samePage){
       memcpy(subpatternPageCopyMutes,pageMutes[sourcePage-1],sizeof(subpatternPageCopyMutes));
@@ -1224,7 +1228,7 @@ bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
   }
   applyCommittedSubpatternUi();
   subpatternSelector=false;subpatternCancelPreview();
-  if(samePage)return true;
+  if(samePage){launchpadNotifyPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,page);return true;}
   if(!prepareManualPatternSave())return false;
   cancelSubpatternContentRead();cancelLaunchpadSlotMasks();
   if(!subpatternFile)subpatternFile=loadedPatternFile();

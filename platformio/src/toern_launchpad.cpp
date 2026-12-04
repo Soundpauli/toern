@@ -101,6 +101,7 @@ static uint8_t lpSoloChannel = 0;
 static bool lpSessionOn = false;  // DRUMS note-grid view (paint + blue border)
 static bool lpKeysOn = false;     // SESSION pattern selector: page (x) / letter (y)
 static bool lpCopyHeld=false,lpCopyUsed=false;
+static toern_subpattern_visual::CopyFlash lpCopyFeedback;
 static bool lpFollowPlayhead = false;  // KEYS: FLOW-like page/bank follow on LP
 // Grid viewport within the current edit page (page-wise arrow navigation).
 static unsigned lpViewXOff = 0;  // 0-based step offset within page (multiple of 8)
@@ -217,9 +218,9 @@ static void lpLight(uint8_t note, uint8_t color) {
   lpSendSysEx(lpMidi, sysexLed, sizeof(sysexLed));
 }
 
-static void lpLightSubpattern(uint8_t note,uint8_t slot,bool notes,bool current,bool cued,uint32_t now) {
+static void lpLightSubpattern(uint8_t note,uint8_t slot,bool notes,bool current,bool cued,uint32_t now,unsigned page=0) {
   if(!lpMidi)return;
-  const uint32_t rgb=toern_subpattern_visual::cellRgb7(slot,notes,current,cued,now);
+  const uint32_t rgb=lpCopyFeedback.matches(slot,page,now)?(lpCopyFeedback.yellow(slot,page,now)?0x7f7f00:0x010100):toern_subpattern_visual::cellRgb7(slot,notes,current,cued,now);
   const uint8_t msg[]={0xf0,0x00,0x20,0x29,0x02,lpModelFor(lpMidi),0x03,0x03,note,
     (uint8_t)((rgb>>16)&127),(uint8_t)((rgb>>8)&127),(uint8_t)(rgb&127),0xf7};
   lpSendSysEx(lpMidi,msg,sizeof(msg));
@@ -468,13 +469,13 @@ static void lpNudgeKeys(int dx, int dy) {
 }
 
 static bool lpHandleCopyModifier(uint8_t cc,uint8_t value) {
-  if(cc!=LP_CC_RIGHT)return false;
+  if(cc!=LP_CC_STOP_SOLO_MUTE)return false;
   if(!lpKeysOn){lpCopyHeld=lpCopyUsed=false;return false;}
   if(value){if(!lpCopyHeld)lpCopyUsed=false;lpCopyHeld=true;}
   else {
-    const bool nudge=lpCopyHeld&&!lpCopyUsed;
+    const bool toggleMute=lpCopyHeld&&!lpCopyUsed;
     lpCopyHeld=lpCopyUsed=false;
-    if(nudge)lpNudgeKeys(+1,0);
+    if(toggleMute)launchpadToggleMuteAll();
   }
   lpPaintDirty=true;
   return true;
@@ -637,7 +638,7 @@ static void lpPaintSideControls() {
       lpLight(cc, launchpadGetMuted(v) ? LP_COL_RED : LP_COL_DIM);
     }
   } else {
-    lpLight(LP_CC_STOP_SOLO_MUTE, launchpadMuteAllActive() ? LP_COL_RED : LP_COL_DIM);
+    lpLight(LP_CC_STOP_SOLO_MUTE, lpKeysOn&&lpCopyHeld ? LP_COL_YELLOW : (launchpadMuteAllActive() ? LP_COL_RED : LP_COL_DIM));
   }
   // SESSION = pattern selector; DRUMS lit in grid; KEYS = playhead-follow.
   lpLight(LP_CC_SESSION, lpKeysOn ? LP_COL_GREEN : LP_COL_DIM);
@@ -648,7 +649,7 @@ static void lpPaintSideControls() {
     lpLight(LP_CC_UP, LP_COL_GREEN_DIM);
     lpLight(LP_CC_DOWN, LP_COL_GREEN_DIM);
     lpLight(LP_CC_LEFT, LP_COL_GREEN_DIM);
-    lpLight(LP_CC_RIGHT, lpKeysOn&&lpCopyHeld?LP_COL_WHITE:LP_COL_GREEN_DIM);
+    lpLight(LP_CC_RIGHT, LP_COL_GREEN_DIM);
   } else {
     lpLight(LP_CC_UP, LP_COL_DIM);
     lpLight(LP_CC_DOWN, LP_COL_DIM);
@@ -777,7 +778,7 @@ static void lpPaintKeys() {
         const bool isCurrent = (page == curPage && slot == curSlot);
         const bool isCued = hasCued && (page == cuedPage && slot == cuedSlot);
         const bool pageHas = (pageMask & (uint16_t)(1u << (page - 1))) != 0;
-        lpLightSubpattern(lpCellToNote(row,col),slot,pageHas,isCurrent,isCued,millis());
+        lpLightSubpattern(lpCellToNote(row,col),slot,pageHas,isCurrent,isCued,millis(),page);
         continue;
       }
       lpLight(lpCellToNote(row, col), color);
@@ -807,6 +808,9 @@ static bool lpStateChanged() {
     return true;
   }
   if (lpKeysOn) {
+    static bool lastCopyFlash = false;
+    const bool copyFlash = lpCopyFeedback.active(millis());
+    if(copyFlash!=lastCopyFlash){lastCopyFlash=copyFlash;return true;}
     static bool lastKeysMuteAll = false;
     static bool lastFollow = false;
     static bool lastKeysPlaying = false;
@@ -1025,6 +1029,11 @@ void launchpadNoteFlash(unsigned ch) {
   lpPaintDirty = true;
 }
 
+void launchpadNotifyPageCopied(uint8_t sourceSlot,unsigned sourcePage,uint8_t targetSlot,unsigned targetPage) {
+  lpCopyFeedback.begin(sourceSlot,sourcePage,targetSlot,targetPage,millis());
+  lpPaintDirty=true;
+}
+
 void launchpadHostBegin() {
   for (uint8_t i = 0; i < 9; i++) {
     lpLastVol[i] = 16;
@@ -1135,6 +1144,7 @@ void launchpadHostService() {
 
 #else
 
+void launchpadNotifyPageCopied(uint8_t,unsigned,uint8_t,unsigned) {}
 void launchpadHostBegin() {}
 void launchpadHostService() {}
 void launchpadNoteFlash(unsigned) {}

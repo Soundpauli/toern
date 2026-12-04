@@ -1455,14 +1455,21 @@ FLASHMEM void drawChannelNrOverlay(int channelNum, int channelIdx) {
   drawText(numStr, numberX, textY, channelColor);
 }
 
-FLASHMEM void drawPageNrOverlay(int pageNum) {
+FLASHMEM void drawPageNrOverlay() {
+  int pageNum;
+  uint8_t slot;
+  {
+    toern_audio::StateGuard guard;
+    pageNum = (int)GLOB.edit;
+    slot = subpatternSlot;
+  }
   // Right edge. Digits sit one row below the top (rows 11–15). No underline.
   pageNum = constrain(pageNum, 1, 999);
   const CRGB pageColor = CRGB(220, 220, 220);
   const int textY = 11;
 
   char numStr[8];
-  snprintf(numStr, sizeof(numStr), "%d", pageNum);
+  snprintf(numStr, sizeof(numStr), "%c%d", 'A' + slot, pageNum);
 
   int textPixelWidth = 0;
   for (int i = 0; numStr[i] != '\0'; i++) {

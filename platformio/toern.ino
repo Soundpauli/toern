@@ -465,7 +465,8 @@ void updateAllMixerGains();
 void forceAllMixerGainsToTarget();
 void drawInputGainOverlay(int gain, int maxGain);
 void drawChannelNrOverlay(int channelNum, int channelIdx);
-void drawPageNrOverlay(int pageNum);
+void drawPageNrOverlay();
+void showPageSelectionOverlay();
 void drawSampleLoadOverlay(uint8_t progressPercent);
 void drawFilterResetOverlay();
 bool loadPreviewToChannel(unsigned int targetChannel, bool showLoadProgress = false);
@@ -838,7 +839,11 @@ static int channelNrOverlayChannel = 0;
 static bool pageNrOverlayActive = false;
 static unsigned long pageNrOverlayUntil = 0;
 static unsigned long filterResetOverlayUntil = 0;
-static int pageNrOverlayPage = 0;
+void showPageSelectionOverlay() {
+  pageNrOverlayActive = true;
+  pageNrOverlayUntil = millis() + 800;
+  channelNrOverlayActive = false;
+}
 static const int DEFAULT_CHANNEL_VOLUME = 16;  // 100% of CTRL=VOL (0–16)
 
 // Get SPKR enabled state
@@ -5148,6 +5153,7 @@ FLASHMEM void setup() {
     loadSampleManifest();  // samples/toern_wavs.txt for mute-mode random (?>)
   }
   if (CrashReport) {
+    Serial.print(CrashReport);
     // Do not append ERROR.txt here. That SD write is unique to the post-flash
     // boot and is what left the matrix sitting on the end of the logo.
     CrashReport.clear();
@@ -5167,6 +5173,7 @@ FLASHMEM void setup() {
   loadSp0StateFromEEPROM();  // Load samplepack 0 state before loading samplepack
   // Startup load: preserve SP0 custom voices
   loadSamplePack(samplePackID, true, true);
+  Serial.println("BOOT kit loaded");
   SMP.bpm = 100.0;
 
   // Initialize GLOB with default runtime values (but preserve vol from EEPROM)
@@ -5187,12 +5194,19 @@ FLASHMEM void setup() {
   //midiTimer.begin(checkMidi, playNoteInterval);
   //midiTimer.priority(10);
 
+  Serial.println("BOOT restoring pattern");
   autoLoad();
+  Serial.println("BOOT pattern restored");
+  CrashReport.breadcrumb(1, 0xB001);
 
   // Kit "no.1" is still on the matrix. Let SD DMA finish, then bring up the
   // codec, encoders and faders with the audio update IRQ still off.
   if (exttouch) delay(100);
+  Serial.println("BOOT initializing codec");
+  CrashReport.breadcrumb(1, 0xB002);
   initSoundChip();
+  Serial.println("BOOT codec ready");
+  CrashReport.breadcrumb(1, 0xB003);
   // Codec is enabled now; this is the first safe time to push EQ / levels.
   {
     extern void applyAudioSettingsFromGlobals();
@@ -5204,10 +5218,16 @@ FLASHMEM void setup() {
   loadSMPSettings();
   //mixer0.gain(1, 0.05);  //PREV Sound
   if (exttouch) delay(80);
+  Serial.println("BOOT initializing encoders");
+  CrashReport.breadcrumb(1, 0xB004);
   initEncoders();
+  Serial.println("BOOT encoders ready");
+  CrashReport.breadcrumb(1, 0xB005);
   if (exttouch) {
     delay(50);
     initNeoSlider();  // NeoSliders @0x30..0x33 → voices 1..4 volume
+    Serial.println("BOOT faders ready");
+    CrashReport.breadcrumb(1, 0xB006);
     delay(80);
   }
   AudioInterrupts();
@@ -5251,6 +5271,7 @@ FLASHMEM void setup() {
   }
 
   updateSynthVoice(11);
+  Serial.println("BOOT entering DRAW");
   switchMode(&draw);
   applyDrawSingleYEncoderLimits();
   refreshCtrlEncoderConfig();
@@ -6020,10 +6041,7 @@ FLASHMEM void checkEncoders() {
 
         // CTRL=PAGE: always flash the page number when encoder 2 changes pages.
         if (currentMode == &draw || currentMode == &singleMode) {
-          pageNrOverlayPage = editpage;
-          pageNrOverlayActive = true;
-          pageNrOverlayUntil = millis() + 800;
-          channelNrOverlayActive = false;
+          showPageSelectionOverlay();
         }
 
         if (patternMode == 3) {
@@ -8036,7 +8054,7 @@ void loop() {
       if (pageNrOverlayActive
           && (currentMode == &draw || currentMode == &singleMode)) {
         if (millis() <= pageNrOverlayUntil) {
-          drawPageNrOverlay(pageNrOverlayPage);
+          drawPageNrOverlay();
         } else {
           pageNrOverlayActive = false;
         }
@@ -12381,6 +12399,7 @@ void launchpadSetEditPage(unsigned page) {
   int p = constrain((int)page, 1, maxPg);
   editpage = p;
   GLOB.edit = (unsigned int)p;
+  showPageSelectionOverlay();
   if (patternMode == 3) {
     if (isNowPlaying) {
       pendingPage = (GLOB.edit != GLOB.page) ? GLOB.edit : 0;

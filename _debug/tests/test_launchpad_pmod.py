@@ -18,6 +18,7 @@ namespace toern_audio {struct StateGuard {}; }
 bool launchpadMuteAllLatched=false;
 bool launchpadMuteAllActive(){return launchpadMuteAllLatched;}
 void subpatternRememberPageMute(unsigned,int,bool){}
+void showPageSelectionOverlay(){}
 void applyMutesAfterPMODSwitch(){}
 void silenceAllVoicesForFullMute(){}
 using std::max;

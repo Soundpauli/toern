@@ -40,6 +40,7 @@ using std::min;
 #define EXTMEM
 #define DMAMEM
 #define FLASHMEM
+struct TestSerial { void println(const char *) {} } Serial;
 #define __DMB() ((void)0)
 #define TOERN_TEST_POLY 3
 int sampleTrigModeSlider(int){return 1;}
@@ -98,7 +99,8 @@ void sampleBrowserInvalidate(){}
 bool autogenActive(){return false;}void stopAutogen(){}
 int savedKit=-1,kitSaveCalls=0;void saveSamplePack(int pack){savedKit=pack;++kitSaveCalls;switchMode(&draw);}
 void restoreSampleBrowserSelection(unsigned selection){set_Wav.pos[3]=selection;}
-void stopSdPreviewIfPlaying(){}void applyDrawSingleYEncoderLimits(){}void refreshCtrlEncoderConfig(){}
+void stopSdPreviewIfPlaying(){}
+void showPageSelectionOverlay(){}void applyDrawSingleYEncoderLimits(){}void refreshCtrlEncoderConfig(){}
 int effectivePageCount(){return 16;}int encoderPageMax(){return 16;}
 bool SMP_LOAD_SETTINGS=false;
 unsigned samplePackID=1,loadedSampleLen[9]={};uint8_t sampled[9][8]={};
@@ -114,6 +116,8 @@ uint16_t launchpadSubpatternPageMask(uint8_t slot);
 bool lpKeysViewFlag=false;unsigned lpNotifyCount=0;
 bool launchpadKeysViewActive(){return lpKeysViewFlag;}
 void launchpadNotifyStateChanged(){++lpNotifyCount;}
+unsigned copiedSourcePage=0,copiedTargetPage=0;uint8_t copiedSourceSlot=255,copiedTargetSlot=255;
+void launchpadNotifyPageCopied(uint8_t s,unsigned sp,uint8_t t,unsigned tp){copiedSourceSlot=s;copiedSourcePage=sp;copiedTargetSlot=t;copiedTargetPage=tp;}
 unsigned launchpadPlayheadPage(){return isNowPlaying&&maxX>0?((beatForUI>0?beatForUI:1u)-1u)/maxX+1u:(unsigned)(editpage>=1?editpage:1);}
 void updateLastPage(){
  memset(hasNotes,0,sizeof(hasNotes));
@@ -561,9 +565,11 @@ int main(){
  (*SD.files["patterns/33/33-F.txt"])[0]=9;subpatternCache[5]=nullptr;
  auto sourceGrid=note;const unsigned oldX=GLOB.x;
  assert(launchpadCopyKeysCell(5,4));assert(subpatternPageCopyBusy);
+ assert(copiedSourceSlot==255&&copiedTargetSlot==255); // No success flash while loading.
  note[33][2].velocity=12; // Snapshot must retain 88 while the cold destination loads.
  for(unsigned i=0;i<1000&&subpatternPageCopyBusy;i++)tick();
  assert(!subpatternPageCopyBusy&&subpatternSlot==0&&note==sourceGrid);
+ assert(copiedSourceSlot==0&&copiedSourcePage==2&&copiedTargetSlot==5&&copiedTargetPage==4);
  assert(GLOB.page==2&&GLOB.edit==1&&GLOB.x==oldX&&beat==33&&!subpatternReady&&!subpatternSwitchArmed&&pendingPage==0);
  assert(subpatternCache[5][97][2].channel==5&&subpatternCache[5][97][2].velocity==88);
  assert(subpatternCache[5][97][2].probability==69&&subpatternCache[5][97][2].condition==2&&subpatternCache[5][97][2].midiPitch==64);

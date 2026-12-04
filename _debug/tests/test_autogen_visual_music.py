@@ -24,6 +24,8 @@ using std::min;using std::max;
 struct CRGB {uint8_t r,g,b;CRGB(int r=0,int g=0,int b=0):r(r),g(g),b(b){}static const CRGB Black;};
 const CRGB CRGB::Black{0,0,0};
 unsigned maxX=16,maxY=16,source=1,other=2,remaining=4,progress=0,motifSlot=1;bool active=true,ready=false;
+namespace toern_audio {struct StateGuard {}; }
+struct {unsigned edit=1;}GLOB;uint8_t subpatternSlot=0;
 struct Mode {} draw,singleMode,menu;Mode *currentMode=&draw;
 CRGB pixels[16][32];std::string label;int labelX=0,labelY=0;CRGB labelColor;
 uint32_t clockMs=0;uint32_t millis(){return clockMs;}
@@ -46,6 +48,10 @@ void save(const char *directory){
  for(unsigned y=0;y<16;++y)for(unsigned x=0;x<maxX;++x){auto c=pixels[y][x];fputc(c.r,f);fputc(c.g,f);fputc(c.b,f);}fclose(f);
 }
 int main(int argc,char **argv){assert(argc==2);
+ for(unsigned width:{16u,32u}) {maxX=width;
+  GLOB.edit=3;subpatternSlot=0;drawPageNrOverlay();assert(label=="A3");
+  GLOB.edit=4;subpatternSlot=2;drawPageNrOverlay();assert(label=="C4");
+ }
  for(unsigned width:{16u,32u})for(unsigned page:{10u,11u})for(bool done:{false,true})for(unsigned fraction=0;fraction<=12;++fraction){
   maxX=width;source=page;other=page==10?11:10;motifSlot=width==16?9:1;ready=done;progress=fraction;
   formCuePixels=fraction%9;formCueFill=fraction>6;

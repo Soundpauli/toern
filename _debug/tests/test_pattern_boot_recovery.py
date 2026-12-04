@@ -34,6 +34,7 @@ harness = r'''
 using std::min;
 using std::isfinite;
 #define FLASHMEM
+struct TestSerial { void println(const char *) {} } Serial;
 #define EXTMEM
 constexpr unsigned maxFiles=9,maxY=16,maxFilters=15,maxPages=16,maxlen=3;
 SAMPLE

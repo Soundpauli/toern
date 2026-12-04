@@ -260,17 +260,19 @@ until foreground encoder synchronization, so a stale hardware-counter read
 cannot overwrite the just-committed selection. Regression tests inject a bank
 commit immediately before the input guard and cover both A1/B4 race directions.
 
-### Launchpad hold-right page copy
+### Launchpad Stop/Solo/Mute page copy
 
-In SESSION, holding the top-row right arrow and pressing a pad snapshots the
+In SESSION, holding Stop/Solo/Mute and pressing a pad snapshots the
 currently playing page into that letter/page destination; stopped playback uses
 the edit page. The source bank and page notes are captured under one short PIT/
 audio guard before file cleanup. Cold destination banks load cooperatively, then
 only the destination page is replaced. Other pages and note metadata survive.
 No activation is queued; pending activation is canceled so the source keeps
 playing. Copies enter the normal dirty-bank save path, including explicit family
-Save. A transient COPY overlay covers cold-load preparation. A standalone right
-arrow navigates on release; releasing after a copy never navigates. Disconnect
+Save. A transient COPY overlay covers cold-load preparation. After completion,
+both source and destination cells briefly blink yellow. A standalone Stop/Solo/Mute
+tap toggles mute-all on release; releasing after a copy does not mute. The right
+arrow remains ordinary page navigation. Disconnect
 clears modifier state. MIDI RGB LED messages keep every component within 0–127.
 
 ### PMOD live gain and per-letter page mutes

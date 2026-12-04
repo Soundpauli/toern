@@ -27,7 +27,9 @@ code=r'''
 #include "toern_subpattern_visual.h"
 unsigned long now=0;unsigned long millis(){return now;}
 bool playing=true,hasCue=true,lpPaintDirty=true,lpKeysOn=true,lpCopyHeld=false,lpCopyUsed=false;
-constexpr uint8_t LP_CC_RIGHT=94;int nudges=0,copies=0;
+constexpr uint8_t LP_CC_RIGHT=94,LP_CC_STOP_SOLO_MUTE=19;int nudges=0,copies=0,muteToggles=0;
+toern_subpattern_visual::CopyFlash lpCopyFeedback;
+void launchpadToggleMuteAll(){muteToggles++;}
 void lpNudgeKeys(int,int){nudges++;}
 bool launchpadCopyKeysCell(uint8_t s,unsigned p){assert(s==1&&p==4);copies++;return true;}
 unsigned edit=1,play=1,lpKeysPageBase=1,pages=8;
@@ -95,10 +97,19 @@ int main(){
  for(int row=1;row<=8;row++)for(int col=1;col<=8;col++){
    lpHandlePad(row,col);assert(selectedSlot==8-row && selectedPage==unsigned(col));
  }
- selectedSlot=255;assert(lpHandleCopyModifier(94,127));assert(lpCopyHeld&&nudges==0);
+ assert(!lpHandleCopyModifier(94,127)); // > remains navigation, never copy.
+ lpCopyFeedback.begin(0,1,1,4,0);
+ lpLightSubpattern(11,0,true,true,false,0,1);assert(colors[11]==0x7f7f00);
+ lpLightSubpattern(74,1,true,false,true,0,4);assert(colors[74]==0x7f7f00);
+ lpLightSubpattern(75,0,true,false,false,0,5);assert(colors[75]!=0x7f7f00);
+ lpLightSubpattern(11,0,true,true,false,250,1);assert(colors[11]!=0x7f7f00);
+ lpLightSubpattern(74,1,true,false,false,250,4);assert(colors[74]==0x010100); // Yellow letters must blink too.
+ assert(!lpCopyFeedback.active(1000));
+ lpCopyFeedback.valid=false;
+ selectedSlot=255;assert(lpHandleCopyModifier(19,127));assert(lpCopyHeld&&nudges==0);
  lpHandlePad(7,4);assert(copies==1&&selectedSlot==255&&lpCopyUsed);
- assert(lpHandleCopyModifier(94,0));assert(!lpCopyHeld&&nudges==0);
- lpHandleCopyModifier(94,127);lpHandleCopyModifier(94,0);assert(nudges==1);
+ assert(lpHandleCopyModifier(19,0));assert(!lpCopyHeld&&nudges==0);
+ lpHandleCopyModifier(19,127);lpHandleCopyModifier(19,0);assert(nudges==0&&muteToggles==1);
  lpKeysPageBase=9;pages=8;lpPaintKeys();
  for(int row=1;row<=8;row++)for(int col=1;col<=8;col++)assert(colors[row*10+col]==LP_COL_OFF);
  selectedSlot=255;lpHandlePad(1,1);assert(selectedSlot==255);
@@ -108,7 +119,7 @@ int main(){
  // The real USB dispatcher must deliver zero-valued CC releases too.
  DISPATCHER
  lpKeysPageBase=1;pages=8;lpKeysOn=true;lpCopyHeld=lpCopyUsed=false;
- MIDIDeviceBase midi;midi.events={{11,94,127},{9,74,127},{11,94,0}};lpMidi=&midi;
+ MIDIDeviceBase midi;midi.events={{11,19,127},{9,74,127},{11,19,0}};lpMidi=&midi;
  int previousCopies=copies,previousNudges=nudges;drain(&midi);
  assert(copies==previousCopies+1&&!lpCopyHeld&&nudges==previousNudges);
 }

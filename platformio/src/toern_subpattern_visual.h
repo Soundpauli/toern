@@ -2,6 +2,23 @@
 #include <stdint.h>
 
 namespace toern_subpattern_visual {
+struct CopyFlash {
+  uint8_t sourceSlot=0,targetSlot=0;
+  unsigned sourcePage=0,targetPage=0;
+  uint32_t started=0;
+  bool valid=false;
+  void begin(uint8_t src,unsigned sp,uint8_t dst,unsigned dp,uint32_t now) {
+    sourceSlot=src;sourcePage=sp;targetSlot=dst;targetPage=dp;started=now;valid=true;
+  }
+  bool active(uint32_t now) const {return valid&&uint32_t(now-started)<1000u;}
+  bool matches(uint8_t slot,unsigned page,uint32_t now) const {
+    return active(now)&&
+      ((slot==sourceSlot&&page==sourcePage)||(slot==targetSlot&&page==targetPage));
+  }
+  bool yellow(uint8_t slot,unsigned page,uint32_t now) const {
+    return matches(slot,page,now)&&((now/250u)&1u)==0;
+  }
+};
 // Same A-H hues as LP_KEYS_SLOT_COL: green, yellow, orange, red,
 // magenta, purple, cyan, lime. RGB LEDs use quarter intensity for empty cells.
 constexpr uint8_t palette[8] = {21,13,9,5,53,49,37,17};
