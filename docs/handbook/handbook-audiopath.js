@@ -318,7 +318,7 @@
         { id: "ap", l: "ampPreview", s: "gain 1.0", k: "amp", c: 1, r: 2 },
         { id: "pk", l: "peak1", s: "UI only", k: "meter", c: 1, r: 3 },
         { id: "m0", l: "mixer0", s: "in0 ×1.25  in1 ×1", k: "mix", c: 2, r: 1 },
-        { id: "st", l: "mixer_stereo L/R", s: "in1  PREV 0–0.5", k: "out", c: 3, r: 1 }
+        { id: "st", l: "mixer_stereo L/R", s: "in1 · independent PREV taper", k: "out", c: 3, r: 1 }
       ],
       edges: [
         { from: "s0", to: "e0" },

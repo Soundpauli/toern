@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261203voicelanes" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -98,24 +98,24 @@
             <p class="lede" data-hb-copy="matrix.027">Rows 2–15 show voice lanes. Voices 1–8 are samples, 11 is the three-voice poly synth, and 13–14 are mono synths. Voices 9, 10 and 12 are unassigned; the hint and page strips are navigation, not additional sound voices. In DRAW, a voice appears one row above its channel number; in SINGLE, rows represent pitches of the selected voice.</p>
             <p data-hb-copy="matrix.028">Each voice has its own permanent <strong>colour</strong>; you will recognise rows by hue at a glance. The mapping below is the firmware default (palette&nbsp;0):</p>
 
-            <div class="hb-voices" role="list">
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff0000"></span><span class="hb-voice__num">1</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff4500"></span><span class="hb-voice__num">2</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ffff00"></span><span class="hb-voice__num">3</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00c800"></span><span class="hb-voice__num">4</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00ffff"></span><span class="hb-voice__num">5</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#0000ff"></span><span class="hb-voice__num">6</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff00ff"></span><span class="hb-voice__num">7</span><span><strong>Sample slot</strong></span></div>
+            <div class="hb-voices" role="list" aria-label="Voice lanes from 14 down to 1">
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff3232"></span><span class="hb-voice__num">14</span><span><strong>Mono synth B</strong><br><span class="hb-voice__desc">2-osc, LFO, arp</span></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00ff46"></span><span class="hb-voice__num">13</span><span><strong>Mono synth A</strong><br><span class="hb-voice__desc">2-osc, LFO, arp</span></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">12</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#787878"></span><span class="hb-voice__num">11</span><span><strong>3-voice poly synth</strong><br><span class="hb-voice__desc">Chords, leads, pads</span></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">10</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">9</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></span></div>
               <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#dc6464"></span><span class="hb-voice__num">8</span><span><strong>Sample slot</strong></span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">9</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">10</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#787878"></span><span class="hb-voice__num">11</span><span><strong>3-voice poly synth</strong><br><span class="hb-voice__desc">Chords, leads, pads</span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#2a2a2a;border:1px dashed #555"></span><span class="hb-voice__num">12</span><span><strong>Empty</strong><br><span class="hb-voice__desc">No voice assigned</span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00ff46"></span><span class="hb-voice__num">13</span><span><strong>Mono synth A</strong><br><span class="hb-voice__desc">2-osc, LFO, arp</span></div>
-              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff3232"></span><span class="hb-voice__num">14</span><span><strong>Mono synth B</strong><br><span class="hb-voice__desc">2-osc, LFO, arp</span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff00ff"></span><span class="hb-voice__num">7</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#0000ff"></span><span class="hb-voice__num">6</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00ffff"></span><span class="hb-voice__num">5</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#00c800"></span><span class="hb-voice__num">4</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ffff00"></span><span class="hb-voice__num">3</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff4500"></span><span class="hb-voice__num">2</span><span><strong>Sample slot</strong></span></div>
+              <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff0000"></span><span class="hb-voice__num">1</span><span><strong>Sample slot</strong></span></div>
             </div>
 
-            <p data-hb-copy="matrix.029"><strong>Sample slots 1–8</strong> read audio from the SD card (see <a href="samples.html">Samples</a>). <strong>Voices 9, 10, and 12 are intentionally empty</strong> — no sound engine is wired to those rows; you may still move the cursor there, but notes placed on them do nothing. Voice <strong>11</strong> is a three-voice polyphonic synth with ten instrument presets plus LFO/ARP; voices <strong>13</strong> and <strong>14</strong> are independent mono synths with the same LFO and arpeggiator page.</p>
+            <p data-hb-copy="matrix.029">Sample voices 1–8 play audio loaded from the SD card into RAM (see <a href="samples.html">Samples</a>). Voices 9, 10 and 12 have no sound engine. Voice 11 has three-voice polyphony and <strong>13 instrument presets</strong>, plus LFO/ARP; voices 13 and 14 are independent mono synths with LFO/ARP.</p>
             <p data-hb-copy="matrix.030">For the actual sound chain (oscillators → envelope → filter → effects), see <a href="sound.html">Sound design</a>. For every mixer gain and bus, see <a href="audiopath.html">Audio path</a>.</p>
           </section>
 
@@ -152,7 +152,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="controls.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Controls</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

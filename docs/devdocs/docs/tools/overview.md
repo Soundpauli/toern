@@ -17,6 +17,7 @@ Besides the firmware and PCB, the repo ships **browser and CLI tools** for sampl
 | Browser simulator | [sim.tyng.app](https://sim.tyng.app/) | `tools/sim/` |
 | Firmware tool | [firmware.tyng.app](https://firmware.tyng.app/) | `tools/firmware/` (GPL-3.0) |
 | Color scheme editor | [toern.live/tools/colorsheme/](https://toern.live/tools/colorsheme/) | `tools/colorsheme/` |
+| [Board explorer](../hardware/board-explorer) | [inside.toern.live](https://inside.toern.live/) | `tools/board-explorer/` (standalone), `website/board-explorer/` (embed) |
 | Case generator (demo) | `case.toern.live` (planned; not deployed) | `tools/case/` |
 
 ## Local / contributor helpers

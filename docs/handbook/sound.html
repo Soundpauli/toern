@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -89,7 +89,7 @@
                 <tbody>
                   <tr><td><strong>H</strong></td><td>HCUT</td><td>High cut — SVF lowpass. At 32 with LCUT off, samples use a true dry bypass.</td><td>0–31 ≈ 280 Hz – 9.7 kHz; 32 = dry when LCUT is off</td></tr>
                   <tr><td><strong>L</strong></td><td>LCUT</td><td data-hb-copy="sound.020">Low cut — SVF highpass. 0 uses HCUT (lowpass or dry bypass); 1–32 switches the mixer to highpass.</td><td>0 = off, 1–32 ≈ 40 Hz – 2.5 kHz</td></tr>
-                  <tr><td><strong>R</strong></td><td>RVRB</td><td>Send level into the shared reverb bus.</td><td>0–32 (0 = dry). <em>Not on voices 3, 5, 13, or 14.</em></td></tr>
+                  <tr><td><strong>R</strong></td><td>RVRB</td><td>Amount in the voice’s own Treeverb path.</td><td>0–32 (0 = dry). <em>Not on voices 3, 5, 13, or 14.</em></td></tr>
                   <tr><td><strong>B</strong></td><td>BITC</td><td>Bitcrusher depth + sample-rate reduction (combined macro).</td><td>0 = bypass, 1–32 increases crush</td></tr>
                 </tbody>
               </table>
@@ -183,7 +183,7 @@
                 <thead><tr><th>Letter</th><th>Full name</th><th>What it does</th><th>Range</th></tr></thead>
                 <tbody>
                   <tr><td><strong>W</strong></td><td>WAVE</td><td data-hb-copy="sound.083">Changes oscillator 1; uniform three-oscillator presets change all three together. Selecting INST restores and displays that preset's waveform default.</td><td>Sine · Square/Pulse · Sawtooth · Triangle</td></tr>
-                  <tr><td><strong>I</strong></td><td>INST</td><td>Instrument archetype for synth voice 11.</td><td>BASS · KEYS · CHPT · PAD · WOW · ORG · FLT · LEAD · ARP · BRSS</td></tr>
+                  <tr><td><strong>I</strong></td><td>INST</td><td>Instrument archetype for synth voice 11.</td><td>BASS · KEYS · CHPT · PAD · WOW · ORG · FLT · LEAD · ARP · BRSS · 303 · DXEP · DXBS</td></tr>
                   <tr><td><strong>C</strong></td><td>CENT</td><td>Coarse register control.</td><td>0–32</td></tr>
                   <tr><td><strong>S</strong></td><td>SEMI</td><td>Fine and semitone pitch offset.</td><td>0–32, centred at 16</td></tr>
                 </tbody>
@@ -221,9 +221,9 @@
                   <text x="220" y="50" font-size="9" fill="#2563eb">sustain level</text>
                 </svg>
               </div>
-              <p class="hb-device__intro" data-hb-copy="sound.102"><strong>Attack</strong> is the time from trigger to peak; <strong>decay</strong> falls to the <strong>sustain</strong> level, and <strong>release</strong> follows note-off. ATTC runs backwards: <strong>32 = immediate</strong>. On sample voices 1–8, <strong>16 = half the loaded sample duration</strong> and <strong>0 = its full duration</strong>, at root playback pitch. Loading or recording a replacement updates the timing automatically. Synth attack retains a linear 0–2000&nbsp;ms range. Decay and release span 0–1000&nbsp;ms.</p>
+              <p class="hb-device__intro" data-hb-copy="sound.102"><strong>Attack</strong> rises to the peak; <strong>decay</strong> falls to <strong>sustain</strong>; note-off starts <strong>release</strong>. ATTC runs backwards: <strong>32 = immediate</strong>. Sample voices use an exponential curve over the loaded sample’s duration: <strong>0 = full duration; 16 ≈ 15% of duration</strong>, at root playback rate. Replacing the sample updates this scale. Synth attack is linear from 2000 ms at 0 to immediate at 32. Decay and release span 0–1000 ms.</p>
               <p>Sample sustain ranges from 0 to 32; synth sustain ranges from 1 to 32. Samples normally play as one-shots through their tails. With sample sustain and release both at 0, decay can close the hit before the sample ends. MIDI Note Off does not cut a sample one-shot. Pause, mute and sample replacement release it. Synth note-offs use the configured release.</p>
-              <div class="hb-tip" data-hb-copy="sound.103"><strong>Tip:</strong> to shorten a sample hit with its envelope, set sustain and release to 0, then adjust decay. For a softer onset, turn ATTC down from 32. A half-length fade on a short hat and on a long pad now follows each sample’s own duration.</div>
+              <div class="hb-tip" data-hb-copy="sound.103"><strong>Tip:</strong> to shorten a sample hit, set sustain and release to 0, then adjust decay. For a softer onset, turn ATTC down from 32. Equal knob steps follow an exponential curve, keeping short attacks useful even with a long sample.</div>
             </article>
           </section>
 
@@ -233,11 +233,11 @@
 
           <section class="hb-sub" id="adsr">
             <h2 data-hb-copy="sound.104">ADSR in detail</h2>
-            <p data-hb-copy="sound.105">All voices share the same envelope generator. Channel&nbsp;11 (poly synth) additionally has a <strong>filter envelope</strong> with its own A/D/S/R that modulates the filter cutoff — same encoder layout, different page nest. Reach it through filter page 1 on voice 11 (the third filter row swaps in for filter-ADSR when applicable).</p>
+            <p data-hb-copy="sound.105">All voices use amplitude envelopes. CH11 also has per-voice filter envelopes as part of its instrument recipes; <strong>FLT</strong> sets their depth. The filter page’s ADSR controls edit amplitude attack, decay, sustain and release.</p>
             <ul>
-              <li><strong>Attack 0</strong> = instant click. Use for percussive material.</li>
+              <li><strong>ATTC 32</strong> = immediate attack. Use for percussive material.</li>
               <li><strong>Decay 0 + Sustain max</strong> = organ-style hold. Use for pads.</li>
-              <li data-hb-copy="sound.108"><strong>Release 0</strong> = note shuts immediately at the next step. Use to tighten busy grooves.</li>
+              <li data-hb-copy="sound.108"><strong>Release 0</strong> gives the shortest release after note-off. Sample one-shots normally continue to their tails; with sample sustain and release at 0, decay can close the hit early.</li>
             </ul>
           </section>
 
@@ -247,7 +247,7 @@
 
           <section class="hb-sub" id="effects">
             <h2 data-hb-copy="sound.109">Per-voice effects</h2>
-            <p>Three blocks live after the filter:</p>
+            <p>These processing blocks are available; the bitcrusher comes before the filter:</p>
             <table class="opt-table">
               <thead><tr><th>Block</th><th>Controls</th><th>Range</th></tr></thead>
               <tbody>
@@ -303,8 +303,8 @@
             <h2 data-hb-copy="sound.138">Per-voice tuning</h2>
             <ul>
               <li data-hb-copy="sound.139"><strong>Global transpose</strong> — semitone offset added to the synth pitch path. Currently a code-level hook (initialised to 0); no menu page exposes it.</li>
-              <li><strong>Channel detune</strong> — −12 to +12 semitones, per channel.</li>
-              <li><strong>Channel octave</strong> — −3 to +3 octaves, per channel.</li>
+              <li><strong>DTNE</strong> — sample voices: ±1 semitone; mono synths 13/14: ±1 semitone on oscillator 2 only.</li>
+              <li><strong>OCTV</strong> — samples: −24…+24 semitones (0–48, centre 24); mono synths: −3…+3 octaves on oscillator 2 (0–32, centre 16). CENT on mono synths shifts both oscillators ±24 semitones.</li>
               <li><strong>Synth-11 fine tune</strong> — −50 to +50 cents per voice.</li>
               <li><strong>Synth-11 semitone offset</strong> — −2 to +2 per voice.</li>
             </ul>
@@ -326,7 +326,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="audiopath.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Audio path</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

@@ -20,10 +20,11 @@ struct Note {
 } __attribute__((packed));
 ```
 
-The live pattern grid:
+Eight A–H resident grids plus one unpublished staging bank live in RAM2. The live grid is a pointer:
 
 ```cpp
-EXTMEM Note note[maxlen + 1][maxY + 1];
+DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1];
+Note (*note)[maxY + 1] = noteBanks[0];
 ```
 
 - **X** is step (across pages × matrix width).
@@ -60,7 +61,7 @@ Placing `SMP` in **EXTMEM** (PSRAM) keeps DTCM (RAM1) free for hot code/data.
 
 Playback page vs edit page can diverge (e.g. FLOW mode follows `beatForUI` for the visible page while playback owns `GLOB.page` carefully — see comments in `loop()`).
 
-Voice mode (`voiceMode`, SETT → VMOD) gives each channel its own loop length: the highest page that contains any cell of that channel. The transport cycle is the longest voice. At global page G, voice C reads page `((G − 1 + offset) mod len) + 1` in the same column. The offset is set when encoder 2 cues that voice. Notes are matched by `note.channel`, so pitches on other rows stay with the voice. While it is on, FLOW and pattern-mode page lock do not steer playback or the page dots. LOOP is ignored for voice lengths except in **SINGLE**: with VMOD on and LOOP > 0, the focused voice’s cycle follows LOOP so live record / input / play have a fixed page span before notes fill those pages. Song mode is left alone. Encoder 2 steps only pages that contain the current voice (full range if the voice is empty). Changing voice snaps the edit page to that voice. Encoder 4 does not change pages while voice mode is playing. Condition repeats count that voice’s wraps (`voiceLoopCount`).
+Voice mode (`voiceMode`, MODE → VMOD) gives each channel its own loop length: the highest page that contains any cell of that channel. The transport cycle is the longest voice. At global page G, voice C reads page `((G − 1 + offset) mod len) + 1` in the same column. The offset is set when encoder 2 cues that voice. Notes are matched by `note.channel`, so pitches on other rows stay with the voice. While it is on, FLOW and pattern-mode page lock do not steer playback or the page dots. LOOP is ignored for voice lengths except in **SINGLE**: with VMOD on and LOOP > 0, the focused voice’s cycle follows LOOP so live record / input / play have a fixed page span before notes fill those pages. Song mode is left alone. Encoder 2 steps only pages that contain the current voice (full range if the voice is empty). Changing voice snaps the edit page to that voice. Encoder 4 does not change pages while voice mode is playing. Condition repeats count that voice’s wraps (`voiceLoopCount`).
 
 ## Song mode
 
@@ -84,14 +85,14 @@ that extension as row-derived; older firmware ignores the trailing extension.
 - Prefer updating `note`/`SMP` first, then redraw — LEDs should mirror state, not invent it.
 - Large buffers belong in `EXTMEM` / `DMAMEM`, not as function-local `static` arrays (those land in RAM1).
 
-Saves use destination-specific `patterns/<n>/<n>.txt.tmp` / `.bak` (or `patterns/autosaved.txt.tmp` / `.bak`). A valid destination wins; recovery otherwise validates a complete temporary file or the previous generation. Shared `pattern.tmp` is not promoted. A manual save of an empty grid deliberately deletes the selected numbered slot, including its temporary file and backup. Autosave still stores an empty session. Loading stages the full note/settings payload before replacing live state.
+Saves use destination-specific `patterns/<n>/<n>.txt.tmp` / `.bak` (or `patterns/autosaved.txt.tmp` / `.bak`). A valid destination wins; recovery otherwise validates a complete temporary file or the previous generation. Shared `pattern.tmp` is not promoted. A manual save of an empty grid writes a valid empty numbered pattern. Deletion is a separate confirmed action that removes the selected family and its temporary/backup generations. Autosave still stores an empty session. Loading stages the full note/settings payload before replacing live state.
 
 ## Recall and boundaries
 
 PATT uses slots **1–999** as `patterns/<n>/<n>.txt` (+ B–H companions); slot **0/A** loads `patterns/autosaved.txt` and is load-only. KIT uses `kits/<n>/` folders **1–999**, with **0** as the scratch/custom-sample kit. A pattern stores notes, sound settings, mutes and the 64-slot page arrangement, but not sample PCM. Loading it does not reload sample buffers: load its matching KIT separately.
 
-Encoder 3 on PATT toggles applying loaded sound settings to audio objects. The `SMP` payload is still read into memory when that option is off; it is not a notes-only import. There are no `.dat` files or sidecars.
+Encoder 3 on PATT toggles applying loaded sound settings to audio objects. Sideload preserves the live sound settings in memory and in the audio engine while notes, BPM, mutes and arrangement load. It resets OFF on each browser visit/file selection; normal loads apply saved sounds. There are no `.dat` files or sidecars.
 
 Pausing playback and successful sample loads request autosave. The five-second cooldown advances only after a successful save. The physical power switch does not save. Pattern loading stages the complete base payload before changing live state; legacy files without `TPIT` remain readable.
 
-SONG holds **64 page assignments within the current pattern**, not saved pattern IDs. Clearing an assignment leaves later slots in place. Standard sequencing holds 256 steps: 16 pages × 16 columns or 8 pages × 32 columns. PMD OFF advances pages, ON loops the selected edit page; SONG and NEXT select their existing alternate playback paths.
+SONG holds **64 page assignments within the current pattern**, not saved pattern IDs. Clearing an assignment leaves later slots in place. Standard sequencing holds 256 steps: eight pages × 32 columns on the current panel (16 pages × 16 columns on legacy panels). PMD OFF advances pages, ON loops the selected edit page; SONG and NEXT select their existing alternate playback paths.

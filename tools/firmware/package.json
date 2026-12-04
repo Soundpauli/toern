@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node sync-beta-version.mjs",
+    "predev": "node sync-firmware-version.mjs",
     "dev": "vite",
-    "prebuild": "node sync-beta-version.mjs",
+    "prebuild": "node sync-firmware-version.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs"

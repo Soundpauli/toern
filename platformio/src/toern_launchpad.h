@@ -52,6 +52,7 @@ uint16_t launchpadSubpatternPageMask(uint8_t slot); // pages with content for le
 unsigned launchpadKeysPageCount();                  // reachable pages in current file
 bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page);
 void launchpadSelectKeysCell(uint8_t slot, unsigned page);
+bool launchpadCopyKeysCell(uint8_t slot, unsigned page); // copy active page, no activation
 void launchpadNotifyStateChanged();
 bool launchpadKeysViewActive();
 

@@ -18,6 +18,10 @@ static int fnEncoderPosition(int index) {
 }
 
 static void updateFnState() {
+  if (currentMode == &backingTrackMode) {
+    fnHeld = fnReleaseLatch = fnReleaseWork = agenViewTap = false;
+    return;
+  }
   const bool wasHeld = fnHeld;
   const bool fillChord = pollTouchFillChord();
   fnHeld = !fillChord && currentMode != &touchyMode && currentMode != &recordMode && readDebouncedTouch(4);

@@ -340,7 +340,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     m.clear();
     m.menuColors = true;
     largeInd4Parent(m, 5);
-    drawSubmenuDots16(m, pageIdx, 5, 5);
+    drawSubmenuDots16(m, pageIdx, 6, 5);
     const tc = title === "ON" ? [0, 120, 0] : title === "OFF" ? [120, 0, 0] : menuTextFromCol(5);
     drawText(m, title, 2, 10, tc[0], tc[1], tc[2]);
     if (enc1) m.indL(1, enc1);
@@ -352,7 +352,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     m.clear();
     m.menuColors = true;
     largeInd4Parent(m, 7);
-    drawSubmenuDots16(m, pageIdx, 5, 7);
+    drawSubmenuDots16(m, pageIdx, 6, 7);
     const tc = menuTextFromCol(7);
     if (title) drawText(m, title, 2, 10, tc[0], tc[1], tc[2]);
     if (enc2) m.indL(2, enc2);
@@ -868,8 +868,12 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       volSubFrame(m, 2, "LOUT", "", "", "M");
       drawText(m, "12", 2, 3, 120, 0, 120);
     },
+    vol_drv(m) {
+      volSubFrame(m, 3, "DRV", "", "", "O");
+      drawText(m, "+0", 2, 3, 120, 60, 0);
+    },
     vol_prev(m) {
-      volSubFrame(m, 3, "PREV", "", "G", "O");
+      volSubFrame(m, 4, "PREV", "", "G", "O");
       drawText(m, "35", 2, 3, 120, 60, 0);
     },
     vol_2ch(m) {
@@ -883,7 +887,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       m.indL(3, "G");
     },
     vol_spkr(m) {
-      volSubFrame(m, 4, "SPKR", "", "", "G");
+      volSubFrame(m, 5, "SPKR", "", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     vol_hfc(m) {
@@ -911,15 +915,15 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     lk_prev(m) {
-      volSubFrame(m, 3, "PREV", "", "R", "O");
+      volSubFrame(m, 4, "PREV", "", "R", "O");
       drawText(m, "PRSS", 2, 3, 120, 0, 0);
     },
     lk_prev_on(m) {
-      volSubFrame(m, 3, "PREV", "", "G", "O");
+      volSubFrame(m, 4, "PREV", "", "G", "O");
       drawText(m, "35", 2, 3, 120, 60, 0);
     },
     lk_prev_sync(m) {
-      volSubFrame(m, 3, "PREV", "", "Y", "O");
+      volSubFrame(m, 4, "PREV", "", "Y", "O");
       drawText(m, "SYNC", 2, 3, 120, 120, 0);
     },
     bpm_ext_ok(m) {
@@ -936,7 +940,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     filter_p1_sample(m) { drawFilterPageScene(m, 1, FILTER_PAGE_SAMPLE_1); },
     filter_p2(m) { drawFilterPageScene(m, 2); },
     filter_p3(m) { drawFilterPageScene(m, 3); },
-    filter_sample_dv(m) { drawFilterPageScene(m, 3, {letters:["D","V","",""],vals:[8,16,0,0],names:["DLAY","VOL","",""]}); },
+    filter_sample_dv(m) { drawFilterPageScene(m, 3, {letters:["D","V","T",""],vals:[8,16,32,0],names:["DLAY","VOL","TRIG",""]}); },
     fill_requested(m) { m.clear(); drawText(m,"FILL",Math.max(1,Math.floor((m.w-14)/2)),6,255,69,0); },
     md_sync_inactive(m) { midiSubFrame(m,5,"SYC<","Y","W",""); drawText(m,"--",2,3,120,0,0); },
     filter_p0_named(m) { drawFilterPageEditScene(m, 0, 1); /* LCUT */ },
@@ -1013,17 +1017,21 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "MIC", 2, 10, 120, 0, 80);
       drawText(m, "48", 2, 3, 180, 0, 0);
     },
+    rc_hpf(m) {
+      recSubFrame(m, 2, "HPF", "", "G");
+      drawText(m, "ON", 2, 3, 0, 120, 0);
+    },
     rc_lin(m) {
-      recSubFrame(m, 2, "", "", "X");
+      recSubFrame(m, 3, "", "", "X");
       drawText(m, "L-IN", 2, 10, 120, 0, 80);
-      drawText(m, "22", 2, 3, 0, 0, 180);
+      drawText(m, "5", 2, 3, 0, 0, 180);
     },
     rc_trig(m) {
-      recSubFrame(m, 3, "TRIG", "W", "W");
+      recSubFrame(m, 4, "TRIG", "W", "W");
       drawText(m, "SENS", 2, 3, 0, 255, 255);
     },
     rc_clr(m) {
-      recSubFrame(m, 4, "CLR", "", "W");
+      recSubFrame(m, 5, "CLR", "", "W");
       drawText(m, "FIX", 2, 3, 255, 255, 0);
     },
     md_ch(m) {

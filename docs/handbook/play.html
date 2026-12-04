@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -90,7 +90,7 @@
 
           <section class="hb-sub" id="prev">
             <h2 data-hb-copy="play.034">VOL → PREV — sample preview policy</h2>
-            <p class="lede" data-hb-copy="play.035">How the <a href="samples.html#set-wav">sample browser</a> auditions files while you hunt. Open <a href="menus.html#vol">VOL → PREV</a>: encoder&nbsp;2 selects the mode; encoder&nbsp;3 changes preview volume (0–100). 100 stays full even when MAIN is turned down. PREV stays at the top in the VOL colour. The lower row normally shows volume in orange; changing encoder&nbsp;2 shows ON, PRSS or SYNC for 2.5 seconds, then returns to volume. Encoder&nbsp;2 and its indicator are green for ON, red for PRSS and yellow for SYNC; encoder&nbsp;3 and its indicator are orange.</p>
+            <p class="lede" data-hb-copy="play.035">Open <strong>VOL → PREV</strong>: encoder 2 selects ON, PRSS or SYNC; encoder 3 sets volume <strong>0–100</strong> (default 70), independently of MAIN. PREV stays at the top; the orange volume readout temporarily shows the mode for 2.5 seconds after encoder 2 changes it. Encoder 2 is green for ON, red for PRSS and yellow for SYNC; encoder 3 stays orange.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="lk_prev_on" width="640" height="320" role="img" aria-label="PREV ON"></canvas>
@@ -261,7 +261,7 @@
                 <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
                 <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
                 <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td><strong>PAGE</strong> / <strong>VOL</strong></td><td data-hb-copy="play.086">PAGE = flip pattern pages 1–16. VOL = per-row volume for the cursor’s lane (live mix fader).</td></tr>
+                  <tr><th>Turn</th><td><strong>PAGE</strong> / <strong>VOL</strong></td><td data-hb-copy="play.086">PAGE selects pattern pages 1–<span data-hb-pages>8</span>. VOL adjusts the cursor voice’s volume. The level bar runs <strong>green at low level to red at maximum</strong>; zero shows a dim red mute dot.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
               </div>
@@ -395,11 +395,27 @@
           </section>
         </section>
 
+        <section class="hb-sub" id="backing">
+          <h2>BACK — backing tracks from SD</h2>
+          <p>Open <strong>MODE → BACK</strong> with encoder 4. BACK is a standalone player: the sequencer stops and other instrument functions, MIDI and SDTool are unavailable until you leave. <strong>Touch 1 stops playback and exits</strong>, including from the folder picker. Your sequencer stays paused.</p>
+          <p><strong>Touch 3</strong> opens the SD folder picker and pauses the current track. Turn encoder 4 to choose a folder and click it to enter; click encoder 1 to go up. Click <strong>encoder 3</strong> to use the current folder and play its first WAV. Touch 3 cancels the picker and resumes a previously playing track.</p>
+          <table><thead><tr><th>Control</th><th>Action during playback</th></tr></thead><tbody>
+            <tr><td>Encoder 1 click</td><td>Previous track</td></tr>
+            <tr><td>Encoder 2 click</td><td>Toggle elapsed and remaining time; turning has no action</td></tr>
+            <tr><td>Encoder 3 click</td><td>Play / pause</td></tr>
+            <tr><td>Encoder 4 click</td><td>Next track</td></tr>
+            <tr><td>FN</td><td>Toggle Loop: repeat the current track</td></tr>
+            <tr><td>Touch 4</td><td>Toggle Auto Next</td></tr>
+          </tbody></table>
+          <p>Previous, play/pause and next icons sit along the bottom above encoders 1, 3 and 4. On the 32×16 display, the track name scrolls back and forth in the left half, reversing when its last character reaches the edge. White time stays fixed in the right half; a minus marker below it indicates remaining time. Times beyond 99 minutes use hours:minutes with an H marker. Directory names are yellow; the folder picker’s USE action is green. Loop and Auto Next have their own indicators. Loop wins when both are on; with Loop off, Auto Next stops after the last track. Previous on the first track or Next on the last restarts that track.</p>
+          <p>Use <strong>44.1 kHz, 16-bit PCM WAV</strong> files, mono or stereo. BACK reads directly from SD. It plays the selected folder’s WAV files in alphabetical order, without descending into subfolders. Each list holds up to 128 entries with names shorter than 128 bytes; <strong>FULL!</strong> or <strong>NAME!</strong> means the folder needs fewer entries or shorter names. <strong>EMPTY</strong> means there are no WAV tracks; <strong>WAV?</strong> means a file is unsupported or invalid. Loop is not guaranteed to be gapless.</p>
+        </section>
+
         <nav class="hb-pager" aria-label="Next chapter">
           <a class="hb-pager__link hb-pager__link--next" href="midi.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">MIDI</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

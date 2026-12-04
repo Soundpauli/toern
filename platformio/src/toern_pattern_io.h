@@ -17,8 +17,9 @@ public:
   static constexpr size_t notesBytes = cells * 4;
   static constexpr size_t baseBytes = notesBytes + 2 + sizeof(Settings);
   static constexpr size_t pitchEnd = baseBytes + 8 + cells;
-  void begin(const char *path, bool requirePitch, Note (*grid)[Rows+1] = nullptr, unsigned pageWidth = 16) {
+  void begin(const char *path, bool requirePitch, Note (*grid)[Rows+1] = nullptr, unsigned pageWidth = 16, bool *settingsBits = nullptr, size_t settingsFirst = 0, size_t settingsCount = 0) {
     cancel(); snprintf(path_, sizeof(path_), "%s", path);
+    settingsBits_=settingsBits;settingsFirst_=settingsFirst;settingsCount_=settingsCount;
     required_ = requirePitch; grid_ = grid; state_ = Open; result_ = Result::Running;
     offset_ = 0; end_ = baseBytes; pitch_ = false; hasNotes_ = false;
     pageWidth_ = pageWidth > 0 ? pageWidth : 16; pageMask_ = 0; memset(header_, 0, 8);
@@ -59,6 +60,8 @@ public:
         }
       } else if (at==notesBytes && v!=0xFF) return finish(Result::Invalid);
       else if (at==notesBytes+1 && v!=0xFE) return finish(Result::Invalid);
+      if(settingsBits_&&at>=notesBytes+2+settingsFirst_&&at<notesBytes+2+settingsFirst_+settingsCount_)
+        settingsBits_[at-notesBytes-2-settingsFirst_]=v!=0;
       if (at>=baseBytes && at<baseBytes+8) header_[at-baseBytes]=v;
       if (pitch_ && at>=baseBytes+8 && at<pitchEnd && grid_) {
         const size_t cell=at-baseBytes-8;
@@ -78,6 +81,7 @@ public:
 private:
   Result finish(Result value) { pending_=value; state_=Close; return Result::Running; }
   enum State { Idle, Open, Read, Close } state_=Idle;
+  bool *settingsBits_=nullptr;size_t settingsFirst_=0,settingsCount_=0;
   File file_; char path_[40]{}; uint8_t buffer_[512]{},header_[8]{};
   Note (*grid_)[Rows+1]=nullptr;
   size_t offset_=0,end_=0,size_=0; unsigned pageWidth_=16; uint16_t pageMask_=0;

@@ -1,5 +1,6 @@
 // Novation Launchpad Mini MK3 mixer over Teensy 4.1 USB host.
 #include "toern_launchpad.h"
+#include "toern_subpattern_visual.h"
 
 #ifndef TOERN_LAUNCHPAD_HOST
 #define TOERN_LAUNCHPAD_HOST 1
@@ -99,6 +100,7 @@ static bool lpSoloSaved[16];
 static uint8_t lpSoloChannel = 0;
 static bool lpSessionOn = false;  // DRUMS note-grid view (paint + blue border)
 static bool lpKeysOn = false;     // SESSION pattern selector: page (x) / letter (y)
+static bool lpCopyHeld=false,lpCopyUsed=false;
 static bool lpFollowPlayhead = false;  // KEYS: FLOW-like page/bank follow on LP
 // Grid viewport within the current edit page (page-wise arrow navigation).
 static unsigned lpViewXOff = 0;  // 0-based step offset within page (multiple of 8)
@@ -215,6 +217,14 @@ static void lpLight(uint8_t note, uint8_t color) {
   lpSendSysEx(lpMidi, sysexLed, sizeof(sysexLed));
 }
 
+static void lpLightSubpattern(uint8_t note,uint8_t slot,bool notes,bool current,bool cued,uint32_t now) {
+  if(!lpMidi)return;
+  const uint32_t rgb=toern_subpattern_visual::cellRgb7(slot,notes,current,cued,now);
+  const uint8_t msg[]={0xf0,0x00,0x20,0x29,0x02,lpModelFor(lpMidi),0x03,0x03,note,
+    (uint8_t)((rgb>>16)&127),(uint8_t)((rgb>>8)&127),(uint8_t)(rgb&127),0xf7};
+  lpSendSysEx(lpMidi,msg,sizeof(msg));
+}
+
 static void lpLightVoice(uint8_t note, uint32_t rgb, uint8_t brightness) {
   if (!lpMidi) return;
   // LED command 0x03, lighting type 3 = RGB (each component is 0..127).
@@ -236,7 +246,7 @@ static void lpToggleMute(uint8_t ch) {
   if (launchpadGetChildLock() || lpSoloActive) return;
   if (ch < 1 || ch > 8) return;
   // Fader bottom-stop owns mute; pad presses must not fight it.
-  if (launchpadSliderOwnsChannel(ch)) return;
+  // Backend keeps fader priority outside PMOD; PMOD mutes are page-local.
   launchpadSetMuted(ch, !launchpadGetMuted(ch));
   lpPaintDirty = true;
 }
@@ -457,7 +467,21 @@ static void lpNudgeKeys(int dx, int dy) {
   launchpadSelectKeysCell(slot, page);
 }
 
+static bool lpHandleCopyModifier(uint8_t cc,uint8_t value) {
+  if(cc!=LP_CC_RIGHT)return false;
+  if(!lpKeysOn){lpCopyHeld=lpCopyUsed=false;return false;}
+  if(value){if(!lpCopyHeld)lpCopyUsed=false;lpCopyHeld=true;}
+  else {
+    const bool nudge=lpCopyHeld&&!lpCopyUsed;
+    lpCopyHeld=lpCopyUsed=false;
+    if(nudge)lpNudgeKeys(+1,0);
+  }
+  lpPaintDirty=true;
+  return true;
+}
+
 static void lpHandleControl(uint8_t cc, uint8_t value) {
+  if(lpHandleCopyModifier(cc,value))return;
   if (value == 0) return;
   if (cc == LP_CC_USER) {
     launchpadTogglePlayPause();
@@ -490,6 +514,7 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
     const bool wasKeys = lpKeysOn;
     lpSessionOn = false;
     lpKeysOn = !lpKeysOn;
+    if(!lpKeysOn)lpCopyHeld=lpCopyUsed=false;
     if (wasGrid || wasKeys != lpKeysOn) lpClearPads();
     if (lpKeysOn) {
       lpKeysPageBase = 1;
@@ -564,7 +589,8 @@ static void lpHandlePad(uint8_t row, uint8_t col) {
     const uint8_t slot = (uint8_t)(8 - row);
     const unsigned pages = launchpadKeysPageCount();
     if (page >= 1 && page <= pages && slot < 8) {
-      launchpadSelectKeysCell(slot, page);
+      if(lpCopyHeld){lpCopyUsed=true;launchpadCopyKeysCell(slot,page);}
+      else launchpadSelectKeysCell(slot, page);
       lpPaintDirty = true;
     }
     return;
@@ -622,7 +648,7 @@ static void lpPaintSideControls() {
     lpLight(LP_CC_UP, LP_COL_GREEN_DIM);
     lpLight(LP_CC_DOWN, LP_COL_GREEN_DIM);
     lpLight(LP_CC_LEFT, LP_COL_GREEN_DIM);
-    lpLight(LP_CC_RIGHT, LP_COL_GREEN_DIM);
+    lpLight(LP_CC_RIGHT, lpKeysOn&&lpCopyHeld?LP_COL_WHITE:LP_COL_GREEN_DIM);
   } else {
     lpLight(LP_CC_UP, LP_COL_DIM);
     lpLight(LP_CC_DOWN, LP_COL_DIM);
@@ -741,7 +767,6 @@ static void lpPaintKeys() {
   unsigned cuedPage = 0;
   const bool hasCued = launchpadCuedKeysCell(cuedSlot, cuedPage);
   const unsigned pages = launchpadKeysPageCount();
-  const bool blinkOn = lpKeysBlinkOn();
   for (uint8_t row = 1; row <= 8; row++) {
     const uint8_t slot = (uint8_t)(8 - row);  // top row = main (A)
     const uint16_t pageMask = launchpadSubpatternPageMask(slot);
@@ -752,13 +777,8 @@ static void lpPaintKeys() {
         const bool isCurrent = (page == curPage && slot == curSlot);
         const bool isCued = hasCued && (page == cuedPage && slot == cuedSlot);
         const bool pageHas = (pageMask & (uint16_t)(1u << (page - 1))) != 0;
-        if (isCurrent) {
-          color = blinkOn ? LP_COL_WHITE : LP_COL_OFF;
-        } else if (isCued) {
-          color = blinkOn ? LP_COL_BLUE : LP_COL_OFF;
-        } else if (pageHas) {
-          color = LP_KEYS_SLOT_COL[slot & 7];
-        }
+        lpLightSubpattern(lpCellToNote(row,col),slot,pageHas,isCurrent,isCued,millis());
+        continue;
       }
       lpLight(lpCellToNote(row, col), color);
     }
@@ -1013,6 +1033,7 @@ void launchpadHostBegin() {
   }
   lpArmed = true;
   lpReady = false;
+  lpCopyHeld=lpCopyUsed=false;
   lpInitStep = 0;
   lpEnumTicks = 0;
   lpConnectStep = 0;
@@ -1052,6 +1073,7 @@ void launchpadHostService() {
     }
     lpMidi = nullptr;
     lpConnectStep = 0;
+    lpCopyHeld=lpCopyUsed=false;
     Serial.println(F("Launchpad disconnected"));
   }
   lpWasConnected = connected;
@@ -1099,7 +1121,7 @@ void launchpadHostService() {
       if (type == MIDIDeviceBase::NoteOn && data2 > 0) {
         uint8_t row, col;
         if (lpNoteToCell(data1, row, col)) lpHandlePad(row, col);
-      } else if (type == MIDIDeviceBase::ControlChange && data2 > 0) {
+      } else if (type == MIDIDeviceBase::ControlChange) {
         lpHandleControl(data1, data2);
       }
     }

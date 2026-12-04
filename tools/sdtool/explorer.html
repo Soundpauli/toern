@@ -20,7 +20,17 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body.tool-page { line-height: 1.6; }
-    .sd-container { max-width: 920px; margin: 0 auto; }
+    .tool-page .tool-content { width: 100%; max-width: 1120px; margin: 0 auto; }
+    .tool-page .sd-container { width: 100%; max-width: none; margin: 0; }
+    .file-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 1.5rem; align-items: start; }
+    .file-browser { min-width: 0; }
+    .file-details { position: sticky; top: 1rem; padding: 1.25rem; border: 1px solid var(--panel-edge, #ccc); border-radius: 12px; background: var(--surface, #fff); overflow-wrap: anywhere; }
+    .file-details h3 { margin-top: 0; }
+    .file-details dt { font-weight: 600; margin-top: 1rem; }
+    .file-details dd { margin: .25rem 0 1rem; }
+    #migrationPlan { max-height: 45vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #migrationDlg { width: min(760px, 90vw); }
+    @media (max-width: 850px) { .file-workspace { grid-template-columns: minmax(0, 1fr); } .file-details { position: static; } }
     .sd-section {
       margin: 1.25rem 0;
       padding: 1.25rem 1.5rem;
@@ -339,24 +349,77 @@
     }
   </style>
   <link rel="stylesheet" href="tool-theme.css?v=20261011">
+  <style>
+    body.tool-page { padding-top: var(--status-height, 0px); }
+    .sd-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 1.5rem; align-items: center; margin-bottom: 1rem; }
+    .sd-heading .tool-header { margin: 0; max-width: none; }
+    .sd-heading #connectBar { position: relative; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
+    #connectBar.loading .busy-overlay { display: flex; }
+    #connectBar .sd-row { gap: .5rem; }
+    #connectBar .sd-help { flex-basis: 100%; font-size: .75rem; line-height: 1.4; }
+    #connectBar .sd-btn { padding: .35rem .65rem; font-size: .7rem; }
+    .file-workspace { align-items: start; }
+    .file-workspace > .sd-section { min-width: 0; margin: 0; }
+    .file-workspace .file-details { position: sticky; top: calc(var(--status-height, 0px) + 1rem); }
+    .legacy-tools { border-top: 1px solid var(--grid-line); margin-top: 2rem; padding-top: 1rem; }
+    .legacy-tools h2 { font-size: 1rem; margin-bottom: .5rem; }
+    .legacy-tools .sd-row { justify-content: flex-start; }
+    .banner { position: fixed; inset: 0 0 auto; z-index: 5001; width: 100%; margin: 0; border: 0; border-radius: 0; padding: .85rem 3.5rem .85rem 1.25rem; overflow-wrap: anywhere; box-shadow: 0 3px 12px #0002; }
+    .banner.err { background: #d93025; color: #fff; }
+    .banner.ok { background: #0867b2; color: #fff; }
+    .banner button { position: absolute; right: 1rem; top: .6rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: .1rem .5rem; cursor: pointer; }
+    .xfer { top: var(--notice-height, 0px); bottom: auto; z-index: 5000; background: #fff0bc; color: #392b00; box-shadow: 0 3px 12px #0002; padding: .6rem 1.25rem; }
+    .xfer .xfer-label, .xfer .xfer-meta { color: #392b00; }
+    .xfer .xfer-fill { background: #b87700; }
+    body.tool-page.has-xfer { padding-bottom: 0; }
+    @media (max-width: 850px) { .sd-heading, .file-workspace { grid-template-columns: minmax(0, 1fr); } .file-workspace .file-details { position: static; } }
+    .tool-page .tool-nav { top: var(--status-height, 0px); padding-inline: max(1.25rem, calc((100% - 1120px) / 2)); }
+    @media (max-width: 720px) { .tool-page .tool-nav { padding-inline: 1rem; } }
+    /* Dense desktop controls: do not inherit the shared theme's 42px minimum. */
+    body.tool-page { line-height: 1.4; }
+    .tool-page .tool-shell { padding-top: 1.25rem; padding-bottom: 1.5rem; }
+    .tool-page .sd-section { padding: .85rem 1rem; }
+    .tool-page .sd-section h2 { font-size: 1.05rem; margin-bottom: .6rem; }
+    .tool-page .sd-heading { gap: 1rem; margin-bottom: .85rem; }
+    .tool-page .tool-kicker { margin-bottom: .35rem; }
+    .tool-page .tool-header h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: .5rem; }
+    .tool-page .tool-header > p:last-child { font-size: .9rem; line-height: 1.4; }
+    .tool-page button, .tool-page .file-btn { min-height: 0; line-height: 1.2; }
+    .tool-page .sd-btn, .tool-page .file-btn { min-height: 30px; padding: .35rem .6rem; font-size: .72rem; line-height: 1.2; }
+    .tool-page .toolbar { gap: .5rem; margin-bottom: .5rem; }
+    .tool-page .toolbar-left, .tool-page .toolbar-right { gap: .35rem; }
+    .tool-page .cols { padding: .25rem .35rem; line-height: 1.2; }
+    .tool-page .cols button { min-height: 24px; padding: 0; line-height: 1.2; }
+    .tool-page .row { padding: .2rem .35rem; column-gap: .6rem; row-gap: .2rem; min-height: 36px; line-height: 1.25; font-size: .78rem; }
+    .tool-page .row .name { min-height: 28px; padding: .2rem 0; line-height: 1.25; }
+    .tool-page .row .ops { align-items: center; gap: .25rem; }
+    .tool-page .row .ops .sd-btn, .tool-page .row > .sd-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; line-height: 1; }
+    .tool-page .file-details dt { margin-top: .5rem; font-size: .75rem; line-height: 1.3; }
+    .tool-page .file-details dd { margin: .15rem 0 .5rem; font-size: .8rem; line-height: 1.35; }
+    .tool-page .file-details p { margin: .5rem 0; font-size: .75rem; line-height: 1.4; }
+    .tool-page .banner { padding: .6rem 3.25rem .6rem 1rem; font-size: .8rem; line-height: 1.4; }
+    .tool-page .banner button { top: .4rem; right: .75rem; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; line-height: 1; font-size: 1.15rem; }
+    .tool-page .legacy-tools { margin-top: 1rem; padding-top: .75rem; }
+
+  </style>
+
 </head>
 <body class="tool-page">
+  <div class="banner" id="banner" role="status" aria-live="polite"></div>
   <noscript><style>html:not(.fonts-loaded) body{opacity:1}</style></noscript>
   <nav class="tool-nav">
     <div class="tool-nav-brand">
       <a href="https://toern.live/" class="tool-nav-logo">TŒRN</a>
       <span class="tool-nav-label">// SD TOOL</span>
     </div>
-    <div class="tool-nav-links"><a href="https://handbook.toern.live/">Handbook</a><a href="https://sim.toern.live/">Simulator</a></div>
     <div class="tool-nav-meta sd-meta" id="connStatus">not connected</div>
   </nav>
 
   <main class="tool-shell">
     <div class="tool-content">
       <div class="sd-container">
-      <header class="tool-header"><p class="tool-kicker">// SD tool</p><h1>Your sounds, in place.</h1><p>Manage samples and patterns through the local SD tool connection.</p></header>
-        <div class="sd-section" id="connectBar">
-          <h2>1. Device</h2>
+      <div class="sd-heading"><header class="tool-header"><p class="tool-kicker">// SD tool</p><h1>Your sounds, in place.</h1><p>Manage samples and patterns through the local SD tool connection.</p></header>
+        <div class="connection-controls" id="connectBar" role="group" aria-label="Device connection">
           <div class="sd-row">
             <p class="sd-help" id="serialHelp">Chrome / Edge · Connect. The card server answers from any screen. ETC → SD shows SCON: WAIT yellow, OK green.</p>
             <button type="button" class="sd-btn primary" id="btnConnect">Connect</button>
@@ -365,9 +428,10 @@
           <div class="busy-overlay" id="connectOverlay" aria-hidden="true"><div class="spinner" role="status" aria-label="Loading"></div></div>
         </div>
 
-        <div class="sd-section explorer locked" id="panel">
+        </div>
+        <div class="file-workspace"><div class="sd-section explorer locked" id="panel">
           <div class="sd-head">
-            <h2>2. Files</h2>
+            <h2>Files</h2>
           </div>
           <div class="busy-overlay" id="panelOverlay" aria-hidden="true"><div class="spinner" role="status" aria-label="Loading"></div></div>
           <div class="drop-hint" id="dropHint">Drop files, folders, or .zip</div>
@@ -380,7 +444,8 @@
               <button type="button" class="sd-btn" id="btnCut" title="Cut selected (⌘X)">Cut</button>
               <button type="button" class="sd-btn" id="btnPaste" title="Paste here (⌘V)" disabled>Paste</button>
               <button type="button" class="sd-btn" id="btnNew">New folder</button>
-              <button type="button" class="sd-btn" id="btnCleanUp" title="Rename nested folders that repeat their parent name">Clean up</button>
+
+
               <label class="file-btn primary" id="uploadLabel" for="fileInput">Upload file(s)</label>
               <input type="file" id="fileInput" multiple/>
               <label class="file-btn" id="folderLabel" for="folderInput" title="Upload folder(s) — keeps nested paths">Upload folder(s)</label>
@@ -389,6 +454,7 @@
             </div>
           </div>
           <div class="clipboard-bar" id="clipboardBar" hidden></div>
+          <div class="file-browser">
           <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
           <div class="cols" id="cols">
             <span></span>
@@ -399,11 +465,11 @@
           <ul class="list" id="list" tabindex="0">
             <li class="empty">Connect to the Teensy. Any screen is fine.</li>
           </ul>
-        </div>
+          </div></div><aside class="sd-section file-details" id="fileDetails" aria-label="Selected file information" aria-live="polite"><h2>File information</h2><p>Select a file to see its details.</p></aside></div>
 
-        <div class="banner" id="banner"></div>
+        <footer class="legacy-tools" aria-labelledby="legacyToolsTitle"><h2 id="legacyToolsTitle">Legacy tools</h2><div class="sd-row"><button type="button" class="sd-btn" id="btnMigrate" title="Review legacy files and move them into current firmware folders">Migrate</button><button type="button" class="sd-btn" id="btnCleanUp" title="Rename nested folders that repeat their parent name">Clean up</button></div></footer>
         <pre class="dbg-panel" id="dbgLog" aria-label="Debug log"></pre>
-        <p class="hint">↑↓ select · ← parent · → open folder · Enter play/open · Space play · F2 rename · ⌘X cut · ⌘V paste · drag onto [../] / Up / crumbs to move · drop files/folders/.zip to upload</p>
+        <p class="hint">↑↓ select · ← parent · → open folder · click inspect · double-click/Enter open folder · Space play · F2 rename · ⌘X cut · ⌘V paste · drag onto [../] / Up / crumbs to move · drop files/folders/.zip to upload</p>
       </div>
     </div>
   </main>
@@ -417,6 +483,13 @@
     </div>
   </div>
 
+<dialog id="migrationDlg" aria-labelledby="migrationTitle">
+  <h2 id="migrationTitle">Migrate legacy card files</h2>
+  <p>Moves recognized legacy patterns, recovery files and kit WAVs into current firmware folders. File contents stay unchanged. Existing destinations and ambiguous duplicates are skipped. Unrecognized files and source folders stay in place.</p>
+  <p>Stop playback and close other tools using this card before migrating. Review the paths below first.</p>
+  <pre id="migrationPlan"></pre>
+  <div class="dlg-actions"><button type="button" class="sd-btn" id="migrationCancel">Cancel</button><button type="button" class="sd-btn primary" id="migrationApply">Migrate files</button></div>
+</dialog>
 <dialog id="mkdirDlg">
   <h2>New folder</h2>
   <input id="mkdirName" placeholder="folder name" autocomplete="off"/>
@@ -462,6 +535,9 @@ const LIST_LINE_TIMEOUT_MS = 12000;
 const KEEPALIVE_MS = 4000;
 const HANDSHAKE_MS = 45000;
 const TEENSY_FILTERS = [{ usbVendorId: 0x16c0 }];
+function isTeensyPort(port) {
+  return port?.getInfo?.().usbVendorId === 0x16c0;
+}
 
 const state = {
   path: "/",
@@ -743,7 +819,7 @@ class ToernSdSerial {
     if (preferred) {
       try {
         // Prefer a live port object from getPorts() over a stale handle after USB re-enum.
-        const granted = await navigator.serial.getPorts();
+        const granted = (await navigator.serial.getPorts()).filter(isTeensyPort);
         for (const p of granted) {
           if (p === preferred) return p;
         }
@@ -754,13 +830,13 @@ class ToernSdSerial {
         return preferred;
       }
     }
-    const granted = await navigator.serial.getPorts();
+    const granted = (await navigator.serial.getPorts()).filter(isTeensyPort);
     if (granted.length) return granted[0];
     return null;
   }
 
   async _waitForReappear(timeoutMs = 4000) {
-    const now = await navigator.serial.getPorts();
+    const now = (await navigator.serial.getPorts()).filter(isTeensyPort);
     if (now.length) return now[0];
     dbg("waiting for USB re-enumerate…");
     return new Promise((resolve) => {
@@ -772,9 +848,9 @@ class ToernSdSerial {
         try { navigator.serial.removeEventListener("connect", onConnect); } catch (_) {}
         resolve(port || null);
       };
-      const onConnect = (ev) => finish(ev.target);
+      const onConnect = (ev) => { if (isTeensyPort(ev.target)) finish(ev.target); };
       const timer = setTimeout(async () => {
-        const ports = await navigator.serial.getPorts().catch(() => []);
+        const ports = (await navigator.serial.getPorts().catch(() => [])).filter(isTeensyPort);
         finish(ports[0] || null);
       }, timeoutMs);
       navigator.serial.addEventListener("connect", onConnect);
@@ -891,12 +967,8 @@ class ToernSdSerial {
       try {
         port = await navigator.serial.requestPort({ filters: TEENSY_FILTERS });
       } catch (err) {
-        if (err && err.name === "NotFoundError") {
-          port = await navigator.serial.requestPort();
-        } else {
-          this._connecting = false;
-          throw err;
-        }
+        this._connecting = false;
+        throw err;
       }
     }
 
@@ -1549,10 +1621,30 @@ class ToernSdSerial {
 
 // --- UI helpers --------------------------------------------------------------
 
+let bannerHideTimer = null;
+function updateStatusInsets() {
+  const notice = bannerEl.classList.contains("show") ? bannerEl.offsetHeight : 0;
+  const progress = $("xferBar").classList.contains("show") ? $("xferBar").offsetHeight : 0;
+  document.documentElement.style.setProperty("--notice-height", notice + "px");
+  document.documentElement.style.setProperty("--status-height", (notice + progress) + "px");
+}
 function showBanner(msg, ok) {
-  bannerEl.textContent = msg;
+  clearTimeout(bannerHideTimer);
+  bannerEl.replaceChildren();
+  const message = document.createElement("span"); message.textContent = (ok ? "✓ " : "Error: ") + msg;
+  const close = document.createElement("button"); close.type = "button"; close.textContent = "×"; close.setAttribute("aria-label", "Dismiss message");
+  const hide = () => { clearTimeout(bannerHideTimer); bannerEl.classList.remove("show"); updateStatusInsets(); };
+  close.onclick = hide;
+  bannerEl.append(message, close);
+  bannerEl.setAttribute("role", ok ? "status" : "alert");
+  bannerEl.setAttribute("aria-live", ok ? "polite" : "assertive");
   bannerEl.className = "banner show " + (ok ? "ok" : "err");
-  if (ok) setTimeout(() => bannerEl.classList.remove("show"), 2500);
+  updateStatusInsets();
+  if (ok) bannerHideTimer = setTimeout(hide, 5000);
+}
+if (typeof ResizeObserver !== "undefined") {
+  const statusObserver = new ResizeObserver(updateStatusInsets);
+  statusObserver.observe(bannerEl); statusObserver.observe($("xferBar"));
 }
 
 function fmtXferBytes(n) {
@@ -1568,6 +1660,7 @@ function showProgress(label, ratio, detail) {
   document.body.classList.add("has-xfer");
   $("xferLabel").textContent = label || "Working…";
   $("xferDetail").textContent = detail || "";
+  updateStatusInsets();
   if (ratio == null || !Number.isFinite(ratio)) {
     bar.classList.add("indeterminate");
     fill.style.width = "35%";
@@ -1588,6 +1681,7 @@ function hideProgress() {
   $("xferLabel").textContent = "";
   $("xferDetail").textContent = "";
   $("xferPct").textContent = "";
+  updateStatusInsets();
 }
 
 function setBusy(v) {
@@ -1597,10 +1691,16 @@ function setBusy(v) {
   $("panelOverlay").setAttribute("aria-hidden", v ? "false" : "true");
   $("connectOverlay").setAttribute("aria-hidden", v ? "false" : "true");
   if (!v) hideProgress();
+  $("btnMigrate").disabled = v || !state.connected;
+  $("btnCleanUp").disabled = v || !state.connected;
+  renderFileDetails();
 }
 
 function setConnected(connected, portLabel, message) {
   state.connected = !!connected;
+  $("btnMigrate").disabled = !state.connected || state.busy;
+  $("btnCleanUp").disabled = !state.connected || state.busy;
+  renderFileDetails();
   state.portLabel = portLabel || null;
   panelEl.classList.toggle("locked", !state.connected);
   $("btnConnect").disabled = state.connected;
@@ -2179,7 +2279,37 @@ $("needSdDlg").addEventListener("cancel", (ev) => {
   ev.preventDefault();
 });
 
+let autoConnectPaused = false;
+let autoConnectPending = false;
+let autoConnectTimer = null;
+
+function scheduleAutoConnect() {
+  if (autoConnectPaused) return;
+  clearTimeout(autoConnectTimer);
+  autoConnectTimer = setTimeout(() => { void autoConnect(); }, 500);
+}
+
+async function autoConnect() {
+  if (!navigator.serial || autoConnectPaused || state.connected || autoConnectPending) return;
+  if (state.busy) {
+    scheduleAutoConnect();
+    return;
+  }
+  autoConnectPending = true;
+  try {
+    const ports = (await navigator.serial.getPorts()).filter(isTeensyPort);
+    if (!autoConnectPaused && !state.busy && !state.connected && ports.length) {
+      await connectSerial(ports[0]);
+    }
+  } catch (err) {
+    dbg("Automatic connection: " + (err.message || err), "err");
+  } finally {
+    autoConnectPending = false;
+  }
+}
+
 async function connectSerial(existingPort) {
+  if (state.busy || state.connected) return false;
   if (!navigator.serial) {
     showBanner("Web Serial not supported — use Chrome or Edge over HTTPS", false);
     return false;
@@ -2197,6 +2327,7 @@ async function connectSerial(existingPort) {
       setConnected(false, null);
       setBusy(false); // clear spinner even if LIST is mid-flight
       showBanner(msg || "Disconnected", false);
+      scheduleAutoConnect();
     };
     const msg = await client.connect(
       existingPort,
@@ -2247,27 +2378,103 @@ async function connectSerial(existingPort) {
 }
 
 async function connectFromUi() {
+  if (state.busy || state.connected || autoConnectPending) return;
+  autoConnectPaused = false;
   if (!navigator.serial) {
     showBanner("Web Serial not supported — use Chrome or Edge", false);
     return;
   }
-  // Prefer already-authorized ("gekoppeld"/paired) ports — no Chrome picker needed.
-  let port = null;
   try {
-    const granted = await navigator.serial.getPorts();
-    if (granted.length === 1) {
-      port = granted[0];
-    } else if (granted.length > 1) {
-      // Multiple paired ports: let the user pick (still only shows granted + new).
-      port = await navigator.serial.requestPort({ filters: TEENSY_FILTERS }).catch(async () => {
-        return navigator.serial.requestPort();
-      });
-    }
-  } catch (_) {
-    port = null;
+    const ports = (await navigator.serial.getPorts()).filter(isTeensyPort);
+    // The browser requires this one-time permission dialog for an unpaired Teensy.
+    const port = ports[0] || await navigator.serial.requestPort({ filters: TEENSY_FILTERS });
+    await connectSerial(port);
+  } catch (err) {
+    if (err.name !== "NotFoundError") showBanner(String(err.message || err), false);
   }
-  await connectSerial(port);
 }
+
+// --- Legacy card migration (plan first; never overwrite) ---
+function migrationDestination(path) {
+  const match = path.match(/^\/(?:patterns\/)?([1-9]\d{0,2})(?:-([B-H]))?\.txt(\.(?:tmp|bak))?$/i);
+  if (match) return `/patterns/${Number(match[1])}/${Number(match[1])}${match[2] ? '-' + match[2].toUpperCase() : ''}.txt${(match[3] || '').toLowerCase()}`;
+  const autosave = path.match(/^\/autosaved\.txt(\.(?:tmp|bak))?$/i);
+  if (autosave) return '/patterns/autosaved.txt' + (autosave[1] || '').toLowerCase();
+  const kit = path.match(/^\/(0|[1-9]\d{0,2})\/([1-8])\.wav$/i);
+  return kit ? `/kits/${Number(kit[1])}/${kit[2]}.wav` : null;
+}
+
+async function planCardMigration(client) {
+  const listings = new Map();
+  async function listing(path) {
+    if (!listings.has(path)) listings.set(path, await client.listDir(path, false));
+    return listings.get(path);
+  }
+  async function entry(path) {
+    const parent = parentDir(path), name = path.split('/').pop().toLowerCase();
+    if (parent !== '/') {
+      const p = await entry(parent);
+      if (!p || p.type !== 'dir') return null;
+    }
+    return (await listing(parent)).find(e => e.name.toLowerCase() === name) || null;
+  }
+  const root = await listing('/'), candidates = [];
+  function collect(dir, entries) {
+    for (const e of entries) {
+      if (e.type !== 'file') continue;
+      const from = joinPath(dir, e.name), to = migrationDestination(from);
+      if (to) candidates.push({ from, to, size: e.size });
+    }
+  }
+  collect('/', root);
+  const patterns = root.find(e => e.name.toLowerCase() === 'patterns');
+  if (patterns?.type === 'dir') collect('/' + patterns.name, await listing('/' + patterns.name));
+  for (const e of root) {
+    if (e.type === 'dir' && /^(0|[1-9]\d{0,2})$/.test(e.name)) collect('/' + e.name, await listing('/' + e.name));
+  }
+  const counts = new Map();
+  for (const move of candidates) counts.set(move.to, (counts.get(move.to) || 0) + 1);
+  const moves = [], skipped = [];
+  for (const move of candidates) {
+    let reason = counts.get(move.to) > 1 ? 'Multiple legacy files target the same destination' : '';
+    for (let parent = parentDir(move.to); !reason && parent !== '/'; parent = parentDir(parent)) {
+      const found = await entry(parent);
+      if (found && found.type !== 'dir') reason = 'Destination folder is blocked by a file';
+    }
+    if (!reason && await entry(move.to)) reason = 'Destination already exists';
+    (reason ? skipped : moves).push(reason ? { ...move, reason } : move);
+  }
+  return { moves, skipped };
+}
+
+async function executeCardMigration(client, plan, onProgress = () => {}) {
+  const completed = [];
+  async function ensureDirectory(path) {
+    if (path === '/') return;
+    await ensureDirectory(parentDir(path));
+    const entries = await client.listDir(parentDir(path), false);
+    const existing = entries.find(e => e.name.toLowerCase() === path.split('/').pop().toLowerCase());
+    if (existing && existing.type !== 'dir') throw new Error('Folder blocked: ' + path);
+    if (!existing) await client.mkdir(path);
+  }
+  try {
+    for (const move of plan.moves) {
+      const source = (await client.listDir(parentDir(move.from), false)).find(e => e.name === move.from.split('/').pop());
+      if (!source || source.type !== 'file' || source.size !== move.size) throw new Error('Source changed; review migration again: ' + move.from);
+      await ensureDirectory(parentDir(move.to));
+      const destination = await client.listDir(parentDir(move.to), false);
+      if (destination.some(e => e.name.toLowerCase() === move.to.split('/').pop().toLowerCase())) throw new Error('Destination now exists; kept both files: ' + move.to);
+      await client.rename(move.from, move.to);
+      completed.push(move);
+      onProgress(move, completed.length / plan.moves.length);
+    }
+  } catch (error) {
+    error.completedMoves = completed;
+    throw error;
+  }
+  return completed;
+}
+// --- End legacy card migration ---
 
 function renderCrumbs() {
   const parts = state.path === "/" ? [] : state.path.replace(/^\/+/, "").split("/");
@@ -2363,14 +2570,90 @@ function bindMoveDropTarget(el, destDirOrFn) {
   });
 }
 
+// --- Selected item details ---
+let fileDetailsRevision = 0;
+let folderDetailsCache = new WeakMap();
+function folderContents(client, path) {
+  let cache = folderDetailsCache.get(client);
+  if (!cache) { cache = new Map(); folderDetailsCache.set(client, cache); }
+  if (!cache.has(path)) {
+    const request = client.listDir(path, false).then(entries => {
+      let files = 0, folders = 0;
+      for (const entry of entries) {
+        if (entry.name === "." || entry.name === "..") continue;
+        if (entry.type === "file") files++;
+        else if (entry.type === "dir") folders++;
+      }
+      return { files, folders };
+    }).catch(async err => {
+      // Compatibility for devices reporting NOT_FOUND for an empty listed folder.
+      // Never normalize a deleted folder, a file, or any transport/permission error.
+      if (/^(?:ERR NOT_FOUND)$/.test(String(err.message || err).trim())) {
+        const parent = parentDir(path), name = path.split("/").filter(Boolean).pop();
+        if (name) {
+          let siblings;
+          try { siblings = await client.listDir(parent, false); }
+          catch (parentError) { cache.delete(path); throw parentError; }
+          if (siblings.some(entry => entry.type === "dir" && entry.name.toLowerCase() === name.toLowerCase())) return { files: 0, folders: 0 };
+        }
+      }
+      cache.delete(path); throw err;
+    });
+    cache.set(path, request);
+  }
+  return cache.get(path);
+}
+function renderFileDetails() {
+  const revision = ++fileDetailsRevision;
+  const panel = $("fileDetails");
+  panel.replaceChildren();
+  const heading = document.createElement("h2"); heading.textContent = "File information"; panel.appendChild(heading);
+  const e = state.connected ? sortedEntries()[state.selected] : null;
+  if (!e || e.type === "up") {
+    const note = document.createElement("p"); note.textContent = e ? "Select a file to see its details." : "No file selected."; panel.appendChild(note); return;
+  }
+  const path = entryFullPath(e), list = document.createElement("dl");
+  const fields = [["Name", e.name], ["Path", path], ["Type", e.type === "dir" ? "Folder" : isWav(e.name) ? "WAV audio" : (e.name.split('.').pop().toUpperCase() + " file")]];
+  if (e.type === "file") fields.push(["Size", `${fmtSize(e.size)} (${Number(e.size || 0).toLocaleString()} bytes)`]);
+  for (const [label, value] of fields) {
+    const term = document.createElement("dt"), detail = document.createElement("dd"); term.textContent = label; detail.textContent = value; list.append(term, detail);
+  }
+  if (isWav(e.name) && Number.isFinite(e.duration_ms)) {
+    const term = document.createElement("dt"), detail = document.createElement("dd"); term.textContent = "Duration"; detail.textContent = (e.duration_ms / 1000).toFixed(2) + " s"; list.append(term, detail);
+  }
+  panel.appendChild(list);
+  function action(label, handler) { const button = document.createElement("button"); button.type = "button"; button.className = "sd-btn"; button.textContent = label; button.disabled = state.busy; button.onclick = handler; panel.appendChild(button); }
+  if (e.type === "dir") {
+    const counts = {};
+    for (const label of ["Files", "Folders", "Total items"]) {
+      const term = document.createElement("dt"), detail = document.createElement("dd"); term.textContent = label; detail.textContent = "Counting…"; list.append(term, detail); counts[label] = detail;
+    }
+    const note = document.createElement("p"); note.textContent = "Direct contents, including hidden items. Subfolder contents are not included."; panel.appendChild(note);
+    action("Open folder", () => navigate(path));
+    folderContents(requireSd(), path).then(result => {
+      if (revision !== fileDetailsRevision || !state.connected) return;
+      counts.Files.textContent = String(result.files); counts.Folders.textContent = String(result.folders); counts["Total items"].textContent = String(result.files + result.folders);
+    }).catch(err => {
+      if (revision !== fileDetailsRevision || !state.connected) return;
+      for (const detail of Object.values(counts)) detail.textContent = "Unavailable";
+      showBanner("Could not count folder contents: " + (err.message || err), false);
+    });
+  } else {
+    if (isWav(e.name)) action("Play", () => playPath(path, e.name));
+    action("Download", () => download(path, e.name));
+  }
+}
+
 function renderList() {
   const entries = sortedEntries();
   if (!entries.length) {
     listEl.innerHTML = `<li class="empty">Empty folder</li>`;
+    renderFileDetails();
     return;
   }
   if (state.selected < 0) state.selected = 0;
   if (state.selected >= entries.length) state.selected = entries.length - 1;
+  renderFileDetails();
 
   listEl.innerHTML = entries.map((e, idx) => {
     const full = entryFullPath(e);
@@ -2406,7 +2689,16 @@ function renderList() {
   listEl.querySelectorAll(".name").forEach((el) => {
     el.onclick = () => {
       state.selected = Number(el.dataset.idx);
-      activateSelected();
+      const entry = sortedEntries()[state.selected];
+      if (entry?.type === "up") activateSelected();
+      else {
+        listEl.querySelectorAll(".row").forEach(row => row.classList.toggle("selected", Number(row.dataset.idx) === state.selected));
+        renderFileDetails(); maybeAutoplaySelected();
+      }
+    };
+    el.ondblclick = () => {
+      state.selected = Number(el.dataset.idx);
+      if (sortedEntries()[state.selected]?.type === "dir") activateSelected();
     };
   });
   listEl.querySelectorAll("[data-play]").forEach((el) => {
@@ -2536,7 +2828,7 @@ function activateSelected() {
   const full = entryFullPath(e);
   if (e.type === "up" || e.type === "dir") navigate(full);
   else if (isWav(e.name)) playPath(full, e.name);
-  else download(full, e.name);
+  else renderFileDetails();
 }
 
 async function refresh() {
@@ -2549,6 +2841,7 @@ async function refresh() {
   showProgress("Loading folder…", null, state.path);
   dbg("refresh: LIST " + state.path);
   try {
+    folderDetailsCache = new WeakMap();
     state.entries = await requireSd().listDir(state.path);
     state.selected = 0;
     renderCrumbs();
@@ -2780,6 +3073,8 @@ $("btnConnect").onclick = async () => {
 };
 
 $("btnDisconnect").onclick = async () => {
+  autoConnectPaused = true;
+  clearTimeout(autoConnectTimer);
   setBusy(true);
   try {
     if (sd) await sd.close();
@@ -2801,6 +3096,39 @@ $("btnNew").onclick = () => {
   $("mkdirName").focus();
 };
 
+let reviewedMigration = null;
+$("btnMigrate").onclick = async () => {
+  if (!state.connected || state.busy) return;
+  setBusy(true);
+  reviewedMigration = null;
+  try {
+    showProgress("Scanning legacy card structure…", null);
+    const client = requireSd(), plan = await planCardMigration(client);
+    reviewedMigration = { client, plan };
+    $("migrationPlan").textContent = `${plan.moves.length} files to move; ${plan.skipped.length} skipped.\n\n` +
+      plan.moves.map(m => `${m.from} → ${m.to}`).join("\n") +
+      (plan.skipped.length ? "\n\nSkipped (kept in place):\n" + plan.skipped.map(m => `${m.from}: ${m.reason}`).join("\n") : "");
+    $("migrationApply").disabled = !plan.moves.length;
+    $("migrationDlg").showModal();
+  } catch (err) { showBanner(String(err.message || err), false); }
+  finally { setBusy(false); }
+};
+$("migrationCancel").onclick = () => { reviewedMigration = null; $("migrationDlg").close(); };
+$("migrationApply").onclick = async () => {
+  if (!reviewedMigration || !state.connected || state.busy) return;
+  const { client, plan } = reviewedMigration;
+  if (client !== sd) { showBanner("Connection changed; review migration again", false); return; }
+  reviewedMigration = null; $("migrationDlg").close(); setBusy(true);
+  try {
+    stopPlayback();
+    const completed = await executeCardMigration(client, plan, (move, ratio) => showProgress("Migrating", ratio, move.to));
+    playCache.clear(); await refresh();
+    showBanner(`Migrated ${completed.length} files; ${plan.skipped.length} skipped. Run ETC → RSET → SD on the device to refresh its index.`, true);
+  } catch (err) {
+    playCache.clear(); await refresh();
+    showBanner(`Migration stopped after ${err.completedMoves?.length || 0} files: ${err.message}. Completed moves stay saved; review Migrate again to continue.`, false);
+  } finally { setBusy(false); }
+};
 $("btnCleanUp").onclick = async () => {
   if (!state.connected || state.busy) return;
   const root = state.path;
@@ -3000,18 +3328,11 @@ document.addEventListener("keydown", (ev) => {
     return;
   }
   setConnected(false, null);
-  try {
-    const ports = await navigator.serial.getPorts();
-    if (ports.length === 1) {
-      $("serialHelp").textContent = "Paired port ready · Connect (no picker)";
-    } else if (ports.length > 1) {
-      $("serialHelp").textContent = ports.length + " paired ports · Connect to choose";
-    } else {
-      $("serialHelp").textContent = "Chrome / Edge · Connect picks the Teensy";
-    }
-  } catch (_) {
-    $("serialHelp").textContent = "Chrome / Edge · USB Serial · any screen";
-  }
+  $("serialHelp").textContent = "Teensy connects automatically · First use: Connect to allow USB access";
+  navigator.serial.addEventListener("connect", (event) => {
+    if (isTeensyPort(event.target)) scheduleAutoConnect();
+  });
+  await autoConnect();
 })();
 </script>
 </body>

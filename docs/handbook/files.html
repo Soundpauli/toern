@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -60,10 +60,12 @@
 
 
           <section class="hb-sub" id="subpatterns">
-            <h2>A–E subpatterns</h2>
-            <p>Enable <strong>SETT → SUBP</strong> with encoder 3 (OFF by default), then load a numbered pattern. In <strong>DRAW</strong>, hold <strong>FN</strong> (touch 5 / external button D) and <strong>turn encoder 2</strong> to select A–E. While holding FN, turn <strong>encoder 3</strong> to preview populated pages of that letter. <strong>The cursor can be on any row; y==16 is not required.</strong></p>
-            <p>Release FN to request the switch. Stopped playback changes after preparation; during playback it waits for the NEXT page boundary. The letter/page overlay stays visible while pending. Green marks existing data; blue marks an empty letter. A preview of another letter has a yellow playhead. Sounds remain live and edits stay in memory when changing letters.</p>
-            <p>Each letter holds up to 256 steps. PATT saves and deletes the numbered A–E family; its dots extend through the last letter containing notes, including any gaps. A blue <strong>&gt;</strong> marks the loaded family independently of the number being browsed. Autosave remembers the family and active letter. On the card, A is <code>patterns/N/N.txt</code>; B–H use <code>patterns/N/N-B.txt</code> through <code>patterns/N/N-H.txt</code>.</p>
+            <h2>A–H subpatterns</h2>
+            <p>Enable <strong>SETT → SUBP</strong> with encoder 3 (OFF by default), then load a numbered pattern. In <strong>DRAW</strong>, hold <strong>FN</strong> (touch 5 / external button D) and <strong>turn encoder 2</strong> to select A–H. While holding FN, turn <strong>encoder 3</strong> to preview any page of that letter, including empty pages. <strong>The cursor can be on any row; y==16 is not required.</strong></p>
+            <p>Release FN to request the switch. Stopped playback changes after preparation; during playback it waits for the NEXT page boundary. The letter/page overlay stays visible while pending. Green marks notes on the selected page; blue marks an empty page. Every A–H letter remains selectable even when empty. A preview of another letter has a yellow playhead. Sounds and volume levels remain live when changing letters; PMOD restores the selected letter’s page-specific mutes. Edits stay in memory.</p>
+            <p>Each letter holds up to 256 steps. An explicit PATT save includes inactive letters and their pending edits, even if a background save was in progress. PATT saves and deletes the numbered A–H family; its dots extend through the last letter containing notes, including any gaps. A blue <strong>&gt;</strong> marks the loaded family independently of the number being browsed. Autosave remembers the family and active letter. On the card, A is <code>patterns/N/N.txt</code>; B–H use <code>patterns/N/N-B.txt</code> through <code>patterns/N/N-H.txt</code>.</p>
+            <p>On the 32×16 device, the FN subpattern selector keeps its letter/page label on the left and shows the same colored overview on the right: A at the top, H at the bottom, pages increasing left to right. Bright dots contain notes and dim dots are empty. White blinking marks the current cell; blue blinking marks the preview or queued choice. Saved letters fill in through background reads, even without a connected Launchpad. On Launchpad SESSION, each A–H row keeps its own color. Pages containing notes use full brightness; empty pages use the lowest visible RGB values in the same color and can still be selected. The current cell blinks white against its normal background; a queued cell blinks blue against its normal background.</p>
+            <p><strong>Launchpad page copy:</strong> hold the top-row <strong>&gt;</strong> button and press a letter/page pad. This snapshots the currently playing page (or the edit page while stopped) into that destination. Other destination pages stay intact. The copy does not select or launch the destination. Release &gt; after copying; a plain &gt; tap still moves right. Copied notes stay in RAM until the usual paused background save or an explicit PATT save.</p>
           </section>
 
           <section class="hb-sub" id="new">
@@ -137,7 +139,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="sample-packs.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Sample kits</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

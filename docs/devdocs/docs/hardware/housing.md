@@ -1,59 +1,39 @@
 ---
 sidebar_position: 6
-title: Housing — laser cutting
-description: Housing DXF files, the Fusion source project, material, kerf compensation, and the test-cut workflow.
+title: Housing and laser files
+description: Current desktop and modular source files, manufacturing layers and derived assembly views.
 ---
 
-# Housing — laser cutting
+# Housing and laser files
 
-The housing is made from **3 mm PLEXIGLAS® LED, Black & White 9H04 SC**. Manufacture the flat panels by laser cutting; the DXFs are the cutting and engraving artwork. All files are in the repository-root [`hardware/housing/` folder](https://github.com/Soundpauli/toern/tree/main/housing).
+Current sources live in [`hardware/housing/`](https://github.com/Soundpauli/toern/tree/main/hardware/housing). The detailed export and validation workflow is maintained in its [README](https://github.com/Soundpauli/toern/blob/main/hardware/housing/README.md).
 
-## Choose the files
+Lead with the **32×16 desktop** panel. Retain the `16_16` files for legacy units without treating that geometry as the default. The separate **36 HP modular** panel has its own files and stack; do not apply desktop material/assembly assumptions to it.
 
-| File | Contents / use |
-|------|----------------|
-| [`16_16.dxf`](https://github.com/Soundpauli/toern/blob/main/housing/16_16.dxf) | Version-specific parts copied from the **M1** sketch. |
-| [`32_16.dxf`](https://github.com/Soundpauli/toern/blob/main/housing/32_16.dxf) | Version-specific parts copied from the shortened sketch. |
-| [`COMMON.dxf`](https://github.com/Soundpauli/toern/blob/main/housing/COMMON.dxf) | Three shared parts: the TŒRN logo panel, the four-hole strip, and the smallest strip. |
-| [`TestStueck.dxf`](https://github.com/Soundpauli/toern/blob/main/housing/TestStueck.dxf) | The **TestStück** sketch from the TESTS group; cut this first to check the fit and laser settings. |
-| [`Fusion360_project.zip`](https://github.com/Soundpauli/toern/blob/main/housing/Fusion360_project.zip) | Complete editable Fusion project; unpack and open the `.f3d` file in Fusion. |
-| [`toern_final_v3_v75.f3d`](https://github.com/Soundpauli/toern/blob/main/housing/toern_final_v3_v75.f3d) | The same native Fusion project without the outer ZIP. |
+## Current file inventory
 
-For **one 16_16 housing**, import `16_16.dxf` and `COMMON.dxf`. For **one 32_16 housing**, import `32_16.dxf` and `COMMON.dxf`. Include the COMMON parts once per housing. The version files deliberately exclude those shared parts.
+| File | Purpose |
+| --- | --- |
+| [`toern_final_v3_modular.f3d`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/toern_final_v3_modular.f3d) | Current native archive containing desktop and modular sketches/reference assembly |
+| [`COMMON.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/COMMON.dxf) | Shared desktop plates |
+| [`32_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16.dxf) | Current wide-panel variant plates |
+| [`16_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/16_16.dxf) | Legacy narrow-panel variant plates |
+| [`modular.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular.dxf), [`modular_front.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_front.dxf) | Modular base and front clamp |
+| [`modular_2parts.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_2parts.dxf) | Combined modular parts |
+| [`modular_laser_files.zip`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_laser_files.zip) | Modular send-to-laser bundle with its own instructions/fonts/reference data |
+| [`modular_clearances.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_clearances.dxf) | Reference clearances; not a direct cutting master |
+| `exports/` | Export scripts, raw geometry, nesting and validation artifacts |
 
-The native project preserves the original sketches as well as **VERSIONS → COMMON / 16_16 / 32_16**. The archive contains the latest saved design; the `.f3d` filename is retained for compatibility. When editing the design, regenerate the affected DXFs and update the native archive together.
+For one desktop enclosure, use COMMON once plus the matching variant. The current source README identifies `toern_final_v3_v118` as the Fusion cloud document; edits must be synchronized back to that document and re-exported consistently. Do not mix an old native archive with newly edited DXFs. Historical filenames `Fusion360_project.zip`, `toern_final_v3_v75.f3d` and `TestStueck.dxf` are not present in the current folder and are not current download instructions.
 
-The DXFs separate manufacturing operations into two layers: **CUT** (red) for panel outlines, holes, and slots, and **ENGRAVE** (magenta) for lettering, logos, and all port icons. Assign ENGRAVE to an engraving operation in the laser software; the layer name alone does not configure the machine. Filled icons use closed vector contours; use fill engraving when a solid symbol is desired. Apply no cutting kerf offset to ENGRAVE.
+## Manufacturing operations
 
-In Fusion, port-icon curves and text carry the custom attribute `toern.operation = ENGRAVE`. This records the intended operation without changing their size or position. A standard Fusion sketch DXF export does not preserve that classification as a layer, so retain the CUT/ENGRAVE separation when regenerating production files.
+The current housing README specifies millimetres, 1:1, R2010 and layers **SCHNITT** (cut) / **GRAVUR** (engrave). Verify the actual chosen file’s layers before assigning laser operations; do not assume the former CUT/ENGRAVE names. Engraving is not a through-cut, and an operation label does not configure the laser automatically.
 
-## Material
+Desktop material guidance is **3 mm PLEXIGLAS LED Black & White 9H04 SC**, with **0.125 mm outward exterior-contour compensation** in the housing workflow. Keep hole/slot and engraving compensation distinct; make a fit coupon with the actual sheet/machine before a production nest. The old named test DXF is not supplied in the current tree. Consult the current export README and validation artifacts rather than reproducing an obsolete fixed panel dimension from this page.
 
-| Setting | Specification |
-|---------|---------------|
-| Material | **PLEXIGLAS® LED, Black & White 9H04 SC** |
-| Thickness / Dicke | **3 mm** |
-| Exterior contour compensation | **0.125 mm outward / nach AUSSEN** |
-| DXF units | **Millimeters**, imported at **1:1** |
+## Mechanical context in the explorer
 
-9H04 SC has the Black & White effect: black in incident light and white when backlit. The SC sheet is satin-finished on one side; the manufacturer normally places the satin side inward. Check the intended exterior face and lettering orientation before nesting or engraving. See the [manufacturer's product page](https://www.plexiglas.de/en/products/plexiglas/plexiglas-led) and [technical information](https://www.plexiglas.de/files/plexiglas-content/pdf/technische-informationen/222-27-DE-PLEXIGLAS-LED-Hinterleuchtung-Farbwechselnd.pdf).
+The [board explorer](./board-explorer) shows the assembled wide housing around the revJ carrier, matrix, encoders, speaker and battery. Use it to explain access and assembly, and follow [J4](https://inside.toern.live/#J4) versus [J33](https://inside.toern.live/#J33) when identifying the two USB ports.
 
-## Kerf compensation
-
-Use **0.125 mm outward compensation on exterior cutting contours**. The DXFs contain nominal geometry; no kerf offset has been baked into them. Apply the compensation once in the laser software, rather than also offsetting the DXF geometry.
-
-For holes and other internal cutouts, the toolpath compensation must point into the removed area so the finished opening keeps its nominal size. Check the software's handling of nested contours in its toolpath preview; do not apply an outward enlargement to every hole independently. Engraving artwork receives no cutting offset.
-
-The specified **0.125 mm is the requested contour offset**, not a measurement of the full laser-cut width. Software fields named “kerf width” and “kerf offset” can mean different things. For example, LightBurn uses a positive Kerf Offset for outward adjustment and explains that a measured full kerf width is divided by two to obtain an offset. Use the [LightBurn kerf guide](https://docs.lightburnsoftware.com/2.2/Projects/laser-cut-dinosaur/) to interpret that field; do not halve the specified project offset just because it is called kerf here.
-
-## Cut and assemble
-
-1. Import `TestStueck.dxf` in millimeters at **100% scale**. Use the same sheet, machine profile, and kerf compensation intended for the housing.
-2. Cut the test piece and check the finger-joint fit against the actual 3 mm material. Confirm the parts seat without forcing them. Adjust the machine settings or compensation based on this test before cutting the full set.
-3. Import **COMMON plus the chosen version**. Check scale against the native design: the largest rectangular panel is 246 mm wide in `16_16` and 166 mm wide in `32_16`.
-4. Assign **ENGRAVE** (lettering, logos, and icons) to engraving, and **CUT** (panel outlines, holes, and slots) to cutting. Construction guides and sketch points are excluded from the exports.
-5. Check for duplicate paths, closed cutting contours, lettering orientation, and adequate spacing between panels. Nest parts by moving or rotating whole panels without scaling them.
-6. Engrave first, cut internal openings next, and cut external panel outlines last. Use a machine-specific profile for this material; speed and power values are not specified by these files.
-7. Dry-fit the panels and check connectors and the PCB before final assembly. Orient the satin face and labels consistently with the intended exterior.
-
-For a paper layout check, print at **actual size / 100%**, with “fit to page” disabled. A paper print does not replace the material test cut.
+The viewer’s acrylic finish, light diffusion, visual kerf and estimated module stack are presentation details. Native Fusion/DXF geometry and its validation files remain the mechanical masters. The model does not certify panel fit, nut clearance or manufacturing tolerances on a physical assembly.

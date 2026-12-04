@@ -28,7 +28,7 @@
       choice.className = "hb-layout-choice";
       choice.setAttribute("role", "group");
       choice.setAttribute("aria-label", "Handbook matrix layout");
-      choice.innerHTML = '<span>LED grid</span><button type="button" data-width="32">32×16</button><button type="button" data-width="16">16×16</button>';
+      choice.innerHTML = '<span>Current panel</span><button type="button" data-width="32">32×16</button><details class="hb-layout-legacy"><summary>Legacy panel</summary><button type="button" data-width="16">16×16 (legacy)</button></details>';
       choice.addEventListener("click", function (event) {
         var button = event.target.closest("button[data-width]");
         if (!button) return;

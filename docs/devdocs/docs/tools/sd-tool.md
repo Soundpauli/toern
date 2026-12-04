@@ -9,16 +9,16 @@ description: Web Serial and Python CLI for the USB serial file server.
 **Live:** [https://sdtool.toern.live/](https://sdtool.toern.live/)
 **Source:** [`tools/sdtool/`](https://github.com/Soundpauli/toern/tree/main/tools/sdtool)
 
-TŒRN does **not** expose the microSD as USB mass storage. Firmware runs a **USB serial file server** (`toern_sd_serial.ino`) from any screen once a host program has opened the port. **Menu → ETC → SD** shows **SCON**: **WAIT** (yellow) or **OK** (green). A cable with no tool dialog does not enter that poll. The SD tool is the host client.
+TŒRN does **not** expose the microSD as USB mass storage. Firmware runs a **USB serial file server** (`toern_sd_serial.ino`) from any screen once a host program has opened the port. **Menu → ETC → SD** shows **SCON**: **WAIT** (yellow) or **OK** (green). A cable without host software communicating leaves WAIT; an authorized browser can start communication automatically without a new dialog. The SD tool is the host client.
 
 ## Browser (Web Serial)
 
-1. Computer: Chrome or Edge **desktop** → open the site → **Connect**
+1. Desktop Chrome or Edge: open the site. Already-authorized Teensy ports connect automatically on load or USB arrival. On first use, click **Connect** and grant access in the browser’s Teensy-filtered device dialog.
 2. Leave the unit on any screen
 
 Features: browse, upload, download, rename, delete; multi-file / folder drops; ZIP extract in-browser; WAV → **44.1 kHz mono 16-bit** on upload.
 
-**Caveats:** Android Chrome usually cannot see the Teensy port. Opening serial can reboot the Teensy — connect again after it returns.
+**Caveats:** Android Chrome usually cannot see the Teensy port. Opening serial can reboot the Teensy — wait for USB re-enumeration; use Connect if automatic recovery fails.
 
 See also firmware notes: [SD & storage](../subsystems/sd-storage).
 
@@ -70,3 +70,9 @@ File pickers, folder pickers, ZIP extraction and directory drops normalize to th
 Run `node _debug/tests/test_sd_tool_upload.mjs` and `python3 _debug/tests/test_sd_upload_protocol.py` from the repo root for the browser and firmware regressions.
 
 Large ZIP batches use a lazy file-like entry (`name`, `size`, `arrayBuffer`) rather than materializing the entire archive and every inflated file. Only the end record and central directory are indexed up front; payload slices are decompressed and checked against the entry size/CRC when each upload begins. Full-archive Chrome validation of the supplied 175-file archive completed successfully. The traced hardware stall was missing USB receive bytes: the firmware waited for the rest of a block until its 60-second IO timeout. The receiver now buffers a full 8 KB host block before SD writes and consumes the core single-byte read API to avoid receive-ring updates after the bulk reader re-enables interrupts. All 175 converted archive files (63,292,654 bytes) passed upload and byte-for-byte hardware readback using ordinary PUT framing, followed by cleanup (297 seconds). `PUTTRACE` and `SDINFO` remain opt-in diagnostics without altering ordinary PUT framing.
+
+## Automatic connection in current source
+
+Both browser entry points filter authorized ports by USB vendor `0x16c0`, select a Teensy without a multiple-port picker, and discover it on load/serial connect events. Automatic discovery never opens a permission prompt. Manual Connect requests a filtered first-use permission only when no authorized Teensy exists; there is no unrestricted serial-device fallback. Busy/pending/connected guards prevent duplicate opens. Disconnect pauses discovery until Connect or reload. USB re-enumeration lookup also excludes unrelated serial ports.
+
+This describes checked-out source, not a verified live deployment. `explorer.html` uses the same Web Serial code as `index.html`; the Python web server serves it and also has separate CLI/server APIs. Regression: `node _debug/tests/test_sd_tool_connect.mjs`, plus the upload/protocol tests above.

@@ -66,9 +66,11 @@ void AudioPlaySdWavPreview::begin(void)
 // preview, which is the click heard on the left when 2-CH is M+P. The player is
 // stopped first, so its interrupt does not touch the card during the lookup.
 // Only the hand-over, a pointer swap, is guarded.
-bool AudioPlaySdWavPreview::play(const char *filename)
+bool AudioPlaySdWavPreview::play(const char *filename, bool native16Only)
 {
 	stop();
+	total_length = bytes2millis = 0;
+	native16_only = native16Only;
 	File opened = SD.open(filename);
 	if (!opened) return false;
 	bool irq = false;
@@ -136,6 +138,7 @@ void AudioPlaySdWavPreview::togglePlayPause(void) {
 void AudioPlaySdWavPreview::update(void)
 {
 	int32_t n;
+	bool monoAtEnd = false;
 
 	// only update if we're playing and not paused
 	if (state == STATE_STOP || state == STATE_PAUSED) return;
@@ -186,6 +189,7 @@ void AudioPlaySdWavPreview::update(void)
 		}
 	}
 end:	// end of file reached or other reason to stop
+	monoAtEnd = state_play == STATE_DIRECT_16BIT_MONO;
 	wavfile.close();
 #if defined(HAS_KINETIS_SDHC)
 	if (!(SIM_SCGC3 & SIM_SCGC3_SDHC)) AudioStopUsingSPI();
@@ -201,7 +205,7 @@ cleanup:
 				block_left->data[i] = 0;
 			}
 			transmit(block_left, 0);
-			if (state < 8 && (state & 1) == 0) {
+			if (monoAtEnd || (state < 8 && (state & 1) == 0)) {
 				transmit(block_left, 1);
 			}
 		}
@@ -343,6 +347,12 @@ start:
 				if (!block_right) return false;
 			}
 			total_length = data_length;
+			const uint32_t data_start = wavfile.position() - buffer_length + buffer_offset;
+			if (state_play == STATE_DIRECT_16BIT_MONO || state_play == STATE_DIRECT_16BIT_STEREO) {
+				const uint32_t frameBytes = (state_play & 1) ? 4 : 2;
+				if (!data_length || data_length % frameBytes || data_start > wavfile.size() ||
+				    data_length > wavfile.size() - data_start) break;
+			}
 		} else {
 			state = STATE_PARSE4;
 		}
@@ -575,6 +585,7 @@ bool AudioPlaySdWavPreview::parse_format(void)
 		return false;
 	}
 
+	if (native16_only && num != 2 && num != 3) return false;
 	bytes2millis = b2m;
 	//Serial.print("  bytes2millis = ");
 	//Serial.println(b2m);
@@ -637,3 +648,16 @@ uint32_t AudioPlaySdWavPreview::lengthMillis(void)
 
 
 
+
+bool AudioPlaySdWavPreview::finished() {
+	return isStopped() && total_length && data_length == 0;
+}
+uint32_t AudioPlaySdWavPreview::transportLengthMillis() {
+	return (uint64_t(*(volatile uint32_t *)&total_length) * *(volatile uint32_t *)&bytes2millis) >> 32;
+}
+uint32_t AudioPlaySdWavPreview::transportPositionMillis() {
+	const uint32_t total = *(volatile uint32_t *)&total_length;
+	const uint32_t remaining = *(volatile uint32_t *)&data_length;
+	if (remaining > total) return 0;
+	return (uint64_t(total - remaining) * *(volatile uint32_t *)&bytes2millis) >> 32;
+}

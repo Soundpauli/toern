@@ -4,7 +4,9 @@ title: Power
 description: USB-C, LiPo charger, regulators, switch, and load-switched accessory rail.
 ---
 
-# Power (rev H)
+# Power (revH reference and revJ inspection)
+
+The circuit explanation below retains the revH reference. RevJ’s current board snapshot exposes the same charger/power components; inspect [IC1 charger](https://inside.toern.live/#IC1), [JP1 source jumper](https://inside.toern.live/#JP1), [S1 switch](https://inside.toern.live/#S1), [J16 battery](https://inside.toern.live/#J16) and [U8 matrix power](https://inside.toern.live/#U8). RevJ’s [J33 host port](https://inside.toern.live/#J33) uses `5V-HOST`, distinct from J4 VBUS. Use the actual revision’s schematic for electrical changes; the model is a derived reference.
 
 ## Sources
 

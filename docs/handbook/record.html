@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -72,7 +72,7 @@
 
           <section class="hb-sub" id="rec-menu">
             <h2 data-hb-copy="record.021">REC submenu</h2>
-            <p class="lede" data-hb-copy="record.022">Root menu <strong>REC</strong> — five leaves for which jack, how hot, when capture starts, and what happens to notes after a re-record. Encoder&nbsp;4 walks siblings.</p>
+            <p class="lede" data-hb-copy="record.022">Root menu <strong>REC</strong> has six leaves: <strong>INPT, MIC, HPF, L-IN, TRIG and CLR</strong>. Encoder 4 walks through them. Choose the source, set its gain and high-pass policy, then choose when recording starts and how notes are treated.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="mr_rec" width="640" height="320" role="img" aria-label="REC root"></canvas>
@@ -127,6 +127,7 @@
           <hr />
 
 
+          <section class="hb-sub" id="hpf"><h2>HPF — recording high-pass</h2><p data-hb-copy="record.hpf">REC → HPF switches the recording-path high-pass filter ON or OFF with encoder 3. Default ON reduces low-frequency rumble in the captured signal. This is separate from the voice’s playback LCUT.</p><div class="hb-led-wrap"><canvas class="led-matrix" data-scene="rc_hpf" width="640" height="320" role="img" aria-label="Recording HPF on"></canvas></div></section>
           <section class="hb-sub" id="lin">
             <h2 data-hb-copy="record.033">L-IN — line input trim</h2>
             <article class="hb-device">
@@ -195,7 +196,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="note-detail.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Note detail</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

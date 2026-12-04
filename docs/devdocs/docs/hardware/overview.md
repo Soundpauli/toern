@@ -1,16 +1,28 @@
 ---
 sidebar_position: 1
-title: Overview (rev H)
-description: Current PCB revision — KiCad sources, major blocks, and how hardware docs relate to the handbook.
+title: Overview (revJ)
+description: Current revJ, USB host additions, explorer and explicitly retained revH reference.
 ---
 
-# Hardware overview — toern_revH
+# Hardware overview — revJ
 
-Current board lives in [`hardware/PCB/toern_revH/`](https://github.com/Soundpauli/toern/tree/main/PCB/toern_revH/). Ordering, the off-board shopping list, and first power-up are in the repo-root [BUILD.md](https://github.com/Soundpauli/toern/blob/main/BUILD.md). These pages are the electrical map, not how to play the device (that’s the [handbook](https://handbook.toern.live/)).
+The current design is [`hardware/PCB/toern_revJ/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revJ). Open `toern_revJ.kicad_pro`; its schematic/layout and `toern_revJ.pdf` are the current electrical source. Rev H remains in its own directory as a historical design.
+
+RevJ adds the **J33 USB-C host receptacle** and **CN3–CN7 host pogo contacts**, while J4 remains the USB device/power port. J33 uses the Teensy host power output and USBHost_t36 firmware; it has separate CC pull-ups, with no additional carrier VBUS switch or CC controller. See [connectors](./connectors) and the [interactive board explorer](./board-explorer).
+
+<iframe src="https://inside.toern.live/#J33" title="Interactive revJ board and USB host connector" loading="lazy" style={{width: '100%', height: '560px', border: 0}} />
+
+[Open the full explorer](https://inside.toern.live/#J33). Select components to inspect pads, nets and connected peers. The visualization is a derived board snapshot; check the current KiCad source before manufacturing.
+
+**Manufacturing:** revJ includes copied revH BOM/CPL/review files alongside revJ Gerbers. Do not treat them as a validated production set. Regenerate/review a matching BOM, CPL and Gerbers together. The existing `tools/pcb/export_jlcpcb.py` still targets revH. See [fabrication](./fabrication).
+
+## Retained rev H reference
+
+The following inventory and block diagram describe the revH carrier. They explain the design lineage; they do not include revJ’s added host connector. Historical build instructions live in [docs/BUILD.md](https://github.com/Soundpauli/toern/blob/main/docs/BUILD.md).
 
 ## What rev H is
 
-A custom carrier that mounts a **Teensy 4.1** and an **SGTL5000** codec, and brings the panel I/O out on **JST** headers. Jacks, sockets, and the power switch are through-hole; the shopping list is in [BUILD.md](https://github.com/Soundpauli/toern/blob/main/BUILD.md).
+A custom carrier that mounts a **Teensy 4.1** and an **SGTL5000** codec, and brings the panel I/O out on **JST** headers. Jacks, sockets, and the power switch are through-hole; the shopping list is in [BUILD.md](https://github.com/Soundpauli/toern/blob/main/docs/BUILD.md).
 
 | Area | On-board parts (high level) |
 |------|-----------------------------|
@@ -27,11 +39,11 @@ Board stackup: **4-layer**, **1.6 mm** (`F.Cu` / `In1.Cu` / `In2.Cu` / `B.Cu`).
 
 | Path | Role |
 |------|------|
-| [`toern_revH.kicad_pro`](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/toern_revH.kicad_pro) / `.kicad_sch` / `.kicad_pcb` | KiCad project (schematic + layout) |
-| [`schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/schematic.pdf) | Plot of the schematic |
-| [`Gerber/`](https://github.com/Soundpauli/toern/tree/main/PCB/toern_revH/Gerber) | Gerber + drill export |
-| [`jlcpcb/`](https://github.com/Soundpauli/toern/tree/main/PCB/toern_revH/jlcpcb) | JLCPCB-oriented gerbers, BOM, CPL |
-| [`teensy/teensy.kicad_sym`](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/teensy/teensy.kicad_sym) | Teensy 4.1 symbol, vendored so the schematic opens off this repo |
+| [`toern_revH.kicad_pro`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/toern_revH.kicad_pro) / `.kicad_sch` / `.kicad_pcb` | KiCad project (schematic + layout) |
+| [`schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) | Plot of the schematic |
+| [`Gerber/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revH/Gerber) | Gerber + drill export |
+| [`jlcpcb/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revH/jlcpcb) | JLCPCB-oriented gerbers, BOM, CPL |
+| [`teensy/teensy.kicad_sym`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/teensy/teensy.kicad_sym) | Teensy 4.1 symbol, vendored so the schematic opens off this repo |
 | `LIB_*`, `TPS22918DBVR/`, `SJ1-3533/` | Local footprints / symbols for key parts. The `LIB_*` trees also contain unused EasyEDA / Eagle / Altium exports |
 | `toern_revH-backups/` | KiCad autosave archives |
 

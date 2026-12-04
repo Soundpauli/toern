@@ -39,8 +39,10 @@ The matrix usually shows **0–32** (or enums as text). Mapping functions conver
 
 ## Treeverb
 
+Current default: light quality 0 with Launchpad host. Balanced quality 1 is selected by `teensy41-mcp`. Measurements below are historical profile-specific evidence, not a fresh build of today’s source.
+
 Seven independent `AudioEffectTreeverb` objects serve sample voices 1, 2, 4, 6–8
-and synth voice 11. The default balanced network uses **six parallel comb filters
+and synth voice 11. The balanced profile uses **six parallel comb filters
 and four diffusion stages** at the full audio sample rate. This restores all four
 diffusion stages and adds two reflection paths over the preceding light network.
 Room, damping, wet/dry routing, delay routing, dry playback and saved settings
@@ -51,17 +53,17 @@ an intentional volume boost.
 `roomsize(0)` bypasses wet processing and clears history on the next update.
 Nonzero settings keep natural tails after Pause. `ETC → RSET → RVRB` still
 bypasses reverb and bitcrusher across voices. Buffers remain in RAM1. The balanced
-build leaves **43,360 bytes** free for local variables; the preceding light build
+historical MCP build left **43,360 bytes** free for local variables; the preceding light build
 left about 91.9 KB. RAM2 allocation is unchanged. Restoring the full eight-comb
 network would leave only a few KB of RAM1, so it remains a reference option.
 
 `platformio.ini` compiles `platformio/src/effect_treeverb.cpp` with
-`TOERN_TREEVERB_QUALITY=1`. Available profiles are:
+`TOERN_TREEVERB_QUALITY=0` for the canonical Launchpad build and `1` for the MCP build. Available profiles are:
 
 | Value | Profile | Combs / diffusers |
 |-------|---------|-------------------|
-| `0` | Light | 4 / 2 |
-| `1` | Balanced (default) | 6 / 4 |
+| `0` | Light (canonical default) | 4 / 2 |
+| `1` | Balanced (MCP profile) | 6 / 4 |
 | `2` | Full reference | 8 / 4 |
 
 Explicit legacy `TOERN_TREEVERB_LIGHT=1/0` builds still map to light/full when

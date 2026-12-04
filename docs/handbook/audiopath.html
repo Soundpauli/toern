@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -142,7 +142,7 @@
           <section class="hb-sub" id="preview">
             <h2 data-hb-copy="audiopath.137">Preview (sample browser)</h2>
             <div class="ap-graph" data-ap-graph="preview"></div>
-            <p data-hb-copy="audiopath.138"><a href="menus.html#vol">VOL → PREV</a> is 0–100. 100 is unity at the headphones after MAIN is compensated out, so a low MAIN does not duck the preview. The RAM path is 25% hotter so it matches SD. LOUT and channel volume do not scale it. The main mix has +6 dB of drive into the output limiter; LOUT step 13 remains the clean codec maximum (3.16 Vpp).</p>
+            <p data-hb-copy="audiopath.138"><a href="menus.html#vol">VOL → PREV</a> spans 0–100, with its own codec-style gain taper, independent of MAIN. The RAM preview path is 25% hotter to match SD playback. MAIN uses a digital gain taper while the headphone amp remains full. <strong>VOL → DRV adds 0–6 dB</strong> to the main output route before limiting; default 0 adds no drive. LOUT controls the separate codec line-output level.</p>
           </section>
 
 
@@ -183,8 +183,8 @@
             <table class="opt-table">
               <thead><tr><th>Codec</th><th>Control</th><th>Range</th></tr></thead>
               <tbody>
-                <tr><td>Headphone</td><td><span class="ap-code">sgtl5000.volume(GLOB.vol / 10)</span></td><td>VOL MAIN 1–10 → 0.1–1.0</td></tr>
-                <tr><td>Line out</td><td><span class="ap-code">lineOutLevel</span></td><td>13–31 (SGTL: higher = quieter). Default 30.</td></tr>
+                <tr><td>Headphone</td><td><span class="ap-code">headphoneVolumeLinear()</span></td><td>VOL MAIN 0–100; 0 = silence, codec-style digital taper; headphone amp remains full</td></tr>
+                <tr><td>Line out</td><td><span class="ap-code">lineOutLevel</span></td><td>Display 1–19 maps to codec 31–13 (higher codec value = quieter). Default codec 13 = displayed 19.</td></tr>
                 <tr><td>HFC</td><td>Graphic EQ treble only</td><td>0 = DAP off. 10–250 step 10, then 256 → treble gain 0 … −1.0. Auto-volume / surround / bass enhance off.</td></tr>
               </tbody>
             </table>

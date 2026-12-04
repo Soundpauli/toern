@@ -8,10 +8,11 @@
 #include <errno.h>
 #include "toern_touch_input.h"
 #include "src/toern_pattern_slots.h"
+#include "src/toern_subpattern_visual.h"
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.03e"
+#define VERSION "v3.04"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -1154,6 +1155,13 @@ Mode newFileMode = { "NEW_FILE", { 0, 1, 0, 0 }, { 0, 16, 5, 0 }, { 0, 8, 0, 0 }
 Mode subpatternMode = { "SUBPATTERN", { 1, 0, 0, 1 }, { 1, 7, maxfilterResolution, 1 }, { 1, 1, maxfilterResolution, 1 }, { 0xFF00FF, 0x00FFFF, 0x000000, 0xFF00FF } };
 bool touchyEnabled = false;
 Mode touchyMode = { "TCHY", { 0, 1, 0, 0 }, { 48, 127, 32, 32 }, { 24, 100, 0, 0 }, { 0x7F2020, 0x7F5510, 0x207F40, 0x20407F } };
+Mode backingTrackMode = { "BACK", {0, 0, 0, 0}, {0, 0, 0, 65535}, {0, 0, 0, 32768}, {0x404040, 0x404040, 0x007F20, 0x404040} };
+void onBackingTrackEnter();
+void onBackingTrackExit();
+void serviceBackingTrack();
+void handleBackingTrackButtons(const uint8_t *states);
+void checkBackingTrackTouches();
+void showBackingTrackMode();
 Mode songMode = { "SONGMODE", { 1, 1, 1, 1 }, { 1, 16, 1, 64 }, { 1, 1, 1, 1 }, { 0x000000, 0xFF00FF, 0x000000, 0xFFFF00 } };
 // Declare currentMode as a global variable (start in draw so boot limits are sane)
 Mode *currentMode = &draw;
@@ -1219,6 +1227,7 @@ static void drawSubpatternOverlay();
 static void patternDestination(char *out, size_t size, unsigned file);
 static void resetFileSubpattern();
 void subpatternSyncActiveMetadata();
+void subpatternRememberPageMute(unsigned page,int channel,bool muted);
 static unsigned loadedPatternFile();
 FLASHMEM void deleteSelectedPatternFamily(unsigned target);
 FLASHMEM void saveSelectedPatternFamily(unsigned target, bool overwrite = false);
@@ -1421,7 +1430,7 @@ static inline int encoderPageMax() {
   int maxPg = effectivePageCount();
   // NEXT is a live page cue: like PMOD OFF, every page must remain reachable,
   // including empty pages beyond the last page that currently contains notes.
-  if (autogenActive() || patternMode == 3) return maxPg;
+  if (autogenActive() || patternMode == 3 || subpatternsEnabled) return maxPg;
   if (SMP_PATTERN_MODE && (int)lastPage >= 1 && (int)lastPage < maxPg) return (int)lastPage;
   return maxPg;
 }
@@ -1920,7 +1929,8 @@ FLASHMEM void applyStereoChannelRouting() {
   // stereo mixer inputs:
   // - input 0: mixer_end (main)
   // - input 1: mixer0 (preview / voice 0)
-  // inputs 2/3 unused
+  // - input 2: split sample banks
+  // - input 3: exclusive BACK stereo WAV player
   // USB copies that map. In SMP, voice 0 reaches USB only when VOL>USBP is ON.
 
   // Headphone amp stays at full. MAIN is a digital gain with the old
@@ -1939,14 +1949,16 @@ FLASHMEM void applyStereoChannelRouting() {
     busL = busR = drive;
   }
 
+  if (currentMode == &backingTrackMode) mainL = mainR = prevL = prevR = busL = busR = 0;
+
   mixer_stereoL.gain(0, mainL);
   mixer_stereoL.gain(1, prevL);
   mixer_stereoL.gain(2, busL);
   mixer_stereoR.gain(0, mainR);
   mixer_stereoR.gain(1, prevR);
   mixer_stereoR.gain(2, busR);
-  mixer_stereoR.gain(3, 0.0f);
-  mixer_stereoL.gain(3, 0.0f);
+  mixer_stereoR.gain(3, drive);
+  mixer_stereoL.gain(3, drive);
 
   const bool inSmp = (currentMode == &set_Wav);
   if (inSmp && !usbSmpPreview) {
@@ -1958,11 +1970,11 @@ FLASHMEM void applyStereoChannelRouting() {
   usbMixL.gain(0, mainL);
   usbMixL.gain(1, prevL);
   usbMixL.gain(2, busL);
-  usbMixL.gain(3, 0.0f);
+  usbMixL.gain(3, drive);
   usbMixR.gain(0, mainR);
   usbMixR.gain(1, prevR);
   usbMixR.gain(2, busR);
-  usbMixR.gain(3, 0.0f);
+  usbMixR.gain(3, drive);
 }
 
 static inline uint8_t clampMixGain(uint8_t g) {
@@ -2484,8 +2496,10 @@ FLASHMEM void switchMode(Mode *newMode) {
       menuRequestFullRedraw();
     }
 
+    if (oldMode == &backingTrackMode) onBackingTrackExit();
     currentMode = newMode;
-    if ((oldMode == &set_Wav) != (currentMode == &set_Wav)) applyStereoChannelRouting();
+    if (currentMode == &backingTrackMode) onBackingTrackEnter();
+    if ((oldMode == &set_Wav) != (currentMode == &set_Wav) || oldMode == &backingTrackMode || currentMode == &backingTrackMode) applyStereoChannelRouting();
     if (currentMode == &touchyMode) {
       extern void onTouchyModeEnter();
       extern void syncTouchyEncoders();
@@ -2945,6 +2959,7 @@ unsigned int cursorNoteStep();
 
 // UI button dispatch is not an audio/PIT callback; keep it out of ITCM.
 FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool reset) {
+  if (currentMode == &backingTrackMode) { handleBackingTrackButtons(currentButtonStates); return; }
   if (currentMode == &touchyMode) {
     extern void handleTouchyButtons(const uint8_t states[NUM_ENCODERS]);
     handleTouchyButtons(currentButtonStates);
@@ -4681,7 +4696,8 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
     neoSliderVelScale[i] = 0.0f;
     neoSliderLastVol[i] = 0;
     neoSliderLedVolWanted[i] = 0;
-    if (!getMuteStateForUI(ch)) {
+    const bool editMute=!SMP_PATTERN_MODE||(!first&&(rawMoved||muteDzChanged));
+    if (editMute&&!getMuteStateForUI(ch)) {
       setMuteState(ch, true);
       SMP.mute[ch] = 1u;
     }
@@ -6030,11 +6046,7 @@ FLASHMEM void checkEncoders() {
           currentMode->pos[3] = (unsigned int)xval;
 
           if (SMP_PATTERN_MODE) {
-            unsigned int muteFrom = (oldEdit < 1) ? 1u : (unsigned int)oldEdit;
-            if (muteFrom > maxPages) muteFrom = maxPages;
-            for (int ch = 0; ch < maxY; ch++) {
-              pageMutes[muteFrom - 1][ch] = getMuteState(ch);
-            }
+            // Page mute arrays are authoritative; no playback-to-edit copy.
             GLOB.edit = (unsigned int)editpage;
             patternChangeTime = millis() + 2000;
             patternChangeActive = true;
@@ -6322,8 +6334,10 @@ void checkButtons() {
   // `buttons` array is populated by `checkEncoders()` -> `handle_button_state()`
   bool changed = (memcmp(buttons, oldButtons, sizeof(buttons)) != 0);
   // Resolve the hardware-specific chord before individual input actions.
-  pollTouchFillChord();
-  checkFastRec();
+  if (currentMode != &backingTrackMode) {
+    pollTouchFillChord();
+    checkFastRec();
+  }
 
   if (changed) {
     noteUserActivity();
@@ -6451,6 +6465,7 @@ static bool handleTouchFillChord(bool first, bool second) {
 }
 
 void checkTouchInputs() {
+  if (currentMode == &backingTrackMode) { checkBackingTrackTouches(); return; }
   if (currentMode == &touchyMode) {
     handleTouchFillChord(false, false);
     extern void checkTouchyTouches();
@@ -7670,6 +7685,19 @@ struct LoopTimingScope {
 
 void loop() {
   toernI2cRuntimeBegin();
+  if (currentMode == &backingTrackMode) {
+    // BACK owns all foreground work. No sequencer, MIDI, SD server or other UI.
+    toern_midi::rxTail = toern_midi::rxHead; // Discard input instead of replaying it on exit.
+    checkEncoders();
+    checkButtons();
+    checkTouchInputs();
+    if (currentMode == &backingTrackMode) {
+      serviceBackingTrack();
+      showBackingTrackMode();
+    }
+    yield();
+    return;
+  }
 #if TOERN_REMOTE_CONTROL
   LoopTimingScope timingScope;
   remoteService();
@@ -8306,7 +8334,9 @@ if (SMP.filter_settings[8][ACTIVE]>0){
   }
 
   // Set stateMashine
-  if (currentMode == &touchyMode) {
+  if (currentMode == &backingTrackMode) {
+    showBackingTrackMode();
+  } else if (currentMode == &touchyMode) {
     extern void showTouchyMode();
     showTouchyMode();
   } else if (currentMode->name == "FILTERMODE") {
@@ -12063,6 +12093,7 @@ FLASHMEM void initPageMutes() {
 // Get mute state for a channel, considering PMOD setting
 // For PLAYBACK: uses playing page in NEXT mode, edit page otherwise
 bool getMuteState(int channel) {
+  if(launchpadMuteAllActive())return true;
   if(autogenActive())return autogenMuted(channel);
   if (childLockEnabled) {
     return isChildVoiceMuted(channel);
@@ -12084,6 +12115,7 @@ bool getMuteState(int channel) {
 
 // Get mute state for UI display - always uses edit page (what you're viewing)
 FLASHMEM bool getMuteStateForUI(int channel) {
+  if(launchpadMuteAllActive())return true;
   if(autogenActive())return autogenMuted(channel);
   if (childLockEnabled) {
     return isChildVoiceMuted(channel);
@@ -12203,9 +12235,29 @@ void launchpadSetMuted(unsigned ch, bool muted) {
     return;
   }
   // Mid-travel fader owns mute; parked bottom (or no fader) → Launchpad may toggle.
-  if (launchpadSliderOwnsChannel(ch)) return;
+  if (!SMP_PATTERN_MODE && launchpadSliderOwnsChannel(ch)) return;
 
   const bool slider = isNeoSliderControlledChannel((int)ch);
+  if(SMP_PATTERN_MODE){
+    // Page mute is a note gate, never a write to the shared live fader gain.
+    if(slider){
+      const int i=(int)ch-1;
+      if(neoSliderInMuteDz[i])neoSliderLaunchpadOverride[i]=true;
+      if(!muted&&neoSliderLastVol[i]<=0){
+        int restore=(int)SMP.channelVol[ch];
+        if(restore<=0)restore=lastChannelVolBeforeMute[ch];
+        if(restore<=0)restore=DEFAULT_CHANNEL_VOLUME;
+        restore=constrain(restore,1,16);
+        SMP.channelVol[ch]=restore;lastChannelVolBeforeMute[ch]=restore;
+        neoSliderLastVol[i]=neoSliderLedVolWanted[i]=restore;
+        neoSliderVelScale[i]=(float)restore/16.0f;
+        applyPlayAmplitude((int)ch,neoSliderLastVelNorm[i]*neoSliderVelScale[i]);
+        applyVoiceAmpGainFromVol((int)ch,restore);
+      }
+    }
+    setMuteState((int)ch,muted);
+    return;
+  }
   if (muted) {
     // Store live level before silencing so unmute can restore it.
     int cur = 0;
@@ -12254,9 +12306,7 @@ void launchpadApplySoloMute(unsigned ch, bool muted) {
 bool launchpadIsPlaying() { return isNowPlaying; }
 
 // Silent mute-all (no DRAW-R overlay). Separate from fullMuteEnter().
-static bool launchpadMuteAllLatched = false;
-DMAMEM static bool launchpadMuteAllSavedGlobal[maxY];
-DMAMEM static bool launchpadMuteAllSavedPages[maxPages][maxY];
+static volatile bool launchpadMuteAllLatched = false;
 
 bool launchpadMuteAllActive() { return launchpadMuteAllLatched; }
 bool launchpadInDrawMode() {
@@ -12329,7 +12379,6 @@ void launchpadSetEditPage(unsigned page) {
   int maxPg = childLockEnabled ? 1 : effectivePageCount();
   if (maxPg < 1) maxPg = 1;
   int p = constrain((int)page, 1, maxPg);
-  int oldEdit = editpage >= 1 ? editpage : (int)GLOB.edit;
   editpage = p;
   GLOB.edit = (unsigned int)p;
   if (patternMode == 3) {
@@ -12341,11 +12390,8 @@ void launchpadSetEditPage(unsigned page) {
       pendingPage = 0;
     }
   } else if (SMP_PATTERN_MODE) {
-    if (oldEdit >= 1 && oldEdit <= (int)maxPages && oldEdit != p) {
-      for (int ch = 0; ch < maxY; ch++) {
-        pageMutes[oldEdit - 1][ch] = getMuteState(ch);
-      }
-    }
+    // setMuteState already writes the addressed page. Do not copy the newly
+    // selected/playing page's mutes back into the outgoing edit page.
     if (!isNowPlaying) {
       GLOB.page = (unsigned int)p;
       if (maxX > 0) beat = beatForUI = (unsigned int)(p - 1) * maxX + 1u;
@@ -12460,30 +12506,11 @@ void launchpadTogglePlayPause() {
   if (millis() - playStartTime > 200) pause(false);
 }
 void launchpadToggleMuteAll() {
-  if (childLockEnabled) return;
-  if (launchpadMuteAllLatched) {
-    launchpadMuteAllLatched = false;
-    for (int ch = 0; ch < maxY; ++ch) {
-      globalMutes[ch] = restoredMuteWithFaderPriority(ch, launchpadMuteAllSavedGlobal[ch]);
-      for (int page = 0; page < maxPages; ++page) {
-        pageMutes[page][ch] =
-            restoredMuteWithFaderPriority(ch, launchpadMuteAllSavedPages[page][ch]);
-      }
-    }
-    syncMuteArraysToSmp();
-    applyMutesAfterPMODSwitch();
-    return;
-  }
-  memcpy(launchpadMuteAllSavedGlobal, globalMutes, sizeof(globalMutes));
-  memcpy(launchpadMuteAllSavedPages, pageMutes, sizeof(pageMutes));
-  for (int ch = 0; ch < maxY; ++ch) {
-    globalMutes[ch] = true;
-    for (int page = 0; page < maxPages; ++page) pageMutes[page][ch] = true;
-  }
-  syncMuteArraysToSmp();
+  if(childLockEnabled)return;
+  // Temporary global gate, independent of stored page/letter mute maps.
+  launchpadMuteAllLatched=!launchpadMuteAllLatched;
   applyMutesAfterPMODSwitch();
-  silenceAllVoicesForFullMute();
-  launchpadMuteAllLatched = true;
+  if(launchpadMuteAllLatched)silenceAllVoicesForFullMute();
 }
 
 // Set mute state for a channel, considering PMOD setting
@@ -12504,6 +12531,7 @@ FLASHMEM void setMuteState(int channel, bool muted) {
   }
 
   if (SMP_PATTERN_MODE) {
+    toern_audio::StateGuard guard;
     // Set page-specific mute when PMOD is enabled
     extern int patternMode;
     // In NEXT mode, set mute for the edit page (displayed page), not the playing page
@@ -12511,7 +12539,8 @@ FLASHMEM void setMuteState(int channel, bool muted) {
     unsigned int mutePage = GLOB.edit;
     if (mutePage == 0) mutePage = 1;           // Fallback
     if (mutePage > maxPages) mutePage = maxPages;
-    pageMutes[mutePage - 1][channel] = muted;  // Page is 1-indexed, array is 0-indexed
+    pageMutes[mutePage - 1][channel] = muted;
+    subpatternRememberPageMute(mutePage,channel,muted);
 
     // Immediately stop voices when muted (only if muting the currently playing page)
     if (muted) {

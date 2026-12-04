@@ -19,7 +19,7 @@ const config = {
   projectName: 'toern',
 
   // Repo-root links (BUILD.md, hardware/PCB/, handbook) are intentional; they are not part of this site.
-  onBrokenLinks: 'warn',
+  onBrokenLinks: 'throw',
 
   i18n: {
     defaultLocale: 'en',
@@ -94,8 +94,9 @@ const config = {
           {
             title: 'Hardware',
             items: [
-              {label: 'rev H overview', to: '/hardware/overview'},
+              {label: 'revJ overview', to: '/hardware/overview'},
               {label: 'Connectors', to: '/hardware/connectors'},
+              {label: 'Board explorer', to: '/hardware/board-explorer'},
               {label: 'Fabrication', to: '/hardware/fabrication'},
             ],
           },
@@ -112,7 +113,7 @@ const config = {
               },
               {
                 label: 'PCB sources',
-                href: 'https://github.com/Soundpauli/toern/tree/platformio/hardware/PCB/toern_revH',
+                href: 'https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revJ',
               },
               {
                 label: 'Source repo',

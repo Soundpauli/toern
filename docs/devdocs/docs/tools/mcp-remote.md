@@ -35,13 +35,15 @@ Session cleanup runs in the main loop. Existing blocking file operations can del
 From the repository root:
 
 ```bash
-pio run                       # MCP included, inactive until HELLO
-pio run -e teensy41-no-mcp     # MCP excluded
+pio run -d platformio -e teensy41-mcp   # MCP included, Launchpad host off
+pio run -d platformio -e teensy41       # default: MCP excluded, Launchpad host on
 ```
 
-The second environment sets `TOERN_REMOTE_CONTROL=0`. Arduino builds can supply the same compiler define; it defaults to `1`. Exclusion removes remote input state, the matrix frame buffer, semantic menu/filter readback and performance telemetry. A small serial reply remains so clients receive `DISABLED` instead of waiting for a timeout. The SD serial dispatcher, USB MIDI/audio configuration and audio DSP optimizations remain available.
+The dedicated MCP environment sets `TOERN_REMOTE_CONTROL=1`, `TOERN_LAUNCHPAD_HOST=0` and Treeverb quality 1. The default profile sets the opposite I/O switches and quality 0. `teensy41-no-mcp` is an alias of the default. Runtime session gating described above applies only when MCP is compiled in. A USB serial connection cannot enable an excluded server. See [build profiles](../contributing/build-setup#current-build-profiles).
 
-Measured build sizes for the current 816 MHz, smallest-code configuration:
+### Historical size comparison
+
+Earlier MCP-only/excluded measurements at 816 MHz, smallest-code (before the current default Launchpad profile; not current memory guarantees):
 
 | Resource | MCP included | MCP excluded | Freed by exclusion |
 |----------|--------------|--------------|--------------------|
@@ -67,7 +69,7 @@ Only one complete serial command is dispatched per main-loop iteration. Remote c
 
 ## Validation
 
-Both PlatformIO environments build successfully. Linked-symbol inspection confirms the disabled build omits remote state, frame capture, menu readback and performance handlers while retaining the SD poller. Firmware tests cover inactive capture, HELLO activation, BYE, expiry including timer wrap, queued-turn cancellation, preservation of physical holds and serial PING coexistence. Client tests cover disconnect, disabled-build errors and first-frame retries.
+The prior validation run built the then-current MCP included/excluded environments successfully. Linked-symbol inspection confirms the disabled build omits remote state, frame capture, menu readback and performance handlers while retaining the SD poller. Firmware tests cover inactive capture, HELLO activation, BYE, expiry including timer wrap, queued-turn cancellation, preservation of physical holds and serial PING coexistence. Client tests cover disconnect, disabled-build errors and first-frame retries.
 
 ```bash
 python3 _debug/tests/test_remote_firmware.py

@@ -11,13 +11,13 @@ https://sdtool.toern.live serves **static files**. The browser talks to the Teen
 ### Usage
 
 1. On a computer: open the site in **Chrome or Edge** (desktop)
-2. Click **Connect** and pick the Teensy serial port
+2. An authorized Teensy connects automatically, including when plugged in after opening the page. On first use, click **Connect** once to grant the browser access to the Teensy.
 3. Browse, upload, download, rename, or delete files
 
 **Notes:**
 
 - Desktop Chrome/Edge only. Android / Pixel Chrome usually cannot see the Teensy USB serial port.
-- Opening the serial port can reboot the Teensy — connect again after it comes back.
+- Opening the serial port can reboot the Teensy; the tool handles USB re-enumeration. **Disconnect** pauses automatic connection until you click **Connect** or reload the page.
 - WAV uploads are converted in the browser to **44.1 kHz mono 16-bit**.
 - Drag-and-drop accepts **multiple files**, **whole folders with subfolders and empty folders**, and **`.zip`** archives (extracted in the browser into the current folder). Use **Upload folder(s)** in the toolbar to pick a directory; browser folder pickers expose files and their paths, while drag-and-drop also preserves empty directories.
 - Folder/file names with spaces require firmware advertising `PUT_SPACES` in its serial greeting. Reflash the firmware built from this checkout, then reconnect. Older firmware misparsed spaces as file-size/CRC fields; the browser now rejects those uploads before writing anything.
@@ -96,3 +96,18 @@ The supplied `Archiv.zip` was checked in desktop Chrome: all 175 visible files (
 Firmware diagnostics: `SDINFO` reports CPU speed, temperature and card error status. Explicit `PUTTRACE` uses the usual PUT arguments and adds `TRACE` phase/offset lines for a diagnostic host; ordinary `PUT` framing stays unchanged. `PUT_TRACE` in the greeting advertises this support.
 
 The current external-touch device (`exttouch = true`, USB serial `202504101`) requires a physical restart after flashing before testing. It reproduced missing receive bytes inside an 8 KB host block, followed by the firmware's 60-second `ERR IO` timeout. Uploads now buffer the complete block before SD writes and consume the USB core's single-byte API: the bulk reader re-enables interrupts while requeueing packets and continues processing its receive ring. Hardware validation with this reader uploaded all 175 browser-converted archive files (63,292,654 bytes), downloaded each one and compared every byte successfully; the complete round trip and cleanup took 297 seconds. The test used ordinary PUT framing without tracing or added host pacing. A separate 5,346,474-byte unconverted `roots 808.wav` also passed upload and exact readback (CRC `028A5ADE`) in 24 seconds. All temporary hardware test files were removed.
+
+## File inspection and legacy migration
+
+The explorer uses a centered layout capped at 1120px. Device connection is an unboxed control group beside the headline; Files and the separate third File information area sit below. Migrate and Clean up live in the Legacy tools footer. Status/errors are fixed full-width at the top (blue success, red error), with amber transfer progress below any message. Errors remain until dismissed or replaced. Clicking a filename selects it and shows name, full path, type, byte size and available WAV duration in the right-hand panel; Download is an explicit action. WAV playback remains available via Play/Space/Enter and optional Autoplay. On narrow screens the details panel stacks below the list.
+
+**Migrate** scans the whole card, then presents a review before moving anything. It recognizes root `N.txt` / `N-B.txt`…`N-H.txt` and flat `patterns/N.txt` equivalents (1–999), plus `.tmp`/`.bak` generations, into `patterns/N/`. Root `autosaved.txt` and its recovery generations move under `patterns/`. Root kit `0/`…`999/` files `1.wav`…`8.wav` move individually into `kits/N/`. Contents are not converted or rewritten.
+
+Existing destinations, ambiguous duplicate sources, and blocked target folders are skipped; unrecognized files and source directories remain in place. The apply step rechecks source size/type and destination existence. It stops on the first failure and reports completed moves; rescan to resume. Stop playback and other writers before applying. Afterwards run ETC → RSET → SD to refresh the device index. Migration is not a card backup and does not delete stale duplicates or rewrite sample references embedded inside binary files.
+
+```sh
+node _debug/tests/test_sd_tool_migration.mjs
+node _debug/tests/test_sd_tool_details.mjs
+```
+
+Folder selection also shows Name, Path, Type, direct **Files**, **Folders** and **Total items** counts, including hidden entries. Counts use one read-only directory listing, do not recursively scan subfolders, and refresh after folder/list changes. Click a folder to inspect it; double-click, Enter, the right arrow or **Open folder** navigates inside. Failed reads show Unavailable rather than a misleading zero. For devices returning `ERR NOT_FOUND` on an empty folder, a fresh parent listing must still confirm that exact directory before the count is normalized to zero. Missing directories, non-directories and transport failures remain errors.

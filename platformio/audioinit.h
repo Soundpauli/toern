@@ -1,5 +1,6 @@
 #include "src/mixer_limited.h"
 #include "src/play_sd_wav_preview.h"
+#include "src/play_backing_track.h"
 // Audio Processing Nodes
 // Audio graph routing, small mixers and CH11 DSP state are hot every block.
 // Keep their state in DTCM; only large sample and delay storage stays in PSRAM.
@@ -496,6 +497,9 @@ AudioConnection        patchRecHpfHp(recInputHpf, 0, recInputHpfMix, 1);
 AudioConnection        patchCord221(recInputHpfMix, 0, queue1, 0);
 AudioConnection        patchCord222(recInputHpfMix, 0, peakRec, 0);
 AudioConnection        patchCord222b(mixer_end, 0, peakOutput, 0);  // LED strip audio level
+AudioPlayBackingTrack backingTrackAudio;
+AudioConnection patchBackingHeadL(backingTrackAudio, 0, mixer_stereoR, 3);
+AudioConnection patchBackingHeadR(backingTrackAudio, 1, mixer_stereoL, 3);
 AudioConnection        patchCord223(mixer0, 0, mixer_stereoR, 1);
 AudioConnection        patchCord224(mixer0, 0, mixer_stereoL, 1);
 AudioConnection        patchCord225(mixer_end, 0, mixer_stereoR, 0);
@@ -514,6 +518,8 @@ AudioConnection        patchUsbBusR(mixer2, 0, usbMixR, 2);
 AudioConnection        patchUsbMainL(mixer_end, 0, usbMixL, 0);
 AudioConnection        patchUsbPrevL(mixer0, 0, usbMixL, 1);
 AudioConnection        patchUsbBusL(mixer1, 0, usbMixL, 2);
+AudioConnection patchBackingUsbL(backingTrackAudio, 0, usbMixR, 3);
+AudioConnection patchBackingUsbR(backingTrackAudio, 1, usbMixL, 3);
 AudioConnection        patchCordUsb0(usbMixR, 0, usb1, 0);
 AudioConnection        patchCordUsb1(usbMixL, 0, usb1, 1);
 AudioConnection        patchCord229(recInputHpfMix, 0, mixer_end, 3);

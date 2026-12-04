@@ -533,6 +533,7 @@ FASTRUN static inline void analogClockCountRise(uint32_t now) {
 }
 
 FASTRUN static void analogClockIsr() {
+  if (currentMode == &backingTrackMode) return;
   const uint32_t now = micros();
   const bool level = analogClockInputActive();
   if (level) {
@@ -731,6 +732,7 @@ void loadPulseClockFromEEPROM() {
 // Master clock callback. UART, I2S DMA and audio may preempt this shared PIT ISR.
 // Serial8.write can wait if its ring is full; attached buffers cover note bursts.
 void midiClockTick() {
+  if (currentMode == &backingTrackMode) return;
   // Analog pulse out from master 24-PPQN timer (INT only — EXT follows myClock)
   extern int clockMode;
   if (pulseClockEnabled && clockMode == 1) {

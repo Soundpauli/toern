@@ -13,7 +13,7 @@ The Teensy Audio design lives in [`audioinit.h`](https://github.com/Soundpauli/t
 ```mermaid
 flowchart LR
   S[Samples 1-8] --> ENV[Envelopes] --> BIT[Bitcrushers] --> FIL[Filters]
-  FIL -->|1, 2, 5-8| VERB[Treeverb sends]
+  FIL -->|1, 2, 4, 6-8| VERB[Treeverb sends]
   FIL -->|dry| DLY[Per-voice delay mix]
   VERB --> DLY
   DLY --> V[Sample V gain: 0x to 2x]
@@ -23,7 +23,7 @@ flowchart LR
   BANK --> END[Final mix]
   PFX --> PD[Poly delay] --> END
   MFX --> MD[Mono delays] --> END
-  END --> ROUTE[Output routing: VOL 2-CH]
+  END --> ROUTE[Output routing: ADV 2-CH]
   BANK -->|Split-bank mode| ROUTE
   PREV[Sample preview] --> ROUTE
   ROUTE --> CODEC[SGTL5000: headphone / line out]
@@ -34,7 +34,7 @@ Exact node names differ per channel (`sound1`, `envelope1`, `bitcrusher1`, … a
 
 ## USB audio output
 
-The build enables `USB_MIDI_AUDIO_SERIAL`. `AudioOutputUSB usb1` receives `mixer_stereoR` on USB channel 0 and `mixer_stereoL` on channel 1, matching the I2S output connections. USB audio therefore follows `VOL → 2-CH`, including the main/preview and split-bank modes. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
+The build enables `USB_MIDI_AUDIO_SERIAL`. `AudioOutputUSB usb1` receives `mixer_stereoR` on USB channel 0 and `mixer_stereoL` on channel 1, matching the I2S output connections. USB audio therefore follows `ETC → ADV → 2-CH`, including the main/preview and split-bank modes. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
 
 ## Mix gain and peak protection
 
@@ -44,7 +44,7 @@ Each limited mixer adds 16 samples (0.36 ms at 44.1 kHz). The normal bank → ma
 
 ## Why some objects are `EXTMEM`
 
-Large sample PCM, delay storage, the note grid and `SMP` remain in PSRAM. Hot DSP state, small mixers, routing objects, sampler controllers and reverb tanks use internal memory to avoid per-sample PSRAM latency. The balanced reverb's denser tanks consume additional RAM1 — see [Memory](../contributing/memory).
+Large sample PCM, delay storage, copy/original grids and `SMP` remain in PSRAM; the nine resident/staging `noteBanks` are in RAM2. Hot DSP state, small mixers, routing objects, sampler controllers and reverb tanks use internal memory to avoid per-sample PSRAM latency. The balanced reverb's denser tanks consume additional RAM1 — see [Memory](../contributing/memory).
 
 ## Custom nodes in `platformio/src/`
 
@@ -62,3 +62,21 @@ Large sample PCM, delay storage, the note grid and `SMP` remain in PSRAM. Hot DS
 2. Update any pointers/arrays in filter/synth code that assume channel → object mapping.
 3. Revisit mixer gain constants (`GAIN_*`, `MIX_*`) so summed voices don’t clip.
 4. Test with multiple simultaneous sample hits + synths — headroom bugs show up under load, not silence.
+
+## MAIN, PREV and output drive
+
+`headphoneVolumeLinear()` maps MAIN 0–100 using the codec-style taper in the digital path (0 is silence), with the headphone amp full. `previewVolumeGain()` supplies an independent PREV 0–100 taper; the RAM preview mixer input is 1.25× the SD input to match audition levels. Do not replace these with linear sliders in ports.
+
+DRV 0–6 dB (default 0) uses `outputDriveGain()` on the main route before the route limiter. It does not redefine preview volume. LOUT displays 1–19, mapped in reverse to codec settings 31–13. `applyStereoChannelRouting()` owns OFF, M+P and L+R. The `mixer_stereoL/R` buses feed physical outputs and USB; `ETC → ADV → USBP` gates sample-browser audition to USB. Use [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [U3](https://inside.toern.live/#U3) and [J4](https://inside.toern.live/#J4) to locate the hardware endpoints.
+
+## BACK stereo SD output
+
+`MODE → BACK` uses a separate `AudioPlayBackingTrack` instance wrapping the
+existing `AudioPlaySdWavPreview` engine. Its stereo outputs connect to input 3 of
+both the I2S route mixers and the USB mix copies. MAIN/DRV controls this path;
+normal main, preview and split-bank inputs are muted while BACK is active.
+BACK is exclusive: its early loop branch suspends other foreground functions,
+and Touch 1 stops the stream and restores the normal routing. See
+[Modes → BACK](../core/modes.md#back-exclusive-sd-backing-track-player) for its
+controls, WAV limits and ISR/SD coordination. New transport/UI handlers live in
+flash (`FLASHMEM`); the existing audio ISR remains in fast memory.

@@ -6,7 +6,7 @@ description: Pattern files, samplepacks, and the serial SD server.
 
 # SD & storage
 
-The Micro SD card holds samples, patterns, and settings. Firmware never exposes USB mass storage; file transfer uses a **serial protocol** while the SD menu page is open.
+The Micro SD card holds samples, patterns, and settings. Firmware never exposes USB mass storage; file transfer uses a **serial protocol** from any screen after a host opens the serial port.
 
 ## Firmware pieces
 
@@ -117,7 +117,7 @@ PATT entry and each file-selection change default to loading saved sound setting
 
 ### Browser confirmations
 
-`toern_pattern_slots.ino` renders PATT/KIT overwrite and PATT/KIT/SMP delete confirmations; `toern_pattern_slots.ino` schedules the cooperative family jobs; `toern_fileoperations.ino` retains ordinary load/autosave and sample/KIT actions. NO is the initial choice; only encoder 4 accepts. Touch 2 cancels with a blue neutral-face animation. The action snapshots the destination and browser positions before the confirmation encoder is reused. SMP captures a bounded WAV path and rejects directories or traversal; KIT checks all eight WAV slots for occupancy. PATT deletion removes the entire A–E family and its `.tmp`/`.bak` generations, clearing live notes only if that family was loaded. A is removed last so failed companion cleanup retains the base file. Browser selection and SMP Seek End are restored after cancellation/deletion. The sample browser's physical encoder 2 maps to logical slot 2 when FN counters are restored.
+`toern_pattern_slots.ino` renders PATT/KIT overwrite and PATT/KIT/SMP delete confirmations; `toern_pattern_slots.ino` schedules the cooperative family jobs; `toern_fileoperations.ino` retains ordinary load/autosave and sample/KIT actions. NO is the initial choice; only encoder 4 accepts. Touch 2 cancels with a blue neutral-face animation. The action snapshots the destination and browser positions before the confirmation encoder is reused. SMP captures a bounded WAV path and rejects directories or traversal; KIT checks all eight WAV slots for occupancy. PATT deletion removes the entire A–H family and its `.tmp`/`.bak` generations, clearing live notes only if that family was loaded. A is removed last so failed companion cleanup retains the base file. Browser selection and SMP Seek End are restored after cancellation/deletion. The sample browser's physical encoder 2 maps to logical slot 2 when FN counters are restored.
 
 AUTOSAVE is shown in full (AUTO/SAVE on 16 columns) and remains load-only in PATT. Recording and fast capture block confirmation actions. The simulator models deletion of bundled read-only assets for its current session; it does not modify the packaged files.
 
@@ -131,14 +131,14 @@ commits; failed writes leave the live identity unchanged. Autosave retains the
 live identity. Selecting an empty destination defers its identity until NEW is
 actually generated.
 
-The PATT browser indexes canonical A–E family filenames one directory entry per loop, once per visit
+The PATT browser indexes canonical A–H family filenames one directory entry per loop, once per visit
 or storage revision. Rendering only consults the cache. AUTOSAVE availability is checked separately. Slot turns and slow SD/display frames reuse that index.
 Saves, deletes and host SD mutations invalidate it; elapsed time does not.
 
-### A–E file subpatterns
+### A–H file subpatterns
 
 Enable `SETT → SUBP` with encoder 3 (persistent, OFF by default) and load a numbered family. FN is capacitive T5 or external button D. Selection is independent of cursor row (`y == 16` is not required). In DRAW, FN + encoder 2
-selects A–E without wrapping; FN + encoder 3 previews the populated pages of
+selects A–H without wrapping; FN + encoder 3 previews the populated pages of
 the selected letter. Sounds and settings stay live. The centered letter/page
 label is green for existing data and blue for an empty slot; another slot's
 preview uses a yellow playhead.
@@ -149,7 +149,7 @@ boundary. Missing a boundary defers the switch. The pending letter/page overlay
 remains visible while waiting. VMOD previews use the selected bank rather than
 the live voice-grid mapping, including correct shadowed-note dimming.
 
-Six fixed RAM2 banks hold five resident letters and one unpublished staging
+Nine fixed RAM2 banks (`DMAMEM Note noteBanks[9]`) hold eight resident letters A–H and one unpublished staging
 bank. The active `note` grid is a pointer. The timing interrupt publishes a bank
 pointer and small precomputed metadata; it never copies/scans the whole grid or
 touches SD. Fixed-size grid initialization/metadata work runs in the main loop
@@ -196,7 +196,7 @@ The loaded family's current RAM contents override older disk contents, so an
 empty active E does not force five dots. Other families' content summaries are
 validated and cached in bounded read jobs, separate from the file-presence index.
 An empty destination shows the loaded family's content extent in red.
-The compact 16-column folder leaves room for all five dots. These file
+The 32-column folder display leaves room for all eight A–H dots. These file
 subpatterns are independent of the existing page/mute SUBPATTERN mode.
 
 KIT browsing updates the selected number immediately. `platformio/src/toern_kit_browser.h`
@@ -213,3 +213,85 @@ from audio DSP usage. Explicit transfers and flashing/restoration can also
 produce long sections: compare the counters before and after an idle test.
 The counters perform no serial output, allocation or interrupt masking; replies
 are sent only on request. They are omitted in the no-MCP build.
+
+### Subpattern occupancy, explicit saves and Launchpad
+
+Resident page occupancy is read from the actual note bank and current panel
+width, using channels 1–16 as placed notes. Cached playback metadata does not
+supply Launchpad/FN occupancy; it may describe an earlier width or edit. The
+foreground RAM scan is bounded to 256 × 16 cells, skips already occupied pages,
+and performs no SD I/O. Unloaded banks retain cooperative disk-mask reads.
+Outgoing playback metadata is refreshed before publishing an ISR bank switch.
+With SUBP enabled, the encoder page ceiling includes empty pages, so selecting
+one from Launchpad does not snap back to the last occupied page.
+
+An explicit same-number Save now uses the family transaction, just like Save
+As: it includes dirty inactive banks, stages every source slot, installs them
+only after validation, and rolls back originals if an install fails. A running
+background slot write is safely abandoned first, retaining its dirty RAM bank,
+rather than ignoring the Save request. Deleted blank inactive slots stay deleted.
+
+Launchpad SESSION keeps every in-range cell visible/selectable. Notes use full-scale 7-bit RGB; empty pages use the lowest nonzero RGB values
+that preserve their letter hue (components 1–3 versus full-scale 127). Current white and
+queued blue blink phases alternate with that cell's normal background, including
+the dim background for empty pages. See `test_file_subpatterns.py` and
+`test_launchpad_subpatterns.py` under `_debug/tests` for occupancy, panel-width,
+empty-selection, save/reload, rollback and LED regressions.
+
+The 32×16 device selector also draws an eight-row/eight-page overview beside its
+left-aligned letter/page label. A is the top row; H is the bottom. Dot colors
+match the Launchpad letter hues through `src/toern_subpattern_visual.h`; empty
+cells use quarter-intensity RGB. White current/blue preview phases alternate
+with the normal background at 250 ms intervals. The grid remains an overlay:
+`FastLEDshow` restores the underlying note matrix afterward. The 16×16 layout
+retains its compact centered label.
+
+The cooperative page-mask reader runs for either Launchpad SESSION or the device
+selector. While selecting locally, sibling mask reads run only after the selected
+bank's load phase is idle, preserving the one-read-per-loop budget. Rendering
+performs no filesystem operations.
+
+Launchpad letter/page selection cancels old letter and page cues and compares
+against the actual active bank inside one short audio/PIT guard. File cleanup
+and encoder I/O run outside that guard. The requested page is frozen alongside
+the pending slot before publishing `subpatternReady`; PIT, the Launchpad cue and
+the device label use that frozen page. The committed page/cursor are also kept
+until foreground encoder synchronization, so a stale hardware-counter read
+cannot overwrite the just-committed selection. Regression tests inject a bank
+commit immediately before the input guard and cover both A1/B4 race directions.
+
+### Launchpad hold-right page copy
+
+In SESSION, holding the top-row right arrow and pressing a pad snapshots the
+currently playing page into that letter/page destination; stopped playback uses
+the edit page. The source bank and page notes are captured under one short PIT/
+audio guard before file cleanup. Cold destination banks load cooperatively, then
+only the destination page is replaced. Other pages and note metadata survive.
+No activation is queued; pending activation is canceled so the source keeps
+playing. Copies enter the normal dirty-bank save path, including explicit family
+Save. A transient COPY overlay covers cold-load preparation. A standalone right
+arrow navigates on release; releasing after a copy never navigates. Disconnect
+clears modifier state. MIDI RGB LED messages keep every component within 0–127.
+
+### PMOD live gain and per-letter page mutes
+
+Channel volume and external-fader velocity gain stay live across page/letter
+selection. Page mute is a separate note gate. Launchpad page changes no longer
+copy the destination/playing page's mute map into the outgoing edit page. PMOD
+mute controls do not zero the shared live fader level; stationary bottom-fader
+polls do not overwrite newly selected pages. A real fader movement still takes
+physical control. Global-mode fader ownership is unchanged.
+
+Each resident A–H metadata bank keeps its own 16×16 mute map. Cold reads copy
+only the boolean page-mute settings window, not saved volume or DSP settings.
+The generic reader normalizes those bytes to booleans. ISR publication restores
+the bank's small mute map alongside its note metadata; foreground changes update
+the active bank under the same guard, including while a switch is queued. Dirty
+bank writes and family saves serialize each letter's own map. Page copy includes
+the source page's mute flags and preserves all other destination pages.
+
+Launchpad mute-all is a temporary global playback gate. It does not rewrite
+stored page maps and therefore stays muted across letter changes without
+permanently changing those letters' mutes. Regression coverage is in
+`test_launchpad_pmod.py`, `test_fader_controls.py`, `test_mute_controls.py` and
+`test_file_subpatterns.py`.

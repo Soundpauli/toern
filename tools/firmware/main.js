@@ -7,23 +7,21 @@ import {
 } from './Teensy-Loader.js';
 
 const FIRMWARE_URLS = {
-  stable: new URL('./public/toern_firmware_3.0.ino.hex', import.meta.url).href,
-  beta: new URL('./public/toern_firmware_beta.ino.hex', import.meta.url).href,
-  'beta-modulr': new URL('./public/toern_firmware_beta_modulr.ino.hex', import.meta.url).href
+  stable: new URL('./public/toern_firmware_3.04.ino.hex', import.meta.url).href,
+  'stable-modulr': new URL('./public/toern_firmware_3.04_modulr.ino.hex', import.meta.url).href
 };
 const FIRMWARE_NAMES = {
-  stable: 'toern_firmware_3.0.ino.hex',
-  beta: 'toern_firmware_beta.ino.hex',
-  'beta-modulr': 'toern_firmware_beta_modulr.ino.hex'
+  stable: 'toern_firmware_3.04.ino.hex',
+  'stable-modulr': 'toern_firmware_3.04_modulr.ino.hex'
 };
-const BETA_VERSION_URL = new URL('./public/beta-version.json', import.meta.url).href;
+const FIRMWARE_VERSION_URL = new URL('./public/firmware-version.json', import.meta.url).href;
 
 let selectedDevice = null;
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
 /** From #define VERSION in toern.ino (synced at loader build). */
-let betaVersion = '';
+let firmwareVersion = '';
 
 function setLabelText(labelId, inputId, text) {
   const label = document.getElementById(labelId);
@@ -32,24 +30,23 @@ function setLabelText(labelId, inputId, text) {
   label.replaceChildren(input, document.createTextNode(` ${text}`));
 }
 
-async function applyBetaVersionLabels() {
+async function applyFirmwareVersionLabels() {
   try {
-    const res = await fetch(BETA_VERSION_URL);
+    const res = await fetch(FIRMWARE_VERSION_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    betaVersion = typeof data.version === 'string' ? data.version.trim() : '';
+    firmwareVersion = typeof data.version === 'string' ? data.version.trim() : '';
   } catch (err) {
-    console.warn('Beta version label unavailable:', err);
-    betaVersion = '';
+    console.warn('Firmware version label unavailable:', err);
+    firmwareVersion = '';
   }
-  const suffix = betaVersion ? ` ${betaVersion}` : '';
-  setLabelText('firmwareBetaLabel', 'firmwareBeta', `Beta${suffix}`);
-  setLabelText('firmwareBetaModulrLabel', 'firmwareBetaModulr', `BETA-MODULR${suffix}`);
+  setLabelText('firmwareStableLabel', 'firmwareStable', `${firmwareVersion || 'v3.04'} · capacitive touch`);
+  setLabelText('firmwareModulrLabel', 'firmwareModulr', `${firmwareVersion || 'v3.04'} MODULR · external touch`);
 }
 
 function firmwareDisplayName(selected, fileName) {
-  if (selected === 'beta' && betaVersion) return `Beta ${betaVersion} (${fileName})`;
-  if (selected === 'beta-modulr' && betaVersion) return `BETA-MODULR ${betaVersion} (${fileName})`;
+  if (selected === 'stable' && firmwareVersion) return `${firmwareVersion} (${fileName})`;
+  if (selected === 'stable-modulr' && firmwareVersion) return `${firmwareVersion} MODULR (${fileName})`;
   return fileName;
 }
 
@@ -60,13 +57,8 @@ const setupWizard = mountSetupWizard(document.getElementById('setupWizard'), {
     if (serialManager.serialPort) await serialManager.closeSerialPort();
   },
   installFirmware: () => {
-    const selected = document.querySelector('input[name="firmware"]:checked')?.value;
-    if (selected === 'stable') {
-      document.getElementById('firmwareBeta').checked = true;
-      document.getElementById('firmwareBeta').dispatchEvent(new Event('change'));
-    }
     document.getElementById('uploadFirmwareBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setStatus('Install the latest Beta (or BETA-MODULR for an external panel), then reconnect in guided setup. Your answers are kept.');
+    setStatus('Install the current firmware (MODULR for an external-touch panel), then reconnect in guided setup. Your answers are kept.');
   },
 });
 
@@ -124,13 +116,12 @@ async function loadFirmware() {
 
 document.querySelectorAll('input[name="firmware"]').forEach(input => {
   input.addEventListener('change', () => {
-    document.getElementById('betaWarning').classList.toggle('is-visible', input.value.startsWith('beta'));
     loadFirmware();
   });
 });
 
-// Load firmware on page load (v3.0 default); Beta labels include sketch VERSION.
-applyBetaVersionLabels().then(() => loadFirmware());
+// Load the current standard firmware by default; labels include sketch VERSION.
+applyFirmwareVersionLabels().then(() => loadFirmware());
 
 const uploadBtn = document.getElementById('uploadFirmwareBtn');
 

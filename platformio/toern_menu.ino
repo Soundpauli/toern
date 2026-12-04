@@ -11,7 +11,7 @@ extern const char *autogenAssignmentLabel(unsigned);
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
 #define ETC_PAGES_COUNT 5
-#define MODE_PAGES_COUNT 11
+#define MODE_PAGES_COUNT 12
 #define ADV_PAGES_COUNT 10
 
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
@@ -191,7 +191,8 @@ MenuPage modePages[MODE_PAGES_COUNT] = {
   {"SONG", 22, false, nullptr},
   {"TCHY", 63, false, nullptr},
   {"AUTO", 15, true, "PAGES"},
-  {"AGEN", 69, false, nullptr}
+  {"AGEN", 69, false, nullptr},
+  {"BACK", 70, false, nullptr}
 };
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
   {"CRSR", 32, false, nullptr},
@@ -2820,6 +2821,10 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
       
+    case 70:
+      drawMenuText("BACK", 2, 10, UI_GREEN);
+      break;
+
     case 22: // MODE > SONG: plain entry label
       {
         const CRGB tc = menuTextColorFromCol(13);
@@ -5562,6 +5567,13 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         }
         
+        case 70: {
+          inEtcSubmenu = false;
+          setTouchyEnabled(false);
+          switchMode(&backingTrackMode);
+          break;
+        }
+
         case 22: {
         // Enter SONG mode from MODE, without leaving stale submenu state.
         inEtcSubmenu = false;

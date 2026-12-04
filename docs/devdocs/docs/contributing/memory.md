@@ -14,17 +14,17 @@ Teensy 4.1 memory is easy to exhaust in **RAM1 (DTCM)** even when PSRAM is free.
 |--------|---------|---------|
 | RAM1 / DTCM | (default) | Hot DSP state, mixers, envelopes and reverb tanks; instruction-bank allocation reduces available data/stack space |
 | RAM2 | `DMAMEM` | DMA-friendly buffers, some audio/FX state |
-| PSRAM | `EXTMEM` | Large grids, `Device SMP`, sample PCM and delay storage |
+| PSRAM | `EXTMEM` | Copy/original grids, `Device SMP`, sample PCM and delay storage |
 
 ## Patterns already used
 
-- `EXTMEM Note note[...]` — pattern grid
+- `DMAMEM Note noteBanks[9][...]` — eight resident grids plus staging; `note` points at the active grid
 - `EXTMEM Device SMP` — project/session bag
 - Internal DTCM for hot oscillators/ladder state, small mixers, routing and sampler controllers in `audioinit.h` / `toern.ino`
 - `DMAMEM` for some float tables (`detune`, `channelOctave`, …)
-- Seven Treeverb tank allocations in RAM1; the default balanced profile has six combs and four diffusers per instance
+- Seven Treeverb tank allocations in RAM1; the MCP balanced profile has six combs and four diffusers per instance
 
-The balanced reverb build leaves **43,360 bytes** of RAM1 free for locals with
+Historical balanced/MCP measurements (before the current Launchpad default): the build left **43,360 bytes** of RAM1 free for locals with
 MCP included, or **44,448 bytes** with MCP excluded. RAM2 free for heap is
 **325,664 / 327,200 bytes** respectively. These are linked build figures, not
 runtime stack high-water measurements. The preceding light reverb left about
@@ -42,3 +42,9 @@ build removes those allocations.
 ## When you add features
 
 Ask: does this buffer need single-cycle DTCM access every sample? If not, prefer `EXTMEM`/`DMAMEM`. If you have `_internal-docs/RAM1_OPTIMIZATIONS.md` locally, it lists concrete reclaim wins already applied.
+
+## Current allocation/profile baseline
+
+Canonical `teensy41` enables Launchpad host, excludes MCP and selects light Treeverb. `teensy41-mcp` reverses those I/O switches and uses balanced Treeverb. Do not extrapolate old “MCP excluded” headroom to a build that also adds USBHost_t36.
+
+`DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1]` holds eight resident A–H grids and one staging grid. `note` points at the active bank. `tmp`, `original`, PCM, delay storage and `SMP` have their own EXTMEM placement. Recheck `teensy_size` after layout changes; compile-time profile and linked code alter RAM1 instruction-bank allocation as well as static data.

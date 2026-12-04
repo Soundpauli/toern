@@ -52,7 +52,7 @@ Shadowed monophonic notes render at 20% brightness in DRAW and SINGLE, without p
 
 ## Firmware pitch parity
 
-Firmware is authoritative for tuning. CH13/14 CENT shifts both oscillators ±24 semitones; OCTV uses raw 0–32 (center 16) and shifts only oscillator 2 by an integer −3…+3 octaves, with C++ truncation. DTNE applies ±1 semitone only to oscillator 2; SEMI does not affect these mono voices. The browser now renders both oscillators. CH11 uses the firmware note table, integer register, per-preset oscillator-1 cents, and C++ round-away-from-zero for SEMI. Voice defaults and reset defaults follow `toern_parameters.ino`, with one explicit SIM default exception: CH13/14 CENT=16 (neutral), rather than the firmware’s stored defaults of 0/8; mono OCTV=16 is neutral in both. Existing saved/custom patches retain their settings; reset them explicitly if desired.
+Firmware is authoritative for tuning. CH13/14 CENT shifts both oscillators ±24 semitones; OCTV uses raw 0–32 (center 16) and shifts only oscillator 2 by an integer −3…+3 octaves, with C++ truncation. DTNE applies ±1 semitone only to oscillator 2; SEMI does not affect these mono voices. The browser now renders both oscillators. CH11 uses the firmware note table, integer register, per-preset oscillator-1 cents, and C++ round-away-from-zero for SEMI. Voice defaults and reset defaults follow `toern_parameters.ino`, with CH13/14 reset defaults CENT=0/8, matching the inspected `emptyFilt()` source; mono OCTV=16 is neutral in both. Existing saved/custom patches retain their settings; reset them explicitly if desired.
 
 `python3 _debug/tests/test_sim_pitch_parity.py` compiles the real firmware mono calculation and compares 8,965 tuning cases to the SIM, including all CH11 presets/SEMI/registers. Browser DSP and synth recipes remain approximations; arbitrary custom device settings cannot be inferred from a notes-and-tempo USB transfer. Matching physical playback requires the same kit and voice settings.
 
@@ -120,10 +120,20 @@ node _debug/tests/test_menu_navigation.mjs
 
 The 2026-11-09 audit follows the attached v3.03b device, including MODE ending
 in AUTO then AGEN after the firmware update. The checked-in compressed MCP capture and
-`node _debug/analysis/compare_sim_device.mjs` verify 205 matched-setting LED
+`node _debug/analysis/compare_sim_device.mjs` recorded a successful comparison of 205 matched-setting LED
 frames, including every menu/filter page and 85 real encoder changes. The
 fixture supplies the recorded catalog, sensor values and user settings; the
 comparison does not equate different SD cards or measure browser audio against
 hardware. See `tools/sim/README.md` for scope, regeneration and hardware-only
 boundaries. Local firmware source can have newer menu changes than the running
-device; the captured device wins for this simulator revision.
+device; the old capture is historical evidence; current firmware source is authoritative for the planned 1:1 port.
+
+## Current parity audit (2026-12-03)
+
+SIM remains a separate JavaScript device model. It is not a 1:1 firmware port. The full gap register and phased port plan live in [`docs/plans/firmware-simulator-1-to-1-port.md`](https://github.com/Soundpauli/toern/blob/main/docs/plans/firmware-simulator-1-to-1-port.md). No port implementation was performed by that audit.
+
+Confirmed differences include missing VOL→DRV, the older volume-bar gradient, sample sustain clamped above firmware’s zero, absent normal FN resident-bank selection despite the SUBP preference, partial native sound-state persistence, and approximate synth/sample/effect/routing DSP. Do not infer firmware behavior from a passing SIM-only regression.
+
+The audit re-ran the v3.03b capture comparison: **13 of 205 frames differed (398 pixels)**. That does not identify which side is wrong against current v3.03e without matched current fixtures. Navigation, mocked audio graph, performance, arp, AGEN, Launchpad and MIDI import tests passed; the compiled tuning comparison passed **8,965 cases**. The song-transfer test failed because it rejects F although the client accepts A–H. The importer itself still intentionally produces at most A–E; distinguish importer capacity, client protocol and firmware resident banks.
+
+Node 22 test runners assigning `globalThis.navigator` need `NODE_OPTIONS=--no-experimental-global-navigator` or a compatible harness. Historical “205 exact comparisons” describes the older successful run, not the current audit result. No fresh hardware PCM or device capture was taken. Keep a version/profile/card/EEPROM/RNG identity with future parity fixtures.

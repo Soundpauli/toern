@@ -6,11 +6,11 @@ description: How toern.ino pin defines line up with toern_revH nets.
 
 # Firmware ↔ rev H pin map
 
-Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino). Net names below match the rev H netlist (`hardware/PCB/toern_revH/toern_revH.net`). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
+Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino). Net names below match the rev H netlist (`hardware/PCB/toern_revH/toern_revH.net`). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
 
 Hardware selection lives in `toern_hardware.h`: `exttouch=false` selects the
 capacitive panel without faders; `exttouch=true` selects buttons A–D and faders
-together, including the remote encoder address order and approximately 35 kHz
+together, including approximately 35 kHz
 I²C. There is no independent fader setting. The standard panel uses 100 kHz.
 
 ## Core defines
@@ -23,8 +23,8 @@ I²C. There is no independent fader setting. The standard panel uses 100 kHz.
 | `SWITCH_1` | **2** | Touch / TTP223 — single mode |
 | `SWITCH_2` | **3** | Touch — menu |
 | `SWITCH_3` | **4** | Touch — record |
-| `SWITCH_4` | **6** | Extra switch net (board-dependent) |
-| `SWITCH_5` | **39** | Extra switch net (board-dependent) |
+| `SWITCH_4` | **6** | Touch 4: audition |
+| `SWITCH_5` | **39** | Touch 5: FN |
 | `BATT_ADC_PIN` | **A16** (40) | VBAT divider |
 
 
@@ -48,4 +48,10 @@ MIDI on **Serial8** uses pins **34/35** (`RX8`/`TX8`) with enlarged buffers — 
 
 ## Performance input mapping
 
-Capacitive `exttouch=false` exposes all five pads: T1 SINGLE/exit, T2 menu, T3 REC, T4 audition, T5 FN. Playback-only fill is **T4+T5**. External `exttouch=true` exposes A–D plus eight faders: A/B/C on **J13** (same Teensy pins as T1/T2/T3), D on **J14-1** (T5/FN); fill remains **C+D**. Index 3 (T4 audition) has no external button. TOUCHY uses the pad identities: external D plays pad 5. See [mode arbitration](../core/modes#performance-fill-arbitration).
+Capacitive `exttouch=false` exposes all five pads: T1 SINGLE/exit, T2 menu, T3 REC, T4 audition, T5 FN. Playback-only fill is **T4+T5**. External `exttouch=true` exposes A–D plus four NeoSlider positions (voices 1–4): A/B/C on **J13** (same Teensy pins as T1/T2/T3), D on **J14-1** (T5/FN); fill remains **C+D**. Index 3 (T4 audition) has no external button. TOUCHY uses the pad identities: external D plays pad 5. See [mode arbitration](../core/modes#performance-fill-arbitration).
+
+## Current profile and revision checks
+
+The source defaults `TOERN_EXT_TOUCH=0`; `teensy41-modulr` sets it to 1. Encoder addresses remain **0x01, 0x41, 0x20, 0x61**. `neoSliderDisabledMask` is currently zero: all four NeoSliders are enabled, including index 1 (voice 2, address 0x31), with probe, ADC and LED I/O active.
+
+For revJ connector placement and pad/net inspection, use [J13](https://inside.toern.live/#J13), [J14](https://inside.toern.live/#J14), [J9 matrix](https://inside.toern.live/#J9) and the [explorer guide](./board-explorer). The inherited revH tables above do not document revJ USB host wiring; [J33](https://inside.toern.live/#J33) and CN3–CN7 are separate from device USB J4/CN1/CN2.

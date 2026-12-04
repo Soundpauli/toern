@@ -1621,7 +1621,8 @@ a:focus-visible {
 /* Voice ladder (colour reference) */
 .hb-voices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   gap: 0.55rem;
   margin: 1rem 0 1.5rem;
 }
@@ -2740,3 +2741,8 @@ html[data-matrix-width="32"] canvas.led-matrix { max-width: 100%; }
 .hb-language select { width: 100%; min-height: 36px; padding: .4rem .5rem; border: 1px solid var(--sidebar-line); background: var(--paper, #fff); color: var(--text); font: inherit; font-size: .8rem; }
 .hb-language select:focus-visible { outline: 2px solid var(--section-signal); outline-offset: 3px; }
 .hb-language__note { margin: .5rem 0 0; color: var(--sidebar-muted); font-size: .72rem; line-height: 1.5; }
+
+/* Current panel first; retain narrow panels as an explicit legacy choice. */
+.hb-layout-legacy { font-size: .85em; margin-top: .5rem; }
+.hb-layout-legacy summary { cursor: pointer; }
+.hb-layout-legacy button { margin-top: .4rem; }

@@ -1374,7 +1374,7 @@ FLASHMEM void drawCtrlVolumeOverlay(int volume) {
 
   for (int x = startX; x <= endX; ++x) {
     for (int y = 1; y <= volume; ++y) {
-      uint8_t hue = mapf(y, 1, 16, 0, 96);         // Red -> Green
+      uint8_t hue = mapf(y, 1, 16, 96, 0);         // Green -> Red (maximum volume)
       uint8_t value = mapf(y, 1, 16, 180, 255);    // Brighter towards the top
       CRGB color = CHSV(hue, 255, value);
       light(x, y, color);

@@ -58,7 +58,7 @@ This project is licensed under the [GPL-3.0](LICENSE). The copy in this reposito
 
 ## TŒRN standalone build
 
-This fork presents the bundled v3.0 and Beta firmware presets in the shared TŒRN tool design. Its page also runs directly from a static HTTP server. For an independent production deployment:
+This fork presents the current standard v3.04 firmware presets (capacitive and MODULR external touch) in the shared TŒRN tool design. Its page also runs directly from a static HTTP server. For an independent production deployment:
 
 ```bash
 npm ci
@@ -78,8 +78,8 @@ there is no brightness question. Back retains answers; session storage
 keeps them while switching firmware or refreshing the page.
 
 On the review screen, connect the running instrument at 115200 baud, then apply.
-The included Beta and BETA-MODULR builds support `CONFIG` v1. Stable v3.0 remains
-available unchanged and requires a Beta update before setup can be applied.
+Both current standard builds support `CONFIG` v1 and guided setup directly.
+The capacitive build is selected by default; choose MODULR for external touch.
 The browser constructs all 60 settings bytes, keeps the connected panel layout,
 and leaves kit identity, SP0 flags and pattern/sample files alone. The instrument
 validates the complete block, checks the previous CRC, waits for audio to settle,
@@ -173,3 +173,16 @@ an existing arranger sequence. Older session drafts are migrated with defaults
 for new questions and their previous implied CTRL/subpattern selections kept.
 Applying a setup refreshes the physical CTRL encoder, page/mute mode and idle
 screensaver timer immediately, including when the device already shows DRAW.
+
+## Standard 3.04 release
+
+The active release files are `public/toern_firmware_3.04.ino.hex` (capacitive)
+and `public/toern_firmware_3.04_modulr.ino.hex` (external touch, fader 2 enabled).
+They are the current tested PlatformIO `teensy41` and `teensy41-modulr` images.
+Historical Beta files remain archived but are not selectable presets.
+`sync-firmware-version.mjs` verifies the versioned HEX files exist and generates
+`public/firmware-version.json` from the firmware's `VERSION` before each build.
+
+Production: upload `dist/assets/` first, then `dist/index.html` to
+`root@tyng.app:/var/www/firmware.tyng.app/` (also serves firmware.toern.live).
+Keep older hashed assets available for already-open browser pages.

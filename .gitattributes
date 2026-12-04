@@ -25,7 +25,7 @@ docs/handbook/** linguist-documentation
 # Built / vendored web tool assets
 tools/sim/dist/assets/** linguist-generated
 tools/firmware/dist/** linguist-generated
-tools/firmware/public/*.hex linguist-generated
+tools/firmware/public/*.hex linguist-generated -text -whitespace
 tools/audioconvert/ffmpeg-core.* linguist-vendored
 tools/audioconvert/jszip.mjs linguist-vendored
 tools/audioconvert/SD-CARD-CONTENT/** linguist-vendored

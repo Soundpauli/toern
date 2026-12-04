@@ -59,3 +59,7 @@ Keep technical facts, scope, ranges, gestures and consequences clear. Destructiv
 operations need direct instructions. Parameter lists and quick-reference captions
 can stay short; jokes must not make a setting harder to find. English remains an
 independent edition, and its wording is not edited to accommodate this edition.
+
+## Current accuracy baseline
+
+The 2026-12-03 update follows firmware v3.03e and leads with 32×16. Keep 16×16 under the explicit Legacy panel choice. Native banks are A–H; the browser MIDI importer currently fills A–E only. Preserve that distinction. Fun copy must retain current ranges, deadlines, gestures and save consequences; check the English source and firmware together before rewriting a technical paragraph. Recheck attack curves, output tapers and hardware revision before reusing older explanations.

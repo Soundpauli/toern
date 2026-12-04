@@ -6,7 +6,7 @@ description: Matrix drawing and encoder RGB.
 
 # UI & LEDs
 
-The standard 32×16 matrix (16×16 optional) is both display and note grid. Drawing primitives live in `toern_ui.ino`.
+The current 32×16 matrix (16×16 retained as a legacy layout) is both display and note grid. Drawing primitives live in `toern_ui.ino`.
 
 **Y axis:** row 1 (`y == 1`) is lower than row 16. Down = toward row 1 (decrease `y`). Up = toward row 16 (increase `y`).
 
@@ -18,7 +18,7 @@ The standard 32×16 matrix (16×16 optional) is both display and note grid. Draw
 | `light_single(...)` | Address a specific module |
 | `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view |
 | `drawIndicator` | Encoder-related on-matrix cues |
-| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right when CRSR is CHNR and CTRL is PAGE: digits on rows 11–15, no underline. The channel overlay stays on the left. |
+| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right when CTRL is PAGE, in both NORM and CHNR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
 
 Colors come from `colors.h` and mode `knobcolor[]` values.
 
@@ -37,14 +37,13 @@ Colors come from `colors.h` and mode `knobcolor[]` values.
 Fader ADC reads retain the upstream seesaw conversion wait of 500 µs. LED
 feedback sends at most one slider update every 20 ms across the panel; failed
 buffer/SHOW writes remain pending instead of marking the bar as displayed.
-Set `TOERN_FADER_LEDS=0` in `toern_hardware.h` for a comparison build that keeps
+Historical diagnostic builds used `TOERN_FADER_LEDS=0` in `toern_hardware.h` for a comparison build that keeps
 ADC/volume control active but skips NeoPixel setup and updates.
 For further isolation, `TOERN_FADER_DIAGNOSTIC_MODE` is 0=normal, 1=no runtime
 fader polling, 2=ADC reads only (no mute, amplitude, overlay or LED targets).
 Modes 1/2 still initialize the faders, retain unity velocity scales, and leave
 external buttons active. Use `TOERN_FADER_LEDS=0` with these comparison builds.
-Panel speed
-remains approximately 35 kHz in either build.
+These diagnostic macros are not present in the current `toern_hardware.h`; do not assume defining them changes the current binary. Current panel speed is approximately 35 kHz with `exttouch=true`.
 
 A Teensy fault report survives startup and is printed once when a serial monitor
 is attached in `loop()`, without writing to SD. Breadcrumb 1 is `0xFAD0iiSS`:
@@ -75,8 +74,14 @@ In note detail, the condition fraction belongs under encoder 3 and voice volume 
 
 ## Fader authority and transient overlays
 
-The external panel services all eight sliders round-robin, one ADC transaction per 2 ms moving / 4 ms idle tick. Menu, SMP browse, mute/solo and multiple moving sliders must not suppress polling; sample capture/active SD-preview bus guards still apply. Slow changes accumulate against the last accepted raw position; entering/leaving either stop bypasses quantization hysteresis. Failed ADC reads retain the previous position.
+The external panel services the enabled positions among four NeoSliders (voices 1–4) round-robin, one ADC transaction per 2 ms moving / 4 ms idle tick. Menu, SMP browse, mute/solo and multiple moving sliders must not suppress polling; sample capture/active SD-preview bus guards still apply. Slow changes accumulate against the last accepted raw position; entering/leaving either stop bypasses quantization hysteresis. Failed ADC reads retain the previous position.
 
 Faders set per-note amplitude/velocity scaling and mute at the bottom stop; they do not overwrite `SMP.channelVol`. `restoredMuteWithFaderPriority()` overrides stale temporary solo/full-mute snapshots with the initialized, present slider position. Unavailable or unread sliders retain the snapshot behavior. Separate matrix lanes animate concurrently and are composited temporarily in `FastLEDshow()`; the saved framebuffer is restored after presentation. The FILL confirmation is composed last and uses the captured request voice color.
 
 CHNR includes sample voices 1–8 and synths 11/13/14. Sample helpers retain their upper position. Synth text uses y=3, border y=9 and background y=2…8. The page helper remains on the right.
+
+## Current volume and hardware overlays
+
+`drawCtrlVolumeOverlay()` maps rows 1–16 from HSV hue 96 to 0: green at low level, red at maximum. Zero retains the dim red mute dot. Coordinates come from `getIndicatorXPositions(2, ...)`; do not hard-code narrow-panel columns in ports. NeoSlider overlays are per-position, transient and composited at presentation time.
+
+The main geometry is 32 columns × 16 rows, giving eight pages in 256 steps. Legacy 16-column devices still have 16 pages. Retain layout-aware primitives and tests while leading documentation/examples with 32 columns. [J9 matrix](https://inside.toern.live/#J9), [J11.5 strip](https://inside.toern.live/#J11.5) and the [explorer guide](../hardware/board-explorer) locate the physical outputs.

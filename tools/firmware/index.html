@@ -122,21 +122,6 @@
       accent-color: var(--accent);
       cursor: pointer;
     }
-    .teensy-beta-warning {
-      display: none;
-      margin-top: 1rem;
-      padding: 1rem;
-      background: rgba(255, 59, 48, 0.12);
-      border: 1px solid rgba(255, 59, 48, 0.4);
-      border-radius: 8px;
-      font-family: var(--font-body);
-      font-size: 0.9rem;
-      color: var(--text-p);
-      line-height: 1.5;
-    }
-    .teensy-beta-warning.is-visible {
-      display: block;
-    }
     .teensy-loaded {
       font-family: var(--font-tech);
       font-size: 0.85rem;
@@ -359,21 +344,14 @@
           <h2>1. Firmware</h2>
           <p>Choose which firmware version to flash.</p>
           <div class="teensy-firmware-options">
-            <label class="teensy-firmware-option">
+            <label class="teensy-firmware-option" id="firmwareStableLabel">
               <input type="radio" name="firmware" value="stable" id="firmwareStable" checked>
-              v3.0
+              v3.04 · capacitive touch
             </label>
-            <label class="teensy-firmware-option" id="firmwareBetaLabel">
-              <input type="radio" name="firmware" value="beta" id="firmwareBeta">
-              Beta
+            <label class="teensy-firmware-option" id="firmwareModulrLabel">
+              <input type="radio" name="firmware" value="stable-modulr" id="firmwareModulr">
+              v3.04 MODULR · external touch
             </label>
-            <label class="teensy-firmware-option" id="firmwareBetaModulrLabel">
-              <input type="radio" name="firmware" value="beta-modulr" id="firmwareBetaModulr">
-              BETA-MODULR
-            </label>
-          </div>
-          <div class="teensy-beta-warning" id="betaWarning">
-            Careful: this is a beta and might introduce troubles, including losing data or settings of your unit. Use at your own risk.
           </div>
           <p class="teensy-ram-link"><a href="ram-test.html">RAM test · 16 MB →</a></p>
         </div>

@@ -26,7 +26,7 @@ flowchart TB
   end
 
   subgraph out [Outputs]
-    LED[LED grid: 16×16 or 32×16]
+    LED[LED grid: 32×16; legacy 16×16]
     ENCLED[Encoder RGB]
     AUDIO[Audio graph]
     MIDI_OUT[MIDI out / clock]

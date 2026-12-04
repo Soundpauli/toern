@@ -60,10 +60,11 @@ const sidebars = {
     },
     {
       type: 'category',
-      label: 'Hardware (rev H)',
+      label: 'Hardware (revJ)',
       collapsed: false,
       items: [
         'hardware/overview',
+        'hardware/board-explorer',
         'hardware/connectors',
         'hardware/power',
         'hardware/firmware-pins',

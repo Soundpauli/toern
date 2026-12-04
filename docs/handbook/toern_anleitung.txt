@@ -1,3 +1,7 @@
+ARCHIVED LEGACY GUIDE — retained for older hardware only.
+For firmware v3.03e and the current 32×16 panel, use index.html and its linked chapters.
+The historical instructions below are not the current operating reference.
+
 
 Basics:
 

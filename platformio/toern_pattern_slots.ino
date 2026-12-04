@@ -5,7 +5,7 @@ using SubpatternIoResult = toern_pattern_io::Result;
 struct SubpatternMetadata {
   uint8_t length[16]{},longest=1;
   uint16_t pages[16]{},rows[16]{},mask=0;
-  bool has[maxPages+1]{};
+  bool has[maxPages+1]{},mutes[maxPages][maxY]{};
   unsigned last=1;
 };
 static SubpatternMetadata subpatternMetadata[toern_pattern_slots::count],subpatternBuilding;
@@ -16,6 +16,13 @@ static bool subpatternSwitchArmed=false;
 static bool subpatternGridReady=false,subpatternViewOn=false,subpatternViewDirty=false;
 static uint8_t subpatternGridSlot=255,subpatternViewSlot=0;
 static unsigned subpatternViewPage=1,subpatternSelectedPage=0;
+static unsigned subpatternPendingPage=0,subpatternAppliedPage=1,subpatternAppliedX=1;
+static bool subpatternPageCopyBusy=false;
+static uint8_t subpatternPageCopySlot=0;
+static unsigned subpatternPageCopyPage=1,subpatternPageCopyWidth=0,subpatternPageCopyFile=0;
+DMAMEM static Note subpatternPageCopyNotes[32][maxY];
+static bool subpatternPageCopyMutes[maxY];
+static void serviceSubpatternPageCopy();
 static SubpatternReader subpatternReadJob;
 static SubpatternWriter subpatternWriteJob;
 static uint8_t subpatternWritingSlot=255,subpatternLoadingSlot=255,subpatternCandidate=0;
@@ -38,12 +45,13 @@ FLASHMEM static void subpatternFailure(){subpatternSuccessUntil=0;subpatternErro
 FLASHMEM static void subpatternCancelPreview() {
   subpatternReadJob.cancel();subpatternLoadPhase=SubLoadIdle;subpatternLoadingSlot=255;
   subpatternViewOn=false;subpatternViewDirty=false;subpatternSwitchArmed=false;
-  subpatternGridReady=false;subpatternGridSlot=255;subpatternSelectedPage=0;
+  subpatternGridReady=false;subpatternGridSlot=255;subpatternSelectedPage=0;subpatternPendingPage=0;
 }
 static void cancelLaunchpadSlotMasks();
 static bool serviceLaunchpadSlotMasks();
 
 FLASHMEM static void resetFileSubpattern() {
+  subpatternPageCopyBusy=false;
   stopAutogen();
   cancelLaunchpadSlotMasks();
   subpatternWriteJob.abandon(SD);subpatternWritingSlot=255;
@@ -125,11 +133,25 @@ FLASHMEM static bool subpatternRamHasNotes(const Note (*grid)[maxY+1]) {
     if(grid[x][y].channel>=1&&grid[x][y].channel<=16)return true;
   return false;
 }
+// Foreground-only occupancy. Read the resident grid, not metadata from a
+// previous panel width or edit. Channel presence defines a placed note.
+FLASHMEM static uint16_t subpatternRamPageMask(const Note (*grid)[maxY+1]) {
+  if(!grid||!maxX)return 0;
+  uint16_t mask=0;
+  for(unsigned x=1;x<maxlen&&x<=MAX_STEPS;++x) {
+    const unsigned page=(x-1)/maxX;
+    if(page>=maxPages||page>=16)break;
+    if(mask&(1u<<page))continue;
+    for(unsigned y=1;y<=maxY;++y)
+      if(grid[x][y].channel>=1&&grid[x][y].channel<=16){mask|=1u<<page;break;}
+  }
+  return mask;
+}
 FLASHMEM static uint8_t subpatternContentMask(unsigned file) {
   if(file<1||file>999)return 0;
   uint8_t mask=subpatternContentRevision==patternStorageRevision?subpatternContentMasks[file]:0;
-  if(file==loadedPatternFile())for(uint8_t slot=0;slot<toern_pattern_slots::count;++slot)if(subpatternCache[slot]) {
-    if(subpatternRamHasNotes(subpatternCache[slot]))mask|=1u<<slot;
+  if(file==loadedPatternFile())for(uint8_t slot=0;slot<toern_pattern_slots::count;++slot)if(slot==subpatternSlot||subpatternCache[slot]) {
+    if(subpatternRamHasNotes(slot==subpatternSlot?note:subpatternCache[slot]))mask|=1u<<slot;
     else mask&=~(1u<<slot);
   }
   return mask;
@@ -196,7 +218,7 @@ FLASHMEM static Note (*subpatternFreeBank())[maxY+1] {
   return nullptr;
 }
 FLASHMEM static void subpatternAddMetadata(SubpatternMetadata &meta,unsigned cell,const Note &value) {
-  if(!value.channel||maxX==0)return;
+  if(value.channel<1||value.channel>16||maxX==0)return;
   const unsigned x=cell/maxY+1,y=cell%maxY+1,page=(x-1)/maxX+1;
   if(page>maxPages||page>(unsigned)effectivePageCount())return;
   meta.has[page]=true;meta.mask|=1u<<(page-1);meta.last=std::max(meta.last,page);
@@ -207,7 +229,7 @@ FLASHMEM static void subpatternStartLoad(uint8_t slot) {
   subpatternReadJob.cancel();subpatternLoadingSlot=slot;subpatternGridReady=false;subpatternGridSlot=255;
   subpatternLoadWidth=maxX;subpatternCandidate=0;subpatternSawInvalid=false;subpatternRecovered=false;
   subpatternBuilding=SubpatternMetadata{};subpatternMetaCell=0;
-  if(subpatternCache[slot]) {subpatternGrid=subpatternCache[slot];subpatternLoadPhase=SubLoadMeta;return;}
+  if(subpatternCache[slot]) {memcpy(subpatternBuilding.mutes,subpatternMetadata[slot].mutes,sizeof(pageMutes));subpatternGrid=subpatternCache[slot];subpatternLoadPhase=SubLoadMeta;return;}
   subpatternGrid=subpatternFreeBank();
   if(!subpatternGrid){subpatternLoadPhase=SubLoadIdle;subpatternFailure();return;}
   subpatternClearCell=0;subpatternLoadPhase=SubLoadClear;
@@ -225,7 +247,7 @@ FLASHMEM static void serviceSubpatternLoad() {
       auto exists=[](const char *p){return SD.exists(p);};
       if(!toern_pattern_slots::resolve(path,sizeof(path),subpatternFile,subpatternLoadingSlot,exists))
         toern_pattern_slots::path(path,sizeof(path),subpatternFile,subpatternLoadingSlot);
-      subpatternReadJob.begin(path,false,subpatternGrid);subpatternLoadPhase=SubLoadRead;
+      subpatternReadJob.begin(path,false,subpatternGrid,maxX,&subpatternBuilding.mutes[0][0],offsetof(Device,pageMutes),sizeof(pageMutes));subpatternLoadPhase=SubLoadRead;
     }
     return;
   }
@@ -239,7 +261,7 @@ FLASHMEM static void serviceSubpatternLoad() {
     if(++subpatternCandidate<3) {
       char base[36],path[44];toern_pattern_slots::path(base,sizeof(base),subpatternFile,subpatternLoadingSlot);
       snprintf(path,sizeof(path),"%s.%s",base,subpatternCandidate==1?"tmp":"bak");
-      subpatternReadJob.begin(path,subpatternCandidate==1,subpatternGrid);return;
+      subpatternReadJob.begin(path,subpatternCandidate==1,subpatternGrid,maxX,&subpatternBuilding.mutes[0][0],offsetof(Device,pageMutes),sizeof(pageMutes));return;
     }
     if(subpatternSawInvalid){subpatternCancelPreview();subpatternSelector=false;subpatternFailure();return;}
     subpatternEmptyMask|=1u<<subpatternLoadingSlot;subpatternLoadPhase=SubLoadMeta;return;
@@ -275,7 +297,7 @@ FLASHMEM static void subpatternShowVisible(uint8_t slot) {
 }
 FLASHMEM static bool subpatternTurn(int delta) {
   stopAutogen();
-  if(!subpatternsEnabled||fastRecordActive||isRecording||childLockEnabled||imageMode||subpatternReady
+  if(!subpatternsEnabled||subpatternPageCopyBusy||fastRecordActive||isRecording||childLockEnabled||imageMode||subpatternReady
       ||subpatternApplied||patternFamilyBusy()||subpatternFile>999||loadedPatternFile()<1)return true;
   if(!subpatternSelector){
     subpatternErrorUntil=0;subpatternSuccessUntil=0;
@@ -301,18 +323,39 @@ FLASHMEM static bool subpatternPageTurn(int delta) {
 }
 FLASHMEM static bool subpatternOverlayVisible() {
   return (currentMode==&draw||currentMode==&loadSaveTrack) &&
-    ((currentMode==&draw&&((fnHeld&&subpatternSelector)||subpatternSwitchArmed||subpatternReady))||patternFamilyBusy()
+    ((currentMode==&draw&&((fnHeld&&subpatternSelector)||subpatternSwitchArmed||subpatternReady))||patternFamilyBusy()||subpatternPageCopyBusy
       ||(int32_t)(subpatternErrorUntil-millis())>0||(int32_t)(subpatternSuccessUntil-millis())>0);
 }
 FLASHMEM static void drawSubpatternOverlay() {
+  if(subpatternPageCopyBusy){drawCenteredOverlayLabel("COPY",UI_BLUE);return;}
   if(patternFamilyBusy()){drawCenteredOverlayLabel("WAIT",UI_BLUE);return;}
   if((int32_t)(subpatternSuccessUntil-millis())>0){drawStorageResultFrame(true,false,700u-(subpatternSuccessUntil-millis()));return;}
   if((int32_t)(subpatternErrorUntil-millis())>0){drawStorageResultFrame(false,false,std::min(600u,1200u-(unsigned)(subpatternErrorUntil-millis())));return;}
   char text[6];
   const unsigned maxPg=std::min((unsigned)std::max(effectivePageCount(),1),(unsigned)maxPages);
-  const unsigned page=std::min(std::max(subpatternSelectedPage?subpatternSelectedPage:std::max(GLOB.edit,1u),1u),maxPg);
+  const unsigned requestedPage=subpatternReady?subpatternPendingPage:subpatternSelectedPage;
+  const unsigned page=std::min(std::max(requestedPage?requestedPage:std::max(GLOB.edit,1u),1u),maxPg);
   snprintf(text,sizeof(text),"%c%u",'A'+subpatternSelected,page);
-  drawCenteredOverlayLabel(text,subpatternCellHasNotes(subpatternSelected,page)?UI_GREEN:UI_BLUE);
+  const CRGB labelColor=subpatternCellHasNotes(subpatternSelected,page)?UI_GREEN:UI_BLUE;
+  if(maxX<32){drawCenteredOverlayLabel(text,labelColor);return;}
+  // The overlay is transient: FastLEDshow restores the underlying note matrix.
+  for(unsigned x=1;x<=maxX;++x)for(unsigned y=1;y<=maxY;++y)light(x,y,CRGB(0,0,0));
+  drawText(text,2,7,labelColor);
+  const unsigned pageBase=((page-1)/8)*8+1;
+  const unsigned currentPage=isNowPlaying?launchpadPlayheadPage():std::max(GLOB.edit,1u);
+  const uint32_t now=millis();
+  for(uint8_t slot=0;slot<toern_pattern_slots::count;++slot) {
+    const uint16_t mask=launchpadSubpatternPageMask(slot);
+    for(unsigned col=0;col<8;++col) {
+      const unsigned p=pageBase+col;
+      if(p>maxPg)continue;
+      const bool notes=(mask&(1u<<(p-1)))!=0;
+      const bool current=slot==subpatternSlot&&p==currentPage;
+      const bool selected=slot==subpatternSelected&&p==page;
+      const uint32_t rgb=toern_subpattern_visual::cellRgb(slot,notes,current,selected,now);
+      light((int)maxX-14+2*col,15-2*slot,CRGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
+    }
+  }
 }
 FLASHMEM static bool subpatternFnRelease() {
   if(!subpatternSelector)return false;
@@ -340,10 +383,11 @@ static bool subpatternCommitAtStepStart() {
   const auto &meta=subpatternMetadata[subpatternSlot];
   memcpy(voicePageLen,meta.length,sizeof(voicePageLen));memcpy(voicePageMask,meta.pages,sizeof(voicePageMask));
   memcpy(voiceRowMask,meta.rows,sizeof(voiceRowMask));memcpy(hasNotes,meta.has,sizeof(hasNotes));
+  memcpy(pageMutes,meta.mutes,sizeof(pageMutes));memcpy(SMP.pageMutes,meta.mutes,sizeof(pageMutes));
   voiceModePages=meta.longest;lastPage=meta.last;
   for(int ch=0;ch<16;++ch)voiceLoopCount[ch]=1;
   const unsigned maxPg=std::min((unsigned)std::max(effectivePageCount(),1),(unsigned)maxPages);
-  unsigned page=subpatternSelectedPage;
+  unsigned page=subpatternPendingPage;
   if(page<1||page>maxPg){
     page=std::max(GLOB.edit,1u);
     if(page>maxPg||!hasNotes[page]){page=1;for(unsigned p=1;p<=maxPg;++p)if(hasNotes[p]){page=p;break;}}
@@ -351,14 +395,37 @@ static bool subpatternCommitAtStepStart() {
   const unsigned col=maxX&&GLOB.x?((GLOB.x-1)%maxX+1):1;
   GLOB.page=GLOB.edit=page;editpage=page;GLOB.x=(page-1)*maxX+col;beat=beatForUI=(page-1)*maxX+1;
   loopCount=1;pendingPage=0;SMP.file=subpatternFile;
+  for(unsigned ch=0;ch<maxY;++ch)SMP.mute[ch]=SMP_PATTERN_MODE?pageMutes[page-1][ch]:globalMutes[ch];
   if(subpatternEmptyMask&(1u<<subpatternSlot))subpatternDirtyMask|=1u<<subpatternSlot;
   subpatternReady=false;subpatternBoundary=false;subpatternSwitchArmed=false;subpatternViewOn=false;
-  subpatternGridReady=false;subpatternSelectedPage=0;__DMB();subpatternApplied=true;return true;
+  subpatternAppliedPage=page;subpatternAppliedX=GLOB.x;
+  subpatternGridReady=false;subpatternSelectedPage=0;subpatternPendingPage=0;__DMB();subpatternApplied=true;return true;
+}
+// A stale encoder read after an ISR commit must not become the new edit page.
+// Acknowledge the frozen committed coordinates before handling newer input.
+FLASHMEM static void applyCommittedSubpatternUi() {
+  if(!subpatternApplied)return;
+  {
+    toern_audio::StateGuard guard;
+    if(!subpatternApplied)return;
+    GLOB.edit=subpatternAppliedPage;editpage=subpatternAppliedPage;GLOB.x=subpatternAppliedX;
+    subpatternApplied=false;
+  }
+  if(currentMode==&draw||currentMode==&singleMode){
+    currentMode->pos[3]=GLOB.x;Encoder[3].writeCounter((int32_t)GLOB.x);
+    if(ctrlMode==0){currentMode->pos[1]=GLOB.edit;Encoder[1].writeMax((int32_t)encoderPageMax());Encoder[1].writeCounter((int32_t)GLOB.edit);}
+    applyDrawSingleYEncoderLimits();
+  }
+}
+void subpatternRememberPageMute(unsigned page,int channel,bool muted) {
+  if(subpatternSlot<toern_pattern_slots::count&&page>=1&&page<=maxPages&&channel>=0&&channel<(int)maxY)
+    subpatternMetadata[subpatternSlot].mutes[page-1][channel]=muted;
 }
 void subpatternSyncActiveMetadata() {
   if(subpatternSlot>=toern_pattern_slots::count)return;
   if(!subpatternCache[subpatternSlot])subpatternCache[subpatternSlot]=note;
   auto &meta=subpatternMetadata[subpatternSlot];meta=SubpatternMetadata{};
+  memcpy(meta.mutes,pageMutes,sizeof(pageMutes));
   memcpy(meta.length,voicePageLen,sizeof(voicePageLen));memcpy(meta.pages,voicePageMask,sizeof(voicePageMask));
   memcpy(meta.rows,voiceRowMask,sizeof(voiceRowMask));memcpy(meta.has,hasNotes,sizeof(hasNotes));
   meta.longest=voiceModePages;meta.last=lastPage;
@@ -376,7 +443,7 @@ void subpatternNotePagesLoaded() {
 const char *subpatternTransferError() {
   if(!subpatternsEnabled)return "ERR SUBP_OFF";
   if(loadedPatternFile()<1||loadedPatternFile()>999)return "ERR NO_FAMILY";
-  if(patternFamilyBusy()||fastRecordActive||isRecording||childLockEnabled||imageMode)return "ERR BUSY";
+  if(patternFamilyBusy()||subpatternPageCopyBusy||fastRecordActive||isRecording||childLockEnabled||imageMode)return "ERR BUSY";
   return nullptr;
 }
 bool beginTransferredSubpattern(uint8_t slot) {
@@ -397,6 +464,7 @@ bool beginTransferredSubpattern(uint8_t slot) {
 void finishTransferredSubpattern() {
   updateLastPage();
   auto &meta=subpatternMetadata[subpatternSlot];meta=SubpatternMetadata{};
+  memcpy(meta.mutes,pageMutes,sizeof(pageMutes));
   for(unsigned cell=0;cell<MAX_STEPS*maxY;++cell)
     subpatternAddMetadata(meta,cell,note[cell/maxY+1][cell%maxY+1]);
   subpatternDirtyMask|=1u<<subpatternSlot;
@@ -410,7 +478,7 @@ void finishTransferredSubpattern() {
 bool subpatternBrowsePageMask(uint16_t *mask) {
   const uint8_t slot=subpatternSelector?subpatternSelected:subpatternViewSlot;
   if(!mask||!subpatternViewOn||slot>=toern_pattern_slots::count||!subpatternCache[slot])return false;
-  *mask=subpatternMetadata[slot].mask;return true;
+  *mask=subpatternRamPageMask(slot==subpatternSlot?note:subpatternCache[slot]);return true;
 }
 bool subpatternPreviewVisible(){return subpatternViewOn&&subpatternCache[subpatternViewSlot];}
 Note *subpatternViewedNote(unsigned ix,unsigned iy) {
@@ -442,29 +510,26 @@ FLASHMEM static void stageSelectedSubpattern() {
   if(subpatternViewDirty||!subpatternViewOn)subpatternShowVisible(target);
   if(!subpatternSwitchArmed)return;
   if(target==subpatternSlot){subpatternCancelPreview();return;}
+  updateLastPage(); // Capture outgoing RAM occupancy before the ISR can switch banks.
   toern_audio::StateGuard guard;
   if(!subpatternSwitchArmed||!subpatternGridReady||subpatternGridSlot!=target||subpatternSlot==target)return;
-  subpatternPendingSlot=target;__DMB();subpatternReady=true;
+  subpatternPendingSlot=target;subpatternPendingPage=subpatternSelectedPage;__DMB();subpatternReady=true;
   if(!isNowPlaying)subpatternCommitAtStepStart();
 }
 bool autogenStorageReady(){
-  return !patternFamilyBusy()&&!subpatternWriteJob.busy()&&!subpatternWriteJob.incompleteTemporary()&&!subpatternSelector&&!subpatternSwitchArmed&&!subpatternReady;
+  return !subpatternPageCopyBusy&&!patternFamilyBusy()&&!subpatternWriteJob.busy()&&!subpatternWriteJob.incompleteTemporary()&&!subpatternSelector&&!subpatternSwitchArmed&&!subpatternReady;
 }
 FLASHMEM static void serviceSubpatterns() {
   if(autogenActive())return;
   if(currentMode!=&loadSaveTrack&&subpatternContentReading){cancelSubpatternContentRead();return;}
   if(patternFamilyBusy()){servicePatternFamilyJob();return;}
+  if(subpatternPageCopyBusy){serviceSubpatternPageCopy();return;}
   if(subpatternSelector&&currentMode!=&draw){subpatternSelector=false;subpatternCancelPreview();}
   if((!subpatternsEnabled||childLockEnabled||imageMode)&&(subpatternSelector||subpatternSwitchArmed||subpatternReady)) {
     subpatternReady=false;subpatternSelector=false;subpatternCancelPreview();
   }
   if(subpatternReady&&!isNowPlaying){toern_audio::StateGuard guard;subpatternCommitAtStepStart();}
-  if(subpatternApplied){
-    subpatternApplied=false;
-    if(currentMode==&draw||currentMode==&singleMode){currentMode->pos[3]=GLOB.x;Encoder[3].writeCounter((int32_t)GLOB.x);
-      if(ctrlMode==0){currentMode->pos[1]=GLOB.edit;Encoder[1].writeMax((int32_t)encoderPageMax());Encoder[1].writeCounter((int32_t)GLOB.edit);}
-      applyDrawSingleYEncoderLimits();}
-  }
+  applyCommittedSubpatternUi();
   if(subpatternWriteJob.busy()) {
     if(isNowPlaying||fastRecordActive||isRecording||subpatternSelector||subpatternSwitchArmed){
       subpatternWriteJob.abandon(SD);subpatternWritingSlot=255;
@@ -479,7 +544,12 @@ FLASHMEM static void serviceSubpatterns() {
       subpatternWritingSlot=255;subpatternOldSavePending=false;subpatternSaveNew=false;}
     return;
   }
-  if(subpatternSelector||subpatternSwitchArmed||subpatternReady){stageSelectedSubpattern();return;}
+  if(subpatternSelector||subpatternSwitchArmed||subpatternReady){
+    stageSelectedSubpattern();
+    // Only scan siblings after the selected bank's I/O tick has finished.
+    if(subpatternLoadPhase==SubLoadIdle)serviceLaunchpadSlotMasks();
+    return;
+  }
   if(!isNowPlaying&&!fastRecordActive&&!isRecording&&subpatternWriteJob.incompleteTemporary()
       &&(int32_t)(millis()-subpatternRetryAt)>=0){
     if(!subpatternWriteJob.abandon(SD)){subpatternRetryAt=millis()+1500;subpatternFailure();}
@@ -497,6 +567,7 @@ FLASHMEM static void serviceSubpatterns() {
       if(toern_pattern_slots::familyDir(folder,sizeof(folder),subpatternFile)&&!SD.exists(folder))SD.mkdir(folder);
       toern_pattern_slots::path(path,sizeof(path),subpatternFile,slot);
       Device settings;subpatternCaptureSettings(settings,subpatternFile);
+      if(slot!=subpatternSlot)memcpy(settings.pageMutes,subpatternMetadata[slot].mutes,sizeof(pageMutes));
       subpatternWriteJob.begin(path,subpatternCache[slot],settings,slot,0,FILE_WRITE_BEGIN);
       subpatternWritingSlot=slot;subpatternOldSavePending=true;return;
     }
@@ -603,7 +674,8 @@ static PatternFamilyPhase patternFamilyPhase=FamilyIdle;
 static unsigned patternFamilyTarget=0,patternFamilySource=0;
 static uint8_t patternFamilySlot=0,patternFamilyPart=0,patternFamilySourceMask=0,patternFamilyOldMask=0;
 static uint8_t patternFamilyStaged=0,patternFamilyMoved=0,patternFamilyInstalled=0,patternFamilyCandidate=0;
-static bool patternFamilyOverwrite=false,patternFamilySingle=false,patternFamilyFailed=false;
+static bool patternFamilyOverwrite=false,patternFamilyFailed=false;
+static uint8_t patternFamilyProgress=0;
 static SubpatternReader patternFamilyReader;
 static SubpatternWriter patternFamilyWriter;
 static Device patternFamilySettings;
@@ -632,34 +704,40 @@ FLASHMEM static void patternFamilyAbort() {
   patternFamilyReader.cancel();if(patternFamilyIn)patternFamilyIn.close();if(patternFamilyOut)patternFamilyOut.close();
   patternFamilySlot=0;patternFamilyPart=0;patternFamilyPhase=FamilyRollbackRemove;
 }
+// A manual Save must not disappear merely because a background slot write is
+// running. Keep its dirty RAM bank, abandon the temporary safely, then save all.
+FLASHMEM static bool prepareManualPatternSave() {
+  if(subpatternWriteJob.busy()||subpatternWriteJob.incompleteTemporary()) {
+    if(!subpatternWriteJob.abandon(SD)){subpatternFailure();return false;}
+    subpatternWritingSlot=255;subpatternOldSavePending=false;subpatternSaveNew=false;
+  }
+  return true;
+}
 FLASHMEM static void queuePatternFamilySave(unsigned target) {
-  if(patternFamilyBusy()||subpatternWriteJob.busy()||subpatternWriteJob.incompleteTemporary())return;
+  if(patternFamilyBusy()||!prepareManualPatternSave())return;
   if(savedSubpatternMask(target)){openPatternConfirmation(target,false);return;}
   patternFamilyTarget=target;patternFamilySlot=0;patternFamilyPart=0;
   patternFamilyPhase=FamilyConfirmScan;
 }
 FLASHMEM static void beginPatternFamilySave(unsigned target,bool overwrite) {
   lastPatternSaveOk=false;
-  if(patternFamilyBusy()||subpatternWriteJob.busy()||subpatternWriteJob.incompleteTemporary()||subpatternSelector||subpatternSwitchArmed||subpatternReady
+  if(patternFamilyBusy()||subpatternPageCopyBusy||subpatternSelector||subpatternSwitchArmed||subpatternReady
       ||target<1||target>999||fastRecordActive||isRecording){subpatternFailure();return;}
+  if(!prepareManualPatternSave())return;
   cancelSubpatternContentRead();cancelLaunchpadSlotMasks();
   patternFamilyTarget=target;patternFamilySource=loadedPatternFile();patternFamilyOverwrite=overwrite;
   subpatternCaptureSettings(patternFamilySettings,target);
   patternFamilySourceMask=1u<<subpatternSlot;patternFamilyOldMask=0;patternFamilyStaged=0;
   patternFamilyMoved=patternFamilyInstalled=0;patternFamilySlot=0;patternFamilyPart=0;patternFamilyFailed=false;
-  patternFamilySingle=patternFamilySource>=1&&target==patternFamilySource;subpatternCancelPreview();
-  patternFamilySaveVisual=true;storageTransferBegin(false,true);
+  // Explicit Save commits the whole family, including dirty inactive letters.
+  subpatternCancelPreview();
+  patternFamilyProgress=0;patternFamilySaveVisual=true;storageTransferBegin(false,true);
   if(!SD.exists("patterns"))SD.mkdir("patterns");
   {
     char folder[20];
     if(toern_pattern_slots::familyDir(folder,sizeof(folder),target)&&!SD.exists(folder))SD.mkdir(folder);
   }
-  if(patternFamilySingle) {
-    char path[36];toern_pattern_slots::path(path,sizeof(path),target,subpatternSlot);
-    patternFamilySlot=subpatternSlot;
-    patternFamilyWriter.begin(path,note,patternFamilySettings,subpatternSlot,0,FILE_WRITE_BEGIN);
-    patternFamilyPhase=FamilyStageRam;
-  }else if(patternFamilySource<1) {
+  if(patternFamilySource<1) {
     for(uint8_t s=0;s<toern_pattern_slots::count;++s)
       if(subpatternCache[s])patternFamilySourceMask|=1u<<s;
     patternFamilyPhase=FamilyTargetCheck;
@@ -674,19 +752,22 @@ FLASHMEM static void beginPatternFamilyDelete(unsigned target) {
 FLASHMEM static void servicePatternFamilyJob() {
   if(!patternFamilyBusy()||fastRecordActive||isRecording)return;
   if(patternFamilySaveVisual&&storageTransferIs(false,true)) {
+    const unsigned slots=toern_pattern_slots::count;
+    const unsigned slot=std::min(slots,(unsigned)patternFamilySlot);
     unsigned percent=0;
-    if(patternFamilySingle)percent=patternFamilyWriter.progress()*95u/100u;
-    else if(patternFamilyPhase>=FamilyCleanupCheck&&patternFamilyPhase<=FamilyCleanupRemove)
-      percent=90u+std::min(5u,(unsigned)patternFamilySlot)*2u;
+    if(patternFamilyPhase>=FamilyCleanupCheck&&patternFamilyPhase<=FamilyCleanupRemove)
+      percent=90u+slot*9u/slots;
     else if(patternFamilyPhase>=FamilyInstall&&patternFamilyPhase<=FamilyMoveNew)
-      percent=80u+std::min(5u,(unsigned)patternFamilySlot)*2u;
+      percent=80u+slot*10u/slots;
     else if(patternFamilyPhase>=FamilyStage&&patternFamilyPhase<=FamilyCopyValidate) {
-      percent=10u+std::min(5u,(unsigned)patternFamilySlot)*14u;
-      if(patternFamilyPhase==FamilyStageRam)percent+=patternFamilyWriter.progress()*14u/100u;
+      unsigned fraction=0;
+      if(patternFamilyPhase==FamilyStageRam)fraction=patternFamilyWriter.progress();
       else if(patternFamilyPhase>=FamilyCopyRead&&patternFamilyPhase<=FamilyCopyValidate&&patternFamilyCopyTotal)
-        percent+=(unsigned)((uint64_t)(patternFamilyCopyTotal-patternFamilyLeft)*14u/patternFamilyCopyTotal);
+        fraction=(unsigned)((uint64_t)(patternFamilyCopyTotal-patternFamilyLeft)*100u/patternFamilyCopyTotal);
+      percent=10u+(slot*7000u+fraction*70u)/(slots*100u);
     }
-    storageTransferProgress(std::min(percent,99u));
+    patternFamilyProgress=std::max((unsigned)patternFamilyProgress,std::min(percent,99u));
+    storageTransferProgress(patternFamilyProgress);
   }
   char path[40],other[40];
   const auto result=SubpatternIoResult::Running;
@@ -698,7 +779,11 @@ FLASHMEM static void servicePatternFamilyJob() {
       if(SD.exists(path)){const unsigned target=patternFamilyTarget;patternFamilyPhase=FamilyIdle;openPatternConfirmation(target,false);return;}
       if(++patternFamilyPart==3){patternFamilyPart=0;if(++patternFamilySlot==toern_pattern_slots::count){const unsigned target=patternFamilyTarget;patternFamilyPhase=FamilyIdle;beginPatternFamilySave(target,false);}}return;
     case FamilySource:
-      if(subpatternCache[patternFamilySlot]){patternFamilySourceMask|=1u<<patternFamilySlot;patternFamilyPart=0;++patternFamilySlot;}
+      if(patternFamilySlot!=subpatternSlot && (deletedSubpatternSlots&(1u<<patternFamilySlot)) &&
+          (!subpatternCache[patternFamilySlot]||!subpatternRamHasNotes(subpatternCache[patternFamilySlot]))) {
+        // Saving another letter must not resurrect an explicitly deleted blank.
+        patternFamilyPart=0;++patternFamilySlot;
+      }else if(subpatternCache[patternFamilySlot]){patternFamilySourceMask|=1u<<patternFamilySlot;patternFamilyPart=0;++patternFamilySlot;}
       else {
         patternFamilyPath(path,sizeof(path),patternFamilySource,patternFamilySlot,patternFamilyPart);
         if(SD.exists(path)){patternFamilySourceMask|=1u<<patternFamilySlot;patternFamilyPart=0;++patternFamilySlot;}
@@ -745,6 +830,7 @@ FLASHMEM static void servicePatternFamilyJob() {
       const Note (*ramGrid)[maxY+1]=patternFamilySlot==subpatternSlot?note:subpatternCache[patternFamilySlot];
       if(ramGrid) {
         patternFamilyPath(path,sizeof(path),patternFamilyTarget,patternFamilySlot);
+        memcpy(patternFamilySettings.pageMutes,patternFamilySlot==subpatternSlot?pageMutes:subpatternMetadata[patternFamilySlot].mutes,sizeof(pageMutes));
         patternFamilyWriter.begin(path,ramGrid,patternFamilySettings,patternFamilySlot,0,FILE_WRITE_BEGIN,true);
         patternFamilyPhase=FamilyStageRam;
       }else {
@@ -754,10 +840,6 @@ FLASHMEM static void servicePatternFamilyJob() {
     }
     case FamilyStageRam: {
       const auto r=patternFamilyWriter.tick(SD);if(r==SubpatternIoResult::Running)return;
-      if(patternFamilySingle) {
-        if(r==SubpatternIoResult::Valid){subpatternDirtyMask&=~(1u<<patternFamilySlot);deletedSubpatternSlots&=~(1u<<patternFamilySlot);subpatternEmptyMask&=~(1u<<patternFamilySlot);subpatternAvailable|=1u<<patternFamilySlot;}
-        patternFamilyFinish(r==SubpatternIoResult::Valid);return;
-      }
       if(r!=SubpatternIoResult::Valid){patternFamilyAbort();return;}
       ++patternFamilySlot;patternFamilyPhase=FamilyStage;return;
     }
@@ -893,7 +975,8 @@ static void cancelLaunchpadSlotMasks() {
 static bool serviceLaunchpadSlotMasks() {
   extern bool launchpadKeysViewActive();
   extern void launchpadNotifyStateChanged();
-  if (!launchpadKeysViewActive() || !subpatternsEnabled || fastRecordActive || isRecording) {
+  const bool deviceOverview=currentMode==&draw&&(subpatternSelector||subpatternSwitchArmed||subpatternReady);
+  if ((!launchpadKeysViewActive()&&!deviceOverview) || !subpatternsEnabled || fastRecordActive || isRecording) {
     if (lpMaskReading) { lpMaskReader.cancel(); lpMaskReading = false; }
     return false;
   }
@@ -961,8 +1044,8 @@ static bool serviceLaunchpadSlotMasks() {
 
 FLASHMEM static bool subpatternCellHasNotes(uint8_t slot, unsigned page) {
   if (slot >= toern_pattern_slots::count || page < 1 || page > maxPages) return false;
-  if (slot == subpatternSlot) return hasNotes[page];
-  if (subpatternCache[slot]) return subpatternMetadata[slot].has[page];
+  if (slot == subpatternSlot || subpatternCache[slot])
+    return (subpatternRamPageMask(slot==subpatternSlot?note:subpatternCache[slot]) & (1u<<(page-1))) != 0;
   if (loadedPatternFile() == lpMaskFile && lpMaskRev == patternStorageRevision
       && lpMaskWidth == maxX && (lpMaskKnown & (1u << slot))) {
     return (lpMaskPages[slot] & (uint16_t)(1u << (page - 1))) != 0;
@@ -990,15 +1073,8 @@ uint8_t launchpadCurrentFileLetterMask() {
 
 uint16_t launchpadSubpatternPageMask(uint8_t slot) {
   if (slot >= toern_pattern_slots::count) return 0;
-  if (slot == subpatternSlot) {
-    uint16_t mask = 0;
-    const unsigned maxPg = std::min((unsigned)std::max(effectivePageCount(), 1), (unsigned)maxPages);
-    for (unsigned p = 1; p <= maxPg; ++p) {
-      if (hasNotes[p]) mask |= (uint16_t)(1u << (p - 1));
-    }
-    return mask;
-  }
-  if (subpatternCache[slot]) return subpatternMetadata[slot].mask;
+  if (slot == subpatternSlot || subpatternCache[slot])
+    return subpatternRamPageMask(slot==subpatternSlot?note:subpatternCache[slot]);
   if (loadedPatternFile() == lpMaskFile && lpMaskRev == patternStorageRevision
       && lpMaskWidth == maxX && (lpMaskKnown & (1u << slot))) {
     return lpMaskPages[slot];
@@ -1013,7 +1089,7 @@ bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page) {
   if (subpatternSwitchArmed || subpatternReady) {
     const uint8_t targetSlot = subpatternPendingSlot;
     if (targetSlot < toern_pattern_slots::count && targetSlot != subpatternSlot) {
-      unsigned targetPage = subpatternSelectedPage;
+      unsigned targetPage = subpatternReady ? subpatternPendingPage : subpatternSelectedPage;
       if (targetPage < 1 || targetPage > maxPg) {
         targetPage = std::max(GLOB.edit, 1u);
         if (targetPage > maxPg) targetPage = 1;
@@ -1044,39 +1120,32 @@ void launchpadSelectKeysCell(uint8_t slot, unsigned page) {
   const unsigned maxPg = std::min((unsigned)std::max(effectivePageCount(), 1), (unsigned)maxPages);
   const unsigned clampedPage = page >= 1 ? std::min(page, maxPg) : 0u;
 
-  // Same subpattern slot: cancel any pending subpattern switch and change/cue page.
-  if (slot == subpatternSlot) {
-    if (subpatternSwitchArmed || subpatternReady || subpatternLoadPhase != SubLoadIdle) {
-      toern_audio::StateGuard guard;
-      subpatternReady = false;
-      subpatternCancelPreview();
-    }
-    if (clampedPage >= 1) {
-      extern void launchpadSetEditPage(unsigned page);
-      launchpadSetEditPage(clampedPage);
-    }
+  if(patternFamilyBusy()||subpatternPageCopyBusy)return;
+  bool sameSlot,hadPageCue;
+  {
+    // Classify against the bank that is actually active AFTER excluding PIT.
+    // Otherwise an old cue may commit between comparison and cancellation.
+    toern_audio::StateGuard guard;
+    subpatternReady=false;subpatternSwitchArmed=false;
+    hadPageCue=pendingPage!=0;pendingPage=0;
+    sameSlot=slot==subpatternSlot;
+  }
+  applyCommittedSubpatternUi();
+  subpatternSelector=false;
+  subpatternCancelPreview(); // File cleanup stays outside the IRQ guard.
+  if(sameSlot){
+    subpatternSelected=slot;
+    if(clampedPage>=1)launchpadSetEditPage(clampedPage);
     return;
   }
-
-  // Different subpattern slot: cue at boundary while playing, commit immediately when stopped.
-  if (!subpatternsEnabled || loadedPatternFile() < 1) return;
-  if (patternFamilyBusy()) return;
-  if (!subpatternFile) {
-    subpatternFile = loadedPatternFile();
+  // Different letter: prepare the exact requested pair, then commit at boundary.
+  if(!subpatternsEnabled||loadedPatternFile()<1)return;
+  if(!subpatternFile)subpatternFile=loadedPatternFile();
+  if(!subpatternCache[subpatternSlot]){
+    subpatternCache[subpatternSlot]=note;subpatternSyncActiveMetadata();
+    subpatternAvailable|=1u<<subpatternSlot;
   }
-  if (!subpatternCache[subpatternSlot]) {
-    subpatternCache[subpatternSlot] = note;
-    subpatternSyncActiveMetadata();
-    subpatternAvailable |= 1u << subpatternSlot;
-  }
-  {
-    toern_audio::StateGuard guard;
-    subpatternReady = false;
-    subpatternSwitchArmed = false;
-  }
-  subpatternSelector = false;
-  subpatternCancelPreview();
-  if (isNowPlaying && pendingPage != 0) {
+  if (isNowPlaying && hadPageCue) {
     // Clear any stale same-slot NEXT page cue so the old slot stays on its current page until switch.
     pendingPage = 0;
     if (GLOB.page >= 1 && GLOB.page <= maxPg) {
@@ -1099,4 +1168,70 @@ void launchpadSelectKeysCell(uint8_t slot, unsigned page) {
       stageSelectedSubpattern();
     }
   }
+}
+
+// COPY snapshots one active page now; cold destinations load cooperatively.
+// This job never publishes subpatternReady and never activates its destination.
+FLASHMEM static void serviceSubpatternPageCopy() {
+  if(!subpatternPageCopyBusy||fastRecordActive||isRecording)return;
+  if(maxX!=subpatternPageCopyWidth||loadedPatternFile()!=subpatternPageCopyFile){
+    subpatternPageCopyBusy=false;subpatternCancelPreview();subpatternFailure();return;
+  }
+  if(subpatternLoadPhase!=SubLoadIdle)serviceSubpatternLoad();
+  if(subpatternLoadPhase!=SubLoadIdle)return;
+  const uint8_t target=subpatternPageCopySlot;
+  if(!subpatternGridReady||subpatternGridSlot!=target||!subpatternCache[target]){
+    subpatternPageCopyBusy=false;subpatternFailure();return;
+  }
+  auto dest=subpatternCache[target];
+  const unsigned first=(subpatternPageCopyPage-1)*maxX+1;
+  {
+    // One page (<=2.5 KB), no filesystem or encoder work under the IRQ guard.
+    toern_audio::StateGuard guard;
+    for(unsigned x=0;x<maxX;++x)memcpy(&dest[first+x][1],subpatternPageCopyNotes[x],sizeof(subpatternPageCopyNotes[x]));
+  }
+  auto &meta=subpatternMetadata[target];
+  bool savedMutes[maxPages][maxY];memcpy(savedMutes,meta.mutes,sizeof(savedMutes));
+  meta=SubpatternMetadata{};memcpy(meta.mutes,savedMutes,sizeof(savedMutes));
+  memcpy(meta.mutes[subpatternPageCopyPage-1],subpatternPageCopyMutes,sizeof(subpatternPageCopyMutes));
+  if(target==subpatternSlot)memcpy(pageMutes[subpatternPageCopyPage-1],subpatternPageCopyMutes,sizeof(subpatternPageCopyMutes));
+  for(unsigned cell=0;cell<MAX_STEPS*maxY;++cell)
+    subpatternAddMetadata(meta,cell,dest[1+cell/maxY][1+cell%maxY]);
+  if(!voiceMode&&loopLength>0)meta.last=std::min(loopLength,effectivePageCount());
+  subpatternDirtyMask|=1u<<target;subpatternAvailable|=1u<<target;
+  subpatternEmptyMask&=~(1u<<target);deletedSubpatternSlots&=~(1u<<target);
+  subpatternPageCopyBusy=false;subpatternCancelPreview();
+  if(target==subpatternSlot)updateLastPage();
+  ++patternStorageRevision;launchpadNotifyStateChanged();
+}
+
+bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
+  if(target>=toern_pattern_slots::count||page<1||page>(unsigned)effectivePageCount()||maxX<1||maxX>32)return false;
+  if(!subpatternsEnabled||childLockEnabled||imageMode||fastRecordActive||isRecording||autogenActive()||patternFamilyBusy()||subpatternPageCopyBusy||loadedPatternFile()<1)return false;
+  bool samePage;
+  {
+    // Freeze the source at the pad press, before any file/encoder cleanup.
+    toern_audio::StateGuard guard;
+    subpatternReady=false;subpatternSwitchArmed=false;pendingPage=0;
+    unsigned sourcePage=isNowPlaying?launchpadPlayheadPage():(subpatternApplied?subpatternAppliedPage:std::max(GLOB.edit,1u));
+    sourcePage=std::min(std::max(sourcePage,1u),(unsigned)effectivePageCount());
+    samePage=target==subpatternSlot&&page==sourcePage;
+    if(!samePage){
+      memcpy(subpatternPageCopyMutes,pageMutes[sourcePage-1],sizeof(subpatternPageCopyMutes));
+      const unsigned first=(sourcePage-1)*maxX+1;
+      for(unsigned x=0;x<maxX;++x)memcpy(subpatternPageCopyNotes[x],&note[first+x][1],sizeof(subpatternPageCopyNotes[x]));
+    }
+  }
+  applyCommittedSubpatternUi();
+  subpatternSelector=false;subpatternCancelPreview();
+  if(samePage)return true;
+  if(!prepareManualPatternSave())return false;
+  cancelSubpatternContentRead();cancelLaunchpadSlotMasks();
+  if(!subpatternFile)subpatternFile=loadedPatternFile();
+  if(!subpatternCache[subpatternSlot])subpatternCache[subpatternSlot]=note;
+  subpatternPageCopySlot=target;subpatternPageCopyPage=page;
+  subpatternPageCopyWidth=maxX;subpatternPageCopyFile=loadedPatternFile();
+  subpatternPageCopyBusy=true;subpatternStartLoad(target);
+  serviceSubpatternPageCopy();
+  return true;
 }

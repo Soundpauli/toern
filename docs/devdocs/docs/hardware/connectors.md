@@ -1,12 +1,24 @@
 ---
 sidebar_position: 2
 title: Connectors & pinouts
-description: Audio jacks, MIDI, USB-C, microSD, and JST expansion headers on toern_revH.
+description: Current revJ connectors, USB device versus host, and retained revH electrical tables.
 ---
 
-# Connectors & pinouts (rev H)
+# Connectors & pinouts
 
-Pin tables below follow the **rev H netlist** (`toern_revH.net`). Teensy pin names use the schematic global-label style (`18_A4_SDA` = digital pin 18 / A4 / SDA, etc.). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
+## Current revJ additions and explorer
+
+- [J4 USB device / power](https://inside.toern.live/#J4): firmware loading, USB serial and USB audio to a computer. This is not the host connector.
+- [J33 USB host](https://inside.toern.live/#J33): Launchpad/USBHost_t36 connection in the host-enabled build; host +5 V and D± arrive through CN3–CN7. Firmware support does not prove a particular assembled board’s contacts or power work.
+- [J1 headphones](https://inside.toern.live/#J1), [J5 line out](https://inside.toern.live/#J5), [J6 line in](https://inside.toern.live/#J6), [J8 microSD](https://inside.toern.live/#J8).
+- [J25 clock out](https://inside.toern.live/#J25), [J26 clock in](https://inside.toern.live/#J26), [J27 sidechain out](https://inside.toern.live/#J27).
+- [J13 external A/B/C](https://inside.toern.live/#J13) and [J14 FN/D](https://inside.toern.live/#J14). J13 has no ground pad; use the documented ground on J12/J14.
+
+Use the [board explorer guide](./board-explorer) to inspect net peers and revisions. Current sources are `hardware/PCB/toern_revJ/`, including `toern_revJ.pdf`. The tables below retain the **revH** netlist reference for inherited connections; compare the relevant revJ pads before changing wiring. They are not a pinout of the added host socket.
+
+## Retained carrier electrical tables
+
+Pin tables below follow the **rev H netlist** (`toern_revH.net`). Teensy pin names use the schematic global-label style (`18_A4_SDA` = digital pin 18 / A4 / SDA, etc.). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
 
 For *which jack is which on the finished box*, see the handbook hardware page — this doc is the electrical map.
 
@@ -14,7 +26,7 @@ For *which jack is which on the finished box*, see the handbook hardware page �
 
 | Ref | Footprint (BOM) | Role |
 |-----|-----------------|------|
-| **J4** | USB-C receptacle | Host USB (D+/D−, VBUS) |
+| **J4** | USB-C receptacle | USB device / power (D+/D−, VBUS; distinct from revJ J33) |
 | **J1** | 6.35 mm Neutrik-style | Headphone out from SGTL5000 HP_L / HP_R / HP_VGND |
 | **J5** | 6.35 mm stereo TRS | Line out: tip → C17 → LINEOUT_L; ring → C16 → LINEOUT_R; sleeve GND |
 | **J6** | 6.35 mm stereo TRS | Line in: tip → C19 → LINEIN_L; ring → C18 → LINEIN_R; sleeve GND. Firmware records input channel 0 (left) only. |
@@ -60,7 +72,7 @@ J13 has no GND.
 A/B/C map to T1/T2/T3; D maps to T5/FN. C+D retains the playback fill chord. There is no separate external T4 audition input. In TOUCHY, D plays pad 5.
 Button D is on **J14-1** (pin 14) and maps to touch 5 / FN. C+D still requests fill during playback.
 The matrix stays on pin 17 / J9-1. Strip operation remains available with
-external buttons enabled. The same `exttouch` flag enables the four NeoSliders at 0x30–0x33.
+external buttons enabled. The same `exttouch` flag enables four NeoSlider positions at 0x30–0x33 (voices 1–4). `neoSliderDisabledMask` is currently zero, so all four positions are enabled, including fader 2 / voice 2 at 0x31. A nonzero mask can exclude individual faulty positions.
 
 The codec, encoders and faders share primary `Wire`. Remote-panel builds apply
 approximately 35 kHz timing; the standard panel stays
@@ -126,8 +138,8 @@ Same I²C bus as the encoder chain (distinct 7-bit addresses).
 
 ## Schematic PDF
 
-Full readable schematic: [`hardware/PCB/toern_revH/schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/PCB/toern_revH/schematic.pdf).
+Full readable schematic: [`hardware/PCB/toern_revH/schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf).
 
 ## Audio routing versus connector wiring
 
-J1, J5 and J6 are stereo TRS connectors. Normal playback sends the main mono mix to both output channels; `VOL → 2-CH` can separate main/preview or sample banks. Those output mixers also feed USB audio. The current onboard recording path reads the left line-input channel only and writes mono WAVs. See [Audio graph](../audio/graph) and the [recording handbook](https://handbook.toern.live/record.html).
+J1, J5 and J6 are stereo TRS connectors. Normal playback sends the main mono mix to both output channels; `ETC → ADV → 2-CH` can separate main/preview or sample banks. Those output mixers also feed USB audio. The current onboard recording path reads the left line-input channel only and writes mono WAVs. See [Audio graph](../audio/graph) and the [recording handbook](https://handbook.toern.live/record.html).

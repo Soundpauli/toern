@@ -10,6 +10,6 @@
 #endif
 static constexpr bool exttouch = TOERN_EXT_TOUCH != 0;
 
-// Current unit: fader 2 / voice 2 at 0x31 is broken. No probe, ADC or LED I/O.
-// Clear bit 1 after replacing the hardware to enable it again.
-static constexpr unsigned int neoSliderDisabledMask = 1u << 1;
+// All four external-panel faders are enabled, including fader 2 at 0x31.
+// Set a bit only when deliberately excluding a faulty unit-specific position.
+static constexpr unsigned int neoSliderDisabledMask = 0;

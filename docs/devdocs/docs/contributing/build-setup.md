@@ -6,7 +6,7 @@ description: How to build and flash the Teensy firmware.
 
 # Build setup
 
-Ordering the board, the off-board parts, and first power-up are in the repo-root [BUILD.md](https://github.com/Soundpauli/toern/blob/main/BUILD.md). This page is only the firmware compile.
+Ordering the board, the off-board parts, and first power-up are in the repo-root [BUILD.md](https://github.com/Soundpauli/toern/blob/main/docs/BUILD.md). This page is only the firmware compile.
 
 ## Requirements
 
@@ -44,25 +44,22 @@ script applies the project's sampler, amplitude-ramping, and resampler changes
 to the pinned upstream audio libraries, so no manually edited Arduino libraries
 are needed.
 
-### Optional build without MCP
+### Current build profiles
 
-The default `teensy41` environment includes MCP remote control with automatic session gating: remote input reconciliation and display frame copies stay inactive until the bridge connects with `HELLO`. Disconnect, USB serial closure or a three-second keepalive timeout ends the session and releases remote controls. SD serial connections do not activate MCP.
-
-To remove MCP input, matrix capture, semantic menu/filter readback and performance telemetry entirely:
+Run from the repository root with `-d platformio`, or change into `platformio/` first:
 
 ```bash
-cd platformio
-pio run -e teensy41-no-mcp
-# Output: .pio/build/teensy41-no-mcp/firmware.hex
+pio run -d platformio -e teensy41          # Launchpad host, MCP off, light Treeverb
+pio run -d platformio -e teensy41-mcp      # MCP on, Launchpad host off, balanced Treeverb
+pio run -d platformio -e teensy41-modulr   # default host profile plus external buttons/NeoSliders
+pio run -d platformio -e teensy41-no-mcp   # alias of the default profile
 ```
 
-This environment sets `TOERN_REMOTE_CONTROL=0`; Arduino builds can supply the same compiler define. SD transfer and USB MIDI/audio remain available, and the audio DSP optimizations remain enabled. Runtime inactivity saves processing work; only compile-time exclusion frees the MCP code and state memory. See [MCP remote](../tools/mcp-remote) for the protocol, memory figures and validation.
+`TOERN_LAUNCHPAD_HOST=1` enables the USBHost_t36 Launchpad path. Its ITCM cost prevents combining it with MCP in the current profile budget. `TOERN_REMOTE_CONTROL=1` enables the session-gated remote server; the ordinary SD serial server does not depend on MCP. Both profiles expose USB MIDI/Audio/Serial, but musical input/output support must be checked in the actual handlers rather than inferred from the USB descriptor.
 
-### Reverb profile
+`TOERN_TREEVERB_QUALITY=0` is canonical (four combs/two diffusers); the MCP profile uses quality 1 (six/four), and quality 2 is the full eight/four reference. Memory figures depend on the complete profile and current source. Use `pio run` size output rather than old MCP-only measurements as today’s headroom. See [effects](../audio/effects#treeverb).
 
-The default reverb profile is `TOERN_TREEVERB_QUALITY=1` (six combs/four diffusers).
-Change that definition to `0` for the preceding light profile; `2` is the full
-reference with very little RAM1 margin. See [Treeverb profiles and measurements](../audio/effects#treeverb).
+`TOERN_EXT_TOUCH=0` is the capacitive default. `teensy41-modulr` adds `TOERN_EXT_TOUCH=1`, enabling A–D and four NeoSlider positions with approximately 35 kHz primary I²C. `neoSliderDisabledMask` is currently zero, enabling all four positions including voice 2/address 0x31. Encoder address order does not change.
 
 ## Open the sketch
 

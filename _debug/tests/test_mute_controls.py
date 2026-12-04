@@ -23,6 +23,9 @@ code=r'''
 #include <cstdio>
 #include <string>
 #define FLASHMEM
+namespace toern_audio {struct StateGuard {}; }
+bool launchpadMuteAllActive(){return false;}
+void subpatternRememberPageMute(unsigned,int,bool){}
 #define constrain(v,a,b) std::clamp((v),(a),(b))
 using std::min;
 constexpr int maxY=16,maxPages=2,maxlen=1,EEPROM_DATA_START=43;

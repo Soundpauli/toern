@@ -8,7 +8,7 @@
   <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261016s" />
+  <link rel="stylesheet" href="handbook.css?v=20261204release" />
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -16,8 +16,8 @@
   <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
-  <script src="handbook-layout.js?v=20261016s"></script>
-  <script src="handbook-language.js?v=20261109agen"></script>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261204release"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -89,7 +89,7 @@
 
                     <li id="file">
                       <a href="files.html#file"><span class="node">PATT</span></a>
-                      <span class="desc" data-hb-copy="menus.010">Pattern vault. One slot = the whole session on the card: all <span data-hb-pages>8</span> pages, every voice, every per-step value, every tone knob — everything except which sample KIT is loaded.</span>
+                      <span class="desc" data-hb-copy="menus.010">A pattern stores all <span data-hb-pages>8</span> pages, note values, tone settings and kit identity. <strong>Sample audio is separate</strong>: load the matching KIT to restore its PCM. PATT does not reload the kit’s samples.</span> pages, every voice, every per-step value, every tone knob — everything except which sample KIT is loaded.</span>
                       <span class="sub">
                         <ul class="sub-opts">
                           <li><strong>Enc&nbsp;1 short</strong> — load the selected entry</li>
@@ -107,7 +107,7 @@
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>Enc&nbsp;1 short</strong> — abort back to PATT</li>
-                              <li><strong>Enc&nbsp;3 turn</strong> — length <strong>1–16</strong> pages (disabled for BLNK — blank is blank)</li>
+                              <li><strong>Enc&nbsp;3 turn</strong> — length <strong>1–<span data-hb-pages>8</span></strong> pages (disabled for BLNK — blank is blank)</li>
                               <li><strong>Enc&nbsp;4 turn</strong> — genre: <strong>BLNK</strong> (wipe clean), <strong>TECH</strong>, <strong>HIPH</strong>, <strong>DNB</strong>, <strong>HOUS</strong>, <strong>DEEP</strong>, <strong>AMBT</strong></li>
                               <li><strong>Enc&nbsp;4 short</strong> — generate &amp; load</li>
                             </ul>
@@ -288,7 +288,7 @@
                           </span>
                         </li>
 <li id="swap-menu"><a href="advanced-sequencing.html#swap"><span class="node">SWAP</span></a><span class="desc">Exchange voice notes across the whole pattern. Encoders&nbsp;2/3 select voices; hold and turn either for an octave shift (−8…+8). Encoder&nbsp;4 applies; encoder&nbsp;1 exits. Sound settings stay with their voices.</span></li>
-<li id="subp-menu"><a href="files.html#subpatterns"><span class="node">SUBP</span></a><span class="desc">Enable A–E pattern letters (encoder 3, OFF by default). In DRAW, FN + encoder 2 turn selects a letter; FN + encoder 3 previews its pages. Release FN to switch. Works from any cursor row.</span></li>
+<li id="subp-menu"><a href="files.html#subpatterns"><span class="node">SUBP</span></a><span class="desc">Enable A–H pattern letters (encoder 3, OFF by default). In DRAW, FN + encoder 2 turn selects a letter; FN + encoder 3 previews its pages. Release FN to switch. Works from any cursor row.</span></li>
 </ul>
                     </li>
 
@@ -569,12 +569,13 @@
                         <span class="how" data-hb-copy="menus.074">Empty slots are skipped. Playing: page strip on row&nbsp;16 + green song-slot dot on row&nbsp;1.</span>
                       </span>
                     </li>
+<li><a href="play.html#backing"><span class="node">BACK</span></a><span class="desc">Standalone SD backing-track player. Press encoder 4 to enter; touch 1 exits.</span></li>
 <li><a href="play.html#touchy"><span class="node">TCHY</span></a><span class="desc" data-hb-copy="menus.075">Five-pad sample instrument. Encoder 3: OFF / ON; touch 1 leaves the menu.</span></li>
 <li>
                           <a id="auto-menu" href="generation.html#auto"><span class="node">AUTO</span></a>
                           <span class="desc" data-hb-copy="menus.076">Write variations after a source range. Orange marks source pages; green marks destination pages, which will be replaced.</span>
                           <span class="sub"><ul class="sub-opts">
-                            <li><strong>Enc&nbsp;1 turn</strong> — additional pages (1–16, limited by remaining pattern space)</li>
+                            <li><strong>Enc&nbsp;1 turn</strong> — additional pages (1–8 on the current panel, limited by remaining pattern space)</li>
                             <li><strong>Enc&nbsp;1 short</strong> — run AUTO and return to DRAW</li>
                             <li><strong>Enc&nbsp;2 turn</strong> — first source page</li>
                             <li><strong>Enc&nbsp;3 turn</strong> — last source page</li>
@@ -773,7 +774,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="reference.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Screen index</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261109agen" defer></script>
+      <script src="handbook-led.js?v=20261204release" defer></script>
     </div>
   </div>
 </div>

@@ -36,7 +36,7 @@ class AudioPlaySdWavPreview : public AudioStream
 public:
 	AudioPlaySdWavPreview(void) : AudioStream(0, NULL), block_left(NULL), block_right(NULL) { begin(); }
 	void begin(void);
-	bool play(const char *filename);
+	bool play(const char *filename, bool native16Only = false);
 	void togglePlayPause(void);
 	void stop(void);
 	bool isPlaying(void);
@@ -44,9 +44,14 @@ public:
 	bool isStopped(void);
 	uint32_t positionMillis(void);
 	uint32_t lengthMillis(void);
+	// BACK transport metadata remains available after natural EOF.
+	bool finished(void);
+	uint32_t transportLengthMillis(void);
+	uint32_t transportPositionMillis(void);
 	virtual void update(void);
 private:
 	File wavfile;
+	bool native16_only = false;
 	bool consume(uint32_t size);
 	bool parse_format(void);
 	uint32_t header[10];		// temporary storage of wav header data
