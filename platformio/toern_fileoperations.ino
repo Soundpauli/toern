@@ -294,7 +294,7 @@ FLASHMEM void requestPatternSave(unsigned target) {
 }
 
 #include "src/toern_kit_writer.h"
-static DMAMEM uint8_t kitSaveSector[toern_kit_io::transferBytes];
+static DMAMEM uint8_t kitSaveSector[toern_kit_io::transferBytes] __attribute__((aligned(32)));
 static toern_kit_io::Writer<File> kitSaveJob(kitSaveSector);
 static unsigned kitSaveTarget=0,kitSaveSourcePack=0;
 static uint32_t kitSaveFeedbackUntil=0;

@@ -3,7 +3,7 @@
 namespace toern_routing {
 constexpr uint8_t channels[]={1,2,3,4,5,6,7,8,11,13,14};
 constexpr unsigned count=sizeof(channels);
-enum Side:uint8_t {Left,Right,Both,Off};
+enum Side:uint8_t {Left,Right,Both,SidechainOnly};
 inline Side side(uint32_t packed,unsigned channel) {
   if(channel<1||channel>14)return Both;
   const unsigned value=(packed>>((channel-1)*2))&3u;
@@ -17,11 +17,11 @@ inline uint32_t assign(uint32_t packed,unsigned channel,Side value) {
 // The spare top nibble stores one silent TRIG voice. 0/F means none, so old
 // route data (including erased 0xFFFFFFFF) retains its original meaning.
 inline Side outputSide(uint32_t packed,unsigned channel,unsigned trigger) {
-  return trigger&&channel==trigger&&(packed>>28)==channel?Off:side(packed,channel);
+  return trigger&&channel==trigger&&(packed>>28)==channel?SidechainOnly:side(packed,channel);
 }
 inline uint32_t assignOutput(uint32_t packed,unsigned channel,Side value,unsigned trigger) {
-  if(channel<1||channel>14||value>Off)return packed;
-  if(value==Off)return channel==trigger?(packed&0x0fffffffu)|(uint32_t(channel)<<28):packed;
+  if(channel<1||channel>14||value>SidechainOnly)return packed;
+  if(value==SidechainOnly)return channel==trigger?(packed&0x0fffffffu)|(uint32_t(channel)<<28):packed;
   packed=assign(packed,channel,value);
   if((packed>>28)==channel)packed&=0x0fffffffu;
   return packed;

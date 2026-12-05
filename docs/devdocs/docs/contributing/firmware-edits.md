@@ -117,7 +117,7 @@ initialization resets those four bytes to 0xFF. USB CONFIG clients remain compat
 
 The unused top nibble of the existing 32-bit route word stores the silent TRIG
 voice ID (1–14); 0 and 15 mean none. Existing two-bit L/R/Both/default assignments
-remain unchanged. OFF is effective only when that ID matches the current MIDI
+remain unchanged. SC (formerly the per-voice OFF option) is effective only when that ID matches the current MIDI
 TRIG voice. Choosing L/R/Both clears a matching silent ID. The same four EEPROM
 bytes and ROUTE/RCRC backup extension preserve this setting; no format expansion
 or reinterpretation of erased/default route bits is required.

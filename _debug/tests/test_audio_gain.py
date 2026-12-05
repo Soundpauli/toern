@@ -66,13 +66,30 @@ void wire(AudioStream &from,AudioStream &to,int ch){auto *b=AudioStream::allocat
 int main(){
  applyMixBusGains();
  channelMixLeft.enable(true);channelMixRight.enable(true);
- for(unsigned index=0;index<toern_routing::count;++index)for(auto side:{toern_routing::Left,toern_routing::Right,toern_routing::Both,toern_routing::Off}){
+ for(unsigned index=0;index<toern_routing::count;++index)for(auto side:{toern_routing::Left,toern_routing::Right,toern_routing::Both,toern_routing::SidechainOnly}){
   const unsigned ch=toern_routing::channels[index];
   triggerChannel=ch;channelOutputRoutes=toern_routing::assignOutput(0xffffffffu,ch,side,ch);applyChannelOutputGains();
   for(int n=0;n<5;++n){channelMixLeft.inject(index,1000);channelMixRight.inject(index,1000);channelMixLeft.update();channelMixRight.update();}
   int expected=ch<=8?1000:2880;
   assert(std::abs(channelMixLeft.output.back()-(toern_routing::left(side)?expected:0))<=1);
   assert(std::abs(channelMixRight.output.back()-(toern_routing::right(side)?expected:0))<=1);
+ }
+ // Several voices play simultaneously: SC must match a reference mix lacking
+ // ONLY the selected voice, on both output paths, for every TRIG channel.
+ for(unsigned silent=0;silent<11;++silent){
+  triggerChannel=toern_routing::channels[silent];
+  channelOutputRoutes=0xffffffffu;
+  for(auto ch:toern_routing::channels)channelOutputRoutes=toern_routing::assign(channelOutputRoutes,ch,toern_routing::Both);
+  channelOutputRoutes=toern_routing::assignOutput(channelOutputRoutes,triggerChannel,toern_routing::SidechainOnly,triggerChannel);
+  channelMixLeft.enable(false);channelMixRight.enable(false);channelMixLeft.enable(true);channelMixRight.enable(true);applyChannelOutputGains();
+  AudioMixerLimited<11> reference;
+  for(unsigned i=0;i<11;++i)reference.gain(i,i==silent?0.0f:(i<8?1.0f:float(GAIN_4*MIX_END_SYNTH_GAIN)));
+  for(unsigned n=0;n<12;++n){
+   for(unsigned i=0;i<11;++i){int value=50*(i+1);channelMixLeft.inject(i,value);channelMixRight.inject(i,value);reference.inject(i,value);}
+   channelMixLeft.update();channelMixRight.update();reference.update();
+   assert(channelMixLeft.output==reference.output&&channelMixRight.output==reference.output);
+   if(n>0)assert(peak(channelMixLeft)>0&&peak(channelMixRight)>0);
+  }
  }
  for(auto ch:toern_routing::channels)channelOutputRoutes=toern_routing::assign(channelOutputRoutes,ch,toern_routing::Both);
  applyChannelOutputGains();

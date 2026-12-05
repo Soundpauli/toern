@@ -75,6 +75,9 @@ POLARITY
 CONTROL
 bool fastRecordActive=false,pendingPauseAudioCleanup=true;uint8_t fastRecordChannel=1;
 bool sliderControlled=false;
+int stereoChannel=0;uint32_t channelOutputRoutes=0xffffffffu;
+uint8_t getSidechainVoice(){return sidechainVoice;}
+
 bool sampleReloadBusy=false;
 bool noteOnTriggered[17]{};
 float sampleTriggerAmp[9]={};
@@ -102,6 +105,7 @@ void launchpadNoteFlash(unsigned){}
 
 #define constrain(x,lo,hi) std::clamp((x),(lo),(hi))
 void triggerSamplerVoice(int ch,int pitch,int vel,bool retrigger,bool sendSidechain=false);
+SC_HELPER
 SAMPLER
 void advance(uint32_t us){
  while(pulseEndTimer.active && (uint32_t)(pulseEndTimer.deadline-nowUs)<=us){
@@ -117,8 +121,8 @@ void reset(){pulseEndTimer.end();IntervalTimer::used=3;nowUs=0;mask=0;
 int main(){
  for(int ch=1;ch<=8;++ch){samplePolyVoices[ch][0]=&polyVoices[ch];samplePolyEnvelopes[ch][0]=&envs[ch];samplePolyData[ch]=data;samplePolyFrames[ch]=128;samplePolyChannels[ch]=1;}
  reset();isNowPlaying=true;
- auto route=toern_routing::assignOutput(0xffffffffu,1,toern_routing::Off,1);
- assert(toern_routing::outputSide(route,1,1)==toern_routing::Off);
+ auto route=toern_routing::assignOutput(0xffffffffu,1,toern_routing::SidechainOnly,1);
+ assert(toern_routing::outputSide(route,1,1)==toern_routing::SidechainOnly);
  sidechainOnVoice(1);assert(rises(SIDECHAIN_OUT_PIN)==1);advance(12000);
  reset();
 
@@ -188,12 +192,20 @@ int main(){
   assert(std::fabs(voice.rate-expected)<expected*0.0001f);
  }
  assert(edges.empty());
- reset();isNowPlaying=true;
- triggerSamplerVoice(1,60,127,true,true);
- assert(toern_routing::outputSide(route,1,1)==toern_routing::Off&&rises(SIDECHAIN_OUT_PIN)==1);
- advance(12000);assert(levels[SIDECHAIN_OUT_PIN]==LOW);
+ // Each sample can be the silent TRIG voice; every other voice still starts.
+ // The saved SC setting must not suppress audio in the three legacy modes.
+ for(int mode=0;mode<4;++mode)for(int silent=1;silent<=8;++silent){
+  reset();isNowPlaying=true;stereoChannel=mode;sidechainVoice=silent;
+  channelOutputRoutes=toern_routing::assignOutput(0xffffffffu,silent,toern_routing::SidechainOnly,silent);
+  for(int ch=1;ch<=8;++ch){
+   const int beforeSC=noteOns;
+   triggerSamplerVoice(ch,60,127,true,true);
+   assert(noteOns==beforeSC+((mode==3&&ch==silent)?0:1));
+  }
+  assert(rises(SIDECHAIN_OUT_PIN)==1);advance(12000);assert(levels[SIDECHAIN_OUT_PIN]==LOW);
+ }
 }
-'''.replace('SHARED',shared).replace('TRIGGER',trigger).replace('POLARITY',polarity).replace('CONTROL',control).replace('SAMPLER',sampler)
+'''.replace('SHARED',shared).replace('TRIGGER',trigger).replace('POLARITY',polarity).replace('CONTROL',control).replace('SAMPLER',sampler).replace('SC_HELPER',sketch[sketch.index('bool channelSidechainOnly(int ch) {'):sketch.index('FLASHMEM void selectChannelOutputRouting()')])
 with tempfile.TemporaryDirectory(prefix='toern-sidechain-') as tmp:
     p=Path(tmp);(p/'pulses.cpp').write_text(harness)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []

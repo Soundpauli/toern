@@ -1938,26 +1938,25 @@ static constexpr unsigned EEPROM_CHANNEL_ROUTES=62; // 60/61 are audio migration
 static uint8_t channelRouteSelection=0;
 void applyChannelOutputGains();
 uint8_t getSidechainVoice();
-FLASHMEM void connectChannelOutputRouting() {
-  static bool customConnected=false;
+bool channelSidechainOnly(int ch) {
+  return stereoChannel==3 && ch>=1 && ch<=14 &&
+    toern_routing::outputSide(channelOutputRoutes,ch,getSidechainVoice())==toern_routing::SidechainOnly;
+}
+FLASHMEM void selectChannelOutputRouting() {
   const bool custom=stereoChannel==3;
-  if(custom==customConnected)return;
-  toern_audio::StateGuard guard;
-  patchCord230.disconnect();patchCord231.disconnect();
-  patchUsbBusL.disconnect();patchUsbBusR.disconnect();
-  // I2S/USB channel 0 is physical LEFT (the historical bus name is stereoR).
-  patchCord230.connect(custom?static_cast<AudioStream&>(channelMixRight):static_cast<AudioStream&>(mixer1),0,mixer_stereoL,2);
-  patchCord231.connect(custom?static_cast<AudioStream&>(channelMixLeft):static_cast<AudioStream&>(mixer2),0,mixer_stereoR,2);
-  patchUsbBusL.connect(custom?static_cast<AudioStream&>(channelMixRight):static_cast<AudioStream&>(mixer1),0,usbMixL,2);
-  patchUsbBusR.connect(custom?static_cast<AudioStream&>(channelMixLeft):static_cast<AudioStream&>(mixer2),0,usbMixR,2);
+  // Fixed graph: never disconnect a live audio/USB input to change modes.
+  for(auto selector:{&splitSelectLeft,&splitSelectRight}){
+    selector->gain(0,custom?0.0f:1.0f);
+    selector->gain(1,custom?1.0f:0.0f);
+    selector->gain(2,0.0f);selector->gain(3,0.0f);
+  }
   channelMixLeft.enable(custom);channelMixRight.enable(custom);
-  customConnected=custom;
 }
 
 
 FLASHMEM void applyStereoChannelRouting() {
   toern_audio::StateGuard routingGuard;
-  connectChannelOutputRouting();
+  selectChannelOutputRouting();
   applyChannelOutputGains();
   // stereo mixer inputs:
   // - input 0: mixer_end (main)
@@ -4614,6 +4613,7 @@ void triggerSamplerVoice(int ch, int pitch, int vel, bool retrigger, bool sendSi
   // Only sequencer/fill callers opt in; paint, audition and MIDI preview do not.
   extern void sidechainOnVoice(uint8_t);
   if (sendSidechain) sidechainOnVoice((uint8_t)ch);
+  if (channelSidechainOnly(ch)) return;
   toern_audio::StateGuard guard;  // amplitude, reader reset/rate and envelope are one transaction
   if (isNeoSliderControlledChannel(ch)) {
     neoSliderLastVelNorm[ch - 1] = noteN;
@@ -9534,6 +9534,7 @@ void serviceMidiArp() {
 static void playSynthInternal(int ch, int b, int vel, bool persistant,
                               bool legato, int midiPitchOverride) {
   if (isChildVoiceDisabled(ch)) return;
+  if (channelSidechainOnly(ch)) return;
   if (ch < 0 || ch >= 15) return;                // Bounds check for synths array
   if (!synths[ch][0] || !synths[ch][1]) return;  // Check if synth objects exist
 
@@ -9663,6 +9664,7 @@ void playSynthMidi(int ch, uint8_t midiPitch, int vel, bool persistant) {
 void playSequencedSynth(int ch, int b, int vel, uint32_t tick,
                         bool allowLegato, int midiPitchOverride) {
   if (ch != 13 && ch != 14) return;
+  if(channelSidechainOnly(ch)) {sidechainOnVoice((uint8_t)ch);return;}
   if (pressedKeyCount[ch] > 0) return;
   const int pitchKey = (midiPitchOverride >= 0)
                          ? (128 + midiPitchOverride) : b;

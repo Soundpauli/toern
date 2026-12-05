@@ -176,6 +176,8 @@ AudioMixer4Limited                     mixer2;         //xy=3200,948
 AudioEffectEnvelope             envelope0;      //xy=3524,426
 AudioPlaySdWavPreview           playSdWav1;     //xy=3524,474
 AudioMixerLimited<11> channelMixLeft(false),channelMixRight(false);
+AudioMixer4 splitSelectLeft;
+AudioMixer4 splitSelectRight;
 AudioMixer4Limited                     mixer_end;      //xy=3518,1059
 AudioInputI2S                   audioInput;     //xy=3556,1189
 AudioAmplifier                  audioInputAmp;  //xy=3650,1189
@@ -528,9 +530,14 @@ AudioConnection patchRouteLeft9(voiceDelayMix[9], 0, channelMixLeft, 9);
 AudioConnection patchRouteRight9(voiceDelayMix[9], 0, channelMixRight, 9);
 AudioConnection patchRouteLeft10(voiceDelayMix[10], 0, channelMixLeft, 10);
 AudioConnection patchRouteRight10(voiceDelayMix[10], 0, channelMixRight, 10);
-// Direct connections for L+R mode: mixer1 (ch1-4) and mixer2 (ch5-8) to stereo mixers
-AudioConnection        patchCord230(mixer1, 0, mixer_stereoL, 2);  // ch1-4 -> L
-AudioConnection        patchCord231(mixer2, 0, mixer_stereoR, 2);  // ch5-8 -> R
+// Fixed selectors preserve the legacy split and choose the custom CH buses.
+// Physical left is I2S/USB 0 (historical stereoR), right is 1 (stereoL).
+AudioConnection patchLegacySplitLeft(mixer2,0,splitSelectLeft,0);
+AudioConnection patchCustomSplitLeft(channelMixLeft,0,splitSelectLeft,1);
+AudioConnection patchLegacySplitRight(mixer1,0,splitSelectRight,0);
+AudioConnection patchCustomSplitRight(channelMixRight,0,splitSelectRight,1);
+AudioConnection        patchCord230(splitSelectRight, 0, mixer_stereoL, 2);
+AudioConnection        patchCord231(splitSelectLeft, 0, mixer_stereoR, 2);
 AudioConnection        patchCord227(mixer_stereoR, 0, i2s1, 0);
 AudioConnection        patchCord228(mixer_stereoL, 0, i2s1, 1);
 // USB mix copies the headphone buses, with preview (mixer0 / voice 0) gated.
@@ -538,10 +545,10 @@ AudioMixer4Limited            usbMixR;
 AudioMixer4Limited            usbMixL;
 AudioConnection        patchUsbMainR(mixer_end, 0, usbMixR, 0);
 AudioConnection        patchUsbPrevR(mixer0, 0, usbMixR, 1);
-AudioConnection        patchUsbBusR(mixer2, 0, usbMixR, 2);
+AudioConnection        patchUsbBusR(splitSelectLeft, 0, usbMixR, 2);
 AudioConnection        patchUsbMainL(mixer_end, 0, usbMixL, 0);
 AudioConnection        patchUsbPrevL(mixer0, 0, usbMixL, 1);
-AudioConnection        patchUsbBusL(mixer1, 0, usbMixL, 2);
+AudioConnection        patchUsbBusL(splitSelectRight, 0, usbMixL, 2);
 AudioConnection patchBackingUsbL(backingTrackAudio, 0, usbMixR, 3);
 AudioConnection patchBackingUsbR(backingTrackAudio, 1, usbMixL, 3);
 AudioConnection        patchCordUsb0(usbMixR, 0, usb1, 0);

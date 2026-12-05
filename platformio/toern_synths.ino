@@ -911,6 +911,7 @@ void releaseAllPolySynthVoices() {
 
 // Modify playSound() so that when a note is played, you store its start time.
 void playSound(int note, int ch, int velocity) {
+  if(channelSidechainOnly(11))return;
   // Bounds check: ch must be 0 or 1 (INSTRUMENT_CHANNELS = 2)
   if (ch < 0 || ch >= INSTRUMENT_CHANNELS) {
     return;  // Invalid channel, skip
@@ -971,6 +972,7 @@ void playSequencedSound(int note, int ch, int velocity, uint32_t tick,
 
   extern void sidechainOnVoice(uint8_t);
   sidechainOnVoice(11);
+  if(channelSidechainOnly(11))return;
 
   if (sequencedSoundCurrentTick != tick) {
     sequencedSoundCurrentTick = tick;

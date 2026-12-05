@@ -3108,7 +3108,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         char label[5];snprintf(label,sizeof(label),"CH%02u",ch);
         drawMenuText(label,1,10,UI_YELLOW);
         const auto side=toern_routing::outputSide(channelOutputRoutes,ch,getSidechainVoice());
-        drawMenuText(side==toern_routing::Off?"OFF":side==toern_routing::Left?"L":side==toern_routing::Right?"R":"LR",2,3,side==toern_routing::Off?UI_RED:UI_BLUE);
+        drawMenuText(side==toern_routing::SidechainOnly?"SC":side==toern_routing::Left?"L":side==toern_routing::Right?"R":"LR",2,3,side==toern_routing::SidechainOnly?UI_RED:UI_BLUE);
       } else {
         drawMenuText("2-CH",2,10,currentMenuParentTextColor());
         drawMenuText(stereoChannel==0?"OFF":stereoChannel==1?"M+P":"L+R",2,3,stereoChannel==0?UI_RED:UI_GREEN);

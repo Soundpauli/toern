@@ -18,6 +18,10 @@ def function(name):
   depth+=(menu[end]=='{')-(menu[end]=='}');end+=1
  return menu[start:end]
 graph=(root/'audioinit.h').read_text()
+assert 'patchCustomSplitLeft(channelMixLeft,0,splitSelectLeft,1)' in graph
+assert 'patchCustomSplitRight(channelMixRight,0,splitSelectRight,1)' in graph
+assert 'patchUsbBusR(splitSelectLeft, 0, usbMixR, 2)' in graph
+assert 'patchUsbBusL(splitSelectRight, 0, usbMixL, 2)' in graph
 assert 'patchCord227(mixer_stereoR, 0, i2s1, 0)' in graph
 assert 'patchCord228(mixer_stereoL, 0, i2s1, 1)' in graph
 assert 'patchCordUsb0(usbMixR, 0, usb1, 0)' in graph
@@ -82,7 +86,7 @@ void applyStereoChannelRouting();
 namespace toern_audio {struct StateGuard {}; }
 struct AudioStream {bool enabled=false;float gains[4]{};void enable(bool b){enabled=b;}void gain(unsigned i,float v){assert(i<4);gains[i]=v;}};
 AudioStream channelMixLeft,channelMixRight,mixer1,mixer2,mixer_stereoL,mixer_stereoR,usbMixL,usbMixR;
-struct Connection {AudioStream *source=nullptr,*target=nullptr;unsigned input=0;void disconnect(){}void connect(AudioStream &s,unsigned output,AudioStream &t,unsigned i){assert(output==0);source=&s;target=&t;input=i;}}patchCord230,patchCord231,patchUsbBusL,patchUsbBusR;
+AudioStream splitSelectLeft,splitSelectRight;
 float outputDriveGain(){return 1;}float headphoneVolumeLinear(){return .5f;}
 bool usbSmpPreview=false;
 void saveSingleModeToEEPROM(int index,int value){EEPROM.update(EEPROM_DATA_START+index,value);}
@@ -103,17 +107,15 @@ int main(){
  mode.pos[1]=0;menuTick();assert(toern_routing::side(channelOutputRoutes,14)==toern_routing::Left);
  mode.pos[0]=4;menuTick();mode.pos[1]=2;menuTick();assert(toern_routing::side(channelOutputRoutes,5)==toern_routing::Both);
  assert(channelMixLeft.enabled&&channelMixRight.enabled);
- assert(patchCord231.source==&channelMixLeft&&patchCord231.target==&mixer_stereoR&&patchCord231.input==2);
- assert(patchUsbBusR.source==&channelMixLeft&&patchUsbBusR.target==&usbMixR);
- assert(patchCord230.source==&channelMixRight&&patchCord230.target==&mixer_stereoL);
- assert(patchUsbBusL.source==&channelMixRight&&patchUsbBusL.target==&usbMixL);
+ assert(splitSelectLeft.gains[0]==0&&splitSelectLeft.gains[1]==1);
+ assert(splitSelectRight.gains[0]==0&&splitSelectRight.gains[1]==1);
  assert(mixer_stereoR.gains[2]==.5f&&mixer_stereoL.gains[2]==.5f&&mixer_stereoR.gains[0]==0&&mixer_stereoR.gains[1]==0);
  triggerChannel=14;menuTick();mode.pos[0]=10;menuTick();assert(Encoder[1].max==3);
- mode.pos[1]=3;menuTick();assert(toern_routing::outputSide(channelOutputRoutes,14,14)==toern_routing::Off);
+ mode.pos[1]=3;menuTick();assert(toern_routing::outputSide(channelOutputRoutes,14,14)==toern_routing::SidechainOnly);
  assert(toern_routing::outputSide(channelOutputRoutes,14,1)==toern_routing::Left);
  triggerChannel=1;menuTick();assert(Encoder[1].max==2&&mode.pos[1]==0);
  triggerChannel=14;menuTick();assert(Encoder[1].max==3&&mode.pos[1]==3);
- assert(toern_routing::assignOutput(channelOutputRoutes,5,toern_routing::Off,14)==channelOutputRoutes);
+ assert(toern_routing::assignOutput(channelOutputRoutes,5,toern_routing::SidechainOnly,14)==channelOutputRoutes);
  const auto wanted=channelOutputRoutes;auto writes=EEPROM.writes;
  isNowPlaying=true;flushChannelRouteSettings();assert(EEPROM.writes==writes&&channelRoutesPending);
  isNowPlaying=false;fastRecordActive=true;flushChannelRouteSettings();assert(EEPROM.writes==writes);
@@ -121,7 +123,7 @@ int main(){
  uint32_t reloaded=0;for(unsigned i=0;i<4;i++)reloaded|=uint32_t(EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i))<<(8*i);
  assert(reloaded==wanted);
  mode.pos[2]=0;menuTick();assert(!channelMixLeft.enabled&&!channelMixRight.enabled);
- assert(patchCord230.source==&mixer1&&patchCord231.source==&mixer2);
+ assert(splitSelectLeft.gains[0]==1&&splitSelectLeft.gains[1]==0&&splitSelectRight.gains[0]==1&&splitSelectRight.gains[1]==0);
  assert(mixer_stereoR.gains[0]==.5f&&mixer_stereoL.gains[0]==.5f&&mixer_stereoR.gains[1]==1);
  mode.pos[2]=3;menuTick();assert(channelOutputRoutes==wanted);
  currentMode=&backingTrackMode;applyStereoChannelRouting();assert(mixer_stereoR.gains[2]==0&&usbMixR.gains[2]==0);
@@ -141,7 +143,7 @@ int main(){
  files["settings.txt"]=original;auto payload=original.find("DATA=")+5;files["settings.txt"][payload]='Z';
  assert(!readSettingsBackupFromSD(pack,block,60,sp0,8,routes));
 }
-'''.replace('FUNCTIONS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','readLine','hexNibble','decodeHexBytes','encodeHexBytes','writeSettingsBackupToSD','readSettingsBackupFromSD','flushChannelRouteSettings'])+'\n'+main_function('FLASHMEM void connectChannelOutputRouting() {')+'\n'+main_function('FLASHMEM void applyStereoChannelRouting() {')).replace('UI',ui)
+'''.replace('FUNCTIONS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','readLine','hexNibble','decodeHexBytes','encodeHexBytes','writeSettingsBackupToSD','readSettingsBackupFromSD','flushChannelRouteSettings'])+'\n'+main_function('FLASHMEM void selectChannelOutputRouting() {')+'\n'+main_function('FLASHMEM void applyStereoChannelRouting() {')).replace('UI',ui)
 with tempfile.TemporaryDirectory(prefix='toern-channel-routing-') as tmp:
  p=Path(tmp);(p/'test.cpp').write_text(code)
  flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []

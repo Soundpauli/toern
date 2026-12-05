@@ -29,7 +29,9 @@ constexpr int INSTRUMENT_CHANNELS=2,NOTE_EMPTY=-32768;
 int notePlaying[2]={};
 uint32_t sequencedSoundCurrentTick=0,sequencedSoundLastTick=0;
 bool sequencedSoundLegato=false,sequencedSoundTouched[3]={};
-void sidechainOnVoice(uint8_t){}
+int scVoice=0,pulses=0;
+bool channelSidechainOnly(int ch){return scVoice==ch;}
+void sidechainOnVoice(uint8_t){++pulses;}
 '''
 for name in ('static void setSoundVoice(', 'static void releasePolyVoice(',
              'void playSound(', 'void playSequencedSound('):
@@ -51,6 +53,12 @@ void gains(int slot,int velocity){
  for(auto &bank:oscillators)assert(bank[slot].amp==1.f);
 }
 int main(){
+ clear();scVoice=11;
+ playSound(60,0,100);playSequencedSound(60,0,100,1,false);
+ assert(pulses==1);for(auto &bank:env)for(auto &e:bank)assert(e.ons==0);
+ scVoice=1;playSound(60,0,100);assert(env[0][0].ons==1);
+ scVoice=0;
+
  // Both entry paths use the same velocity VCA after the nonlinear filters.
  for(int velocity:{1,32,64,96,127}){
   clear();playSound(60,0,velocity);gains(0,velocity);

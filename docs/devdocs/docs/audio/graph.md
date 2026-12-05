@@ -89,8 +89,9 @@ OFF/M+P/L+R/CH. The default CH map is 1–3 left, all remaining voices right.
 The sample taps are `sampleFilterGain[0..7]`; synth taps are `voiceDelayMix[8..10]`,
 so each voice's filter/reverb/delay follows its assignment. Two limited 11-input
 mixers retain the 1–4/5–8/SYN/ALL gain scales and feed stereo/USB input 2 in CH.
-They drain without allocating output blocks outside CH. Legacy routes are restored
-when leaving CH. Mixer updates and connection changes use the audio/PIT state guard.
+They drain without allocating output blocks outside CH. Fixed `splitSelectLeft/Right`
+mixers select the custom or legacy split using gains; mode changes never disconnect
+or reconnect audio/USB inputs. Mixer updates use the audio/PIT state guard.
 The physical left output is I2S/USB channel 0 (`mixer_stereoR` / `usbMixR` despite
 the historical name); physical right is channel 1 (`mixer_stereoL` / `usbMixL`).
 
@@ -99,11 +100,12 @@ still applies. BACK keeps its dedicated stereo route. The on-card Device/pattern
 layout and 60-byte USB configuration block stay unchanged. Routing uses the
 separate settings extension described in [firmware edits](../contributing/firmware-edits).
 
-The current MIDI → TRIG voice additionally offers **OFF** in CH routing. This
-sets both custom output gains to zero, after all voice effects, without touching
-mute state or sequencer/fill note processing; `sidechainOnVoice()` still emits J27
-pulses. It is an output gate, so no synth/sample DSP or MIDI-note semantics change.
-`setSidechainVoice()` and EEPROM load reapply channel output gains. If the TRIG
-selection changes or is disabled, the previous voice resumes its base L/R/Both
-route. Other voices cannot select OFF. The CH screen uses a `CH01`-style header
-and a separate L/R/LR/OFF value so OFF fits the 16-column layout.
+The current MIDI → TRIG voice additionally offers **SC** (sidechain only) in CH
+routing. Sequencer/fill notes emit J27 pulses, then skip the selected voice's audio
+trigger. Both custom output gains for this voice are also zero, silencing existing
+effects tails. Other voices retain their gains, routes and audio triggers; no mute
+state is changed. `setSidechainVoice()` and EEPROM load reapply channel output gains.
+If the TRIG selection changes or is disabled, the previous voice resumes its base
+L/R/Both route. Other voices cannot select SC. The CH screen uses a `CH01`-style
+header and a separate L/R/LR/SC value. Previously saved silent OFF assignments load
+as SC with the same storage encoding.
