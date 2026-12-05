@@ -53,9 +53,9 @@ static bool muteMenuTimingFocus=false;
 // Match the start paths in play(), handleStart(), and analogDirectPulse().
 // Negative offsets contribute to the opposite path, so test the selected value.
 static bool syncDelayHasEffect(int syncEdit, int value, bool sendsClock,
-                               bool receivesTransport, bool analogExt) {
+                               bool receivesTransport, bool analogExt, bool analogEnabled) {
   const bool sendPath = sendsClock;
-  const bool receivePath = sendsClock ? receivesTransport : !analogExt;
+  const bool receivePath = sendsClock ? receivesTransport : (!analogExt || analogEnabled);
   const bool targetsSend = (syncEdit == 0) != (value < 0);
   return targetsSend ? sendPath : receivePath;
 }
@@ -491,6 +491,7 @@ int drawMode = 0;
 static const char *SETTINGS_BACKUP_PATH = "settings.txt";
 static const char *SETTINGS_BACKUP_TMP_PATH = "settings.tmp";
 static const char *SETTINGS_BACKUP_HEADER = "TOERN_SETTINGS_V1";
+static bool channelRoutesPending=false;
 static const uint16_t SETTINGS_EEPROM_BLOCK_LEN = 60; // [59]=PQ-I OFF/polarity; [58]=TRIG SENS-default migrate; [57]=USB SMP preview; [56]=REC HPF; [55]=SPKR polarity marker; [54]=MIDI WRTE
 static const uint16_t EEPROM_SAMPLEPACK_ADDR = 0;
 static const uint16_t EEPROM_SP0_STATE_ADDR = 200;
@@ -646,6 +647,11 @@ FLASHMEM static bool writeSettingsBackupToSD() {
   char hex[(sizeof(payload) * 2) + 1];
   encodeHexBytes(payload, sizeof(payload), hex, sizeof(hex));
   f.println(hex);
+  uint8_t routeBytes[4];
+  for(unsigned i=0;i<4;++i)routeBytes[i]=EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i);
+  char routeHex[9];encodeHexBytes(routeBytes,4,routeHex,sizeof(routeHex));
+  f.print("ROUTE=");f.println(routeHex);
+  f.print("RCRC=");f.println(crc32_compute(routeBytes,4),HEX);
   f.close();
 
   if (SD.exists(SETTINGS_BACKUP_PATH)) SD.remove(SETTINGS_BACKUP_PATH);
@@ -656,7 +662,7 @@ FLASHMEM static bool writeSettingsBackupToSD() {
   return true;
 }
 
-FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uint8_t *outBlock, size_t outBlockLen, uint8_t *outSp0Block, size_t outSp0BlockLen) {
+FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uint8_t *outBlock, size_t outBlockLen, uint8_t *outSp0Block, size_t outSp0BlockLen, uint32_t &outRoutes) {
   if (!SD.exists(SETTINGS_BACKUP_PATH)) return false;
   File f = SD.open(SETTINGS_BACKUP_PATH, FILE_READ);
   if (!f) return false;
@@ -736,20 +742,35 @@ FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uin
       }
     }
   }
+  outRoutes=0xffffffffu;
+  if(readLine(f,line,sizeof(g_settingsBackupReadLine))&&strncmp(line,"ROUTE=",6)==0&&strlen(line+6)==8){
+    uint8_t bytes[4];
+    if(decodeHexBytes(line+6,bytes,4)&&readLine(f,line,sizeof(g_settingsBackupReadLine))&&strncmp(line,"RCRC=",5)==0&&
+        crc32_compute(bytes,4)==(uint32_t)strtoul(line+5,nullptr,16)){
+      outRoutes=0;for(unsigned i=0;i<4;++i)outRoutes|=uint32_t(bytes[i])<<(8*i);
+    }
+  }
   f.close();
   return true;
+}
+
+FLASHMEM void flushChannelRouteSettings() {
+  if(!channelRoutesPending||isNowPlaying||fastRecordActive||isRecording)return;
+  for(unsigned i=0;i<4;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(channelOutputRoutes>>(8*i))&255);
+  channelRoutesPending=false;markSettingsBackupDirty();
 }
 
 FLASHMEM void serviceSettingsBackup() {
   // Persist anything deferred while the sequencer was running.
   extern bool isNowPlaying;
   extern bool sdIoAudioSettled();
-  const bool audioQuiet = !isNowPlaying && sdIoAudioSettled();
+  const bool audioQuiet = !isNowPlaying && !fastRecordActive && !isRecording && sdIoAudioSettled();
   extern uint8_t mixGain14;
   extern uint8_t mixGain58;
   extern uint8_t mixGainSynth;
   extern uint8_t mixGainMaster;
   if (audioQuiet) {
+    flushChannelRouteSettings();
     if (g_pendingKitEeprom) {
       g_pendingKitEeprom = false;
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, samplePackID);
@@ -831,9 +852,10 @@ FLASHMEM void loadMenuFromEEPROM() {
   if (EEPROM.read(EEPROM_MAGIC_ADDR) != EEPROM_MAGIC) {
     // EEPROM "empty" - try SD backup first, otherwise initialize defaults
     unsigned int restoredPack = 0;
+    uint32_t restoredRoutes=0xffffffffu;
     uint8_t *const restoredBlock = g_eepromRestoredBlock;
     uint8_t *const restoredSp0Block = g_eepromRestoredSp0;
-    bool restored = readSettingsBackupFromSD(restoredPack, restoredBlock, SETTINGS_EEPROM_BLOCK_LEN, restoredSp0Block, EEPROM_SP0_STATE_COUNT);
+    bool restored = readSettingsBackupFromSD(restoredPack, restoredBlock, SETTINGS_EEPROM_BLOCK_LEN, restoredSp0Block, EEPROM_SP0_STATE_COUNT, restoredRoutes);
 
     if (restored) {
       if (restoredPack > 999) {
@@ -841,6 +863,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       }
       EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC);
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, restoredPack);
+      for(unsigned i=0;i<4;++i)EEPROM.write(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(restoredRoutes>>(8*i))&255);
       for (uint16_t i = 0; i < SETTINGS_EEPROM_BLOCK_LEN; i++) {
         EEPROM.write(EEPROM_DATA_START + i, restoredBlock[i]);
       }
@@ -883,6 +906,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       EEPROM.write(EEPROM_DATA_START + 20, 0);   // previewTriggerMode default (ON)
       EEPROM.write(EEPROM_DATA_START + 21, 0);   // drawMode default (0 = L+R)
       EEPROM.write(EEPROM_DATA_START + 22, 0);   // colorScheme default (0 = default scheme)
+      for(unsigned i=0;i<4;++i)EEPROM.write(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,255);
       EEPROM.write(EEPROM_DATA_START + 23, 0);   // stereoChannel default (OFF)
       EEPROM.write(EEPROM_DATA_START + 24, 2);   // midiSendMode default (2 = BOTH)
       EEPROM.write(EEPROM_DATA_START + 25, 0);   // ledStripEnabled default (0 = OFF)
@@ -1150,12 +1174,13 @@ FLASHMEM void loadMenuFromEEPROM() {
   // Convert old values for backward compatibility (conversion happens in menu first enter)
   extern int8_t stereoChannel;
   stereoChannel = (int8_t)EEPROM.read(EEPROM_DATA_START + 23);
-  if (stereoChannel < 0 || stereoChannel > 8) {
+  if (stereoChannel < 0 || stereoChannel > 3) {
     // Invalid value, default to OFF
-    stereoChannel = 0;
+    stereoChannel = stereoChannel>=4&&stereoChannel<=8?2:0;
     saveSingleModeToEEPROM(23, stereoChannel);
   }
-  // Note: Values 1-8 will be converted in menu first enter (old 1->2, old 2-8->2)
+  channelOutputRoutes=0;
+  for(unsigned i=0;i<4;++i)channelOutputRoutes|=uint32_t(EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i))<<(8*i);
   // Apply routing after loading from EEPROM
   extern void applyStereoChannelRouting();
   applyStereoChannelRouting();
@@ -1945,6 +1970,10 @@ FLASHMEM void showMidiMenu() {
     Encoder[1].writeRGBCode(stopPlay ? 0xFF0000 : 0x00FF00);
     Encoder[2].writeRGBCode(polPos ? 0x00FF00 : 0xFF0000);
     Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
+  } else if (mainSetting == 45) {
+    Encoder[1].writeRGBCode(0xFFFF00);
+    Encoder[2].writeRGBCode(0xFFFFFF);
+    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
   } else if (mainSetting == 59) {
     extern bool getAnalogInPolarityPositive();
     Encoder[0].writeRGBCode(0xFFFFFF);
@@ -2479,13 +2508,14 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         int val = (syncEdit == 0) ? (int)transportSendDelayMs : (int)transportRcveDelayMs;
         char buf[10];
         extern bool getAnalogExtClock();
+        extern bool getAnalogInEnabled();
         const bool active = syncDelayHasEffect(syncEdit, val, MIDI_CLOCK_SEND,
-                                              MIDI_TRANSPORT_RECEIVE, getAnalogExtClock());
+                                              MIDI_TRANSPORT_RECEIVE, getAnalogExtClock(), getAnalogInEnabled());
         if (active) snprintf(buf, sizeof(buf), "%d", val);
-        else snprintf(buf, sizeof(buf), "--");
+        else snprintf(buf, sizeof(buf), "0");
         drawMenuValue(buf, 2, 3, active ? (syncEdit == 0 ? UI_GREEN : UI_RED) : UI_RED);
-        drawMenuIndicator('L', 'Y', 1);
-        drawMenuIndicator('L', 'W', 2);
+        drawMenuIndicator('L', 'Y', 2);
+        drawMenuIndicator('L', 'W', 3);
       }
       break;
 
@@ -3071,19 +3101,19 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
-    case 36: { // 2-CH - Stereo routing (OFF, M+P, or L+R) - encoder 3
-      drawMenuText("2-CH", 2, 10, currentMenuParentTextColor());
-      // Clear text area before drawing (3 chars max: "OFF", "M+P", "L+R")
-      clearTextArea(6, 3, 8);
-      extern int8_t stereoChannel;
-      if (stereoChannel == 0) {
-        drawMenuText("OFF", 2, 3, UI_RED);
-      } else if (stereoChannel == 1) {
-        drawMenuText("M+P", 2, 3, UI_GREEN);
-      } else { // stereoChannel == 2
-        drawMenuText("L+R", 2, 3, UI_GREEN);
+    case 36: { // CH routes voices; OFF is only available to MIDI TRIG.
+      clearTextArea(1,3,(int)maxX);
+      if(stereoChannel==3){
+        const unsigned ch=toern_routing::channels[channelRouteSelection];
+        char label[5];snprintf(label,sizeof(label),"CH%02u",ch);
+        drawMenuText(label,1,10,UI_YELLOW);
+        const auto side=toern_routing::outputSide(channelOutputRoutes,ch,getSidechainVoice());
+        drawMenuText(side==toern_routing::Off?"OFF":side==toern_routing::Left?"L":side==toern_routing::Right?"R":"LR",2,3,side==toern_routing::Off?UI_RED:UI_BLUE);
+      } else {
+        drawMenuText("2-CH",2,10,currentMenuParentTextColor());
+        drawMenuText(stereoChannel==0?"OFF":stereoChannel==1?"M+P":"L+R",2,3,stereoChannel==0?UI_RED:UI_GREEN);
       }
-      drawMenuIndicator('L', stereoChannel == 0 ? 'R' : 'G', 3);
+      drawMenuIndicator('L',stereoChannel==0?'R':'G',3);
       break;
     }
 
@@ -3316,7 +3346,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       Encoder[1].writeCounter((int32_t)0);
       currentMode->pos[1] = 0;
     }
-    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55) {
+    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36) {
       extern uint8_t fireFocus;
       if (lastSetting == 55) fireFocus = 0;
       Encoder[0].writeMin((int32_t)1);
@@ -3643,6 +3673,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         Encoder[2].writeCounter((int32_t)syncRaw);
         currentMode->pos[2] = syncRaw;
         lastSyncEnc2 = syncRaw;
+        redrawMain(setting);
       }
       if ((int)currentMode->pos[2] != lastSyncEnc2) {
         lastSyncEnc2 = syncRaw;
@@ -4920,40 +4951,40 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 36: { // 2-CH - Stereo routing (OFF, M+P, or L+R)
-      extern int8_t stereoChannel;
-      extern void applyStereoChannelRouting();
-      
-      // Always enforce correct encoder range for 2-CH.
-      // This fixes the "can't change value" issue when coming from a page like PREV (0-50),
-      // where encoder(2) would otherwise stay at a high count and effectively clamp to 2.
-      Encoder[2].writeMax((int32_t)2);  // 0=OFF, 1=M+P, 2=L+R
-      Encoder[2].writeMin((int32_t)0);
-
-      if (stereoChMenuFirstEnter) {
-        int encoderVal = constrain((int)stereoChannel, 0, 2);
-        // Backward-compat: clamp any legacy/invalid values (>2) to L+R.
-        if (encoderVal > 2) encoderVal = 2;
-        stereoChannel = (int8_t)encoderVal;
-
-        saveSingleModeToEEPROM(23, stereoChannel);
-        Encoder[2].writeCounter((int32_t)encoderVal);
-        currentMode->pos[2] = encoderVal;
-        lastStereoCh = encoderVal;
-        stereoChMenuFirstEnter = false;
-
-        applyStereoChannelRouting();
+    case 36: { // enc1 voice, enc2 L/R/Both, enc3 OFF/M+P/L+R/CH
+      auto syncRouteControls=[&](){
+        const bool custom=stereoChannel==3;
+        Encoder[0].writeMin((int32_t)0);Encoder[0].writeMax((int32_t)(custom?toern_routing::count-1:0));
+        currentMode->pos[0]=custom?channelRouteSelection:0;
+        Encoder[0].writeCounter((int32_t)currentMode->pos[0]);
+        Encoder[1].writeMin((int32_t)0);Encoder[1].writeMax((int32_t)(custom?(toern_routing::channels[channelRouteSelection]==getSidechainVoice()?3:2):0));
+        currentMode->pos[1]=custom?toern_routing::outputSide(channelOutputRoutes,toern_routing::channels[channelRouteSelection],getSidechainVoice()):0;
+        Encoder[1].writeCounter((int32_t)currentMode->pos[1]);
+      };
+      Encoder[2].writeMax((int32_t)3);Encoder[2].writeMin((int32_t)0);
+      if(stereoChMenuFirstEnter){
+        Encoder[2].writeCounter((int32_t)stereoChannel);currentMode->pos[2]=stereoChannel;
+        lastStereoCh=stereoChannel;stereoChMenuFirstEnter=false;syncRouteControls();
       }
-      
-      if (currentMode->pos[2] != lastStereoCh) {
-        int encoderPos = constrain(currentMode->pos[2], 0, 2);
-        stereoChannel = (int8_t)encoderPos;  // 0=OFF, 1=M+P, 2=L+R
-        
-        saveSingleModeToEEPROM(23, stereoChannel);
-        applyStereoChannelRouting();
-        
-        redrawMain(setting);
-        lastStereoCh = encoderPos;
+      if((int)currentMode->pos[2]!=lastStereoCh){
+        stereoChannel=(int8_t)constrain((int)currentMode->pos[2],0,3);
+        saveSingleModeToEEPROM(23,stereoChannel);lastStereoCh=stereoChannel;
+        syncRouteControls();applyStereoChannelRouting();redrawMain(setting);
+      }
+      static uint8_t lastRouteTrigger=255;
+      if(lastRouteTrigger!=getSidechainVoice()){
+        lastRouteTrigger=getSidechainVoice();syncRouteControls();redrawMain(setting);
+      }
+      if(stereoChannel==3){
+        const unsigned selection=std::min((unsigned)currentMode->pos[0],toern_routing::count-1);
+        if(selection!=channelRouteSelection){channelRouteSelection=selection;syncRouteControls();redrawMain(setting);}
+        const unsigned ch=toern_routing::channels[channelRouteSelection];
+        const auto side=toern_routing::Side(std::min((unsigned)currentMode->pos[1],ch==getSidechainVoice()?3u:2u));
+        if(side!=toern_routing::outputSide(channelOutputRoutes,ch,getSidechainVoice())){
+          channelOutputRoutes=toern_routing::assignOutput(channelOutputRoutes,ch,side,getSidechainVoice());
+          channelRoutesPending=true;
+          markSettingsBackupDirty();applyChannelOutputGains();redrawMain(setting);
+        }
       }
       break;
     }

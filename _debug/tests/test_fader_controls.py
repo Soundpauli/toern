@@ -37,6 +37,7 @@ struct elapsedMillis {
 };
 const int NEOSLIDER_COUNT=4, maxY=16, maxPages=3, SS_NEOSLIDER_ADC_CH=18;
 bool SMP_PATTERN_MODE=false;
+bool neoSlidersEnabled=true; // Exercise the optional fader-enabled implementation.
 unsigned int neoSliderDisabledMask=0;
 bool neoSliderLaunchpadOverride[4]={};
 bool exttouch=true, neoSliderAnyPresent=true, fastRecordActive=false, isRecording=false;

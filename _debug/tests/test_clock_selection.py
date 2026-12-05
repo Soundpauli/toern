@@ -36,6 +36,7 @@ bool analogInEnabled=true,analogInPolarityPositive=true;
 bool analogClockInputActive(){return false;}
 bool attached=false;int pin=-1,priority=-1;
 int digitalPinToInterrupt(int p){return p;}
+void cancelAnalogSync(){}
 void detachInterrupt(int p){assert(p==38);attached=false;}
 void pinMode(int p,int mode){assert(p==38&&mode==INPUT_PULLDOWN);pin=p;}
 int digitalReadFast(int p){assert(p==38);return 0;}

@@ -21,6 +21,7 @@ a=sketch.index('void triggerSamplerVoice(int ch, int pitch, int vel, bool retrig
 sampler=sketch[a:sketch.index('// Restore amp gains',a)]
 harness=r'''
 #include <cstdint>
+#include "toern_channel_routing.h"
 #include <climits>
 #include <cassert>
 #include <vector>
@@ -58,6 +59,7 @@ bool pulseClockPolarityPositive=true,isNowPlaying=true,pulseClockEnabled=true,pu
 uint16_t pulseClockPhase=0;uint8_t pulseClockPpqnIndex=6;
 const uint8_t PULSE_PPQN_TABLE[]={1,2,4,8,12,16,24,32};
 constexpr uint8_t PULSE_RATE_SEL_COUNT=9,PULSE_PPQN_COUNT=8;
+int normalMode=0,backingTrackMode=1,*currentMode=&normalMode;
 int clockMode=1;bool MIDI_CLOCK_SEND=true;
 struct {unsigned writes=0;void write(uint8_t b){assert(b==0xF8);++writes;}} Serial8;
 void updateMidiClockOutput(){}
@@ -83,8 +85,21 @@ int noteOns=0,noteOffs=0;
 int effectiveNoteVelocity(int n){return n;}
 bool isNeoSliderControlledChannel(int ch){return sliderControlled&&ch>=1&&ch<=4;}
 void samplerNoteEvent(int,uint8_t,uint8_t,bool on,bool){if(on)++noteOns;else ++noteOffs;}
-struct Voice {float rate=1;void snapAmplitude(float){} void setPlaybackRate(float r){rate=r;}};
+struct Voice {float rate=1;void snapAmplitude(float){} void setPlaybackRate(float r){rate=r;}void playRaw(int16_t*,unsigned,unsigned){++noteOns;}};
 Voice *voices[9]={};
+using AudioPlayArrayResmp=Voice;
+struct AudioEffectEnvelope {void retrigger(){}}envs[9];
+Voice polyVoices[9];
+AudioPlayArrayResmp *samplePolyVoices[9][1]{};
+AudioEffectEnvelope *samplePolyEnvelopes[9][1]{};
+int16_t data[128]{};int16_t *samplePolyData[9]{};
+unsigned samplePolyFrames[9]{},samplePolyChannels[9]{};
+uint32_t samplePolyNoteOnMs[9][1]{},samplePolyClaimMs[9][1]{};
+constexpr unsigned SAMPLE_POLY_ROOT=36;
+int allocSamplePolySlot(int){return 0;}
+uint32_t millis(){return nowUs/1000;}
+void launchpadNoteFlash(unsigned){}
+
 #define constrain(x,lo,hi) std::clamp((x),(lo),(hi))
 void triggerSamplerVoice(int ch,int pitch,int vel,bool retrigger,bool sendSidechain=false);
 SAMPLER
@@ -100,6 +115,13 @@ void reset(){pulseEndTimer.end();IntervalTimer::used=3;nowUs=0;mask=0;
  pulseClockEnabled=true;pulseClockStopWithPlay=false;pulseClockPhase=0;
  for(auto &v:levels)v=0;edges.clear();pulseClockWidthMs=12;}
 int main(){
+ for(int ch=1;ch<=8;++ch){samplePolyVoices[ch][0]=&polyVoices[ch];samplePolyEnvelopes[ch][0]=&envs[ch];samplePolyData[ch]=data;samplePolyFrames[ch]=128;samplePolyChannels[ch]=1;}
+ reset();isNowPlaying=true;
+ auto route=toern_routing::assignOutput(0xffffffffu,1,toern_routing::Off,1);
+ assert(toern_routing::outputSide(route,1,1)==toern_routing::Off);
+ sidechainOnVoice(1);assert(rises(SIDECHAIN_OUT_PIN)==1);advance(12000);
+ reset();
+
  sampleReloadBusy=true;triggerSamplerVoice(1,60,127,true,true);
  assert(noteOns==0&&edges.empty());sampleReloadBusy=false;
  // Painting/audition stays audible, but never pulses J27, even during playback.
@@ -159,18 +181,22 @@ int main(){
  setPulseClockRateSel(7);assert(pulseClockEnabled);pulseClockOnTransportStart();
  assert(pulseClockPinActive&&levels[37]==LOW);advance(12000);assert(levels[37]==HIGH);
  // Full-range MIDI/sample conversion may request a pitch outside the event byte.
- reset();Voice voice;voices[1]=&voice;
+ reset();Voice voice;voices[1]=&voice;samplePolyVoices[1][0]=&voice;
  for(int pitch: {-48,-24,130}){
   triggerSamplerVoice(1,pitch,100,true);
   float expected=powf(2.0f,(pitch-36.0f)/12.0f);
   assert(std::fabs(voice.rate-expected)<expected*0.0001f);
  }
  assert(edges.empty());
+ reset();isNowPlaying=true;
+ triggerSamplerVoice(1,60,127,true,true);
+ assert(toern_routing::outputSide(route,1,1)==toern_routing::Off&&rises(SIDECHAIN_OUT_PIN)==1);
+ advance(12000);assert(levels[SIDECHAIN_OUT_PIN]==LOW);
 }
 '''.replace('SHARED',shared).replace('TRIGGER',trigger).replace('POLARITY',polarity).replace('CONTROL',control).replace('SAMPLER',sampler)
 with tempfile.TemporaryDirectory(prefix='toern-sidechain-') as tmp:
     p=Path(tmp);(p/'pulses.cpp').write_text(harness)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
-    subprocess.run(['c++','-std=c++17',*flags,str(p/'pulses.cpp'),'-o',str(p/'pulses')],check=True)
+    subprocess.run(['c++','-std=c++17',*flags,'-I',str(root/'src'),str(p/'pulses.cpp'),'-o',str(p/'pulses')],check=True)
     subprocess.run([str(p/'pulses')],check=True)
 print('PASS: previews and Note Off stay quiet; sequencer emits one positive sidechain pulse, independent clock polarity/deadlines, overlap, retrigger, timer capacity and micros wrap.')

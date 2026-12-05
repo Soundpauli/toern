@@ -175,6 +175,7 @@ AudioMixer4Limited                     mixer1;         //xy=3200,763
 AudioMixer4Limited                     mixer2;         //xy=3200,948
 AudioEffectEnvelope             envelope0;      //xy=3524,426
 AudioPlaySdWavPreview           playSdWav1;     //xy=3524,474
+AudioMixerLimited<11> channelMixLeft(false),channelMixRight(false);
 AudioMixer4Limited                     mixer_end;      //xy=3518,1059
 AudioInputI2S                   audioInput;     //xy=3556,1189
 AudioAmplifier                  audioInputAmp;  //xy=3650,1189
@@ -504,6 +505,29 @@ AudioConnection        patchCord223(mixer0, 0, mixer_stereoR, 1);
 AudioConnection        patchCord224(mixer0, 0, mixer_stereoL, 1);
 AudioConnection        patchCord225(mixer_end, 0, mixer_stereoR, 0);
 AudioConnection        patchCord226(mixer_end, 0, mixer_stereoL, 0);
+// Per-channel taps include each voice’s filter, envelope, reverb and delay.
+AudioConnection patchRouteLeft0(sampleFilterGain[0], 0, channelMixLeft, 0);
+AudioConnection patchRouteRight0(sampleFilterGain[0], 0, channelMixRight, 0);
+AudioConnection patchRouteLeft1(sampleFilterGain[1], 0, channelMixLeft, 1);
+AudioConnection patchRouteRight1(sampleFilterGain[1], 0, channelMixRight, 1);
+AudioConnection patchRouteLeft2(sampleFilterGain[2], 0, channelMixLeft, 2);
+AudioConnection patchRouteRight2(sampleFilterGain[2], 0, channelMixRight, 2);
+AudioConnection patchRouteLeft3(sampleFilterGain[3], 0, channelMixLeft, 3);
+AudioConnection patchRouteRight3(sampleFilterGain[3], 0, channelMixRight, 3);
+AudioConnection patchRouteLeft4(sampleFilterGain[4], 0, channelMixLeft, 4);
+AudioConnection patchRouteRight4(sampleFilterGain[4], 0, channelMixRight, 4);
+AudioConnection patchRouteLeft5(sampleFilterGain[5], 0, channelMixLeft, 5);
+AudioConnection patchRouteRight5(sampleFilterGain[5], 0, channelMixRight, 5);
+AudioConnection patchRouteLeft6(sampleFilterGain[6], 0, channelMixLeft, 6);
+AudioConnection patchRouteRight6(sampleFilterGain[6], 0, channelMixRight, 6);
+AudioConnection patchRouteLeft7(sampleFilterGain[7], 0, channelMixLeft, 7);
+AudioConnection patchRouteRight7(sampleFilterGain[7], 0, channelMixRight, 7);
+AudioConnection patchRouteLeft8(voiceDelayMix[8], 0, channelMixLeft, 8);
+AudioConnection patchRouteRight8(voiceDelayMix[8], 0, channelMixRight, 8);
+AudioConnection patchRouteLeft9(voiceDelayMix[9], 0, channelMixLeft, 9);
+AudioConnection patchRouteRight9(voiceDelayMix[9], 0, channelMixRight, 9);
+AudioConnection patchRouteLeft10(voiceDelayMix[10], 0, channelMixLeft, 10);
+AudioConnection patchRouteRight10(voiceDelayMix[10], 0, channelMixRight, 10);
 // Direct connections for L+R mode: mixer1 (ch1-4) and mixer2 (ch5-8) to stereo mixers
 AudioConnection        patchCord230(mixer1, 0, mixer_stereoL, 2);  // ch1-4 -> L
 AudioConnection        patchCord231(mixer2, 0, mixer_stereoR, 2);  // ch5-8 -> R

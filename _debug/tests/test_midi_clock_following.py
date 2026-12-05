@@ -177,6 +177,8 @@ void resetTouchFills(){} void deleteActiveCopy(){} void logMidiRxSimple(const ch
 void analogClockCatchIfHigh(){} void midiClockTick(){}
 void switchMode(Mode*m){currentMode=m;} void drawBPMScreen(){}
 void playNote(){++notes;sequencerRecordStepStartedUs=now;} void playFillNote(){}
+void cancelAnalogSync(){}
+void applyStereoChannelRouting(){}
 void cancelMidiTransportStart();
 void updateMidiClockOutput();
 void pause(bool){cancelMidiTransportStart();isNowPlaying=false;}

@@ -169,7 +169,7 @@
 
           <section class="hb-sub" id="output">
             <h2 data-hb-copy="audiopath.150">Stereo out and codec</h2>
-            <p data-hb-copy="audiopath.151"><a href="menus.html#adv">ETC → ADV → 2-CH</a> writes <span class="ap-code">mixer_stereoL/R</span>. Hardware: R is I2S DAC 0, L is DAC 1.</p>
+            <p data-hb-copy="audiopath.151"><a href="menus.html#adv">ETC → ADV → 2-CH</a> writes <span class="ap-code">mixer_stereoL/R</span>. The historical firmware bus named R feeds I2S/USB channel 0 (physical left), and the bus named L feeds channel 1 (physical right). The table below uses those firmware bus names; CH assignments use physical left/right.</p>
             <table class="opt-table">
               <thead><tr><th>2-CH</th><th>L in0 main</th><th>L in1 prev</th><th>L in2 mixer1</th><th>R in0 main</th><th>R in1 prev</th><th>R in2 mixer2</th></tr></thead>
               <tbody>
@@ -178,7 +178,9 @@
                 <tr><td>L+R (2)</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
               </tbody>
             </table>
-            <p data-hb-copy="audiopath.173">L+R taps <span class="ap-code">mixer1</span> (voices 1–4) to left and <span class="ap-code">mixer2</span> (5–8) to right, and mutes <span class="ap-code">mixer_end</span> on both sides — synths 11/13/14 and input monitor drop out of that mode. Stereo in 3 is always 0. <a href="menus.html#vol">VOL → GAIN</a> 1–4 / 5–8 / ALL still apply because they live on mixer1/2; SYN does not in L+R.</p>
+            <p data-hb-copy="audiopath.173">L+R taps <span class="ap-code">mixer1</span> (voices 1–4) to left and <span class="ap-code">mixer2</span> (5–8) to right, and mutes <span class="ap-code">mixer_end</span> on both sides — synths 11/13/14 and input monitor drop out of that mode. Stereo input 3 is reserved for BACK playback. <a href="menus.html#vol">VOL → GAIN</a> 1–4 / 5–8 / ALL still apply because they live on mixer1/2; SYN does not in L+R.</p>
+            <p><strong>CH — configurable channel routing:</strong> open <strong>ETC → ADV → 2-CH</strong> and turn encoder 3 to the fourth mode, <strong>CH</strong>. Encoder 1 selects voice <strong>1–8, 11, 13 or 14</strong>; encoder 2 assigns it to <strong>L</strong>, <strong>R</strong> or <strong>LR</strong> (both). The screen shows the channel in yellow and its destination in blue. The initial mapping sends 1–3 left and the remaining voices right. Assignments are independent: for example, 1/5/13 can be left while all other voices are right. The channel selected under <strong>MIDI → TRIG</strong> also offers <strong>OFF</strong>: its audio is silent on both outputs, while sequencer/fill notes still generate the J27 sidechain trigger. Other channels offer only L/R/LR. Moving TRIG to another channel restores the previous channel’s saved audio route. Per-voice effects and VOL → GAIN remain active. Headphones, line output and USB audio use the same assignments. Input monitoring and normal preview are excluded in CH; USBP can still enable preview on USB in SMP. BACK retains its dedicated stereo playback.</p>
+            <p>Assignments survive mode changes and reboots. EEPROM and SD settings-backup writes wait until playback and recording are quiet; after changing routes during playback, stop and allow the settings save before powering off. Old backups without routing information use the default split.</p>
             <div class="ap-graph" data-ap-graph="stereo"></div>
             <table class="opt-table">
               <thead><tr><th>Codec</th><th>Control</th><th>Range</th></tr></thead>

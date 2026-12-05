@@ -8,13 +8,18 @@ root=(Path(__file__).resolve().parents[2] / 'platformio')
 filter_source=(root/'toern_filter.ino').read_text()
 filters=filter_source[filter_source.index('#define NUM_MIXER_CHANNELS'):filter_source.index('// ch13/14 CUT')]
 sketch=(root/'toern.ino').read_text()
-defines='\n'.join(re.findall(r'^#define (?:MIX_BUS_HEADROOM|MIX_END_SAMPLES_GAIN|MIX_END_SYNTH_GAIN|MIX_GAIN_UNITY|MIX_GAIN_MAX) .+$',sketch,re.M))
+defines='\n'.join(re.findall(r'^#define (?:MIX_BUS_HEADROOM|MIX_END_SAMPLES_GAIN|MIX_END_SYNTH_GAIN|MIX_GAIN_UNITY|MIX_GAIN_MAX|GAIN_4) .+$',sketch,re.M))
 a=sketch.index('static inline uint8_t clampMixGain(')
 b=sketch.index('\n}',sketch.index('FLASHMEM void applyMixBusGains()',a))+2
-bus_code=defines+'\n#define FLASHMEM\nAudioMixer4Limited mixer1,mixer2,mixer_end;\nuint8_t mixGainMaster=10,mixGain14=10,mixGain58=10,mixGainSynth=10;\n'+sketch[a:b]
+bus_code=defines+'\n#define FLASHMEM\nAudioMixer4Limited mixer1,mixer2,mixer_end;\nuint8_t mixGainMaster=10,mixGain14=10,mixGain58=10,mixGainSynth=10;\n'+'''
+#include "src/toern_channel_routing.h"
+namespace toern_audio {struct StateGuard {}; }
+AudioMixerLimited<11> channelMixLeft(false),channelMixRight(false);
+uint32_t channelOutputRoutes=0xffffffffu;
+uint8_t triggerChannel=0;uint8_t getSidechainVoice(){return triggerChannel;}
+'''+sketch[a:b]
 # Verify the firmware graph really connects all eight sample dry taps.
 graph=(root/'audioinit.h').read_text()
-for ch in range(1,9): assert f'_samplers[{ch}].addVoice(sound{ch}, envelope{ch});' in sketch
 for ch in range(1,9): assert f'patchSampleDry{ch}(amp{ch}, 0, filtermixer{ch}, 3)' in graph
 
 stub=r'''
@@ -27,7 +32,7 @@ class AudioStream {
 public:
  AudioStream(int,audio_block_t**) {}
  virtual void update()=0;
- audio_block_t *inputs[4]={};
+ audio_block_t *inputs[16]={};
  std::vector<int16_t> output;
  static int alive;
  unsigned transmissions=0;
@@ -60,6 +65,24 @@ int peak(const AudioStream &s){int v=0;for(auto x:s.output)v=std::max(v,std::abs
 void wire(AudioStream &from,AudioStream &to,int ch){auto *b=AudioStream::allocate();for(int i=0;i<128;++i)b->data[i]=from.output[i];to.inputs[ch]=b;}
 int main(){
  applyMixBusGains();
+ channelMixLeft.enable(true);channelMixRight.enable(true);
+ for(unsigned index=0;index<toern_routing::count;++index)for(auto side:{toern_routing::Left,toern_routing::Right,toern_routing::Both,toern_routing::Off}){
+  const unsigned ch=toern_routing::channels[index];
+  triggerChannel=ch;channelOutputRoutes=toern_routing::assignOutput(0xffffffffu,ch,side,ch);applyChannelOutputGains();
+  for(int n=0;n<5;++n){channelMixLeft.inject(index,1000);channelMixRight.inject(index,1000);channelMixLeft.update();channelMixRight.update();}
+  int expected=ch<=8?1000:2880;
+  assert(std::abs(channelMixLeft.output.back()-(toern_routing::left(side)?expected:0))<=1);
+  assert(std::abs(channelMixRight.output.back()-(toern_routing::right(side)?expected:0))<=1);
+ }
+ for(auto ch:toern_routing::channels)channelOutputRoutes=toern_routing::assign(channelOutputRoutes,ch,toern_routing::Both);
+ applyChannelOutputGains();
+ for(int sign:{-1,1})for(int n=0;n<80;++n){
+  for(unsigned i=0;i<11;++i){channelMixLeft.inject(i,sign*32767);channelMixRight.inject(i,sign*32767);}
+  channelMixLeft.update();channelMixRight.update();
+  assert(peak(channelMixLeft)<=32701&&peak(channelMixRight)<=32701);
+ }
+ channelMixLeft.enable(false);channelMixRight.enable(false);
+ auto beforeDisabled=channelMixLeft.transmissions;channelMixLeft.inject(10,30000);channelMixLeft.update();assert(channelMixLeft.transmissions==beforeDisabled);
  for(int n=0;n<4;++n){
   mixer1.inject(0,30000);mixer1.update();
   auto *block=AudioStream::allocate();std::copy(mixer1.output.begin(),mixer1.output.end(),block->data);

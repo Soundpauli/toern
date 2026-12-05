@@ -1294,6 +1294,11 @@ void stopFastRecord() {
     // Safety limit to prevent infinite loops
     if (flushCount >= 100) break;
   }
+
+  // Capture and its final queued samples are finished. Present the released
+  // state before any blocking WAV/SP0 writes, with no LED traffic in capture.
+  extern void presentRecordingStopped();
+  presentRecordingStopped();
   
   // Save recording start beat before resetting (needed for ON1 mode note placement)
   unsigned int savedStartBeat = recordingStartBeat;
@@ -1696,6 +1701,28 @@ static void presentGridThenRecordingOverlay(bool dotted) {
 // before capture starts (throttled FastLEDshow() was the missing-border case).
 void presentRecordingBorder() {
   presentGridThenRecordingOverlay(false);
+}
+
+void presentRecordingStopped() {
+  if (fastRecordActive || isRecording || (SCB_ICSR & 0x1ffu) != 0) return;
+  if (currentMode != &draw && currentMode != &singleMode) return;
+  lastUserActivityMs = millis();
+  // Restore the grid beneath the recording border, then overlay the clock.
+  drawBase();
+  drawTriggers();
+  if (isNowPlaying) drawTimer();
+  // The clock glyph occupies 7x7 pixels inside the shared 12x7 icon canvas.
+  const int clockX = ((int)maxX - 7) / 2 + 1;
+  const int clockY = ((int)maxY - 7) / 2;
+  const int clockTop = (int)maxY - clockY;
+  for (int x = clockX - 1; x <= clockX + 7; ++x)
+    for (int y = clockTop - 7; y <= clockTop + 1; ++y)
+      light(x, y, CRGB::Black);
+  showIconsAt(ICON_CLOCK, UI_BLUE, clockX, clockY);
+  // A short take can end inside the normal frame interval. Force exactly this
+  // release frame through the existing show path rather than waiting on SD.
+  lastUpdate = millis() - RefreshTime - 1;
+  FastLEDshow();
 }
 
 int getPage(int x) {

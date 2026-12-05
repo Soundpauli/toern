@@ -1,0 +1,84 @@
+"""Exercise real capture shutdown and release presentation before SD persistence."""
+from pathlib import Path
+import subprocess, tempfile, sys
+root=Path(__file__).resolve().parents[2]/'platformio'
+source=(root/'toern_helpers.ino').read_text()
+def function(signature):
+    start=source.index(signature);end=source.index('{',start)+1;depth=1
+    while depth:
+        depth+=(source[end]=='{')-(source[end]=='}');end+=1
+    return source[start:end]
+stop=function('void stopFastRecord() {')
+# Run the capture shutdown through its presentation, before file-system work.
+shutdown=stop[:stop.index('  // Save recording start beat')]+ '}\n'
+assert stop.index('presentRecordingStopped();') < stop.index('generateNextNumericName(')
+code=r'''
+#include <cassert>
+#include <cstdint>
+#include <cstring>
+#include <array>
+#include <deque>
+using std::size_t;
+#define FLASHMEM
+constexpr size_t AUDIO_BLOCK_SAMPLES=128,FASTREC_MAX_SAMPLES=512;
+bool fastRecordActive=true,isRecording=false,isNowPlaying=false;
+bool recordingBorderArmed=true,pendingStartFastRecord=false,fastRecWaitRelease=false,pendingStopFastRecord=false;
+uint8_t fastRecordChannel=1;
+size_t fastRecWriteIndex[9]{};int16_t sampled[9][FASTREC_MAX_SAMPLES]{};
+unsigned fastDropRemaining=0;
+struct Queue {
+ bool active=true;std::deque<std::array<int16_t,128>> blocks;
+ unsigned available(){return blocks.size();}
+ int16_t* readBuffer(){return blocks.front().data();}
+ void freeBuffer(){blocks.pop_front();}
+ void end(){active=false;}
+}queue1;
+bool inputMuted=false;
+struct Mixer {void gain(int channel,float value){assert(channel==3&&value==0);inputMuted=true;}}mixer_end;
+void applySpkrHardware(){}
+int draw=0,singleMode=1,otherMode=2;int *currentMode=&draw;
+unsigned long now=2,lastUpdate=2,RefreshTime=30,lastUserActivityMs=0;
+unsigned long millis(){return now;}
+unsigned SCB_ICSR=0;
+constexpr int ICON_CLOCK=1,UI_BLUE=255;unsigned maxX=16,maxY=16;
+struct CRGB {static constexpr int Black=0;};
+int blackPixels=0;
+void light(int x,int y,int color){
+ assert(!fastRecordActive&&color==CRGB::Black);
+ int left=(int(maxX)-7)/2+1,top=int(maxY)-(int(maxY)-7)/2;
+ assert(x>=left-1&&x<=left+7&&y>=top-7&&y<=top+1);
+ blackPixels++;
+}
+int frames=0,baseDraws=0,timerDraws=0,icons=0;
+void FastLEDclear(){assert(false && "Release feedback must preserve the grid");}
+void showIconsAt(int icon,int color,int x,int y){assert(icon==ICON_CLOCK&&color==UI_BLUE);assert(x==(int(maxX)-7)/2+1&&y==(int(maxY)-7)/2);icons++;}
+void drawBase(){assert(!fastRecordActive&&!queue1.active&&queue1.blocks.empty());baseDraws++;}
+void drawTriggers(){}
+void drawTimer(){timerDraws++;}
+void FastLEDshow(){assert(!fastRecordActive&&!isRecording);assert(millis()-lastUpdate>RefreshTime);frames++;}
+FUNCTIONS
+int main(){
+ for(unsigned width:{16u,32u})for(int mode=0;mode<2;mode++)for(bool playing:{false,true}){
+  maxX=width;
+  currentMode=mode?&singleMode:&draw;isNowPlaying=playing;
+  frames=baseDraws=timerDraws=icons=blackPixels=0;lastUpdate=now;
+  fastRecordActive=true;recordingBorderArmed=true;fastRecordChannel=1;fastRecWriteIndex[1]=0;
+  queue1.active=true;inputMuted=false;fastDropRemaining=0;
+  for(int b=0;b<2;b++){std::array<int16_t,128> data;for(int i=0;i<128;i++)data[i]=b*128+i-128;queue1.blocks.push_back(data);}
+  presentRecordingStopped();assert(frames==0); // No LED traffic during capture.
+  stopFastRecord();assert(frames==1&&baseDraws==1&&icons==1&&blackPixels==81&&timerDraws==(playing?1:0));
+  assert(inputMuted&&!recordingBorderArmed&&!pendingStartFastRecord&&fastRecWaitRelease);
+  assert(fastRecWriteIndex[1]==256);
+  for(int i=0;i<256;i++)assert(sampled[1][i]==i-128); // Final PCM is unchanged.
+ }
+ int previous=frames;SCB_ICSR=1;presentRecordingStopped();assert(frames==previous);
+ SCB_ICSR=0;isRecording=true;presentRecordingStopped();assert(frames==previous);
+ isRecording=false;currentMode=&otherMode;presentRecordingStopped();assert(frames==previous);
+}
+'''.replace('FUNCTIONS', function('void flushAudioQueueToRAM() {')+'\n'+function('void presentRecordingStopped() {')+'\n'+shutdown)
+with tempfile.TemporaryDirectory(prefix='toern-record-release-') as tmp:
+    path=Path(tmp);(path/'test.cpp').write_text(code)
+    flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
+    subprocess.run(['c++','-std=c++17','-fsanitize=address,undefined',*flags,str(path/'test.cpp'),'-o',str(path/'test')],check=True)
+    subprocess.run([str(path/'test')],check=True)
+print('PASS: capture queue stops before release redraw; final PCM retained; centered blue clock bypasses throttle before SD work; capture/ISR guards preserved.')

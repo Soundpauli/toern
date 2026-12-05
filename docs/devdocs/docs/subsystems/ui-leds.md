@@ -85,3 +85,18 @@ CHNR includes sample voices 1–8 and synths 11/13/14. Sample helpers retain the
 `drawCtrlVolumeOverlay()` maps rows 1–16 from HSV hue 96 to 0: green at low level, red at maximum. Zero retains the dim red mute dot. Coordinates come from `getIndicatorXPositions(2, ...)`; do not hard-code narrow-panel columns in ports. NeoSlider overlays are per-position, transient and composited at presentation time.
 
 The main geometry is 32 columns × 16 rows, giving eight pages in 256 steps. Legacy 16-column devices still have 16 pages. Retain layout-aware primitives and tests while leading documentation/examples with 32 columns. [J9 matrix](https://inside.toern.live/#J9), [J11.5 strip](https://inside.toern.live/#J11.5) and the [explorer guide](../hardware/board-explorer) locate the physical outputs.
+
+### SYNC indicators and analog offsets
+
+MIDI → SYNC uses encoder 2 (yellow) for `SYC>`/`SYC<` and encoder 3 (white) for
+the signed millisecond value. Matrix markers follow those same physical encoders;
+encoder 1 is unlit. An inactive path renders red `0`, retaining its stored value.
+Analog CLOCK-IN now uses the effective receive-side delay (positive `SYC<` plus
+negative `SYC>`) through a fixed, allocation-free pulse queue and a PIT callback.
+Measurement/holdoff use the original edge timestamps; delayed playback retains
+each edge's period for 1/2-PPQN interpolation. All rates preserve zero-offset
+behavior. Live offset edits slew at most an eighth of the incoming pulse period
+per edge to avoid reordered/bunched steps. Stop, source/polarity/rate changes and
+PQ-I OFF clear the queue. Timer exhaustion drops queued work rather than replaying
+it later. Negative offsets retain the existing opposite-path convention; the
+firmware cannot emit events ahead of an unknown external edge.

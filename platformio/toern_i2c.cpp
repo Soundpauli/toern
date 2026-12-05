@@ -1,7 +1,19 @@
 #include <Arduino.h>
 #include <Wire.h>
+#include "toern_hardware.h"
 #include "src/toern_i2c_health.h"
 static ToernI2cHealth primaryHealth;
+static uint8_t primaryAddress=255;
+extern bool toernRecoverI2cBus();
+uint32_t toernI2cRecoveries(){return primaryHealth.recoveries;}
+void toernI2cService(){
+  if(primaryHealth.recoveryDue(millis()))primaryHealth.recovered(millis(),toernRecoverI2cBus());
+}
+extern "C" void __real__ZN7TwoWire17beginTransmissionEh(TwoWire*,uint8_t);
+extern "C" void __wrap__ZN7TwoWire17beginTransmissionEh(TwoWire *bus,uint8_t address){
+  if(bus==&Wire)primaryAddress=address;
+  __real__ZN7TwoWire17beginTransmissionEh(bus,address);
+}
 void toernI2cRuntimeBegin(){primaryHealth.runtime=true;}
 bool toernI2cReady(){return primaryHealth.ready(millis());}
 uint32_t toernI2cErrors(){return primaryHealth.errors;}
@@ -30,10 +42,10 @@ extern "C" uint8_t __real__ZN7TwoWire15endTransmissionEh(TwoWire *bus, uint8_t s
 extern "C" uint8_t __wrap__ZN7TwoWire15endTransmissionEh(TwoWire *bus, uint8_t stop) {
   if (bus == &Wire && !primaryWireReady) return 4;  // Wire transaction error
   if(bus!=&Wire)return __real__ZN7TwoWire15endTransmissionEh(bus,stop);
-  if(!primaryHealth.ready(millis())){++primaryHealth.skipped;return 4;}
+  if(!primaryHealth.ready(millis(),primaryAddress)){++primaryHealth.skipped;return 4;}
   const uint32_t started=micros();
   const uint8_t result=__real__ZN7TwoWire15endTransmissionEh(bus,stop);
-  primaryHealth.record(millis(),micros()-started,result);return result;
+  primaryHealth.record(millis(),micros()-started,result,primaryAddress);return result;
 }
 
 extern "C" uint8_t __real__ZN7TwoWire11requestFromEhhh(
@@ -42,8 +54,8 @@ extern "C" uint8_t __wrap__ZN7TwoWire11requestFromEhhh(
     TwoWire *bus, uint8_t address, uint8_t length, uint8_t stop) {
   if (bus == &Wire && !primaryWireReady) return 0;  // no received bytes
   if(bus!=&Wire)return __real__ZN7TwoWire11requestFromEhhh(bus,address,length,stop);
-  if(!primaryHealth.ready(millis())){++primaryHealth.skipped;return 0;}
+  if(!primaryHealth.ready(millis(),address)){++primaryHealth.skipped;return 0;}
   const uint32_t started=micros();
   const uint8_t result=__real__ZN7TwoWire11requestFromEhhh(bus,address,length,stop);
-  primaryHealth.record(millis(),micros()-started,result==length?0:4);return result;
+  primaryHealth.record(millis(),micros()-started,result==length?0:2,address);return result;
 }

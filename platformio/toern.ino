@@ -9,6 +9,8 @@
 #include "toern_touch_input.h"
 #include "src/toern_pattern_slots.h"
 #include "src/toern_subpattern_visual.h"
+#include "src/toern_channel_routing.h"
+#include "src/toern_analog_sync.h"
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
@@ -408,9 +410,10 @@ void midiArpResetVoice(int ch);
 bool synthMidiArpEnabled(int ch);
 void toernI2cRuntimeBegin();
 bool toernI2cReady();
+uint32_t toernI2cSkipped();
+uint32_t toernI2cRecoveries();
 uint32_t toernI2cErrors();
 uint32_t toernI2cMaxUs();
-uint32_t toernI2cSkipped();
 void applyChannelControlVolume(int ch,int requestedVol,int prevVolume);
 unsigned autogenControlVolume(int ch);
 void autogenManualVolume(int ch,unsigned volume);
@@ -1697,7 +1700,7 @@ static const uint8_t neoSliderAddrs[NEOSLIDER_COUNT] = { 0x30, 0x31, 0x32, 0x33 
 static const uint8_t neoSliderVoiceCh[NEOSLIDER_COUNT] = { 1, 2, 3, 4 };
 
 static inline bool isNeoSliderEnabled(int index) {
-  return index >= 0 && index < NEOSLIDER_COUNT &&
+  return neoSlidersEnabled && index >= 0 && index < NEOSLIDER_COUNT &&
          (neoSliderDisabledMask & (1u << index)) == 0;
 }
 
@@ -1927,10 +1930,35 @@ AudioMixer4 *waveformmixers[15] = { nullptr, nullptr, nullptr, nullptr, nullptr,
 // VOL>2-CH: Stereo routing modes
 // 0 = OFF (normal routing: main and preview to both L+R)
 // 1 = M+P (main -> L, preview -> R)
-// 2 = L+R (channels 1-4 -> L, 5-8 -> R, preview muted)
+// 2 = L+R (legacy sample-bank split, preview muted)
+// 3 = CH (per-voice physical L/R/Both routing, including synths)
 int8_t stereoChannel = 0;
+uint32_t channelOutputRoutes=0xffffffffu;
+static constexpr unsigned EEPROM_CHANNEL_ROUTES=62; // 60/61 are audio migration/drive.
+static uint8_t channelRouteSelection=0;
+void applyChannelOutputGains();
+uint8_t getSidechainVoice();
+FLASHMEM void connectChannelOutputRouting() {
+  static bool customConnected=false;
+  const bool custom=stereoChannel==3;
+  if(custom==customConnected)return;
+  toern_audio::StateGuard guard;
+  patchCord230.disconnect();patchCord231.disconnect();
+  patchUsbBusL.disconnect();patchUsbBusR.disconnect();
+  // I2S/USB channel 0 is physical LEFT (the historical bus name is stereoR).
+  patchCord230.connect(custom?static_cast<AudioStream&>(channelMixRight):static_cast<AudioStream&>(mixer1),0,mixer_stereoL,2);
+  patchCord231.connect(custom?static_cast<AudioStream&>(channelMixLeft):static_cast<AudioStream&>(mixer2),0,mixer_stereoR,2);
+  patchUsbBusL.connect(custom?static_cast<AudioStream&>(channelMixRight):static_cast<AudioStream&>(mixer1),0,usbMixL,2);
+  patchUsbBusR.connect(custom?static_cast<AudioStream&>(channelMixLeft):static_cast<AudioStream&>(mixer2),0,usbMixR,2);
+  channelMixLeft.enable(custom);channelMixRight.enable(custom);
+  customConnected=custom;
+}
+
 
 FLASHMEM void applyStereoChannelRouting() {
+  toern_audio::StateGuard routingGuard;
+  connectChannelOutputRouting();
+  applyChannelOutputGains();
   // stereo mixer inputs:
   // - input 0: mixer_end (main)
   // - input 1: mixer0 (preview / voice 0)
@@ -1990,9 +2018,23 @@ static inline float mixGainScale(uint8_t g) {
   return (float)clampMixGain(g) * (1.0f / (float)MIX_GAIN_UNITY);
 }
 
+FLASHMEM void applyChannelOutputGains() {
+  const float master=mixGainScale(mixGainMaster);
+  toern_audio::StateGuard guard;
+  for(unsigned i=0;i<toern_routing::count;++i){
+    const unsigned ch=toern_routing::channels[i];
+    const auto side=toern_routing::outputSide(channelOutputRoutes,ch,getSidechainVoice());
+    const float gain=i<8?MIX_END_SAMPLES_GAIN*MIX_BUS_HEADROOM*mixGainScale(ch<=4?mixGain14:mixGain58)*master:
+      GAIN_4*MIX_END_SYNTH_GAIN*mixGainScale(mixGainSynth)*master;
+    channelMixLeft.gain(i,toern_routing::left(side)?gain:0.0f);
+    channelMixRight.gain(i,toern_routing::right(side)?gain:0.0f);
+  }
+}
+
 // Apply VOL→GAIN onto mixer1 / mixer2 / mixer_end synth. Does not touch mixer_end in3 (monitor)
 // or preview. L+R 2-CH taps mixer1/2 directly, so bus+master still apply there.
 FLASHMEM void applyMixBusGains() {
+  applyChannelOutputGains();
   const float master = mixGainScale(mixGainMaster);
   const float g14 = MIX_BUS_HEADROOM * mixGainScale(mixGain14) * master;
   const float g58 = MIX_BUS_HEADROOM * mixGainScale(mixGain58) * master;
@@ -4213,7 +4255,7 @@ FLASHMEM void checkCrashReport() {
 
 // Push FastLED CRGB[] to NeoSlider LEDs via seesaw (ATtiny LED data pin 14).
 FLASHMEM static void neoSliderShowLeds(int idx) {
-  if (!isNeoSliderEnabled(idx) || !neoSliderPresent[idx]) return;
+  if (!neoSliderLedsEnabled || !isNeoSliderEnabled(idx) || !neoSliderPresent[idx]) return;
   // Seesaw LED buffer: 2-byte offset + GRB bytes
   uint8_t writeBuf[2 + NEOSLIDER_NUM_LEDS * 3];
   writeBuf[0] = 0;
@@ -4259,7 +4301,7 @@ FLASHMEM static CRGB neoSliderPlasticCompensated(CRGB c) {
 FLASHMEM static void neoSliderUpdateLeds(int idx, int vol) {
   // Volume bar: 0 = all off, 16 = all 4 full, 8 (50%) = lowest 2 full, etc.
   // Color = that voice's channel color (col[1]..col[4]), plastic-compensated.
-  if (!isNeoSliderEnabled(idx)) return;
+  if (!neoSliderLedsEnabled || !isNeoSliderEnabled(idx)) return;
   vol = constrain(vol, 0, 16);
   int lit = (vol <= 0) ? 0 : ((vol * NEOSLIDER_NUM_LEDS + 15) / 16);
   if (lit > NEOSLIDER_NUM_LEDS) lit = NEOSLIDER_NUM_LEDS;
@@ -4285,6 +4327,7 @@ FLASHMEM static void neoSliderUpdateLeds(int idx, int vol) {
 // or SD preview DMA. Do not use encoderI2cWritesAllowed() here — that gate is
 // false on the same frame the fader moves, so LEDs would never catch up.
 static void neoSliderFlushPendingLeds() {
+  if (!neoSliderLedsEnabled) return;
   if (digitalRead(INT_PIN) == LOW) return;
   if (playSdWav1.isPlaying()) return;
   static uint8_t next = 0;
@@ -4307,7 +4350,7 @@ static void neoSliderFlushPendingLeds() {
 
 FLASHMEM void initNeoSlider() {
   neoSliderAnyPresent = false;
-  if (!exttouch) return;
+  if (!exttouch || !neoSlidersEnabled) return;
   // Fader probes share the encoder cable. Keep audio updates paused during
   // the startup probe/reset sequence.
   AudioNoInterrupts();
@@ -4352,7 +4395,13 @@ FLASHMEM void initNeoSlider() {
     neoSliderSS[i].writeReg8(SS_NEOPIXEL_BASE, SS_NEOPIXEL_PIN, SS_NEOSLIDER_LED_PIN);
     neoSliderPresent[i] = true;
     neoSliderAnyPresent = true;
-    // Leave LEDs off until the first real volume change (no boot SHOW).
+    if (!neoSliderLedsEnabled) {
+      // Clear any retained light once at boot; all later LED traffic is skipped.
+      uint8_t dark[2 + NEOSLIDER_NUM_LEDS * 3] = {};
+      neoSliderSS[i].writeReg(SS_NEOPIXEL_BASE, SS_NEOPIXEL_BUF, dark, sizeof(dark));
+      neoSliderSS[i].writeReg(SS_NEOPIXEL_BASE, SS_NEOPIXEL_SHOW, nullptr, 0);
+    }
+    // With LED feedback enabled, the first volume change draws the bar.
   }
   delay(40);
 }
@@ -4780,15 +4829,14 @@ void updateNeoSliderVolume() {
 // Called synchronously by the primary Wire.begin() wrapper. This is the only
 // place that applies panel timing; codec/seesaw begin() calls are covered too.
 // Teensy 4 Wire::setClock() clamps requests below 400 kHz to 100 kHz, so the
-// remote panel uses direct timing: 24 MHz / 8 / (40 + 44 + 2) ≈ 35 kHz.
+// remote panel uses direct timing: 24 MHz / 16 / (28 + 30 + 2) = 25 kHz.
 void toernApplyI2cTimingAfterBegin() {
-  return;
   if (!exttouch) return;
   IMXRT_LPI2C_t *port = &IMXRT_LPI2C1;
   port->MCR = 0;
-  port->MCCR0 = LPI2C_MCCR0_CLKHI(40) | LPI2C_MCCR0_CLKLO(44) |
-                LPI2C_MCCR0_DATAVD(18) | LPI2C_MCCR0_SETHOLD(30);
-  port->MCFGR1 = LPI2C_MCFGR1_PRESCALE(3);
+  port->MCCR0 = LPI2C_MCCR0_CLKHI(28) | LPI2C_MCCR0_CLKLO(30) |
+                LPI2C_MCCR0_DATAVD(12) | LPI2C_MCCR0_SETHOLD(20);
+  port->MCFGR1 = LPI2C_MCFGR1_PRESCALE(4);
   port->MCFGR2 = LPI2C_MCFGR2_FILTSDA(15) | LPI2C_MCFGR2_FILTSCL(15) |
                  LPI2C_MCFGR2_BUSIDLE(4095);
   port->MCFGR3 = LPI2C_MCFGR3_PINLOW(4095);
@@ -4796,6 +4844,26 @@ void toernApplyI2cTimingAfterBegin() {
   port->MCFGR0 = 0;
   port->MFCR = LPI2C_MFCR_RXWATER(1) | LPI2C_MFCR_TXWATER(1);
   port->MCR = LPI2C_MCR_MEN;
+}
+
+// Reset only the controller, never encoder positions or codec registers.
+bool toernRecoverI2cBus() {
+  if((SCB_ICSR&0x1ffu)!=0)return false;
+  IMXRT_LPI2C1.MCR=0;
+  const uint32_t start=micros();
+  auto release=[](unsigned pin){pinMode(pin,INPUT_PULLUP);};
+  auto low=[](unsigned pin){digitalWrite(pin,LOW);pinMode(pin,OUTPUT_OPENDRAIN);};
+  auto waitHigh=[&](unsigned pin){while(!digitalRead(pin)){if(uint32_t(micros()-start)>=1500u)return false;}return true;};
+  release(18);release(19);
+  bool ok=waitHigh(19);
+  for(unsigned n=0;ok&&!digitalRead(18)&&n<9;++n){
+    low(19);delayMicroseconds(20);release(19);ok=waitHigh(19);delayMicroseconds(20);
+  }
+  if(ok){low(19);low(18);delayMicroseconds(20);release(19);ok=waitHigh(19);delayMicroseconds(20);release(18);delayMicroseconds(20);}
+  ok=ok&&digitalRead(18)&&digitalRead(19);
+  release(18);release(19);
+  Wire.begin(); // Linker wrapper reapplies the long-cable timing.
+  return ok;
 }
 
 FLASHMEM void initEncoders() {
@@ -5486,9 +5554,10 @@ FLASHMEM void checkEncoders() {
     currentEncoderIndex = i;  // Ensure this is set before calling encoder methods or callbacks that might use it implicitly
     if(!toernI2cReady()){handle_button_state(&Encoder[i],i);continue;}
     const uint32_t ioErrors=toernI2cErrors();
+    const uint32_t ioSkipped=toernI2cSkipped();
     Encoder[i].updateStatus();
     int rawValue = Encoder[i].readCounterInt();
-    if(ioErrors!=toernI2cErrors()||!toernI2cReady()){handle_button_state(&Encoder[i],i);continue;}
+    if(ioErrors!=toernI2cErrors()||ioSkipped!=toernI2cSkipped()||!toernI2cReady()){handle_button_state(&Encoder[i],i);continue;}
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
 #if TOERN_REMOTE_CONTROL
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
@@ -7703,6 +7772,8 @@ struct LoopTimingScope {
 
 void loop() {
   toernI2cRuntimeBegin();
+  extern void toernI2cService();
+  if(!fastRecordActive&&!isRecording)toernI2cService();
   if (currentMode == &backingTrackMode) {
     // BACK owns all foreground work. No sequencer, MIDI, SD server or other UI.
     toern_midi::rxTail = toern_midi::rxHead; // Discard input instead of replaying it on exit.

@@ -9,9 +9,10 @@ description: How toern.ino pin defines line up with toern_revH nets.
 Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino). Net names below match the rev H netlist (`hardware/PCB/toern_revH/toern_revH.net`). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
 
 Hardware selection lives in `toern_hardware.h`: `exttouch=false` selects the
-capacitive panel without faders; `exttouch=true` selects buttons A–D and faders
-together, including approximately 35 kHz
-I²C. There is no independent fader setting. The standard panel uses 100 kHz.
+capacitive panel; `exttouch=true` selects grounded buttons A–D and approximately
+25 kHz primary I²C. The standard panel uses 100 kHz. For the long-cable test, `TOERN_NEOSLIDERS=1` keeps all four faders functional.
+`TOERN_NEOSLIDER_LEDS=0` clears their LEDs once at startup and suppresses all runtime
+LED transfers. ADC/volume/mute processing stays active.
 
 ## Core defines
 
@@ -52,6 +53,19 @@ Capacitive `exttouch=false` exposes all five pads: T1 SINGLE/exit, T2 menu, T3 R
 
 ## Current profile and revision checks
 
-The source defaults `TOERN_EXT_TOUCH=0`; `teensy41-modulr` sets it to 1. Encoder addresses remain **0x01, 0x41, 0x20, 0x61**. `neoSliderDisabledMask` is currently zero: all four NeoSliders are enabled, including index 1 (voice 2, address 0x31), with probe, ADC and LED I/O active.
+The source defaults `TOERN_EXT_TOUCH=0`; `teensy41-modulr` sets it to 1. Encoder addresses remain **0x01, 0x41, 0x20, 0x61**. `neoSliderDisabledMask` remains zero, but all four positions remain enabled. The independent `TOERN_NEOSLIDER_LEDS=0` test flag disables their LED feedback only.
 
 For revJ connector placement and pad/net inspection, use [J13](https://inside.toern.live/#J13), [J14](https://inside.toern.live/#J14), [J9 matrix](https://inside.toern.live/#J9) and the [explorer guide](./board-explorer). The inherited revH tables above do not document revJ USB host wiring; [J33](https://inside.toern.live/#J33) and CN3–CN7 are separate from device USB J4/CN1/CN2.
+
+## I²C fault recovery
+
+The primary Wire wrappers quarantine a fast NACK per address for 250 ms, so one
+absent device cannot starve the encoder chain. Timed-out/stuck bus transactions
+schedule a foreground-only recovery after cooldown: release SDA/SCL, pulse SCL
+at most nine times, attempt STOP, and reinitialize the controller and cable timing.
+The GPIO clear has a 1.5 ms budget; a held-low bus retries at most once per 250 ms.
+Recovery does not reset encoders or the codec and does not run during capture.
+Rejected/short reads cannot become knob changes. `I2CSTAT` over USB Serial reports
+panel/fader flags, nominal bus rate, errors, skipped transactions, maximum transfer
+time, recoveries, detected-fader mask and controller bus-status flags. Firmware recovery cannot guarantee
+signal integrity on a particular 2 m cable; test actual turning/pressing under load.

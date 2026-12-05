@@ -422,7 +422,7 @@
                               <li><strong>Enc&nbsp;2 turn</strong> — pick SYC&gt; / SYC&lt;</li>
                               <li><strong>Enc&nbsp;3 turn</strong> — offset <strong>−127…+127&nbsp;ms</strong></li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.052">Positive delays the selected start path; negative delays the opposite path. A red -- means the value has no effect in the current mode.</span>
+                            <span class="how" data-hb-copy="menus.052">Positive delays the selected start path; negative delays the opposite path. A red 0 means the value has no effect in the current mode.</span>
                           </span>
                         </li>
                         <li>
@@ -712,12 +712,13 @@
                         </li>
 <li>
                           <span class="node">2-CH</span>
-                          <span class="desc" data-hb-copy="menus.023">Stereo personality of the eight sample voices.</span>
+                          <span class="desc" data-hb-copy="menus.023">Output routing for samples and synth voices.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>OFF</strong> — mono centre</li>
-                              <li><strong>M+P</strong> — mono plus a stereo “perception” pad</li>
-                              <li><strong>L+R</strong> — real width via per-voice pan</li>
+                              <li><strong>M+P</strong> — separate main mix and preview</li>
+                              <li><strong>L+R</strong> — legacy sample-bank split</li>
+                              <li><strong>CH</strong> — assign each voice to L, R or both; encoder 1 selects voice, encoder 2 sets side</li>
                             </ul>
                             <span class="how" data-hb-copy="menus.024">Firmware routing is on <a href="audiopath.html#output">Audio path → stereo out</a>: OFF = main+preview both sides; M+P = main L / preview R; L+R = voices 1–4 L, 5–8 R (synths drop out).</span>
                           </span>

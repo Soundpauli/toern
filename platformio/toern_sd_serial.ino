@@ -215,6 +215,15 @@ static const char *sdSerFsPath(const char *normalized) {
   return normalized;
 }
 
+static void sdSerCmdI2c() {
+  extern uint32_t toernI2cErrors(),toernI2cSkipped(),toernI2cMaxUs(),toernI2cRecoveries();
+  unsigned mask=0;for(unsigned i=0;i<NEOSLIDER_COUNT;++i)if(neoSliderPresent[i])mask|=1u<<i;
+  sdSerReplyf("OK I2C exttouch=%u faders=%u fader_leds=%u fader_mask=%u hz=%u errors=%lu skipped=%lu max_us=%lu recoveries=%lu bus_flags=%08lX",
+    unsigned(exttouch),unsigned(neoSlidersEnabled),unsigned(neoSliderLedsEnabled),mask,exttouch?25000u:100000u,
+    (unsigned long)toernI2cErrors(),(unsigned long)toernI2cSkipped(),(unsigned long)toernI2cMaxUs(),
+    (unsigned long)toernI2cRecoveries(),(unsigned long)IMXRT_LPI2C1.MSR);
+}
+
 static void sdSerCmdPing() {
   sdSerReplyf("OK TOERN SD %s PUT_SPACES MV_SPACES PUT_TRACE", VERSION);
 }
@@ -851,6 +860,8 @@ static void sdSerHandleLine(char *line) {
 
   if (strcasecmp(cmd, "PING") == 0) {
     sdSerCmdPing  ();
+  } else if (strcasecmp(cmd, "I2CSTAT") == 0) {
+    sdSerCmdI2c();
   } else if (strcasecmp(cmd, "SDINFO") == 0) {
     sdSerCmdInfo();
   } else if (strcasecmp(cmd, "LIST") == 0) {
@@ -961,6 +972,10 @@ static void sdSerHandleOffPage(char *line) {
     sdSerNoteHostPresent();
     sdSerReplyf("OK TOERN SD %s PUT_SPACES MV_SPACES PUT_TRACE", VERSION);
     return;
+  }
+
+  if (strcasecmp(cmd, "I2CSTAT") == 0) {
+    sdSerNoteHostPresent();sdSerCmdI2c();return;
   }
 
   if (strcasecmp(cmd, "SDINFO") == 0) {

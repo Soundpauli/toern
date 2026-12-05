@@ -62,20 +62,20 @@ These match Duppa / i2cEncoderLibV2-style modules used in firmware.
 
 ## Remote panel firmware
 
-The single selector `exttouch` in `toern_hardware.h` controls the entire panel:
+The selector `exttouch` in `toern_hardware.h` controls the button panel:
 `false` selects capacitive pads without faders; `true` selects external buttons,
-faders, and panel I²C timing. There is no separate
-fader flag. With `exttouch=true`, grounded active-low buttons A/B/C use **J13**
+and panel I²C timing. `TOERN_NEOSLIDERS=1` keeps the faders functional. The independent
+`TOERN_NEOSLIDER_LEDS=0` test flag disables their LED feedback. With `exttouch=true`, grounded active-low buttons A/B/C use **J13**
 (A=`4` pin2, B=`2` pin1, C=`3` pin3 — not capacitive T2/T3 silk order) and D
 uses **J14-1** (pin 14 / T5/FN). Take button GND from **J12.5** or **J14.5**;
 J13 has no GND.
 A/B/C map to T1/T2/T3; D maps to T5/FN. C+D retains the playback fill chord. There is no separate external T4 audition input. In TOUCHY, D plays pad 5.
 Button D is on **J14-1** (pin 14) and maps to touch 5 / FN. C+D still requests fill during playback.
 The matrix stays on pin 17 / J9-1. Strip operation remains available with
-external buttons enabled. The same `exttouch` flag enables four NeoSlider positions at 0x30–0x33 (voices 1–4). `neoSliderDisabledMask` is currently zero, so all four positions are enabled, including fader 2 / voice 2 at 0x31. A nonzero mask can exclude individual faulty positions.
+external buttons enabled. The same `exttouch` flag enables four NeoSlider positions at 0x30–0x33 (voices 1–4). `neoSliderDisabledMask` is zero, but all four positions remain functional. `TOERN_NEOSLIDER_LEDS=0` clears their NeoPixels once at boot and suppresses runtime LED transfers, while ADC polling and volume/mute control continue.
 
 The codec, encoders and faders share primary `Wire`. Remote-panel builds apply
-approximately 35 kHz timing; the standard panel stays
+approximately 25 kHz timing; the standard panel stays
 at 100 kHz. Timing is applied once per primary `Wire.begin()` by the wrapper,
 without additional reapplications after encoder or fader operations. The explicit `Wire.begin()` call in setup remains
 commented out; codec initialization and each seesaw probe call it internally,

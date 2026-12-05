@@ -15,6 +15,11 @@ with tempfile.TemporaryDirectory(prefix="toern-i2c-startup-") as tmp:
 #include <Wire.h>
 #include <stdint.h>
 TwoWire Wire, other;
+int recoveryCalls=0;bool recoveryReleased=true;
+bool toernRecoverI2cBus(){++recoveryCalls;return recoveryReleased;}
+extern "C" void __real__ZN7TwoWire17beginTransmissionEh(TwoWire*,uint8_t){}
+extern "C" void __wrap__ZN7TwoWire17beginTransmissionEh(TwoWire*,uint8_t);
+void toernI2cService();
 int begins=0, timing=0, writes=0, reads=0;uint8_t result=0;uint32_t nowUs=0;
 uint32_t millis(){return nowUs/1000;}uint32_t micros(){return nowUs;}
 void toernI2cRuntimeBegin();bool toernI2cReady();uint32_t toernI2cErrors();uint32_t toernI2cMaxUs();uint32_t toernI2cSkipped();
@@ -55,8 +60,21 @@ int main() {
   assert(toernI2cErrors()==2&&toernI2cMaxUs()==51000&&!toernI2cReady());
   const auto before=reads;
   assert(__wrap__ZN7TwoWire11requestFromEhhh(&Wire,0x30,2,1)==0&&reads==before&&toernI2cSkipped()==1);
-  nowUs+=100000;result=0;assert(toernI2cReady());
+  nowUs+=100000;result=0;assert(!toernI2cReady());
+  toernI2cService();assert(recoveryCalls==1&&toernI2cReady());
   assert(__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1)==0);
+  __wrap__ZN7TwoWire17beginTransmissionEh(&Wire,0x01);result=2;
+  assert(__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1)==2&&toernI2cReady());
+  result=0;auto previous=writes;
+  assert(__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1)==4&&writes==previous);
+  __wrap__ZN7TwoWire17beginTransmissionEh(&Wire,0x41);
+  assert(__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1)==0&&writes==previous+1);
+  __wrap__ZN7TwoWire17beginTransmissionEh(&Wire,0x01);nowUs+=250000;
+  assert(__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1)==0);
+  result=4;__wrap__ZN7TwoWire15endTransmissionEh(&Wire,1);nowUs+=100000;
+  recoveryReleased=false;toernI2cService();assert(recoveryCalls==2&&!toernI2cReady());
+  toernI2cService();assert(recoveryCalls==2);nowUs+=250000;
+  recoveryReleased=true;toernI2cService();assert(recoveryCalls==3&&toernI2cReady());
 }
 '''
     cpp = tmp / "startup.cpp"

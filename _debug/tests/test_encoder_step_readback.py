@@ -15,17 +15,20 @@ with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
     library = work / 'test/DuPPa Library/src/i2cEncoderLibV2.cpp'
     library.parent.mkdir(parents=True)
-    library.write_text(accessor)
-    class Env:
-        def subst(self, key):
-            return {'$PROJECT_DIR': str(root), '$PROJECT_LIBDEPS_DIR': str(work), '$PIOENV': 'test'}[key]
-        def AddBuildMiddleware(self, callback):
-            pass
-    namespace = {'Import': lambda name: None, 'env': Env()}
-    exec(compile(patch.read_text(), str(patch), 'exec'), namespace)
-    first = library.read_text()
-    exec(compile(patch.read_text(), str(patch), 'exec'), namespace)
-    assert library.read_text() == first
+    library.write_text(source[:start]+accessor+source[end:])
+    # Exercise the actual encoder patch without unrelated framework mutations.
+    script=patch.read_text()
+    patch_start=script.index('# DuPPa stores ISTEP')
+    patch_end=script.index('\n\nfor library_dir in libdeps_dir.glob("TeensyAudioSampler*")',patch_start)
+    helper_start=script.index('def replace_once(')
+    namespace={'libdeps_dir':work/'test'}
+    encoder_patch=script[helper_start:patch_end]
+    exec(compile(encoder_patch,str(patch),'exec'),namespace)
+    first_source=library.read_text()
+    exec(compile(encoder_patch,str(patch),'exec'),namespace)
+    assert library.read_text()==first_source
+    first_start=first_source.index('int32_t i2cEncoderLibV2::readStep(void) {')
+    first=first_source[first_start:first_source.index('}',first_start)+1]
     cpp = work / 'step.cpp'
     cpp.write_text('''
 #include <cstdint>

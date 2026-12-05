@@ -80,3 +80,30 @@ and Touch 1 stops the stream and restores the normal routing. See
 [Modes → BACK](../core/modes.md#back-exclusive-sd-backing-track-player) for its
 controls, WAV limits and ISR/SD coordination. New transport/UI handlers live in
 flash (`FLASHMEM`); the existing audio ISR remains in fast memory.
+
+### Independent channel routing (2-CH → CH)
+
+Mode 3 adds per-voice physical Left/Right/Both assignments for 1–8, 11, 13 and 14.
+Encoder 1 selects a voice, encoder 2 changes its destination, encoder 3 selects
+OFF/M+P/L+R/CH. The default CH map is 1–3 left, all remaining voices right.
+The sample taps are `sampleFilterGain[0..7]`; synth taps are `voiceDelayMix[8..10]`,
+so each voice's filter/reverb/delay follows its assignment. Two limited 11-input
+mixers retain the 1–4/5–8/SYN/ALL gain scales and feed stereo/USB input 2 in CH.
+They drain without allocating output blocks outside CH. Legacy routes are restored
+when leaving CH. Mixer updates and connection changes use the audio/PIT state guard.
+The physical left output is I2S/USB channel 0 (`mixer_stereoR` / `usbMixR` despite
+the historical name); physical right is channel 1 (`mixer_stereoL` / `usbMixL`).
+
+Normal preview/input monitor are excluded in CH; the existing SMP USBP override
+still applies. BACK keeps its dedicated stereo route. The on-card Device/pattern
+layout and 60-byte USB configuration block stay unchanged. Routing uses the
+separate settings extension described in [firmware edits](../contributing/firmware-edits).
+
+The current MIDI → TRIG voice additionally offers **OFF** in CH routing. This
+sets both custom output gains to zero, after all voice effects, without touching
+mute state or sequencer/fill note processing; `sidechainOnVoice()` still emits J27
+pulses. It is an output gate, so no synth/sample DSP or MIDI-note semantics change.
+`setSidechainVoice()` and EEPROM load reapply channel output gains. If the TRIG
+selection changes or is disabled, the previous voice resumes its base L/R/Both
+route. Other voices cannot select OFF. The CH screen uses a `CH01`-style header
+and a separate L/R/LR/OFF value so OFF fits the 16-column layout.

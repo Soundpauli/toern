@@ -64,7 +64,11 @@ static void analogClockIsr();
 void attachInterrupt(int pin,void(*fn)(),int mode){assert(pin==38&&fn==analogClockIsr&&mode==CHANGE);attached=true;}
 #define NVIC_SET_PRIORITY(irq, priority) assert((irq)==IRQ_GPIO6789&&(priority)==224)
 static void analogClockSyncListen();
+int normalMode=0,backingTrackMode=1;int *currentMode=&normalMode;
 void analogDirectPulse(){++directCalls;}
+void analogSchedulePulse(uint32_t){++directCalls;}
+void cancelAnalogSync(){}
+struct {bool empty(){return true;}}analogSyncQueue;
 void noInterrupts(){} void interrupts(){}
 FUNCTIONS
 void edge(int level,uint32_t at){now=at;bool changed=raw!=level;raw=level;if(changed&&attached)analogClockIsr();}

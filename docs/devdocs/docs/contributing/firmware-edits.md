@@ -103,3 +103,21 @@ Pattern persistence reserves `SMP.param_settings[ch][14]` without changing `Devi
 When changing controls, update the simulator, operator handbook and developer contract together. `_debug/tests/test_touch_fill.py`, `test_fader_controls.py`, `test_pause_effects.py`, `test_voice_gain.py` and `test_sync_menu.py` exercise extracted firmware logic. `node _debug/tests/test_sim_performance.mjs` checks fill/SYNC rules and filter metadata; `node _debug/tests/test_sim_audio.mjs` checks the Web Audio graph and source release; `node _debug/tests/test_menu_navigation.mjs` checks real simulator inputs with mocked audio/browser boundaries. Navigation tests must bound page-seeking loops and fail if a moved page is unreachable instead of growing the audio-call log indefinitely.
 
 Both matrix widths and both hardware input configurations need coverage: capacitive T4+T5 and external C+D are deliberately different. A successful browser build does not validate electrical input, DSP identity or Teensy timing. Retain the current `toern_hardware.h` selection when checking alternate build configurations.
+
+Per-voice output routing is separate from the 60-byte CONFIG block. `2-CH` byte 23
+now accepts mode 3 (CH). Four EEPROM bytes at offsets **62–65** hold two bits per
+logical voice (0=L, 1=R, 2=Both, 3=default); offsets 60/61 remain the audio migration
+marker and output drive. Erased/default routing gives voices 1–3 left and others
+right. Live route edits are applied under the audio/PIT guard; EEPROM updates wait
+until playback/recording and pause tails are quiet. SD `settings.txt` retains its V1
+payload, length and CRC, then appends optional `ROUTE=` (four little-endian bytes as
+hex) and `RCRC=` (CRC32 of those bytes). Restoring an old backup or an invalid routing
+extension uses the default map while retaining the valid base settings. Factory
+initialization resets those four bytes to 0xFF. USB CONFIG clients remain compatible.
+
+The unused top nibble of the existing 32-bit route word stores the silent TRIG
+voice ID (1–14); 0 and 15 mean none. Existing two-bit L/R/Both/default assignments
+remain unchanged. OFF is effective only when that ID matches the current MIDI
+TRIG voice. Choosing L/R/Both clears a matching silent ID. The same four EEPROM
+bytes and ROUTE/RCRC backup extension preserve this setting; no format expansion
+or reinterpretation of erased/default route bits is required.

@@ -186,6 +186,20 @@ static volatile uint32_t analogClockPeriodUs = 0; // rise to rise (1/2 PPQN spac
 static volatile bool analogClockHigh = false;
 static uint8_t analogInPpqnIndex = 2;  // default 4 PPQN (Volca / 16ths)
 static volatile uint8_t analogSubstepsLeft = 0;  // 1/2 PPQN: steps still due before the next pulse
+static uint32_t analogPlaybackPeriodUs=0;
+static IntervalTimer analogSyncTimer;
+DMAMEM static toern_clock::AnalogSyncQueue analogSyncQueue;
+static void analogSchedulePulse(uint32_t now);
+static void analogDirectPulse();
+static void analogSyncIsr();
+static void cancelAnalogSync() {
+  uint32_t primask; __asm__ volatile("mrs %0, primask" : "=r"(primask)::"memory");
+  __disable_irq();
+  analogSyncTimer.end();analogSyncQueue.clear();
+  if(!primask)__enable_irq();
+}
+
+
 static uint8_t analogInHoldMs = ANALOG_IN_HOLD_MS_MIN;
 static volatile uint32_t analogInHoldUs = ANALOG_IN_HOLD_MS_MIN * 1000u;
 static volatile uint8_t analogStepPulse = 0;  // pulse index within the current step
@@ -282,6 +296,35 @@ static uint8_t sidechainVoice = 1;  // 0=OFF, else 1–8 / 11 / 13 / 14
 static bool analogInEnabled = true;
 static bool analogInPolarityPositive = true;
 static bool analogExtClock = false;  // EXT source: false = MIDI F8, true = analog CLK-IN (J26)
+static void analogArmSyncTimer() {
+  if(analogSyncQueue.empty()){analogSyncTimer.end();return;}
+  const int32_t wait=int32_t(analogSyncQueue.front().due-micros());
+  analogSyncTimer.priority(toern_audio::kTimerPriority);
+  if(!analogSyncTimer.begin(analogSyncIsr,uint32_t(wait>0?wait:1))){
+    // Never replay stale pulses after timer exhaustion; a later edge can retry.
+    analogSyncQueue.clear();
+  }
+}
+static void analogSyncIsr() {
+  analogSyncTimer.end();
+  if(!analogInEnabled||!analogExtClock||clockMode==1||currentMode==&backingTrackMode||(!isNowPlaying&&!pendingStartOnBar)){
+    analogSyncQueue.clear();return;
+  }
+  if(!analogSyncQueue.empty()&&int32_t(micros()-analogSyncQueue.front().due)>=0){
+    analogPlaybackPeriodUs=analogSyncQueue.front().period;
+    analogSyncQueue.pop();analogDirectPulse();
+  }
+  analogArmSyncTimer();
+}
+static void analogSchedulePulse(uint32_t now) {
+  if(!isNowPlaying&&!pendingStartOnBar)return;
+  const bool wasEmpty=analogSyncQueue.empty();
+  if(!analogSyncQueue.push(now,analogClockPeriodUs,effectiveTransportRecvDelayMs()*1000u))return;
+  if(wasEmpty&&int32_t(now-analogSyncQueue.front().due)>=0){
+    analogPlaybackPeriodUs=analogSyncQueue.front().period;
+    analogSyncQueue.pop();analogDirectPulse();
+  } else if(wasEmpty)analogArmSyncTimer();
+}
 
 static bool sidechainVoiceOk(uint8_t ch) {
   return ch == 0 || (ch >= 1 && ch <= 8) || ch == 11 || ch == 13 || ch == 14;
@@ -292,6 +335,7 @@ uint8_t getSidechainVoice() { return sidechainVoice; }
 void setSidechainVoice(uint8_t ch) {
   if (!sidechainVoiceOk(ch)) ch = 1;
   sidechainVoice = ch;
+  applyChannelOutputGains();
   extern void saveSingleModeToEEPROM(int index, int8_t value);
   saveSingleModeToEEPROM(51, (int8_t)sidechainVoice);
 }
@@ -300,6 +344,7 @@ void loadSidechainFromEEPROM() {
   uint8_t ch = EEPROM.read(EEPROM_DATA_START + 51);
   if (!sidechainVoiceOk(ch)) ch = 1;
   sidechainVoice = ch;
+  applyChannelOutputGains();
 }
 
 bool getAnalogInEnabled() { return analogInEnabled; }
@@ -369,6 +414,7 @@ static void saveAnalogInFlags() {
 }
 
 static void resetAnalogInTiming() {
+  cancelAnalogSync();
   analogClockLastUs = analogClockPeriodUs = 0;
   analogClockFallUs = micros();
   analogStepPulse = analogFillSubs = analogSubstepsLeft = 0;
@@ -490,7 +536,7 @@ static void analogDirectPulse() {
     }
     analogPlayWholeStep();
     const uint8_t stepsPerPulse = (uint8_t)(4u / ppqn);
-    const uint32_t period = analogClockPeriodUs;
+    const uint32_t period = analogPlaybackPeriodUs;
     if (period && period <= NO_CLOCK_TIMEOUT_US) {
       analogSubstepsLeft = (uint8_t)(stepsPerPulse - 1u);
       playTimer.begin(analogSubstepIsr, period / stepsPerPulse);
@@ -529,7 +575,7 @@ FASTRUN static inline void analogClockCountRise(uint32_t now) {
     extern double playNoteInterval;
     playNoteInterval = (double)analogClockPeriodUs * (double)analogClockInPpqn() / 4.0;
   }
-  analogDirectPulse();
+  analogSchedulePulse(now);
 }
 
 FASTRUN static void analogClockIsr() {
@@ -557,6 +603,7 @@ FASTRUN static void analogClockIsr() {
 
 static void analogClockSyncListen() {
   detachInterrupt(digitalPinToInterrupt(ANALOG_CLOCK_IN_PIN));
+  cancelAnalogSync();
   pinMode(ANALOG_CLOCK_IN_PIN, analogInPolarityPositive ? INPUT_PULLDOWN : INPUT_PULLUP);
   analogClockHigh = analogClockInputActive();
   extern int clockMode;
@@ -575,7 +622,7 @@ void analogClockCatchIfHigh() {
   analogClockHigh = analogClockInputActive();
   // DirectPulse, not CountRise: this pulse's rise already set lastUs, so hold-off
   // would drop the catch and delay beat 1 until the next clock.
-  if (analogClockHigh) analogDirectPulse();
+  if (analogClockHigh && analogSyncQueue.empty()) analogSchedulePulse(micros());
   interrupts();
 }
 
@@ -1113,6 +1160,7 @@ void MidiReleaseSequencerNotes() {
 }
 
 void cancelMidiTransportStart() {
+  cancelAnalogSync();
   midiStartOnClock = false;
   transportStartDelayUntil = 0;
   pendingStartOnBar = false;
