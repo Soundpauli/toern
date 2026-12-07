@@ -30,6 +30,10 @@ Exported from the `COMMON`, `16_16`, and `32_16` sketches in the Fusion file.
 
 ---
 
+### SD-wall cable exits
+
+Both desktop variants have three top-opening cable slits in the SD/Mic/Line-In wall. Viewed from outside, centres are **34.8, 38.8 and 42.8 mm** from the leftmost panel edge. Each slit is **1.7 mm wide**, ends **8 mm below the recessed top edge**, and has a **0.85 mm radius semicircular bottom**. Openings continue through any finger-joint tabs above that edge. The 1.7 mm drawing width provides clearance for a 1.5 mm cable; retain the shop’s kerf settings without baking a second correction into the DXF. Native update and validation: `exports/CableSlits/`.
+
 ## Modular Eurorack Panel — 36 HP
 
 Two-sheet sandwich design (base panel + front clamping sheet holding the LED matrix), with Space Grotesk Bold editable `TEXT` labels (`PHONES`, `LINE-OUT`, `LINE-IN`, `MIDI A`, `CLCK`, `SC`), engraved arrow/bar IN/OUT icons, `5.5 × 3.4 mm` Eurorack rail mounting slots, Ø 11.5 mm audio jack holes, lowered `11 × 12 mm` slot (`y = 13 mm`) + Ø 11.5 mm M11×1.0 USB-C port hole (`y = 28 mm`) at `x = 136.5 mm`, M2.5 clamp mounting (Ø 2.8 mm front holes + 5 × 2.8 mm horizontal base slots), and 5 × Ø 2.2 mm M2 PCB mounting holes matching **revJ** (`MountingHole4` at `24.42, 66.68 mm`, flipped PCB orientation).

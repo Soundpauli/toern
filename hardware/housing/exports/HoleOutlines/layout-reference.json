@@ -15079,6 +15079,8535 @@
           ],
           "fixed": true,
           "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.66619999999998,
+            -91.6312,
+            0
+          ],
+          "end": [
+            181.7334,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.7334,
+            -91.6984,
+            0
+          ],
+          "end": [
+            181.767,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.767,
+            -91.6984,
+            0
+          ],
+          "end": [
+            181.8678,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.8678,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            181.9014,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.9014,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            182.0358,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.0358,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.06939999999997,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.06939999999997,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.1366,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1366,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.1702,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1702,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.20379999999997,
+            -92.0336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.20379999999997,
+            -92.0336,
+            0
+          ],
+          "end": [
+            182.4718,
+            -92.0336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.4718,
+            -92.0336,
+            0
+          ],
+          "end": [
+            182.50539999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.50539999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.539,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.539,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.6062,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6062,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.6398,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6398,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.707,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.707,
+            -91.8664,
+            0
+          ],
+          "end": [
+            182.7406,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.7406,
+            -91.8664,
+            0
+          ],
+          "end": [
+            182.77419999999998,
+            -91.83279999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.77419999999998,
+            -91.83279999999999,
+            0
+          ],
+          "end": [
+            182.8078,
+            -91.83279999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8078,
+            -91.83279999999999,
+            0
+          ],
+          "end": [
+            182.8414,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8414,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            182.87499999999997,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.87499999999997,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            182.90859999999998,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.90859999999998,
+            -91.7656,
+            0
+          ],
+          "end": [
+            183.0094,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.0094,
+            -91.7656,
+            0
+          ],
+          "end": [
+            183.04299999999998,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.04299999999998,
+            -91.732,
+            0
+          ],
+          "end": [
+            183.2774,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.2774,
+            -91.732,
+            0
+          ],
+          "end": [
+            183.311,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.311,
+            -91.7656,
+            0
+          ],
+          "end": [
+            183.311,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.311,
+            -91.8664,
+            0
+          ],
+          "end": [
+            183.07659999999998,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.07659999999998,
+            -91.8664,
+            0
+          ],
+          "end": [
+            183.04299999999998,
+            -91.9,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.04299999999998,
+            -91.9,
+            0
+          ],
+          "end": [
+            182.94219999999999,
+            -91.9,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.94219999999999,
+            -91.9,
+            0
+          ],
+          "end": [
+            182.90859999999998,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.90859999999998,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.87499999999997,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.87499999999997,
+            -91.9336,
+            0
+          ],
+          "end": [
+            182.8078,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8078,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.77419999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.77419999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            182.707,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.707,
+            -92.0672,
+            0
+          ],
+          "end": [
+            182.6734,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6734,
+            -92.0672,
+            0
+          ],
+          "end": [
+            182.6398,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6398,
+            -92.1008,
+            0
+          ],
+          "end": [
+            182.6062,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6062,
+            -92.1008,
+            0
+          ],
+          "end": [
+            182.5726,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.5726,
+            -92.1344,
+            0
+          ],
+          "end": [
+            182.539,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.539,
+            -92.1344,
+            0
+          ],
+          "end": [
+            182.50539999999998,
+            -92.168,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.50539999999998,
+            -92.168,
+            0
+          ],
+          "end": [
+            182.1702,
+            -92.168,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1702,
+            -92.168,
+            0
+          ],
+          "end": [
+            182.1366,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1366,
+            -92.1344,
+            0
+          ],
+          "end": [
+            182.10299999999998,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.10299999999998,
+            -92.1344,
+            0
+          ],
+          "end": [
+            182.06939999999997,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.06939999999997,
+            -92.1008,
+            0
+          ],
+          "end": [
+            182.0358,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.0358,
+            -92.1008,
+            0
+          ],
+          "end": [
+            182.0022,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.0022,
+            -92.0672,
+            0
+          ],
+          "end": [
+            181.9686,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.9686,
+            -92.0672,
+            0
+          ],
+          "end": [
+            181.9014,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.9014,
+            -92.0008,
+            0
+          ],
+          "end": [
+            181.8678,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.8678,
+            -92.0008,
+            0
+          ],
+          "end": [
+            181.66619999999998,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.66619999999998,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            181.6326,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.6326,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            181.599,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.599,
+            -91.7656,
+            0
+          ],
+          "end": [
+            181.56619999999998,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.56619999999998,
+            -91.7656,
+            0
+          ],
+          "end": [
+            181.53259999999997,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.53259999999997,
+            -91.732,
+            0
+          ],
+          "end": [
+            181.43179999999998,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.43179999999998,
+            -91.732,
+            0
+          ],
+          "end": [
+            181.39819999999997,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.39819999999997,
+            -91.6984,
+            0
+          ],
+          "end": [
+            181.36459999999997,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.36459999999997,
+            -91.6984,
+            0
+          ],
+          "end": [
+            181.331,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.331,
+            -91.732,
+            0
+          ],
+          "end": [
+            181.1966,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1966,
+            -91.732,
+            0
+          ],
+          "end": [
+            181.16299999999998,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.16299999999998,
+            -91.7656,
+            0
+          ],
+          "end": [
+            181.1294,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1294,
+            -91.7656,
+            0
+          ],
+          "end": [
+            181.0958,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0958,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            181.0622,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0622,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            180.86059999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.86059999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.82699999999997,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.82699999999997,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.76059999999998,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.76059999999998,
+            -92.0672,
+            0
+          ],
+          "end": [
+            180.72699999999998,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.72699999999998,
+            -92.0672,
+            0
+          ],
+          "end": [
+            180.69339999999997,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.69339999999997,
+            -92.1008,
+            0
+          ],
+          "end": [
+            180.6598,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6598,
+            -92.1008,
+            0
+          ],
+          "end": [
+            180.6262,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6262,
+            -92.1344,
+            0
+          ],
+          "end": [
+            180.5926,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.5926,
+            -92.1344,
+            0
+          ],
+          "end": [
+            180.559,
+            -92.168,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.559,
+            -92.168,
+            0
+          ],
+          "end": [
+            180.22299999999998,
+            -92.168,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.22299999999998,
+            -92.168,
+            0
+          ],
+          "end": [
+            180.18939999999998,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.18939999999998,
+            -92.1344,
+            0
+          ],
+          "end": [
+            180.15579999999997,
+            -92.1344,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.15579999999997,
+            -92.1344,
+            0
+          ],
+          "end": [
+            180.1222,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.1222,
+            -92.1008,
+            0
+          ],
+          "end": [
+            180.08859999999999,
+            -92.1008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.08859999999999,
+            -92.1008,
+            0
+          ],
+          "end": [
+            180.05499999999998,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.05499999999998,
+            -92.0672,
+            0
+          ],
+          "end": [
+            180.0214,
+            -92.0672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.0214,
+            -92.0672,
+            0
+          ],
+          "end": [
+            179.95499999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.95499999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            179.9214,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9214,
+            -92.0008,
+            0
+          ],
+          "end": [
+            179.8542,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8542,
+            -91.9336,
+            0
+          ],
+          "end": [
+            179.82059999999998,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.82059999999998,
+            -91.9336,
+            0
+          ],
+          "end": [
+            179.787,
+            -91.9,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.787,
+            -91.9,
+            0
+          ],
+          "end": [
+            179.7198,
+            -91.9,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.7198,
+            -91.9,
+            0
+          ],
+          "end": [
+            179.68619999999999,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.68619999999999,
+            -91.8664,
+            0
+          ],
+          "end": [
+            179.451,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.451,
+            -91.8664,
+            0
+          ],
+          "end": [
+            179.451,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.451,
+            -91.7656,
+            0
+          ],
+          "end": [
+            179.48459999999997,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.48459999999997,
+            -91.7656,
+            0
+          ],
+          "end": [
+            179.51819999999998,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.51819999999998,
+            -91.732,
+            0
+          ],
+          "end": [
+            179.68619999999999,
+            -91.732,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.68619999999999,
+            -91.732,
+            0
+          ],
+          "end": [
+            179.7198,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.7198,
+            -91.7656,
+            0
+          ],
+          "end": [
+            179.82059999999998,
+            -91.7656,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.82059999999998,
+            -91.7656,
+            0
+          ],
+          "end": [
+            179.8542,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8542,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            179.8878,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8878,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            179.9214,
+            -91.83279999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9214,
+            -91.83279999999999,
+            0
+          ],
+          "end": [
+            179.95499999999998,
+            -91.83279999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.95499999999998,
+            -91.83279999999999,
+            0
+          ],
+          "end": [
+            179.9878,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9878,
+            -91.8664,
+            0
+          ],
+          "end": [
+            180.0214,
+            -91.8664,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.0214,
+            -91.8664,
+            0
+          ],
+          "end": [
+            180.08859999999999,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.08859999999999,
+            -91.9336,
+            0
+          ],
+          "end": [
+            180.1222,
+            -91.9336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.1222,
+            -91.9336,
+            0
+          ],
+          "end": [
+            180.18939999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.18939999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.22299999999998,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.22299999999998,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.2566,
+            -92.0336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.2566,
+            -92.0336,
+            0
+          ],
+          "end": [
+            180.5254,
+            -92.0336,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.5254,
+            -92.0336,
+            0
+          ],
+          "end": [
+            180.559,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.559,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.5926,
+            -92.0008,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.5926,
+            -92.0008,
+            0
+          ],
+          "end": [
+            180.6262,
+            -91.9672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6262,
+            -91.9672,
+            0
+          ],
+          "end": [
+            180.6598,
+            -91.9672,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6598,
+            -91.9672,
+            0
+          ],
+          "end": [
+            180.82699999999997,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.82699999999997,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            180.86059999999998,
+            -91.79920000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.86059999999998,
+            -91.79920000000001,
+            0
+          ],
+          "end": [
+            180.9614,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.9614,
+            -91.6984,
+            0
+          ],
+          "end": [
+            180.99499999999998,
+            -91.6984,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.99499999999998,
+            -91.6984,
+            0
+          ],
+          "end": [
+            181.0622,
+            -91.6312,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0622,
+            -91.6312,
+            0
+          ],
+          "end": [
+            181.1294,
+            -91.6312,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1294,
+            -91.6312,
+            0
+          ],
+          "end": [
+            181.16299999999998,
+            -91.5976,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.16299999999998,
+            -91.5976,
+            0
+          ],
+          "end": [
+            181.2302,
+            -91.5976,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.2302,
+            -91.5976,
+            0
+          ],
+          "end": [
+            181.2638,
+            -91.564,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.2638,
+            -91.564,
+            0
+          ],
+          "end": [
+            181.4654,
+            -91.564,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.4654,
+            -91.564,
+            0
+          ],
+          "end": [
+            181.499,
+            -91.5976,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.499,
+            -91.5976,
+            0
+          ],
+          "end": [
+            181.56619999999998,
+            -91.5976,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.56619999999998,
+            -91.5976,
+            0
+          ],
+          "end": [
+            181.599,
+            -91.6312,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.599,
+            -91.6312,
+            0
+          ],
+          "end": [
+            181.66619999999998,
+            -91.6312,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            186.96099999999998,
+            -92.174,
+            0
+          ],
+          "end": [
+            187.011,
+            -92.174,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.011,
+            -92.174,
+            0
+          ],
+          "end": [
+            187.402,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.402,
+            -90.582,
+            0
+          ],
+          "end": [
+            187.88,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.88,
+            -90.582,
+            0
+          ],
+          "end": [
+            188.26999999999998,
+            -92.174,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.26999999999998,
+            -92.174,
+            0
+          ],
+          "end": [
+            188.322,
+            -92.174,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.322,
+            -92.174,
+            0
+          ],
+          "end": [
+            188.617,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.617,
+            -90.582,
+            0
+          ],
+          "end": [
+            188.909,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.909,
+            -90.582,
+            0
+          ],
+          "end": [
+            188.552,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.552,
+            -92.367,
+            0
+          ],
+          "end": [
+            188.059,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            188.059,
+            -92.367,
+            0
+          ],
+          "end": [
+            187.665,
+            -90.776,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.665,
+            -90.776,
+            0
+          ],
+          "end": [
+            187.618,
+            -90.776,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.618,
+            -90.776,
+            0
+          ],
+          "end": [
+            187.22299999999998,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            187.22299999999998,
+            -92.367,
+            0
+          ],
+          "end": [
+            186.73,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            186.73,
+            -92.367,
+            0
+          ],
+          "end": [
+            186.373,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            186.373,
+            -90.582,
+            0
+          ],
+          "end": [
+            186.665,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            186.665,
+            -90.582,
+            0
+          ],
+          "end": [
+            186.96099999999998,
+            -92.174,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.117,
+            -90.78,
+            0
+          ],
+          "end": [
+            189.926,
+            -90.806,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.926,
+            -90.806,
+            0
+          ],
+          "end": [
+            189.78099999999998,
+            -90.884,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.78099999999998,
+            -90.884,
+            0
+          ],
+          "end": [
+            189.67999999999998,
+            -91.005,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.67999999999998,
+            -91.005,
+            0
+          ],
+          "end": [
+            189.617,
+            -91.163,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.617,
+            -91.163,
+            0
+          ],
+          "end": [
+            189.34699999999998,
+            -91.075,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.34699999999998,
+            -91.075,
+            0
+          ],
+          "end": [
+            189.404,
+            -90.932,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.404,
+            -90.932,
+            0
+          ],
+          "end": [
+            189.486,
+            -90.803,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.486,
+            -90.803,
+            0
+          ],
+          "end": [
+            189.59699999999998,
+            -90.693,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.59699999999998,
+            -90.693,
+            0
+          ],
+          "end": [
+            189.73899999999998,
+            -90.606,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.73899999999998,
+            -90.606,
+            0
+          ],
+          "end": [
+            189.914,
+            -90.55,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.914,
+            -90.55,
+            0
+          ],
+          "end": [
+            190.12099999999998,
+            -90.531,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.12099999999998,
+            -90.531,
+            0
+          ],
+          "end": [
+            190.426,
+            -90.576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.426,
+            -90.576,
+            0
+          ],
+          "end": [
+            190.654,
+            -90.709,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.654,
+            -90.709,
+            0
+          ],
+          "end": [
+            190.796,
+            -90.922,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.796,
+            -90.922,
+            0
+          ],
+          "end": [
+            190.844,
+            -91.207,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.844,
+            -91.207,
+            0
+          ],
+          "end": [
+            190.844,
+            -92.013,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.844,
+            -92.013,
+            0
+          ],
+          "end": [
+            190.869,
+            -92.095,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.869,
+            -92.095,
+            0
+          ],
+          "end": [
+            190.946,
+            -92.122,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.946,
+            -92.122,
+            0
+          ],
+          "end": [
+            191.10999999999999,
+            -92.122,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.10999999999999,
+            -92.122,
+            0
+          ],
+          "end": [
+            191.10999999999999,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.10999999999999,
+            -92.367,
+            0
+          ],
+          "end": [
+            190.85799999999998,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.85799999999998,
+            -92.367,
+            0
+          ],
+          "end": [
+            190.749,
+            -92.35,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.749,
+            -92.35,
+            0
+          ],
+          "end": [
+            190.665,
+            -92.3,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.665,
+            -92.3,
+            0
+          ],
+          "end": [
+            190.60999999999999,
+            -92.221,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.60999999999999,
+            -92.221,
+            0
+          ],
+          "end": [
+            190.59199999999998,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.59199999999998,
+            -92.119,
+            0
+          ],
+          "end": [
+            190.59199999999998,
+            -92.101,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.59199999999998,
+            -92.101,
+            0
+          ],
+          "end": [
+            190.548,
+            -92.101,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.548,
+            -92.101,
+            0
+          ],
+          "end": [
+            190.50099999999998,
+            -92.171,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            190.50099999999998,
+            -92.171,
+            0
+          ],
+          "mid": [
+            190.44,
+            -92.245,
+            0
+          ],
+          "end": [
+            190.35999999999999,
+            -92.313,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            190.0333487582067,
+            -91.84764559791752,
+            0
+          ],
+          "radius": 0.5685558488811072,
+          "normal": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.35999999999999,
+            -92.313,
+            0
+          ],
+          "end": [
+            190.256,
+            -92.369,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.256,
+            -92.369,
+            0
+          ],
+          "end": [
+            190.12199999999999,
+            -92.406,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.12199999999999,
+            -92.406,
+            0
+          ],
+          "end": [
+            189.95299999999997,
+            -92.418,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.95299999999997,
+            -92.418,
+            0
+          ],
+          "end": [
+            189.77499999999998,
+            -92.402,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.77499999999998,
+            -92.402,
+            0
+          ],
+          "end": [
+            189.61399999999998,
+            -92.353,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.61399999999998,
+            -92.353,
+            0
+          ],
+          "end": [
+            189.47699999999998,
+            -92.272,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.47699999999998,
+            -92.272,
+            0
+          ],
+          "end": [
+            189.37199999999999,
+            -92.163,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.37199999999999,
+            -92.163,
+            0
+          ],
+          "end": [
+            189.307,
+            -92.025,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.307,
+            -92.025,
+            0
+          ],
+          "end": [
+            189.285,
+            -91.86,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.285,
+            -91.86,
+            0
+          ],
+          "end": [
+            189.307,
+            -91.693,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.307,
+            -91.693,
+            0
+          ],
+          "end": [
+            189.37199999999999,
+            -91.558,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.37199999999999,
+            -91.558,
+            0
+          ],
+          "end": [
+            189.47699999999998,
+            -91.455,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.47699999999998,
+            -91.455,
+            0
+          ],
+          "end": [
+            189.61399999999998,
+            -91.38,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.61399999999998,
+            -91.38,
+            0
+          ],
+          "end": [
+            189.77599999999998,
+            -91.335,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.77599999999998,
+            -91.335,
+            0
+          ],
+          "end": [
+            189.957,
+            -91.32,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.957,
+            -91.32,
+            0
+          ],
+          "end": [
+            190.559,
+            -91.32,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.559,
+            -91.32,
+            0
+          ],
+          "end": [
+            190.559,
+            -91.188,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.559,
+            -91.188,
+            0
+          ],
+          "end": [
+            190.53099999999998,
+            -91.019,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.53099999999998,
+            -91.019,
+            0
+          ],
+          "end": [
+            190.447,
+            -90.889,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.447,
+            -90.889,
+            0
+          ],
+          "end": [
+            190.309,
+            -90.807,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.309,
+            -90.807,
+            0
+          ],
+          "end": [
+            190.117,
+            -90.78,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.559,
+            -91.593,
+            0
+          ],
+          "end": [
+            190.559,
+            -91.553,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.559,
+            -91.553,
+            0
+          ],
+          "end": [
+            189.968,
+            -91.553,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.968,
+            -91.553,
+            0
+          ],
+          "end": [
+            189.81099999999998,
+            -91.572,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.81099999999998,
+            -91.572,
+            0
+          ],
+          "end": [
+            189.685,
+            -91.628,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.685,
+            -91.628,
+            0
+          ],
+          "end": [
+            189.60199999999998,
+            -91.722,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.60199999999998,
+            -91.722,
+            0
+          ],
+          "end": [
+            189.57399999999998,
+            -91.853,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.57399999999998,
+            -91.853,
+            0
+          ],
+          "end": [
+            189.60199999999998,
+            -91.986,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.60199999999998,
+            -91.986,
+            0
+          ],
+          "end": [
+            189.688,
+            -92.086,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.688,
+            -92.086,
+            0
+          ],
+          "end": [
+            189.82,
+            -92.149,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.82,
+            -92.149,
+            0
+          ],
+          "end": [
+            189.986,
+            -92.17,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            189.986,
+            -92.17,
+            0
+          ],
+          "end": [
+            190.21699999999998,
+            -92.132,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.21699999999998,
+            -92.132,
+            0
+          ],
+          "end": [
+            190.39999999999998,
+            -92.019,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.39999999999998,
+            -92.019,
+            0
+          ],
+          "end": [
+            190.51899999999998,
+            -91.836,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            190.51899999999998,
+            -91.836,
+            0
+          ],
+          "end": [
+            190.559,
+            -91.593,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.822,
+            -91.083,
+            0
+          ],
+          "end": [
+            191.792,
+            -91.28,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.792,
+            -91.28,
+            0
+          ],
+          "end": [
+            191.792,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.792,
+            -92.367,
+            0
+          ],
+          "end": [
+            191.504,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.504,
+            -92.367,
+            0
+          ],
+          "end": [
+            191.504,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.504,
+            -90.582,
+            0
+          ],
+          "end": [
+            191.785,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.785,
+            -90.582,
+            0
+          ],
+          "end": [
+            191.785,
+            -90.801,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.785,
+            -90.801,
+            0
+          ],
+          "end": [
+            191.83599999999998,
+            -90.801,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.83599999999998,
+            -90.801,
+            0
+          ],
+          "end": [
+            191.896,
+            -90.7,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.896,
+            -90.7,
+            0
+          ],
+          "end": [
+            191.982,
+            -90.63,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.982,
+            -90.63,
+            0
+          ],
+          "end": [
+            192.09599999999998,
+            -90.589,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.09599999999998,
+            -90.589,
+            0
+          ],
+          "end": [
+            192.24099999999999,
+            -90.575,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.24099999999999,
+            -90.575,
+            0
+          ],
+          "end": [
+            192.45299999999997,
+            -90.575,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.45299999999997,
+            -90.575,
+            0
+          ],
+          "end": [
+            192.45299999999997,
+            -90.838,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.45299999999997,
+            -90.838,
+            0
+          ],
+          "end": [
+            192.22299999999998,
+            -90.838,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.22299999999998,
+            -90.838,
+            0
+          ],
+          "end": [
+            192.048,
+            -90.865,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.048,
+            -90.865,
+            0
+          ],
+          "end": [
+            191.911,
+            -90.945,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            191.911,
+            -90.945,
+            0
+          ],
+          "end": [
+            191.822,
+            -91.083,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Circle3D",
+          "center": [
+            181.41500066657076,
+            -91.31200031849362,
+            0
+          ],
+          "radius": 2.400247145711108,
+          "fixed": true,
+          "construction": false,
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "type": "Circle3D",
+          "center": [
+            181.41499999999849,
+            -91.31200000000025,
+            0
+          ],
+          "radius": 2.2402008849943975,
+          "fixed": true,
+          "construction": false,
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.518,
+            -90.834,
+            0
+          ],
+          "end": [
+            193.518,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.518,
+            -92.367,
+            0
+          ],
+          "end": [
+            193.231,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.231,
+            -92.367,
+            0
+          ],
+          "end": [
+            193.231,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.231,
+            -90.834,
+            0
+          ],
+          "end": [
+            192.683,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.683,
+            -90.834,
+            0
+          ],
+          "end": [
+            192.683,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            192.683,
+            -90.582,
+            0
+          ],
+          "end": [
+            193.231,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.231,
+            -90.582,
+            0
+          ],
+          "end": [
+            193.231,
+            -90.126,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.231,
+            -90.126,
+            0
+          ],
+          "end": [
+            193.25099999999998,
+            -89.996,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.25099999999998,
+            -89.996,
+            0
+          ],
+          "end": [
+            193.313,
+            -89.896,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.313,
+            -89.896,
+            0
+          ],
+          "end": [
+            193.41199999999998,
+            -89.833,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.41199999999998,
+            -89.833,
+            0
+          ],
+          "end": [
+            193.548,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.548,
+            -89.812,
+            0
+          ],
+          "end": [
+            193.99699999999999,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.99699999999999,
+            -89.812,
+            0
+          ],
+          "end": [
+            193.99699999999999,
+            -90.06,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.99699999999999,
+            -90.06,
+            0
+          ],
+          "end": [
+            193.628,
+            -90.06,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.628,
+            -90.06,
+            0
+          ],
+          "end": [
+            193.546,
+            -90.088,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.546,
+            -90.088,
+            0
+          ],
+          "end": [
+            193.518,
+            -90.17,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.518,
+            -90.17,
+            0
+          ],
+          "end": [
+            193.518,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            193.518,
+            -90.582,
+            0
+          ],
+          "end": [
+            194.081,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.081,
+            -90.582,
+            0
+          ],
+          "end": [
+            194.081,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.081,
+            -90.834,
+            0
+          ],
+          "end": [
+            193.518,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.6326,
+            -90.624,
+            0
+          ],
+          "end": [
+            181.66619999999998,
+            -90.6576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.66619999999998,
+            -90.6576,
+            0
+          ],
+          "end": [
+            181.69979999999998,
+            -90.6576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.69979999999998,
+            -90.6576,
+            0
+          ],
+          "end": [
+            181.7334,
+            -90.69120000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.7334,
+            -90.69120000000001,
+            0
+          ],
+          "end": [
+            181.767,
+            -90.69120000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.767,
+            -90.69120000000001,
+            0
+          ],
+          "end": [
+            181.8678,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.8678,
+            -90.792,
+            0
+          ],
+          "end": [
+            181.9014,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.9014,
+            -90.792,
+            0
+          ],
+          "end": [
+            182.1702,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1702,
+            -91.0608,
+            0
+          ],
+          "end": [
+            182.20379999999997,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.20379999999997,
+            -91.0608,
+            0
+          ],
+          "end": [
+            182.271,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.271,
+            -91.128,
+            0
+          ],
+          "end": [
+            182.3046,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.3046,
+            -91.128,
+            0
+          ],
+          "end": [
+            182.3382,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.3382,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            182.37179999999998,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.37179999999998,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            182.4046,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.4046,
+            -91.1952,
+            0
+          ],
+          "end": [
+            182.6734,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.6734,
+            -91.1952,
+            0
+          ],
+          "end": [
+            182.707,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.707,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            182.7406,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.7406,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            182.77419999999998,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.77419999999998,
+            -91.128,
+            0
+          ],
+          "end": [
+            182.8078,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8078,
+            -91.128,
+            0
+          ],
+          "end": [
+            182.8414,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8414,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            182.87499999999997,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.87499999999997,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            182.94219999999999,
+            -91.02720000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.94219999999999,
+            -91.02720000000001,
+            0
+          ],
+          "end": [
+            182.9758,
+            -91.02720000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.9758,
+            -91.02720000000001,
+            0
+          ],
+          "end": [
+            183.0094,
+            -90.9936,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.0094,
+            -90.9936,
+            0
+          ],
+          "end": [
+            183.07659999999998,
+            -90.9936,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.07659999999998,
+            -90.9936,
+            0
+          ],
+          "end": [
+            183.1102,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.1102,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            183.2102,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.2102,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            183.2438,
+            -90.9264,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.2438,
+            -90.9264,
+            0
+          ],
+          "end": [
+            183.3782,
+            -90.9264,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.3782,
+            -90.9264,
+            0
+          ],
+          "end": [
+            183.44539999999998,
+            -90.9936,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.44539999999998,
+            -90.9936,
+            0
+          ],
+          "end": [
+            183.44539999999998,
+            -91.02720000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.44539999999998,
+            -91.02720000000001,
+            0
+          ],
+          "end": [
+            183.4118,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.4118,
+            -91.0608,
+            0
+          ],
+          "end": [
+            183.2774,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.2774,
+            -91.0608,
+            0
+          ],
+          "end": [
+            183.2438,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.2438,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            183.1438,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.1438,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            183.1102,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.1102,
+            -91.128,
+            0
+          ],
+          "end": [
+            183.07659999999998,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.07659999999998,
+            -91.128,
+            0
+          ],
+          "end": [
+            183.04299999999998,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.04299999999998,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            183.0094,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            183.0094,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            182.9758,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.9758,
+            -91.1952,
+            0
+          ],
+          "end": [
+            182.94219999999999,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.94219999999999,
+            -91.1952,
+            0
+          ],
+          "end": [
+            182.90859999999998,
+            -91.2288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.90859999999998,
+            -91.2288,
+            0
+          ],
+          "end": [
+            182.87499999999997,
+            -91.2288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.87499999999997,
+            -91.2288,
+            0
+          ],
+          "end": [
+            182.8414,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8414,
+            -91.2616,
+            0
+          ],
+          "end": [
+            182.8078,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.8078,
+            -91.2616,
+            0
+          ],
+          "end": [
+            182.77419999999998,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.77419999999998,
+            -91.2952,
+            0
+          ],
+          "end": [
+            182.7406,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.7406,
+            -91.2952,
+            0
+          ],
+          "end": [
+            182.707,
+            -91.3288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.707,
+            -91.3288,
+            0
+          ],
+          "end": [
+            182.37179999999998,
+            -91.3288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.37179999999998,
+            -91.3288,
+            0
+          ],
+          "end": [
+            182.3382,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.3382,
+            -91.2952,
+            0
+          ],
+          "end": [
+            182.271,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.271,
+            -91.2952,
+            0
+          ],
+          "end": [
+            182.23739999999998,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.23739999999998,
+            -91.2616,
+            0
+          ],
+          "end": [
+            182.20379999999997,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.20379999999997,
+            -91.2616,
+            0
+          ],
+          "end": [
+            182.1366,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.1366,
+            -91.1952,
+            0
+          ],
+          "end": [
+            182.10299999999998,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            182.10299999999998,
+            -91.1952,
+            0
+          ],
+          "end": [
+            181.935,
+            -91.02720000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.935,
+            -91.02720000000001,
+            0
+          ],
+          "end": [
+            181.9014,
+            -91.02720000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.9014,
+            -91.02720000000001,
+            0
+          ],
+          "end": [
+            181.69979999999998,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.69979999999998,
+            -90.8256,
+            0
+          ],
+          "end": [
+            181.66619999999998,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.66619999999998,
+            -90.8256,
+            0
+          ],
+          "end": [
+            181.6326,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.6326,
+            -90.792,
+            0
+          ],
+          "end": [
+            181.599,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.599,
+            -90.792,
+            0
+          ],
+          "end": [
+            181.56619999999998,
+            -90.75840000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.56619999999998,
+            -90.75840000000001,
+            0
+          ],
+          "end": [
+            181.53259999999997,
+            -90.75840000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.53259999999997,
+            -90.75840000000001,
+            0
+          ],
+          "end": [
+            181.499,
+            -90.7248,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.499,
+            -90.7248,
+            0
+          ],
+          "end": [
+            181.2638,
+            -90.7248,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.2638,
+            -90.7248,
+            0
+          ],
+          "end": [
+            181.2302,
+            -90.75840000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.2302,
+            -90.75840000000001,
+            0
+          ],
+          "end": [
+            181.1966,
+            -90.75840000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1966,
+            -90.75840000000001,
+            0
+          ],
+          "end": [
+            181.16299999999998,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.16299999999998,
+            -90.792,
+            0
+          ],
+          "end": [
+            181.1294,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1294,
+            -90.792,
+            0
+          ],
+          "end": [
+            181.0958,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0958,
+            -90.8256,
+            0
+          ],
+          "end": [
+            181.0622,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0622,
+            -90.8256,
+            0
+          ],
+          "end": [
+            180.9278,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.9278,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            180.89419999999998,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.89419999999998,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            180.6598,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6598,
+            -91.1952,
+            0
+          ],
+          "end": [
+            180.6262,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.6262,
+            -91.1952,
+            0
+          ],
+          "end": [
+            180.559,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.559,
+            -91.2616,
+            0
+          ],
+          "end": [
+            180.5254,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.5254,
+            -91.2616,
+            0
+          ],
+          "end": [
+            180.49179999999998,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.49179999999998,
+            -91.2952,
+            0
+          ],
+          "end": [
+            180.4246,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.4246,
+            -91.2952,
+            0
+          ],
+          "end": [
+            180.391,
+            -91.3288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.391,
+            -91.3288,
+            0
+          ],
+          "end": [
+            180.05499999999998,
+            -91.3288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.05499999999998,
+            -91.3288,
+            0
+          ],
+          "end": [
+            180.0214,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.0214,
+            -91.2952,
+            0
+          ],
+          "end": [
+            179.9878,
+            -91.2952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9878,
+            -91.2952,
+            0
+          ],
+          "end": [
+            179.95499999999998,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.95499999999998,
+            -91.2616,
+            0
+          ],
+          "end": [
+            179.9214,
+            -91.2616,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9214,
+            -91.2616,
+            0
+          ],
+          "end": [
+            179.8878,
+            -91.2288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8878,
+            -91.2288,
+            0
+          ],
+          "end": [
+            179.8542,
+            -91.2288,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8542,
+            -91.2288,
+            0
+          ],
+          "end": [
+            179.787,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.787,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            179.7534,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.7534,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            179.7198,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.7198,
+            -91.128,
+            0
+          ],
+          "end": [
+            179.68619999999999,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.68619999999999,
+            -91.128,
+            0
+          ],
+          "end": [
+            179.65259999999998,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.65259999999998,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            179.5518,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.5518,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            179.51819999999998,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.51819999999998,
+            -91.0608,
+            0
+          ],
+          "end": [
+            179.38379999999998,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.38379999999998,
+            -91.0608,
+            0
+          ],
+          "end": [
+            179.38379999999998,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.38379999999998,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            179.4174,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.4174,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            179.451,
+            -90.9264,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.451,
+            -90.9264,
+            0
+          ],
+          "end": [
+            179.5518,
+            -90.9264,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.5518,
+            -90.9264,
+            0
+          ],
+          "end": [
+            179.5854,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.5854,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            179.68619999999999,
+            -90.96000000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.68619999999999,
+            -90.96000000000001,
+            0
+          ],
+          "end": [
+            179.7198,
+            -90.9936,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.7198,
+            -90.9936,
+            0
+          ],
+          "end": [
+            179.787,
+            -90.9936,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.787,
+            -90.9936,
+            0
+          ],
+          "end": [
+            179.8542,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8542,
+            -91.0608,
+            0
+          ],
+          "end": [
+            179.8878,
+            -91.0608,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.8878,
+            -91.0608,
+            0
+          ],
+          "end": [
+            179.95499999999998,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.95499999999998,
+            -91.128,
+            0
+          ],
+          "end": [
+            179.9878,
+            -91.128,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            179.9878,
+            -91.128,
+            0
+          ],
+          "end": [
+            180.0214,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.0214,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            180.05499999999998,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.05499999999998,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            180.08859999999999,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.08859999999999,
+            -91.1952,
+            0
+          ],
+          "end": [
+            180.35739999999998,
+            -91.1952,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.35739999999998,
+            -91.1952,
+            0
+          ],
+          "end": [
+            180.391,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.391,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            180.4582,
+            -91.16159999999999,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.4582,
+            -91.16159999999999,
+            0
+          ],
+          "end": [
+            180.5254,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.5254,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            180.559,
+            -91.09440000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.559,
+            -91.09440000000001,
+            0
+          ],
+          "end": [
+            180.82699999999997,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.82699999999997,
+            -90.8256,
+            0
+          ],
+          "end": [
+            180.86059999999998,
+            -90.8256,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.86059999999998,
+            -90.8256,
+            0
+          ],
+          "end": [
+            180.99499999999998,
+            -90.69120000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            180.99499999999998,
+            -90.69120000000001,
+            0
+          ],
+          "end": [
+            181.02859999999998,
+            -90.69120000000001,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.02859999999998,
+            -90.69120000000001,
+            0
+          ],
+          "end": [
+            181.0622,
+            -90.6576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0622,
+            -90.6576,
+            0
+          ],
+          "end": [
+            181.0958,
+            -90.6576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.0958,
+            -90.6576,
+            0
+          ],
+          "end": [
+            181.1294,
+            -90.624,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1294,
+            -90.624,
+            0
+          ],
+          "end": [
+            181.1966,
+            -90.624,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.1966,
+            -90.624,
+            0
+          ],
+          "end": [
+            181.2302,
+            -90.5904,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.2302,
+            -90.5904,
+            0
+          ],
+          "end": [
+            181.56619999999998,
+            -90.5904,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.56619999999998,
+            -90.5904,
+            0
+          ],
+          "end": [
+            181.599,
+            -90.624,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            181.599,
+            -90.624,
+            0
+          ],
+          "end": [
+            181.6326,
+            -90.624,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            196.14999999999998,
+            -92.546,
+            0
+          ],
+          "end": [
+            197.85,
+            -92.546,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            197.85,
+            -92.546,
+            0
+          ],
+          "end": [
+            197.85,
+            -92.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            197.85,
+            -92.812,
+            0
+          ],
+          "end": [
+            196.14999999999998,
+            -92.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            196.14999999999998,
+            -92.812,
+            0
+          ],
+          "end": [
+            196.14999999999998,
+            -92.546,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.04,
+            -90.78,
+            0
+          ],
+          "end": [
+            199.849,
+            -90.806,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.849,
+            -90.806,
+            0
+          ],
+          "end": [
+            199.70399999999998,
+            -90.884,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.70399999999998,
+            -90.884,
+            0
+          ],
+          "end": [
+            199.60299999999998,
+            -91.005,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.60299999999998,
+            -91.005,
+            0
+          ],
+          "end": [
+            199.54,
+            -91.163,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.54,
+            -91.163,
+            0
+          ],
+          "end": [
+            199.26999999999998,
+            -91.075,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.26999999999998,
+            -91.075,
+            0
+          ],
+          "end": [
+            199.327,
+            -90.932,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.327,
+            -90.932,
+            0
+          ],
+          "end": [
+            199.409,
+            -90.803,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.409,
+            -90.803,
+            0
+          ],
+          "end": [
+            199.51899999999998,
+            -90.693,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.51899999999998,
+            -90.693,
+            0
+          ],
+          "end": [
+            199.66199999999998,
+            -90.606,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.66199999999998,
+            -90.606,
+            0
+          ],
+          "end": [
+            199.837,
+            -90.55,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.837,
+            -90.55,
+            0
+          ],
+          "end": [
+            200.04399999999998,
+            -90.531,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.04399999999998,
+            -90.531,
+            0
+          ],
+          "end": [
+            200.349,
+            -90.576,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.349,
+            -90.576,
+            0
+          ],
+          "end": [
+            200.577,
+            -90.709,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.577,
+            -90.709,
+            0
+          ],
+          "end": [
+            200.719,
+            -90.922,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.719,
+            -90.922,
+            0
+          ],
+          "end": [
+            200.767,
+            -91.207,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.767,
+            -91.207,
+            0
+          ],
+          "end": [
+            200.767,
+            -92.013,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.767,
+            -92.013,
+            0
+          ],
+          "end": [
+            200.792,
+            -92.095,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.792,
+            -92.095,
+            0
+          ],
+          "end": [
+            200.869,
+            -92.122,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.869,
+            -92.122,
+            0
+          ],
+          "end": [
+            201.033,
+            -92.122,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.033,
+            -92.122,
+            0
+          ],
+          "end": [
+            201.033,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.033,
+            -92.367,
+            0
+          ],
+          "end": [
+            200.78099999999998,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.78099999999998,
+            -92.367,
+            0
+          ],
+          "end": [
+            200.672,
+            -92.35,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.672,
+            -92.35,
+            0
+          ],
+          "end": [
+            200.588,
+            -92.3,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.588,
+            -92.3,
+            0
+          ],
+          "end": [
+            200.533,
+            -92.221,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.533,
+            -92.221,
+            0
+          ],
+          "end": [
+            200.515,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.515,
+            -92.119,
+            0
+          ],
+          "end": [
+            200.515,
+            -92.101,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.515,
+            -92.101,
+            0
+          ],
+          "end": [
+            200.47099999999998,
+            -92.101,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.47099999999998,
+            -92.101,
+            0
+          ],
+          "end": [
+            200.42399999999998,
+            -92.171,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            200.42399999999998,
+            -92.171,
+            0
+          ],
+          "mid": [
+            200.363,
+            -92.245,
+            0
+          ],
+          "end": [
+            200.283,
+            -92.313,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            199.95634875840977,
+            -91.84764559812749,
+            0
+          ],
+          "radius": 0.5685558485946611,
+          "normal": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.283,
+            -92.313,
+            0
+          ],
+          "end": [
+            200.179,
+            -92.369,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.179,
+            -92.369,
+            0
+          ],
+          "end": [
+            200.045,
+            -92.406,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.045,
+            -92.406,
+            0
+          ],
+          "end": [
+            199.87599999999998,
+            -92.418,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.87599999999998,
+            -92.418,
+            0
+          ],
+          "end": [
+            199.69799999999998,
+            -92.402,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.69799999999998,
+            -92.402,
+            0
+          ],
+          "end": [
+            199.53699999999998,
+            -92.353,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.53699999999998,
+            -92.353,
+            0
+          ],
+          "end": [
+            199.39999999999998,
+            -92.272,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.39999999999998,
+            -92.272,
+            0
+          ],
+          "end": [
+            199.295,
+            -92.163,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.295,
+            -92.163,
+            0
+          ],
+          "end": [
+            199.23,
+            -92.025,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.23,
+            -92.025,
+            0
+          ],
+          "end": [
+            199.208,
+            -91.86,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.208,
+            -91.86,
+            0
+          ],
+          "end": [
+            199.23,
+            -91.693,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.23,
+            -91.693,
+            0
+          ],
+          "end": [
+            199.295,
+            -91.558,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.295,
+            -91.558,
+            0
+          ],
+          "end": [
+            199.39999999999998,
+            -91.455,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.39999999999998,
+            -91.455,
+            0
+          ],
+          "end": [
+            199.53699999999998,
+            -91.38,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.53699999999998,
+            -91.38,
+            0
+          ],
+          "end": [
+            199.69899999999998,
+            -91.335,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.69899999999998,
+            -91.335,
+            0
+          ],
+          "end": [
+            199.88,
+            -91.32,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.88,
+            -91.32,
+            0
+          ],
+          "end": [
+            200.482,
+            -91.32,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.482,
+            -91.32,
+            0
+          ],
+          "end": [
+            200.482,
+            -91.188,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.482,
+            -91.188,
+            0
+          ],
+          "end": [
+            200.45399999999998,
+            -91.019,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.45399999999998,
+            -91.019,
+            0
+          ],
+          "end": [
+            200.36999999999998,
+            -90.889,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.36999999999998,
+            -90.889,
+            0
+          ],
+          "end": [
+            200.232,
+            -90.807,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.232,
+            -90.807,
+            0
+          ],
+          "end": [
+            200.04,
+            -90.78,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.482,
+            -91.593,
+            0
+          ],
+          "end": [
+            200.482,
+            -91.553,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.482,
+            -91.553,
+            0
+          ],
+          "end": [
+            199.891,
+            -91.553,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.891,
+            -91.553,
+            0
+          ],
+          "end": [
+            199.73399999999998,
+            -91.572,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.73399999999998,
+            -91.572,
+            0
+          ],
+          "end": [
+            199.60799999999998,
+            -91.628,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.60799999999998,
+            -91.628,
+            0
+          ],
+          "end": [
+            199.524,
+            -91.722,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.524,
+            -91.722,
+            0
+          ],
+          "end": [
+            199.49699999999999,
+            -91.853,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.49699999999999,
+            -91.853,
+            0
+          ],
+          "end": [
+            199.52499999999998,
+            -91.986,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.52499999999998,
+            -91.986,
+            0
+          ],
+          "end": [
+            199.611,
+            -92.086,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.611,
+            -92.086,
+            0
+          ],
+          "end": [
+            199.743,
+            -92.149,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.743,
+            -92.149,
+            0
+          ],
+          "end": [
+            199.909,
+            -92.17,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            199.909,
+            -92.17,
+            0
+          ],
+          "end": [
+            200.14,
+            -92.132,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.14,
+            -92.132,
+            0
+          ],
+          "end": [
+            200.32299999999998,
+            -92.019,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.32299999999998,
+            -92.019,
+            0
+          ],
+          "end": [
+            200.44199999999998,
+            -91.836,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            200.44199999999998,
+            -91.836,
+            0
+          ],
+          "end": [
+            200.482,
+            -91.593,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.903,
+            -91.764,
+            0
+          ],
+          "end": [
+            204.819,
+            -91.687,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.819,
+            -91.687,
+            0
+          ],
+          "end": [
+            204.68699999999998,
+            -91.635,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            204.68699999999998,
+            -91.635,
+            0
+          ],
+          "mid": [
+            204.515,
+            -91.593,
+            0
+          ],
+          "end": [
+            204.36499999999998,
+            -91.568,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            204.07626250004515,
+            -93.76292499983226,
+            0
+          ],
+          "radius": 2.2138349303329297,
+          "normal": [
+            0,
+            0,
+            1.0
+          ]
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            204.36499999999998,
+            -91.568,
+            0
+          ],
+          "mid": [
+            204.201,
+            -91.53,
+            0
+          ],
+          "end": [
+            204.051,
+            -91.477,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            204.61272493313137,
+            -90.12597660430687,
+            0
+          ],
+          "radius": 1.463146990640821,
+          "normal": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.051,
+            -91.477,
+            0
+          ],
+          "end": [
+            203.923,
+            -91.404,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.923,
+            -91.404,
+            0
+          ],
+          "end": [
+            203.825,
+            -91.309,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.825,
+            -91.309,
+            0
+          ],
+          "end": [
+            203.762,
+            -91.189,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.762,
+            -91.189,
+            0
+          ],
+          "end": [
+            203.74099999999999,
+            -91.042,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.74099999999999,
+            -91.042,
+            0
+          ],
+          "end": [
+            203.78699999999998,
+            -90.828,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.78699999999998,
+            -90.828,
+            0
+          ],
+          "end": [
+            203.927,
+            -90.667,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.927,
+            -90.667,
+            0
+          ],
+          "end": [
+            204.143,
+            -90.565,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.143,
+            -90.565,
+            0
+          ],
+          "end": [
+            204.42,
+            -90.531,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.42,
+            -90.531,
+            0
+          ],
+          "end": [
+            204.694,
+            -90.566,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.694,
+            -90.566,
+            0
+          ],
+          "end": [
+            204.91,
+            -90.668,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.91,
+            -90.668,
+            0
+          ],
+          "end": [
+            205.065,
+            -90.833,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.065,
+            -90.833,
+            0
+          ],
+          "end": [
+            205.153,
+            -91.053,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.153,
+            -91.053,
+            0
+          ],
+          "end": [
+            204.88299999999998,
+            -91.123,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.88299999999998,
+            -91.123,
+            0
+          ],
+          "end": [
+            204.827,
+            -90.958,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.827,
+            -90.958,
+            0
+          ],
+          "end": [
+            204.726,
+            -90.851,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.726,
+            -90.851,
+            0
+          ],
+          "end": [
+            204.588,
+            -90.792,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.588,
+            -90.792,
+            0
+          ],
+          "end": [
+            204.42,
+            -90.772,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.42,
+            -90.772,
+            0
+          ],
+          "end": [
+            204.256,
+            -90.789,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.256,
+            -90.789,
+            0
+          ],
+          "end": [
+            204.131,
+            -90.84,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.131,
+            -90.84,
+            0
+          ],
+          "end": [
+            204.052,
+            -90.923,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.052,
+            -90.923,
+            0
+          ],
+          "end": [
+            204.02499999999998,
+            -91.038,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.02499999999998,
+            -91.038,
+            0
+          ],
+          "end": [
+            204.04999999999998,
+            -91.149,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.04999999999998,
+            -91.149,
+            0
+          ],
+          "end": [
+            204.12599999999998,
+            -91.227,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.12599999999998,
+            -91.227,
+            0
+          ],
+          "end": [
+            204.243,
+            -91.279,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.243,
+            -91.279,
+            0
+          ],
+          "end": [
+            204.39399999999998,
+            -91.316,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            204.39399999999998,
+            -91.316,
+            0
+          ],
+          "mid": [
+            204.54399999999998,
+            -91.342,
+            0
+          ],
+          "end": [
+            204.724,
+            -91.38,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            203.6809450978826,
+            -95.8754705890503,
+            0
+          ],
+          "radius": 4.614891043767797,
+          "normal": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.724,
+            -91.38,
+            0
+          ],
+          "end": [
+            204.885,
+            -91.431,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.885,
+            -91.431,
+            0
+          ],
+          "end": [
+            205.021,
+            -91.5,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.021,
+            -91.5,
+            0
+          ],
+          "end": [
+            205.12599999999998,
+            -91.594,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.12599999999998,
+            -91.594,
+            0
+          ],
+          "end": [
+            205.19299999999998,
+            -91.716,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.19299999999998,
+            -91.716,
+            0
+          ],
+          "end": [
+            205.21499999999997,
+            -91.871,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.21499999999997,
+            -91.871,
+            0
+          ],
+          "end": [
+            205.166,
+            -92.103,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.166,
+            -92.103,
+            0
+          ],
+          "end": [
+            205.01999999999998,
+            -92.276,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            205.01999999999998,
+            -92.276,
+            0
+          ],
+          "end": [
+            204.791,
+            -92.383,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.791,
+            -92.383,
+            0
+          ],
+          "end": [
+            204.49599999999998,
+            -92.418,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.49599999999998,
+            -92.418,
+            0
+          ],
+          "end": [
+            204.19,
+            -92.38,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.19,
+            -92.38,
+            0
+          ],
+          "end": [
+            203.93599999999998,
+            -92.265,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.93599999999998,
+            -92.265,
+            0
+          ],
+          "end": [
+            203.753,
+            -92.067,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.753,
+            -92.067,
+            0
+          ],
+          "end": [
+            203.66,
+            -91.78,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.66,
+            -91.78,
+            0
+          ],
+          "end": [
+            203.934,
+            -91.718,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.934,
+            -91.718,
+            0
+          ],
+          "end": [
+            203.976,
+            -91.874,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.976,
+            -91.874,
+            0
+          ],
+          "end": [
+            204.04399999999998,
+            -91.993,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.04399999999998,
+            -91.993,
+            0
+          ],
+          "end": [
+            204.13299999999998,
+            -92.079,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.13299999999998,
+            -92.079,
+            0
+          ],
+          "end": [
+            204.243,
+            -92.136,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            204.243,
+            -92.136,
+            0
+          ],
+          "mid": [
+            204.36499999999998,
+            -92.167,
+            0
+          ],
+          "end": [
+            204.49599999999998,
+            -92.177,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            204.48705931014626,
+            -91.43107303741795,
+            0
+          ],
+          "radius": 0.7459805422691854,
+          "normal": [
+            0,
+            0,
+            1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.49599999999998,
+            -92.177,
+            0
+          ],
+          "end": [
+            204.676,
+            -92.157,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.676,
+            -92.157,
+            0
+          ],
+          "end": [
+            204.814,
+            -92.097,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.814,
+            -92.097,
+            0
+          ],
+          "end": [
+            204.902,
+            -92.003,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.902,
+            -92.003,
+            0
+          ],
+          "end": [
+            204.93099999999998,
+            -91.882,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            204.93099999999998,
+            -91.882,
+            0
+          ],
+          "end": [
+            204.903,
+            -91.764,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.22699999999998,
+            -92.119,
+            0
+          ],
+          "end": [
+            195.624,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.624,
+            -92.119,
+            0
+          ],
+          "end": [
+            195.624,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.624,
+            -92.367,
+            0
+          ],
+          "end": [
+            195.14999999999998,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.14999999999998,
+            -92.367,
+            0
+          ],
+          "end": [
+            195.01399999999998,
+            -92.346,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.01399999999998,
+            -92.346,
+            0
+          ],
+          "end": [
+            194.914,
+            -92.283,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.914,
+            -92.283,
+            0
+          ],
+          "end": [
+            194.85299999999998,
+            -92.184,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.85299999999998,
+            -92.184,
+            0
+          ],
+          "end": [
+            194.832,
+            -92.053,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.832,
+            -92.053,
+            0
+          ],
+          "end": [
+            194.832,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.832,
+            -90.834,
+            0
+          ],
+          "end": [
+            194.296,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.296,
+            -90.834,
+            0
+          ],
+          "end": [
+            194.296,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.296,
+            -90.582,
+            0
+          ],
+          "end": [
+            194.832,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.832,
+            -90.582,
+            0
+          ],
+          "end": [
+            194.832,
+            -89.948,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            194.832,
+            -89.948,
+            0
+          ],
+          "end": [
+            195.12099999999998,
+            -89.948,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.12099999999998,
+            -89.948,
+            0
+          ],
+          "end": [
+            195.12099999999998,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.12099999999998,
+            -90.582,
+            0
+          ],
+          "end": [
+            195.70499999999998,
+            -90.582,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.70499999999998,
+            -90.582,
+            0
+          ],
+          "end": [
+            195.70499999999998,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.70499999999998,
+            -90.834,
+            0
+          ],
+          "end": [
+            195.12099999999998,
+            -90.834,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.12099999999998,
+            -90.834,
+            0
+          ],
+          "end": [
+            195.12099999999998,
+            -92.01,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.12099999999998,
+            -92.01,
+            0
+          ],
+          "end": [
+            195.147,
+            -92.092,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            195.147,
+            -92.092,
+            0
+          ],
+          "end": [
+            195.22699999999998,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.244,
+            -90.544,
+            0
+          ],
+          "end": [
+            202.416,
+            -90.531,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.416,
+            -90.531,
+            0
+          ],
+          "end": [
+            202.63899999999998,
+            -90.559,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.63899999999998,
+            -90.559,
+            0
+          ],
+          "end": [
+            202.84099999999998,
+            -90.643,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.84099999999998,
+            -90.643,
+            0
+          ],
+          "end": [
+            203.01299999999998,
+            -90.778,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.01299999999998,
+            -90.778,
+            0
+          ],
+          "end": [
+            203.146,
+            -90.96,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.146,
+            -90.96,
+            0
+          ],
+          "end": [
+            203.231,
+            -91.186,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.231,
+            -91.186,
+            0
+          ],
+          "end": [
+            203.259,
+            -91.451,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.259,
+            -91.451,
+            0
+          ],
+          "end": [
+            203.259,
+            -91.499,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.259,
+            -91.499,
+            0
+          ],
+          "end": [
+            203.23,
+            -91.764,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.23,
+            -91.764,
+            0
+          ],
+          "end": [
+            203.14399999999998,
+            -91.991,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.14399999999998,
+            -91.991,
+            0
+          ],
+          "end": [
+            203.01,
+            -92.175,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            203.01,
+            -92.175,
+            0
+          ],
+          "end": [
+            202.838,
+            -92.309,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.838,
+            -92.309,
+            0
+          ],
+          "end": [
+            202.637,
+            -92.391,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.637,
+            -92.391,
+            0
+          ],
+          "end": [
+            202.416,
+            -92.418,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.416,
+            -92.418,
+            0
+          ],
+          "end": [
+            202.16899999999998,
+            -92.392,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.16899999999998,
+            -92.392,
+            0
+          ],
+          "end": [
+            201.98299999999998,
+            -92.312,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.98299999999998,
+            -92.312,
+            0
+          ],
+          "end": [
+            201.85,
+            -92.199,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.85,
+            -92.199,
+            0
+          ],
+          "end": [
+            201.759,
+            -92.072,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.759,
+            -92.072,
+            0
+          ],
+          "end": [
+            201.708,
+            -92.072,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.708,
+            -92.072,
+            0
+          ],
+          "end": [
+            201.708,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.708,
+            -92.367,
+            0
+          ],
+          "end": [
+            201.427,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.427,
+            -92.367,
+            0
+          ],
+          "end": [
+            201.427,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.427,
+            -89.812,
+            0
+          ],
+          "end": [
+            201.71499999999997,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.71499999999997,
+            -89.812,
+            0
+          ],
+          "end": [
+            201.71499999999997,
+            -90.863,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.71499999999997,
+            -90.863,
+            0
+          ],
+          "end": [
+            201.766,
+            -90.863,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Arc3D",
+          "start": [
+            201.766,
+            -90.863,
+            0
+          ],
+          "mid": [
+            201.819,
+            -90.782,
+            0
+          ],
+          "end": [
+            201.891,
+            -90.705,
+            0
+          ],
+          "fixed": true,
+          "construction": false,
+          "center": [
+            202.2820619643864,
+            -91.14283066803203,
+            0
+          ],
+          "radius": 0.5870478292759578,
+          "normal": [
+            0,
+            0,
+            -1.0
+          ]
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.891,
+            -90.705,
+            0
+          ],
+          "end": [
+            201.98299999999998,
+            -90.637,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.98299999999998,
+            -90.637,
+            0
+          ],
+          "end": [
+            202.1,
+            -90.581,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.1,
+            -90.581,
+            0
+          ],
+          "end": [
+            202.244,
+            -90.544,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.88799999999998,
+            -91.986,
+            0
+          ],
+          "end": [
+            202.08999999999997,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.08999999999997,
+            -92.119,
+            0
+          ],
+          "end": [
+            202.339,
+            -92.163,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.339,
+            -92.163,
+            0
+          ],
+          "end": [
+            202.59099999999998,
+            -92.119,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.59099999999998,
+            -92.119,
+            0
+          ],
+          "end": [
+            202.79,
+            -91.986,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.79,
+            -91.986,
+            0
+          ],
+          "end": [
+            202.92,
+            -91.774,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.92,
+            -91.774,
+            0
+          ],
+          "end": [
+            202.964,
+            -91.491,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.964,
+            -91.491,
+            0
+          ],
+          "end": [
+            202.964,
+            -91.458,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.964,
+            -91.458,
+            0
+          ],
+          "end": [
+            202.92,
+            -91.176,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.92,
+            -91.176,
+            0
+          ],
+          "end": [
+            202.79,
+            -90.964,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.79,
+            -90.964,
+            0
+          ],
+          "end": [
+            202.59099999999998,
+            -90.831,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.59099999999998,
+            -90.831,
+            0
+          ],
+          "end": [
+            202.339,
+            -90.787,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.339,
+            -90.787,
+            0
+          ],
+          "end": [
+            202.08999999999997,
+            -90.831,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            202.08999999999997,
+            -90.831,
+            0
+          ],
+          "end": [
+            201.88799999999998,
+            -90.964,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.88799999999998,
+            -90.964,
+            0
+          ],
+          "end": [
+            201.756,
+            -91.176,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.756,
+            -91.176,
+            0
+          ],
+          "end": [
+            201.71099999999998,
+            -91.458,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.71099999999998,
+            -91.458,
+            0
+          ],
+          "end": [
+            201.71099999999998,
+            -91.491,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.71099999999998,
+            -91.491,
+            0
+          ],
+          "end": [
+            201.756,
+            -91.774,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            201.756,
+            -91.774,
+            0
+          ],
+          "end": [
+            201.88799999999998,
+            -91.986,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            198.72299999999998,
+            -89.812,
+            0
+          ],
+          "end": [
+            198.72299999999998,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            198.72299999999998,
+            -92.367,
+            0
+          ],
+          "end": [
+            198.434,
+            -92.367,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            198.434,
+            -92.367,
+            0
+          ],
+          "end": [
+            198.434,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
+        },
+        {
+          "type": "Line3D",
+          "start": [
+            198.434,
+            -89.812,
+            0
+          ],
+          "end": [
+            198.72299999999998,
+            -89.812,
+            0
+          ],
+          "fixed": true,
+          "construction": false
         }
       ],
       "texts": [

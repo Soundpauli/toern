@@ -1,0 +1,21 @@
+{
+  "width_mm": 1.7,
+  "depth_below_recess_mm": 8,
+  "bottom_radius_mm": 0.85,
+  "centres_from_left_mm": [
+    34.8,
+    38.8,
+    42.8
+  ],
+  "variants": [
+    {
+      "part": "16_16_3",
+      "difference_from_expected_mm2": 0.045960868125282155
+    },
+    {
+      "part": "32_16_3",
+      "difference_from_expected_mm2": 0.045960868125282155
+    }
+  ],
+  "other_parts_and_engraving_preserved": true
+}

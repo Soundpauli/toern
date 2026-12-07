@@ -73,6 +73,13 @@ for before,after in zip(old['sketches'],current['sketches']):
   trio=[i['circle_radius'] for i in icons if i['name'] in ('microphone','sun','audio-in')]
   assert len(set(trio))==1
  else:
+  branding_path=Path('hardware/housing/exports/HoleOutlines/front-branding.json')
+  if branding_path.exists():
+   branding=json.load(open(branding_path));expected_brand=records(branding['regions'])
+   present=collections.Counter(key(c) for c in after['curves'] if c['fixed'] and not c['construction'])
+   assert all(present[k]>=v for k,v in collections.Counter(key(c) for c in branding['curves']).items()),'Front branding curves missing'
+   assert expected_brand.distance(unary_union([n.line(c) for c in cuts(after)]))>=.499,'Front branding too close to panel edge'
+   assert branding['font']=='Space Grotesk Regular' and branding['text']=='warft_labs'
   icons=[i for i in plan['icons_metadata'] if 'encoder' in i]
   assert [i['name'] for i in icons]==[i['name'] for i in json.load(open('hardware/housing/exports/HoleOutlines/top-icons.json'))['icons']]
   assert len(set(i['circle_radius'] for i in icons))==1

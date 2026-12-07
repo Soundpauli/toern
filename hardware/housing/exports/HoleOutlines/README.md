@@ -55,3 +55,7 @@ Line-in/out are restored exactly to their pre-harpoon arrows. MIDI and its circl
 MIDI lettering and circle lowered by another 100% of lettering height (1.72153 mm for 16_16; 2.41013 mm for 32_16). Size and circle radius retained.
 
 MIDI IN/OUT chevrons and their circles move 20° clockwise around their respective holes (4:00 to 4:40), preserving glyph orientation, size and 6.4 mm radial distance.
+
+COMMON_3 front wall carries the supplied two-wave circular logo followed by warft_labs in Space Grotesk Regular. The logo is 6 mm tall, lettering 3 mm tall, with an 8 mm left inset and 2 mm logo/text gap. Both are centred vertically and engraved 0.2 mm deep without another outline. front-branding.json stores the vector geometry and font metadata.
+
+Front logo reduced 20% about its centre to 4.8 mm. Logo and unchanged lettering then shifted left 4.8 mm (one resized logo width).
