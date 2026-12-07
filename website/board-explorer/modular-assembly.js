@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, makeHexNutGeometry } from './housing-assembly.js?v=modular-hardware-20261207';
 
-import { addModularWiring } from './modular-wiring.js?v=modular-usb-host-center-20261207';
+import { addModularWiring } from './modular-wiring.js?v=usb-large-panel-icons-20261208';
 
 // CAD panel XY becomes viewer X/-Z, with the front facing +Y.
 export function addModularAssembly({scene, housingData:data, byRef, objects, boxes, pickMeshes, boardPoint}){
@@ -90,10 +90,11 @@ export function addModularAssembly({scene, housingData:data, byRef, objects, box
   part.datasheet='https://www.dunia.com.bd/product/6-35mm-mic-socket-female-stereo-microphone-jack-panel-mount/';
   part.caution='The Ø12.5 mm mounting hole allows clearance around the supplier’s nominal 12 mm barrel. The supplier dimension is approximate; verify the physical part before final fabrication.';
  }
- const usb=makeUsbCPanelPort(data.usbC,stack.baseThickness,jackMaterials);
- usb.position.copy(position(...data.usbC.center_mm,0));usbGroup.add(usb);
- const usbPart=register('USB.MOD.PORT','USB-HOST · USB-C panel port','CY CN-015-4P-HX USB-C panel socket, 4-pin version with mounting nut. M11×1 barrel in an Ø11.5 mm opening, Ø13.8 mm bezel, 14 mm AF × 3 mm rear nut. A four-wire harness connects to the alternate USB-host header J34.',usb,'USB-C · M11×1 · four-pin pigtail');
- usbPart.datasheet=data.usbC.source;
+ for(const spec of data.usbC.ports){
+  const usb=makeUsbCPanelPort(data.usbC,stack.baseThickness,jackMaterials);usb.position.copy(position(...spec.center_mm,0));usbGroup.add(usb);
+
+  const part=register(spec.ref,`USB-C · ${spec.role}`,`CN-025-4P-XY latch-mount USB-C socket. 16.7 × 10.3 mm bezel; 13.6 × 6.3 mm R1.3 panel cutout; 12 × 5.3 mm rear body. Connected to ${spec.pcb_header}.`,usb,'USB-C · snap-in · four-wire pigtail');part.datasheet=data.usbC.source;
+ }
  const din=makeDinPanelSocket(data.dinPort,stack.baseThickness,jackMaterials,blackScrewMaterial);
  din.position.copy(position(...data.dinPort.center_mm,0));dinGroup.add(din);
  const dinPart=register('DIN.MOD','8-pin DIN panel socket','MEIRIYFA 8-pin DIN female socket: black 31 × 26 mm flange, Ø23.6 mm body, keyed insert, eight female contacts and rear solder lugs. Mounted in an Ø24 mm opening with the existing 24 × 19 mm diagonal screw pattern. Custom expansion wiring: pins 1–5 to J24 pins 1–5; pins 6–8 to J13 pins 1–3.',din,'DIN 8-pin · Ø24 mm cutout · 31 × 26 × 20 mm');
@@ -164,7 +165,7 @@ function makeUsbCPanelPort(spec,panelThickness,materials){
   const geometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:32});geometry.rotateX(-Math.PI/2);
   const mesh=new THREE.Mesh(geometry,material);mesh.position.y=y;root.add(mesh);return mesh;
  }
- const flange=new THREE.Shape();flange.absarc(0,0,spec.bezel_diameter_mm/2,0,Math.PI*2,false);flange.holes.push(capsule(8.9,3.5));
+ const flange=new THREE.Shape(capsule(spec.bezel_width_mm,spec.bezel_height_mm).getPoints(32));flange.holes.push(capsule(8.9,3.5));
  extrusion(flange,spec.bezel_depth_mm,0,materials.nylonBlack);
  const shell=new THREE.Shape(capsule(8.9,3.5).getPoints(32));shell.holes.push(capsule(8.3,2.9));
  extrusion(shell,.28,spec.bezel_depth_mm-.18,materials.chrome);
@@ -175,17 +176,10 @@ function makeUsbCPanelPort(spec,panelThickness,materials){
   const contact=new THREE.Mesh(contactGeo,materials.brass);contact.position.set((i-5.5)*.5,1.53,row*.23);root.add(contact);
  }
  const rear=spec.rear_body_length_mm;
- const bodyProfile=[[0,-rear],[spec.rear_diameter_mm/2,-rear],[spec.rear_diameter_mm/2,-rear+2],[spec.thread_diameter_mm/2,-rear+2],[spec.thread_diameter_mm/2,0],[0,0],[0,-rear]].map(p=>new THREE.Vector2(...p));
- root.add(new THREE.Mesh(new THREE.LatheGeometry(bodyProfile,48),materials.nylonBlack));
- class Thread extends THREE.Curve{
-  getPoint(t,target=new THREE.Vector3()){
-   const length=rear-2,a=t*length/spec.thread_pitch_mm*Math.PI*2;
-   return target.set(5.42*Math.cos(a),-length+t*length,5.42*Math.sin(a));
-  }
+ const body=new THREE.Mesh(new THREE.BoxGeometry(spec.body_width_mm,rear,spec.body_height_mm),materials.nylonBlack);body.position.y=-rear/2;root.add(body);
+ for(const sign of [-1,1]){
+  const latch=new THREE.Mesh(new THREE.BoxGeometry(1.2,8,4.27),materials.nylonBlack);latch.position.set(sign*6.4,-6,0);root.add(latch);
  }
- root.add(new THREE.Mesh(new THREE.TubeGeometry(new Thread(),300,.08,5,false),materials.nylonBlack));
- const nut=new THREE.Mesh(makeHexNutGeometry(spec.nut_across_flats_mm,spec.nut_thickness_mm,5.55,.18),materials.chrome);
- nut.position.y=-panelThickness-spec.nut_thickness_mm;root.add(nut);
  return root;
 }
 

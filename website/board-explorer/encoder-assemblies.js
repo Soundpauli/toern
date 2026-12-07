@@ -77,7 +77,7 @@ function addEncoderMounting(rotary,panelTop){
  if(Number.isFinite(panelTop))rotary.add(makeEncoderFasteners(panelTop));
 }
 
-export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, objects, boxes, pickMeshes, origin, panelTopY}){
+export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, objects, boxes, pickMeshes, origin, panelTopY, directSolder=null, headerParts=null}){
  const assemblies=new THREE.Group();assemblies.name='Encoder assemblies';scene.add(assemblies);
  const added=[];
  const colors=ENCODER_COLORS;
@@ -109,31 +109,44 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
  const headerPlastic=new THREE.MeshStandardMaterial({color:0x353a3e,roughness:.85,metalness:0});
  const pinMetal=new THREE.MeshStandardMaterial({color:0xd2aa54,roughness:.3,metalness:.8});
  const pairs=[['J2','J18'],['J19','J20'],['J21','J22'],['J23','J24']];
+ const headers=headerParts||byRef,centers=[],barePcb=!!directSolder?.barePcb;
  function register(ref,node){
   objects.set(ref,node);node.updateWorldMatrix(true,true);
   boxes.set(ref,new THREE.Box3().setFromObject(node));
   node.traverse(mesh=>{if(mesh.isMesh){mesh.userData.ref=ref;pickMeshes.push(mesh);}});
  }
  for(const [i,pair] of pairs.entries()){
-  const ref=`ENC${i+1}`,rotaryRef=`${ref}.ROT1`,left=byRef.get(pair[0]),right=byRef.get(pair[1]);
+  const ref=`ENC${i+1}`,rotaryRef=`${ref}.ROT1`,left=headers.get(pair[0]),right=headers.get(pair[1]);
   const x=(left.x+right.x)/2,z=left.z+5.08;
-  const socketTop=Math.max(boxes.get(left.ref).max.y,boxes.get(right.ref).max.y)+origin.y;
-  const spacerHeight=2.54,thickness=1.6,top=socketTop+spacerHeight+thickness;
+  const socketTop=directSolder?directSolder.supportTop:Math.max(boxes.get(left.ref).max.y,boxes.get(right.ref).max.y)+origin.y;
+  const spacerHeight=directSolder?0:2.54,thickness=1.6;
+  const top=barePcb?directSolder.boardTop:directSolder?socketTop+directSolder.clearance+directSolder.underDepth:socketTop+spacerHeight+thickness;
+  centers.push({ref,x,z,topY:top,color:colors[i]});
   const assembly=new THREE.Group();assembly.name=ref;assembly.position.set(x-origin.x,top-origin.y,z-origin.z);assemblies.add(assembly);
   const board=new THREE.Group();assembly.add(board);
-  const module=moduleModel.clone(true);module.rotation.x=-Math.PI/2;board.add(module);
   const pads=[];
+  if(!barePcb){
+  const module=moduleModel.clone(true);module.name=`${ref}.MODULE_BOARD`;module.rotation.x=-Math.PI/2;board.add(module);
   for(const [side,header] of [['L',left],['R',right]]){
    const offset=header.x-x;
-   const spacer=new THREE.Mesh(new THREE.BoxGeometry(2.54,spacerHeight,12.7),headerPlastic);
-   spacer.position.set(offset,-thickness-spacerHeight/2,0);board.add(spacer);
+   if(!directSolder){
+    const spacer=new THREE.Mesh(new THREE.BoxGeometry(2.54,spacerHeight,12.7),headerPlastic);
+    spacer.position.set(offset,-thickness-spacerHeight/2,0);board.add(spacer);
+   }
    for(let pin=0;pin<5;pin++){
     const pz=(pin-2)*2.54;
-    const contact=new THREE.Mesh(new THREE.BoxGeometry(.64,8.5,.64),pinMetal);
-    contact.position.set(offset,-3.55,pz);board.add(contact);
+    const pinBottom=directSolder?-top-.7:-7.8,pinTop=directSolder?.12:.7;
+    const contact=new THREE.Mesh(new THREE.BoxGeometry(.64,pinTop-pinBottom,.64),pinMetal);
+    contact.position.set(offset,(pinBottom+pinTop)/2,pz);board.add(contact);
+    if(directSolder){
+     for(const y of [.12,-top-.15]){
+      const solder=new THREE.Mesh(new THREE.SphereGeometry(.7,12,8),new THREE.MeshStandardMaterial({color:0xb9c0c6,metalness:.75,roughness:.45}));solder.scale.y=.35;solder.position.set(offset,y,pz);board.add(solder);
+     }
+    }
     const mainPad=header.pads.find(p=>p.number===String(pin+1));
     pads.push({number:`${side}${pin+1}`,net:mainPad.net,x:header.x,z:z+pz,size:[1.43,1.43],height:top,peers:[...mainPad.peers]});
    }
+  }
   }
   const rotary=rotaryModel.clone(true);assembly.add(rotary);
   const rotaryMaterials=new Map();
@@ -149,17 +162,34 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
    }
    mesh.material=rotaryMaterials.get(source);
   });
+  if(directSolder&&!barePcb){
+   rotary.updateWorldMatrix(true,true);const inverse=rotary.matrixWorld.clone().invert();
+   rotary.traverse(mesh=>{if(!mesh.isMesh)return;
+    const into=new THREE.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld),out=into.clone().invert();
+    let changed=false;const geometry=mesh.geometry.clone(),positions=geometry.attributes.position,p=new THREE.Vector3();
+    for(let i=0;i<positions.count;i++){
+     p.fromBufferAttribute(positions,i).applyMatrix4(into);
+     if(p.y< -directSolder.underDepth){p.y=-directSolder.underDepth;p.applyMatrix4(out);positions.setXYZ(i,p.x,p.y,p.z);changed=true;}
+    }
+    if(changed){geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();mesh.geometry=geometry;}else geometry.dispose();
+   });
+  }
+  if(barePcb){
+   rotary.updateWorldMatrix(true,true);const bodyBox=new THREE.Box3();
+   rotary.traverse(mesh=>{if(mesh.isMesh&&mesh.material.color.equals(plastic))bodyBox.union(new THREE.Box3().setFromObject(mesh));});
+   centers[centers.length-1].bodyTopY=bodyBox.max.y+origin.y;
+  }
   addEncoderMounting(rotary,Number.isFinite(panelTopY)?panelTopY-top:undefined);
-  register(ref,board);register(rotaryRef,rotary);
+  if(!barePcb)register(ref,board);register(rotaryRef,rotary);
   const base={height:top,category:'Encoders',side:'Assembly',angle:0,x,z,lcsc:'',datasheet:'',footprint:'DuPPa I2C Encoder V2.1 · upstream STEP'};
-  added.push({...base,ref,value:'I2C Encoder V2.1',title:`I²C encoder board ${i+1}`,pads,
+  if(!barePcb)added.push({...base,ref,value:'I2C Encoder V2.1',title:`I²C encoder board ${i+1}`,pads,
    description:`25 × 25 mm DuPPa / Simone Caron encoder module on ${pair.join(' + ')}. The two five-pin header rows are 21 mm apart. Both rows carry GND, +5 V, SDA, SCL and the shared GPIO27 / interrupt connection. The board model includes its underside electronics. Select ${rotaryRef} for the RGB rotary encoder.`,
-   caution:`Assembly height is estimated: 2.54 mm male-header spacer above the actual carrier socket, plus a 1.6 mm board. This is the upstream v2.1 STEP; the local TC2030 ICSP modification is not represented.`});
+   caution:directSolder?`Direct-solder concept: no carrier sockets or plastic header spacers. Module underside clears remaining carrier parts by ${directSolder.clearance} mm; rotary lead tails are trimmed to the module’s underside envelope. The header-row connections are short soldered pins. PCB routing and hole fit are not redesigned.`:`Assembly height is estimated: 2.54 mm male-header spacer above the actual carrier socket, plus a 1.6 mm board. This is the upstream v2.1 STEP; the local TC2030 ICSP modification is not represented.`});
   const rgbPins=[['A','ENC_A',-2.500122,7.500112],['C','GND',0,7.500112],['B','ENC_B',2.500122,7.500112],['LR','PWM_LR_GP3',-3.999992,-6.999986],['LG','PWM_LG_SW',-1.999996,-6.999986],['SW','SW_RGB',0,-6.999986],['LB','PWM_LB_SWC',1.999996,-6.999986],['COM','VCC',3.999992,-6.999986]];
   added.push({...base,ref:rotaryRef,value:'RGB rotary encoder',title:`RGB rotary encoder ${i+1}`,footprint:'Encoder:ROT1_DuPPa',
-   description:`Upstream RGB encoder STEP mounted at the center of ${ref}, with a threaded mounting bushing, flat washer and hex nut securing it to the top panel. It combines a mechanical quadrature encoder, push switch and common-anode RGB illumination. Local pin names come from ROT1 in the encoder KiCad PCB.`,
-   caution:'Shaft illumination shows demo status: encoders 1 and 4 match, encoder 2 is blue, and encoder 3 pulses red every two beats, remaining dimly lit between pulses. Placement uses the source model; the installed header stack height is estimated.',
-   pads:rgbPins.map(([number,net,px,pz])=>({number,net,x:x+px,z:z+pz,size:[1.5,1.5],height:top,peers:[{ref,pin:'module'}]}))});
+   description:`Upstream RGB encoder STEP mounted ${barePcb?'directly on the main PCB':`at the center of ${ref}`}, with a threaded mounting bushing${directSolder?'':', flat washer and hex nut securing it to the top panel'}. It combines a mechanical quadrature encoder, push switch and common-anode RGB illumination. Local pin names come from ROT1 in the encoder KiCad PCB.`,
+   caution:barePcb?'Mechanical placement only; direct encoder mounting on the carrier top surface. No DuPPa module or sockets.':'Shaft illumination shows demo status: encoders 1 and 4 match, encoder 2 is blue, and encoder 3 pulses red every two beats, remaining dimly lit between pulses. Placement uses the source model; the installed header stack height is estimated.',
+   pads:rgbPins.map(([number,net,px,pz])=>({number,net,x:x+px,z:z+pz,size:[1.5,1.5],height:top,peers:barePcb?[]:[{ref,pin:'module'}]}))});
  }
  for(const part of added)byRef.set(part.ref,part);
  // The fitted modules are additional peers on the carrier's shared bus.
@@ -172,5 +202,5 @@ export function addEncoderAssemblies({scene, moduleModel, rotaryModel, byRef, ob
   netMembers.get(pad.net).push({ref:part.ref,pin:pad.number});
  }
  for(const part of carrierParts)for(const pad of part.pads)if(pad.net)pad.peers=netMembers.get(pad.net);
- return {group:assemblies,parts:added,updateLeds:now=>{for(const update of playbackLights)update(now);},centers:pairs.map((pair,i)=>{const l=byRef.get(pair[0]),r=byRef.get(pair[1]);return {ref:`ENC${i+1}`,x:(l.x+r.x)/2,z:l.z+5.08,topY:Math.max(boxes.get(l.ref).max.y,boxes.get(r.ref).max.y)+origin.y+2.54+1.6,color:colors[i]};}),setColor:color=>boardColor.set(color)};
+ return {group:assemblies,parts:added,updateLeds:now=>{for(const update of playbackLights)update(now);},centers,setColor:color=>boardColor.set(color)};
 }

@@ -131,3 +131,17 @@ input[type=checkbox]{accent-color:var(--accent)}
  .viewer-controls .toggles label{min-height:36px;font-size:11px;padding:7px 10px}
  .viewer-controls .segmented button{min-height:40px}
 }
+
+.viewer-controls #layouts button{min-width:0;font-size:10px;padding:8px 3px}
+.concept-note{position:absolute;right:14px;top:14px;width:255px;max-width:calc(100% - 28px);display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid rgba(255,255,255,.2);border-radius:4px;background:rgba(20,24,30,.88);color:#e5e9ef;font-size:11px;line-height:1.45;pointer-events:none}
+.concept-note[hidden]{display:none}
+.concept-note strong{font-size:13px;font-weight:600}
+.concept-note small{color:#aab8ca;font-size:10px}
+@media(max-width:900px){.concept-note{top:auto;bottom:30px;right:10px;width:240px;padding:9px 11px;font-size:10px;gap:4px}}
+
+.viewer-controls #views{flex-wrap:wrap}
+.viewer-controls #views button{min-width:0;font-size:11px;padding:8px 4px}
+#concept-dimensions{white-space:pre-line}
+
+.concept-note summary{cursor:pointer;font-size:12px;font-weight:600;pointer-events:auto}
+.concept-note[open] summary{margin-bottom:8px}

@@ -378,7 +378,7 @@ function makeConcentricGrooveTexture(){
  return tex;
 }
 
-function makeTouchStudGeometry(plateThickness){
+export function makeTouchStudGeometry(plateThickness){
  // Satin black capacitive touch stud (Ø 9.5 mm cap, Ø 5.0 mm shaft through Ø 5.25 mm hole).
  // Local +Y points outward from outer face (y=0); inner face sits at y=-plateThickness (-3.2 mm).
  // Leaves a 0.48 mm ring seat (y = -t-0.48..-t) so the 5.2 mm crimp-ring solder lug clamps tightly
@@ -578,7 +578,7 @@ export function makePJ392A(plateThickness, materials){
  return jack;
 }
 
-function makeEncoderKnob(colorHex, materials){
+export function makeEncoderKnob(colorHex, materials){
  // DuPPa FT-XZN-C-01 illuminated aluminum knob:
  // Ø 22.20 mm OD, 15.00 mm tall, Ø 21.70 mm x 2.0 mm bottom skirt, C1.10 top chamfer -> Ø 20.00 mm top,
  // slightly translucent top LED diffuser ring (r=8.15..9.82 mm) + spun black center cap (Ø 16.3 mm).

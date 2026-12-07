@@ -1,0 +1,105 @@
+{
+  "markings": [
+    {
+      "text": "",
+      "icon": "home",
+      "portRef": "USB.MOD.PORT",
+      "placement": "front plate beside bezel",
+      "height_mm": 2.2,
+      "center_mm": [
+        144.4,
+        22.84464285714286
+      ],
+      "paths": [
+        [
+          [
+            143.3,
+            22.74464
+          ],
+          [
+            144.4,
+            23.94464
+          ],
+          [
+            145.5,
+            22.74464
+          ],
+          [
+            145.2,
+            22.74464
+          ],
+          [
+            145.2,
+            21.74464
+          ],
+          [
+            143.6,
+            21.74464
+          ],
+          [
+            143.6,
+            22.74464
+          ]
+        ],
+        [
+          [
+            144.18,
+            21.90462
+          ],
+          [
+            144.18,
+            22.64464
+          ],
+          [
+            144.62,
+            22.64464
+          ],
+          [
+            144.62,
+            21.90462
+          ]
+        ]
+      ]
+    },
+    {
+      "text": "",
+      "icon": "lightning",
+      "portRef": "USB.MOD.POWER",
+      "placement": "front plate beside bezel",
+      "height_mm": 2.2,
+      "center_mm": [
+        144.4,
+        8.844642857142857
+      ],
+      "paths": [
+        [
+          [
+            144.6,
+            9.94464
+          ],
+          [
+            143.3,
+            8.60464
+          ],
+          [
+            144.16,
+            8.60464
+          ],
+          [
+            143.84,
+            7.74464
+          ],
+          [
+            145.5,
+            9.18464
+          ],
+          [
+            144.58,
+            9.18464
+          ]
+        ]
+      ]
+    }
+  ],
+  "source": "Original home and lightning geometry; 2.2 mm front-plate engravings, closer to ports, no text"
+}

@@ -12,6 +12,13 @@ no additional CC controller or carrier VBUS switch.
 J34 is the alternate USB host header for a remote USB-A receptacle. J33 is
 selected by default. See the [J34 pinout and JP2/JP3 instructions](review/usb-host-jst/README.md).
 
+J35 is the top-entry JST-PH directly left of J34. It branches from J33's
+signals in this pin order: 1 VBUS (5V-HOST), 2 D−, 3 D+, 4 GND. Pin 1
+is the square pad at the opposite end from J34's pin 1. Use one host
+receptacle at a time. With the factory selector settings, J33 and J35
+share the same data lines. USB performance with the intended cable has
+yet to be measured.
+
 All seven pogo contacts use YZP0354-20100-01, LCSC C5157282. Host contacts
 CN3–CN7 use the same 2.2 mm copper pad, 0.8 mm drill and 3D model as CN1/CN2,
 with a footprint variant that omits the circle over the solder pad.

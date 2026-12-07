@@ -75,3 +75,50 @@ The modular **Cables** layer adds matrix, USB-C, MIDI, clock, sidechain and DIN 
 USB-HOST layout: one Ø11.5 mm opening at (136.5,18) mm, aligned with the audio socket centres. The former lower 11 x 12 mm slot is removed. USB-HOST lettering is centred at (136.5,28.5) mm and matches the native PHONES font, style and measured letter height. Viewer harness: J34.1=5V-HOST, J34.2=D−, J34.3=D+, J34.4=GND; both host selectors must select J34 (2–3).
 
 DIN edge notch: 4 mm high x 4 mm deep, opening through the RIGHT panel edge at X=182.5 mm, centred at Y=20.5 mm to match DIN.MOD. Bounds X=178.5–182.5 mm, Y=18.5–22.5 mm; R2 rounded inner end. The former bottom notch is closed.
+
+
+## Minimal-height model
+
+Choose **Minimal PCB** or open `?layout=minimal`. This is a separate mechanical visualization; the revJ PCB, manufacturing files and desktop/modular assemblies remain unchanged. The Teensy retains its desktop orientation, soldered directly with short pins and no sockets. Its underside clears existing carrier parts by 0.3 mm; its PCB bottom is at 4.404 mm above the carrier underside. Pogo contacts compress to match. Four bare RGB encoders sit directly on the main PCB, without DuPPa boards, header pins or sockets. Six generic three-pin 3.5 mm through-hole jacks replace the audio and MIDI jack models. The speaker, J10, U13 and its dedicated support parts, U17/C40/C41, C6 and S1 are omitted.
+
+Heights from the carrier PCB underside: encoder mounting plane 1.6 mm, Teensy top 8.713 mm, jack bodies 7.2 mm, encoder body tops 9.6 mm and encoder shaft tips 26.900 mm. Encoder lead tips reach −2.058 mm, yielding 28.958 mm overall. The stack from lead tips to the tallest body (excluding encoder bushing/shaft) is 11.658 mm. Generic jack bodies measure 6 × 12 × 5.6 mm above the PCB. Measurements exclude knobs and enclosure. U1 is shifted 0.4 mm in the model to clear encoder 2. Original carrier copper remains visible as a reference; no electrical redesign is implied.
+
+
+The minimal view includes the 32×16 LED matrix in front of the PCB, expanding the enclosure to 170 × 170 × 17 mm. It uses two formed black anodized aluminium sheet parts: a top/side U-shell and a base/end tray. Sheet thickness and inside bend radius are both 1.5 mm; all four 90° bends have actual curved geometry. The top has four Ø9.3 mm encoder bores and a 160.4 × 80.8 mm matrix window. A flush 3.2 mm PLEXIGLAS LED Black & White II 9H04 SC cover sits 0.4 mm above the LED tops. Its satin opaque surface hides the raw matrix and transmits the LED pattern with the desktop diffuser shader. Small folded supports hold the matrix near the deck; its three-wire harness reaches J9. Connector access windows remain on the sides and rear. Four knobs sit 2.1 mm above the top, giving approximately 36.1 mm overall height including feet. Housing, Knobs and LED matrix controls toggle these separately. The formed-part layout, corner reliefs and mounting tabs are visual concepts; no flat pattern, bend allowance, Fusion file or manufacturing export is produced.
+
+
+Minimal touch layout: Touch 1/2/4/5 sit at the four encoder X positions, on the top deck at Z=35 mm, above the encoder row. Touch 3 sits at the upper-right rear edge (X=184, Y=5.5, Z=−69.5 mm), facing out of the rear wall. All five reuse the desktop Ø9.5 mm stud profile, with insulating collars and Ø6.2 mm panel openings. The Touch buttons layer toggles the set. The left of the front fascia carries a 7.5 mm high TŒRN wordmark in 0.15 mm deep filled engraving pockets. `assets/minimal-logo.json` preserves the native Fusion logo outlines and counters from the existing COMMON_1 artwork. These model changes leave the 170 × 170 × 17 mm shell and 36.1 mm height including knobs and feet.
+
+The minimal view displays width, depth and sheet-envelope height using 3D dimension lines and camera-facing millimetre labels. The Case dimensions control toggles these; fitting a view includes the annotations. Detailed stack measurements remain available in the expandable concept card.
+
+The minimal cover uses millimetre UV coordinates on its top face, matching the desktop extrusion. Normalized box UVs would stretch a small portion of the satin texture across the whole window and produce visible cloudy patches.
+
+The front wordmark reads TŒRN micro: native 7.5 mm logo outlines followed by 3 mm Space Grotesk Regular lowercase lettering, aligned to the same baseline with a 2.5 mm gap. Both use the same recessed laser engraving appearance.
+
+The rear wall carries the native warft_labs name and logo beside Touch 3, at its original 4.8 mm logo height. Both use the same 0.15 mm recessed engraving as the front wordmark. The outlines and counters come from the existing COMMON_3 Fusion artwork.
+
+Four Ø12 × 2 mm flat rubber feet sit under the base, with centres 12 mm from the adjacent shell edges. They belong to the Housing layer. The aluminium case is 17 mm high; including feet it is 19 mm, and the complete assembly including knobs and feet is approximately 36.1 mm high. Dimension lines continue to measure the aluminium shell.
+
+Dimension labels use compact 20 × 5 mm camera-facing sprites. Labels and lines use scene depth testing and are occluded by the case, cover and other solid geometry.
+
+
+The 17 mm shell uses a fixed base at Y=−5.8 mm and a lid at Y=11.2 mm. The PCB and bare encoders are installed 1.7 mm below their original datum, with connector openings and the J9 plug following the board. Touch 3 and rear branding move down 3 mm with the lid. Installed clearances are 1.8 mm from encoder body to lid underside, 0.542 mm below the lowest lead tips, and 0.64 mm between the bushing and the knob counterbore shoulder (allowing 0.5 mm push travel). The cover and matrix retain their 3.2 mm / 0.4 mm thickness-and-gap stack. Viewer measurements headed “From PCB underside” remain relative to the shifted PCB; aluminium dimension lines show 170 × 170 × 17 mm. Overall height with knobs and feet is 36.115 mm.
+
+
+The current narrow enclosure has exactly 160 mm between its vertical side walls (X=30.98..190.98 mm), matching the unchanged PCB width. Its exterior is 163 × 167 × 17 mm. The connector-facing wall is positioned at Z=97.5 mm so the small audio jacks reach its outer face. The formed parts are oriented as a top/end shell and base/side tray, keeping the full matrix window in the flat lid while retaining the 1.5 mm sheet and bend radii. Side-wall corner reliefs clear the roof bends. Connector bodies may deliberately extend through their access openings; the enclosure is not expanded around their total model bounds.
+
+USB J4/J33 and microSD J8 are repositioned in the mechanical concept so their mouths project 0.05 mm beyond the corresponding wall. The original production PCB files stay unchanged; these are concept placements for an eventual board revision.
+
+The matrix, cover, supports and rear wall move 6 mm toward the main PCB, reducing the case to 163 × 161 × 17 mm. The FPC ends at Z=22.6 mm and the PCB begins at Z=25.04 mm, leaving 2.44 mm between boards. Touch 3 and rear branding follow the rear wall; the harness route follows the matrix. Internal width stays 160 mm and installed vertical clearances are unchanged.
+
+
+Modular dual USB-C: the old M11 round port is replaced by two CN-025-4P-XY latch sockets, 14 mm apart vertically at (136.5,27.5)/(136.5,13.5) mm, centred on DIN.MOD's y=20.5 mm. Bezels and cutouts follow the supplied dimension image: 16.7 × 10.3 mm front flange, 13.6 × 6.3 mm R1.3 cutout, 12 × 5.3 × 14 mm rear body. Upper host harness terminates at J34; lower POWER harness at J35 pins 1/2/3/4. The USB-HOST engraving is removed in the DXFs and native lettering snapshot. Native F3D is not regenerated for this change.
+
+
+USB markings: small HOST + home icon beside the upper J34 port; POWER + lightning icon beside the lower J35 port. Markings sit at 4:30 relative to each port, at (143,21) and (143,7) mm, with 1 mm text cap height. Geometry uses the Space Grotesk Bold font outlines and filled icon contours. J35 remains a host-branch connector; the requested POWER label does not change it into J4's device/power interface. Native F3D is unchanged.
+
+
+USB markings are icons only: home on the upper J34 socket and lightning on the lower J35 socket. Each is 0.9 mm high, on the bezel’s lower-right corner, with no text. These are component bezel markings in the viewer; the panel DXFs have no HOST/POWER engraving beneath the sockets.
+
+
+USB markings are icons only on the front plate: a 2.2 mm home icon beside the upper J34 port and a 2.2 mm lightning icon beside the lower J35 port. Each sits beyond the bezel at the same lower-right angle, offset +7.9/−4.655 mm from its port centre. These are panel engravings, with no text or markings on the components.

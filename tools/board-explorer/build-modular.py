@@ -77,12 +77,12 @@ for text in NATIVE['texts']:
 data = {
     'variant': 'modular', 'width': 182.5, 'height': 128.5, 'hp': 36,
     'source': 'hardware/housing/modular/{modular,modular_front}.dxf',
-    'base': plate('modular.dxf', 26),
+    'base': plate('modular.dxf', 27),
     'front': plate('modular_front.dxf', 4),
     'cover': spec['cover'], 'led': spec['led'],
     'matrixCableSlot': spec['matrix_cable_slot_mm'],
     'dinEdgeNotch': spec.get('din_edge_notch_mm'),
-    'usbC': spec['usb_c_port'],
+    'usbC': spec['usb_c_port'], 'usbMarkings': spec.get('usb_c_markings', []),
     'dinPort': spec['din_port'],
     'connectorFit': spec['connector_fit'],
     'mounts': spec['pcb_mount_holes'], 'clamps': spec['clamp_holes'],
@@ -96,4 +96,4 @@ data = {
 }
 out = HERE / 'assets/housing-modular.json'
 out.write_text(json.dumps(data, separators=(',', ':')) + '\n')
-print(f'Exported {out.name}: 36 HP, 26 base holes, 4 cover holes.')
+print(f"Exported {out.name}: 36 HP, {len(data['base']['holes'])} base holes, {len(data['front']['holes'])} cover holes.")

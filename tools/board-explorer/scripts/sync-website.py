@@ -11,7 +11,7 @@ parser.add_argument('--check', action='store_true', help='Report drift without w
 args = parser.parse_args()
 
 files = {}
-for name in ('app.js', 'encoder-assemblies.js', 'encoder-lighting.js', 'housing-assembly.js', 'modular-assembly.js', 'modular-wiring.js', 'led-lighting.js', 'laser-cut-finish.js', 'speaker-assembly.js', 'style.css', 'brand.css'):
+for name in ('app.js', 'encoder-assemblies.js', 'encoder-lighting.js', 'housing-assembly.js', 'modular-assembly.js', 'minimal-pcb.js', 'minimal-housing.js', 'modular-wiring.js', 'led-lighting.js', 'laser-cut-finish.js', 'speaker-assembly.js', 'style.css', 'brand.css'):
     files[Path(name)] = SOURCE / name
 for folder in ('assets', 'vendor'):
     for path in (SOURCE / folder).rglob('*'):
@@ -35,11 +35,11 @@ html, inspector_count = re.subn(r'(<aside\b[^>]*\bid="inspector"[^>]*)(>)',
                     + match.group(1) + ' inert>', html)
 assert inspector_count == 1, 'Expected one inspector in the website embed'
 html = re.sub(r' <header>.*?</header>\n', '', html)
-html = html.replace('<link rel="stylesheet" href="brand.css?v=modular-hardware-20261207">',
-                    '<link rel="stylesheet" href="brand.css?v=modular-hardware-20261207">\n <link rel="stylesheet" href="embed.css">')
+html = html.replace('<link rel="stylesheet" href="brand.css?v=usb-large-panel-icons-20261208">',
+                    '<link rel="stylesheet" href="brand.css?v=usb-large-panel-icons-20261208">\n <link rel="stylesheet" href="embed.css">')
 html = html.replace('scroll to zoom', 'Ctrl/⌘ + scroll to zoom')
-html = html.replace(' <script type="module" src="app.js?v=modular-black-audio-hardware-20261207"></script>',
-                    ' <script type="module" src="app.js?v=modular-black-audio-hardware-20261207"></script>\n <script src="embed.js" defer></script>')
+html = html.replace(' <script type="module" src="app.js?v=usb-large-panel-icons-20261208"></script>',
+                    ' <script type="module" src="app.js?v=usb-large-panel-icons-20261208"></script>\n <script src="embed.js" defer></script>')
 html = html.replace('use the component list for keyboard selection.',
                     'use the component selector for keyboard selection.')
 

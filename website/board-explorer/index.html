@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>TŒRN revJ · Board explorer</title>
  <link rel="stylesheet" href="style.css?v=warft-front-smaller-left-20261202">
- <link rel="stylesheet" href="brand.css?v=modular-hardware-20261207">
+ <link rel="stylesheet" href="brand.css?v=usb-large-panel-icons-20261208">
  <link rel="stylesheet" href="embed.css">
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
@@ -32,16 +32,19 @@
     <details class="layers-rail viewer-controls" id="layers-rail" aria-label="Viewer controls" open>
      <summary>View &amp; layers</summary>
      <div class="viewer-controls-body">
-    <div class="segmented" id="layouts" aria-label="Housing version">
+    <div class="segmented" id="layouts" aria-label="Assembly version">
      <button data-layout="desktop" aria-pressed="true">Desktop</button>
      <button data-layout="modular" aria-pressed="false">Modular · 36 HP</button>
+     <button data-layout="minimal" aria-pressed="false">Minimal PCB</button>
     </div>
     <div class="segmented" id="views">
      <button data-view="iso" aria-pressed="true">Perspective</button>
      <button data-view="top" aria-pressed="false">Top</button>
      <button data-view="bottom" aria-pressed="false" hidden>Rear</button>
+     <button data-view="side" aria-pressed="false" hidden>Side</button>
     </div>
      <div class="toggles">
+      <label hidden><input id="dimensions-toggle" type="checkbox" checked>Case dimensions</label>
       <label><input id="housing-toggle" type="checkbox" checked>Housing</label>
       <label><input id="module-toggle" type="checkbox" checked>Teensy module</label>
       <label><input id="encoders-toggle" type="checkbox" checked>Encoder boards</label>
@@ -67,6 +70,12 @@
      </div>
      <div class="inspector-body" id="inspector-body"></div>
     </aside>
+    <details id="concept-note" class="concept-note" hidden aria-label="Mechanical concept">
+     <summary>Minimal-height concept</summary>
+     <span>3.5 mm jacks · encoders directly on PCB · direct-soldered Teensy · no DuPPa boards, speaker, IMU, C6 or S1</span>
+     <span id="concept-dimensions"></span>
+     <small>Model only. Carrier copper and hole positions remain the revJ reference.</small>
+    </details>
     <div id="loading" role="status"><span class="loader-mark">TŒRN</span><span id="loading-text">Loading board geometry…</span></div>
     <div id="hover" hidden></div>
     <span class="navigation-hint navigation-hint--desktop">Drag to orbit · Ctrl/⌘ + scroll to zoom · right-drag to pan</span>
@@ -79,7 +88,7 @@
   <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
   <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
  </nav>
- <script type="module" src="app.js?v=modular-black-audio-hardware-20261207"></script>
+ <script type="module" src="app.js?v=usb-large-panel-icons-20261208"></script>
  <script src="embed.js" defer></script>
 </body>
 </html>

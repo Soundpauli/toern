@@ -2,16 +2,20 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addEncoderAssemblies } from './encoder-assemblies.js?v=warft-front-smaller-left-20261202';
-import { addHousingAssembly } from './housing-assembly.js?v=modular-hardware-20261207';
+import { addEncoderAssemblies } from './encoder-assemblies.js?v=usb-large-panel-icons-20261208';
+import { addHousingAssembly } from './housing-assembly.js?v=usb-large-panel-icons-20261208';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
-import { addModularAssembly } from './modular-assembly.js?v=modular-black-audio-hardware-20261207';
+import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=usb-large-panel-icons-20261208';
+import { applyMinimalPcb } from './minimal-pcb.js?v=usb-large-panel-icons-20261208';
+import { addModularAssembly } from './modular-assembly.js?v=usb-large-panel-icons-20261208';
 
 const $ = (id) => document.getElementById(id);
 const embedded = document.body.classList.contains('embedded');
-const layout=new URLSearchParams(location.search).get('layout')==='modular'?'modular':'desktop';
-const modular=layout==='modular';
+const requestedLayout=new URLSearchParams(location.search).get('layout');
+const layout=['modular','minimal'].includes(requestedLayout)?requestedLayout:'desktop';
+const modular=layout==='modular',minimal=layout==='minimal';
+let minimalModel=null,dimensionsGroup=null;
 const boardTransform=new THREE.Matrix4();
 for(const button of document.querySelectorAll('[data-layout]')){
  button.setAttribute('aria-pressed',button.dataset.layout===layout);
@@ -30,6 +34,17 @@ if(modular){
  $('din-toggle').closest('label').hidden=false;
  $('cables-toggle').closest('label').hidden=false;
  for(const id of ['encoders','knobs','touch','speaker','foam','battery'])$(id+'-toggle')?.closest('label').setAttribute('hidden','');
+}
+if(minimal){
+ document.title='TŒRN · Minimal-height PCB concept';
+ document.querySelector('.headline').textContent='Minimal-height PCB concept';
+ document.querySelector('.catalog-lede').textContent='Explore a mechanical concept with compact jacks and encoders mounted directly on the main PCB. The production PCB stays unchanged.';
+ document.querySelector('[data-view="bottom"]').hidden=false;
+ document.querySelector('[data-view="side"]').hidden=false;
+ for(const id of ['speaker','foam','battery','pj'])$(id+'-toggle')?.closest('label').setAttribute('hidden','');
+ $('encoders-toggle').closest('label').lastChild.textContent='Encoders';
+ $('dimensions-toggle').closest('label').hidden=false;
+ $('concept-note').hidden=false;
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const viewport = $('viewport'), canvas = $('scene');
@@ -250,9 +265,9 @@ function isPartVisible(ref){
  const cableOwner=byRef?.get(ref)?.cableOwnerRef;
  if(cableOwner)return cablesVisible&&isPartVisible(cableOwner);
  if(ref==='DIN.MOD')return dinVisible;
- if(ref==='USB.MOD.PORT')return usbPortVisible;
+ if(ref.startsWith('USB.MOD.'))return usbPortVisible;
  if(ref.startsWith('AJ.MOD.'))return audioJacksVisible;
- if(ref.startsWith('MOD.'))return housingVisible;
+ if(ref.startsWith('MOD.')||ref.startsWith('BOX.MIN.'))return housingVisible;
  if(ref==='U6')return moduleVisible;
  if(ref.endsWith('.KNOB'))return knobsVisible;
  if(ref.startsWith('ENC'))return encodersVisible;
@@ -572,13 +587,13 @@ function fit(view='iso',focus=false){
  currentView=view;
  const box=focus&&selected?boxes.get(selected.ref):new THREE.Box3().setFromObject(modelGroup);
  if(!focus){
-  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup,speakerGroup]){
+  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup,speakerGroup,dimensionsGroup]){
    if(grp?.visible)box.union(new THREE.Box3().setFromObject(grp));
   }
  }
  if(!box||box.isEmpty())return;
  const target=box.getCenter(new THREE.Vector3());
- const direction=view==='top'?new THREE.Vector3(0,1,.0001):view==='bottom'?new THREE.Vector3(0,-1,.0001):new THREE.Vector3(.12,1,.83).normalize();
+ const direction=view==='top'?new THREE.Vector3(0,1,.0001):view==='bottom'?new THREE.Vector3(0,-1,.0001):view==='side'?new THREE.Vector3(0,.06,1):new THREE.Vector3(.12,1,.83).normalize();
  // Fit projected 8-corner bounds to the full canvas on every view (desktop + mobile).
  const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
  const up=new THREE.Vector3().crossVectors(direction,right).normalize();
@@ -696,27 +711,34 @@ if($('din-toggle'))$('din-toggle').onchange=e=>{dinVisible=e.target.checked;if(h
 if($('usb-port-toggle'))$('usb-port-toggle').onchange=e=>{usbPortVisible=e.target.checked;if(housingUsbGroup)housingUsbGroup.visible=usbPortVisible;updateSelection();updateLabels();};
 if($('speaker-toggle'))$('speaker-toggle').onchange=e=>{speakerVisible=e.target.checked;if(speakerGroup)speakerGroup.visible=speakerVisible;updateSelection();updateLabels();};
 if($('housing-toggle'))$('housing-toggle').onchange=e=>{housingVisible=e.target.checked;if(housingGroup)housingGroup.visible=housingVisible;updateSelection();updateLabels();};
+$('dimensions-toggle').onchange=e=>{if(dimensionsGroup)dimensionsGroup.visible=e.target.checked;fit(currentView);};
 window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.hash.slice(1));if(byRef?.has(ref))select(ref);});
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json?v=pcb-0149f6afaa79');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ const response=await fetch('./assets/board-data.json',{cache:'no-cache'});if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  else{renderList();renderInspector();}
- const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([
+ const [gltf,encoderGLTF,rotaryGLTF,housingData,minimalLogo]=await Promise.all([
   new GLTFLoader().loadAsync(`./assets/revj.glb?v=${data.modelSha256||data.sha256}`,event=>{if(event.total)$('loading-text').textContent=`Loading board geometry · ${Math.round(event.loaded/event.total*100)}%`;}),
   modular?null:new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
   modular?null:new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
-  fetch(`./assets/housing-${modular?'modular':'32_16'}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Could not load housing geometry');return r.json();})
+  minimal?null:fetch(`./assets/housing-${modular?'modular':'32_16'}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Could not load housing geometry');return r.json();}),
+  minimal?fetch('./assets/minimal-logo.json?v=warft-20261207').then(r=>{if(!r.ok)throw new Error('Could not load logo contours');return r.json();}):null
  ]);
  boardRoot=gltf.scene;
  lowerSwitchHandle(boardRoot);
  finishMaterials(boardRoot);
+ if(minimal){
+  minimalModel=applyMinimalPcb({root:boardRoot,data});parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));
+  for(const label of labelNodes.values())label.remove();labelNodes.clear();
+  selected=byRef.get(requestedRef)||null;makeFilters();attachLabels();renderList();renderInspector();
+ }
  // KiCad emits one primitive per CAD face. Merge by material within each
  // component to keep orbiting smooth while preserving part selection.
  boardRoot.updateMatrixWorld(true);
  for(const node of [...boardRoot.children[0].children]){
-  if(node.isMesh)continue;
+  if(node.isMesh||(minimal&&minimalModel.report.jacks.some(jack=>jack.ref===node.name)))continue;
   const groups=new Map(),inverse=node.matrixWorld.clone().invert();
   node.traverse(mesh=>{if(!mesh.isMesh)return;
    const material=mesh.material;if(Array.isArray(material))return;
@@ -740,7 +762,9 @@ async function init(){
   pinsGroup.scale.setScalar(0.001); // U6 local space is in metres (modelGroup scales by 1000)
   const pinGold=new THREE.MeshStandardMaterial({color:0xd8b04c,roughness:.26,metalness:.88});
   const solderTin=new THREE.MeshStandardMaterial({color:0xc9cfd6,roughness:.22,metalness:.92});
-  const pinGeo=new THREE.BoxGeometry(0.64, 9.5, 0.64);
+  const minimalPinBottom=minimal?-minimalModel.report.teensyPcbBottomMm-.7:-7.2;
+  const pinTop=minimal?1.9:2.3;
+  const pinGeo=new THREE.BoxGeometry(0.64, pinTop-minimalPinBottom, 0.64);
   const pinInst=new THREE.InstancedMesh(pinGeo, pinGold, 48);
   const domeGeo=new THREE.ConeGeometry(0.74, 0.56, 10);
   const domeInst=new THREE.InstancedMesh(domeGeo, solderTin, 48);
@@ -749,7 +773,7 @@ async function init(){
   for(const rz of [-7.62, 7.62]){
    for(let col=0;col<24;col++){
     const rx=(col-11.5)*2.54;
-    dummy.position.set(rx, -2.45, rz);
+    dummy.position.set(rx, (pinTop+minimalPinBottom)/2, rz);
     dummy.updateMatrix();
     pinInst.setMatrixAt(pi, dummy.matrix);
     dummy.position.set(rx, 1.88, rz);
@@ -765,7 +789,7 @@ async function init(){
  }
  modelGroup.add(boardRoot);modelGroup.updateMatrixWorld(true);
  const fullBox=new THREE.Box3().setFromObject(modelGroup);
- origin=fullBox.getCenter(new THREE.Vector3());origin.y=0;
+ origin=fullBox.getCenter(new THREE.Vector3());origin.y=minimal?1.7:0;
  modelGroup.position.copy(origin).multiplyScalar(-1);modelGroup.updateMatrixWorld(true);
  if(modular){
   // Fusion: panel x=PCB x−19.73, panel y=PCB z+18.48;
@@ -802,12 +826,40 @@ async function init(){
   if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  }else{
  const controlDeck=housingData?.plates.find(plate=>plate.id==='COMMON_1');
- const panelTopY=controlDeck?controlDeck.origin[1]+housingData.thickness:undefined;
- const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin,panelTopY});
+ const panelTopY=minimal?11.2+origin.y:controlDeck?controlDeck.origin[1]+housingData.thickness:undefined;
+ const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin,panelTopY,headerParts:minimalModel?.encoderHeaders,directSolder:minimalModel?{barePcb:true,boardTop:data.thickness}:null});
  encoderLightUpdates.push(encoders.updateLeds);
  encoderGroup=encoders.group;setEncoderColor=encoders.setColor;setPcbColor('black');encoderGroup.visible=encodersVisible;
  encoderGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ if(minimal){
+  const top=Math.max(...encoders.centers.map(c=>c.topY));
+  minimalModel.report.encoderBaseMm=top;
+  const all=new THREE.Box3().setFromObject(encoders.group);minimalModel.report.shaftTipMm=all.max.y+origin.y;
+  const carrierBox=new THREE.Box3().setFromObject(modelGroup);
+  const totalTop=Math.max(carrierBox.max.y,all.max.y)+origin.y,bottom=Math.min(carrierBox.min.y,all.min.y)+origin.y;
+  minimalModel.report.overallHeightMm=totalTop-bottom;
+  minimalModel.report.lowestPointMm=bottom;
+  const tallestParts=[...objects].filter(([ref])=>!ref.startsWith('ENC')).map(([ref,node])=>({ref,topMm:new THREE.Box3().setFromObject(node).max.y+origin.y})).sort((a,b)=>b.topMm-a.topMm);
+  minimalModel.report.tallestCarrierPart=tallestParts[0];
+  minimalModel.report.carrierStackHeightMm=carrierBox.max.y+origin.y-bottom;
+  const encoderBodyTop=Math.max(...encoders.centers.map(c=>c.bodyTopY));
+  minimalModel.report.encoderBodyTopMm=encoderBodyTop;
+  minimalModel.report.bodyStackHeightMm=Math.max(encoderBodyTop,carrierBox.max.y+origin.y)-bottom;
+  $('concept-dimensions').textContent=`From PCB underside:\nEncoder mounting plane: ${top.toFixed(1)} mm\nTeensy top: ${minimalModel.report.teensyTopMm.toFixed(1)} mm\n3.5 mm jack tops: 7.2 mm\nEncoder shaft tips: ${(all.max.y+origin.y).toFixed(1)} mm\nEncoder body tops: ${encoderBodyTop.toFixed(1)} mm\nBody stack incl. pins: ${minimalModel.report.bodyStackHeightMm.toFixed(1)} mm\nOverall incl. underside pins: ${(totalTop-bottom).toFixed(1)} mm`;
+ }
  parts.push(...encoders.parts);attachLabels();renderList();if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ if(minimal){
+  const caseOrigin=origin.clone();caseOrigin.y=0;
+  const housing=addMinimalHousing({scene,origin:caseOrigin,pcbOffsetMm:-origin.y,encoderCenters:encoders.centers,byRef,objects,boxes,pickMeshes,logo:minimalLogo});
+  housingGroup=housing.group;housingKnobsGroup=housing.knobsGroup;housingMatrixGroup=housing.matrixGroup;housingTouchGroup=housing.touchGroup;updateMatrixLeds=housing.updateMatrixLeds;housingTouchGroup.visible=touchVisible;housingGroup.visible=housingVisible;housingKnobsGroup.visible=knobsVisible;housingMatrixGroup.visible=matrixVisible;
+  minimalModel.report.housing=housing.report;
+  minimalModel.report.pcbOffsetMm=-origin.y;
+  minimalModel.report.encoderRoofClearanceMm=housing.report.topPanelUndersideMm-(minimalModel.report.encoderBodyTopMm-origin.y);
+  minimalModel.report.solderTipBaseClearanceMm=minimalModel.report.lowestPointMm-origin.y-housing.report.bottomPanelInsideMm;
+  dimensionsGroup=addCaseDimensions({scene,origin:caseOrigin,bounds:housing.report.boundsMm});
+  encoderLightUpdates.push(housing.updateLeds);parts.push(...housing.parts);makeFilters();attachLabels();renderList();
+  $('concept-dimensions').textContent+=`\nAluminium housing: ${housing.report.widthMm} × ${housing.report.depthMm} × ${housing.report.shellHeightMm} mm\nInternal width: ${housing.report.insideWidthMm.toFixed(1)} mm\nSheet: ${housing.report.panelThicknessMm} mm · inside bend R${housing.report.insideBendRadiusMm} mm\nIncluding knobs + feet: ${housing.report.overallWithKnobsMm.toFixed(1)} mm high`;
+ }
  if(housingData){
   const housing=addHousingAssembly({scene,housingData,origin,encoderCenters:encoders.centers,byRef,objects,boxes,pickMeshes});
   housingGroup=housing.group;
@@ -838,7 +890,7 @@ async function init(){
   renderList();
   if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  }
- const speaker=addSpeakerAssembly({scene,origin,byRef,objects,boxes,pickMeshes,pcbTopY:data.thickness,sdEdgeZ:96});
+ const speaker=minimal?null:addSpeakerAssembly({scene,origin,byRef,objects,boxes,pickMeshes,pcbTopY:data.thickness,sdEdgeZ:96});
  if(speaker){
   speakerGroup=speaker.group;speakerGroup.visible=speakerVisible;
   if($('speaker-toggle'))$('speaker-toggle').checked=speakerVisible;
@@ -865,7 +917,7 @@ async function init(){
  }
  ready=true;resize();fit();updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,layout,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
+ window.boardExplorer={getState:()=>({ready,layout,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
 }
 let lastLabels=0;
 let canvasVisible=true;

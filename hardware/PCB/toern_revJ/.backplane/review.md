@@ -1,6 +1,6 @@
 # Design review
 
-issues · scope save · 51 must change, 1 should, 13 notes
+issues · scope save · 51 must change, 1 should, 15 notes
 
 ## Must change
 
@@ -73,12 +73,13 @@ issues · scope save · 51 must change, 1 should, 13 notes
 - **CN3, CN4, CN5, CN6, CN7 (YZP0354-20100-01) is an extended part of the fab's stock** (bom: CN3, CN4, CN5, CN6) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
 - **IC1 (BQ24075TRGTR) is an extended part of the fab's stock** (bom: IC1) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
 - **J34 (B4B-PH-K-S(LF)(SN)) is an extended part of the fab's stock** (bom: J34) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
-- **S1 (EG2219): 4 in stock, under five builds' worth** (bom: S1) 1 needed for this order. Checked 1796654133. Fix: Order soon, or choose an alternative with more stock.
+- **J35 (B4B-PH-K-S(LF)(SN)) is an extended part of the fab's stock** (bom: J35) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
+- **S1 (EG2219): 4 in stock, under five builds' worth** (bom: S1) 1 needed for this order. Checked 1796678379. Fix: Order soon, or choose an alternative with more stock.
 - **S1 (EG2219) is an extended part of the fab's stock** (bom: S1) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
+- **U17 (LSM6DSV16XTR) is an extended part of the fab's stock** (bom: U17) The fab charges a loading fee per extended part. Fix: A basic or preferred equivalent saves the fee (pcbparts jlc_find_alternatives).
 
 ## Not checked
 
 - Fab options and board size: the board has no fab file (<name>.fab.json) to check
-- BOM stock: lookup pending for U17
 - DRC and ERC: run beside the design (the Checks panel); a full review waits for them fresh
 - Agent-judged checks (datasheets against footprints): on demand and before an order

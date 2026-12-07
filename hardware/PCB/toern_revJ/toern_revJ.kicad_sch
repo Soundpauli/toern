@@ -45964,4 +45964,213 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 351.79 342.9) (xy 360.68 342.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1cef4ea6-c900-4a29-bcd1-bc1c8b599eef")
+	)
+	(wire
+		(pts
+			(xy 351.79 340.36) (xy 360.68 340.36)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2640d1c9-7ba4-4c0e-b64a-d1f692de884d")
+	)
+	(wire
+		(pts
+			(xy 351.79 345.44) (xy 360.68 345.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "29729ce8-2ca9-4f87-8f33-fd895cfe5b8a")
+	)
+	(wire
+		(pts
+			(xy 351.79 347.98) (xy 360.68 347.98)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "343da000-f02a-4518-ac3a-41d84b9470ba")
+	)
+	(global_label "5V-HOST"
+		(shape passive)
+		(at 351.79 340.36 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1f495b3c-a3c1-4652-8d51-5c82d90b5e74")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "USB33_D-"
+		(shape passive)
+		(at 351.79 342.9 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c76ad64a-ea56-47cc-987f-a519025a609b")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "USB33_D+"
+		(shape passive)
+		(at 351.79 345.44 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e5b6da0d-7a9c-44c2-9efa-b8c326fd9679")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "GND"
+		(shape passive)
+		(at 351.79 347.98 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f2ed9751-c27b-496a-a0a6-8d6d15c2da7b")
+		(property "Intersheetrefs" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "toern:Conn_01x04")
+		(at 365.76 342.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "94fd8154-f79a-4f97-acdc-5104ff582557")
+		(property "Reference" "J35"
+			(at 365.76 337.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "J33 HOST BRANCH"
+			(at 365.76 350.52 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "toern:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
+			(at 365.76 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 365.76 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 365.76 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Manufacturer" "JST"
+			(at 365.76 342.9 0)
+			(do_not_autoplace yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "B4B-PH-K-S(LF)(SN)"
+			(at 365.76 342.9 0)
+			(do_not_autoplace yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "4"
+			(uuid "6a34774b-0b62-4f9a-bc5f-76f10e6ad252")
+		)
+		(pin "2"
+			(uuid "668439f6-092a-45f7-813b-76557bd43467")
+		)
+		(pin "3"
+			(uuid "26632a1d-7505-4788-affe-4cf9261690fd")
+		)
+		(pin "1"
+			(uuid "f6410269-5382-4be1-b881-46bc740e413b")
+		)
+		(instances
+			(project "toern_revJ"
+				(path "/4e740c49-d4f0-4138-8338-bf55423f3932"
+					(reference "J35")
+					(unit 1)
+				)
+			)
+		)
+	)
 )

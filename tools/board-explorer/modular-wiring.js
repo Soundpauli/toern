@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=modular-hardware-20261207';
+import { makeJstPlug } from './housing-assembly.js?v=usb-large-panel-icons-20261208';
 
 // Viewer-only harnesses. Coordinates and nets come from the current PCB data.
 // Local +Y is the panel front; the PCB component face points towards -Y.
@@ -86,14 +86,15 @@ export function addModularWiring({data,byRef,boxes,boardPoint,position,register,
    const pad=new THREE.Mesh(new THREE.BoxGeometry(.95,.12,2.2),tin);pad.position.copy(position(sx+(i-1)*1.3,sy,.34));group.add(pad);bead(group,end,.35);
   });
  });
- const usbHarness=harness(usbGroup,'WIRE.USB.MOD','USB-HOST cable','Four-wire harness from the centred USB-C panel port to J34: red → pin 1 (5V-HOST), white → pin 2 (D−), green → pin 3 (D+), black → pin 4 (GND). The PCB end uses a four-position JST-PH plug.','USB.MOD.PORT',group=>{
-  const ends=connector('J34',group);
-  [[colors.red,'1','5V-HOST'],[colors.white,'2','D−'],[colors.green,'3','D+'],[colors.black,'4','GND']].forEach(([color,pin,signal],i)=>{
-   const start=position(data.usbC.center_mm[0]+(i-1.5)*1.05,data.usbC.center_mm[1],-data.usbC.rear_body_length_mm),end=ends.get(pin);
-   wire(group,rearRoute(start,end,i*.6),color,.4,`USB.MOD.PORT.${signal}`,`J34.${pin}`);
+ for(const spec of data.usbC.ports){
+  const host=spec.pcb_header==='J34';
+  const mapping=[[colors.red,'1','5V-HOST'],[colors.white,'2','D−'],[colors.blue,'3','D+'],[colors.black,'4','GND']];
+  const usbHarness=harness(usbGroup,host?'WIRE.USB.MOD':'WIRE.USB.MOD.POWER',`USB-C ${spec.role} cable`,`Four-wire pigtail from ${spec.ref} to ${spec.pcb_header}; red VBUS, white D−, blue D+, black GND.`,spec.ref,group=>{
+   const ends=connector(spec.pcb_header,group);
+   mapping.forEach(([color,pin,signal],i)=>{const start=position(spec.center_mm[0]+(i-1.5)*1.05,spec.center_mm[1],-data.usbC.rear_body_length_mm),end=ends.get(pin);wire(group,rearRoute(start,end,i*.6),color,.4,`${spec.ref}.${signal}`,`${spec.pcb_header}.${pin}`);});
   });
- });
- usbHarness.caution='J34 requires both host-data selectors JP2 and JP3 on pads 2–3. The source PCB has factory bridges 1–2 for J33. This viewer does not change the PCB copper or qualify the panel socket’s USB-C CC circuitry.';
+  usbHarness.caution=host?'J34 host selectors JP2/JP3 remain a PCB configuration requirement.':'J35 is on the J33 host branch: pin 1 is 5V-HOST. POWER is the requested panel label; this is not the J4 device/power interface. Use one host receptacle at a time.';
+ }
 
  return {groups,routes};
 }
