@@ -1,0 +1,22 @@
+{
+  "document": "toern_final_v3_v118",
+  "notch_mm": {
+    "center_y": 20.5,
+    "width": 4,
+    "depth": 4,
+    "inner_radius": 2,
+    "edge": "right",
+    "bounds": [
+      178.5,
+      18.5,
+      182.5,
+      22.5
+    ]
+  },
+  "old_bottom_notch_closed": true,
+  "native_rounded_face_radii_mm": [
+    2.0000000000000018
+  ],
+  "native_solid_verified": true,
+  "local_archive": "32_16/toern_default.f3d"
+}

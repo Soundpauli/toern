@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "967aa20c-bc79-4a2d-b1ef-e2c46bd51d67",
+  "author": "TOERN",
+  "description": {"": "Centre modular label glyphs on the panel layout and save native outlines and F3D."},
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

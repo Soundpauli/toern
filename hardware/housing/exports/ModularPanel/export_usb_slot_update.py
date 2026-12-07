@@ -7,7 +7,6 @@
 from pathlib import Path
 import json, zipfile
 import ezdxf
-from ezdxf.enums import TextEntityAlignment
 from ezdxf.addons import Importer
 from ezdxf.path import make_path
 from shapely.geometry import LineString
@@ -77,20 +76,39 @@ def add_capsule(ms, x, y, w, h, layer):
     ms.add_arc(q(-dx, 0), r_cap, (90 + rot) % 360, (270 + rot) % 360, dxfattribs=a)
 
 
+def is_top_left_clamp_curve(c):
+    if c['construction'] or c['fixed']:
+        return False
+    if 'arc_mm' in c:
+        x,y,r,_,_ = c['arc_mm']
+        return abs(y-118.5)<.001 and abs(r-1.4)<.001 and min(abs(x-7.65),abs(x-9.85))<.001
+    if c['type'].endswith('SketchLine'):
+        a,b = c['points_mm'][0],c['points_mm'][-1]
+        return (abs(a[1]-b[1])<.001 and min(abs(a[1]-117.1),abs(a[1]-119.9))<.001
+                and abs(min(a[0],b[0])-7.65)<.001 and abs(max(a[0],b[0])-9.85)<.001)
+    return False
+
+
 def export_base(data, name):
     d = ezdxf.new('R2010')
     d.units = 4
     d.header['$MEASUREMENT'] = 1
     for layer, color in [('SCHNITT', 7), ('GRAVUR', 3)]:
         d.layers.new(layer, dxfattribs={'color': color})
-    d.styles.new('LABELS', dxfattribs={'font': 'SpaceGrotesk-Bold.ttf'})
     m = d.modelspace()
 
     removed_rail = 0
     removed_slot = 0
     removed_mh4 = 0
+    removed_clamp = 0
+    removed_bottom = 0
+    removed_right = 0
+    notch = json.loads((ROOT / 'panel_spec.json').read_text()).get('din_edge_notch_mm')
     for c in data['curves']:
         if c['construction']:
+            continue
+        if is_top_left_clamp_curve(c):
+            removed_clamp += 1
             continue
         if is_old_rail_slot_curve(c):
             removed_rail += 1
@@ -101,9 +119,21 @@ def export_base(data, name):
         if is_old_mh4_circle(c):
             removed_mh4 += 1
             continue
+        if notch and not c['fixed'] and c['type'].endswith('SketchLine'):
+            a,b = c['points_mm'][0],c['points_mm'][-1]
+            if abs(a[1])<.001 and abs(b[1])<.001 and abs(abs(a[0]-b[0])-182.5)<.001:
+                removed_bottom += 1
+                continue
+            if abs(a[0]-182.5)<.001 and abs(b[0]-182.5)<.001 and abs(abs(a[1]-b[1])-128.5)<.001:
+                removed_right += 1
+                continue
         attrs = {'layer': 'GRAVUR' if c['fixed'] else 'SCHNITT'}
         if 'circle_mm' in c:
             x, y, rad = c['circle_mm']
+            current_spec = json.loads((ROOT / 'panel_spec.json').read_text())
+            match = next((p for p in current_spec['cut_circles'] if abs(p[0]-x)<.001 and abs(p[1]-y)<.001),None)
+            if match and not c['fixed']:
+                rad = match[2]/2
             m.add_circle((x, y), rad, dxfattribs=attrs)
         elif 'arc_mm' in c:
             x, y, rad, a, b = c['arc_mm']
@@ -117,25 +147,46 @@ def export_base(data, name):
     assert removed_slot == 4, f'Expected 4 old vertical slot curves, removed {removed_slot}'
     assert removed_mh4 == 1, f'Expected 1 old MountingHole4 circle, removed {removed_mh4}'
 
+    assert removed_clamp == 4, removed_clamp
+
+    if notch:
+        assert removed_bottom == 1 and removed_right == 1, (removed_bottom,removed_right)
+        perimeter = json.loads((ROOT / 'panel_spec.json').read_text())
+        for a,b in perimeter['cut_lines']:
+            if (abs(a[1]-128.5)<.001 and abs(b[1]-128.5)<.001) or (abs(a[0])<.001 and abs(b[0])<.001):
+                continue
+            m.add_line(a,b,dxfattribs={'layer':'SCHNITT'})
+        for nx,ny,radius,start,end in perimeter.get('cut_arcs',[]):
+            m.add_arc((nx,ny),radius,start,end,dxfattribs={'layer':'SCHNITT'})
+
     # Add updated 5.5 x 3.4 mm Eurorack rail mounting slots
     for rx, ry in RAIL_CENTERS:
         add_capsule(m, rx, ry, 5.5, 3.4, 'SCHNITT')
 
-    # Add lowered 11 x 12 mm vertical slot at (136.5, 13.0)
-    add_capsule(m, 136.5, 13.0, 11.0, 12.0, 'SCHNITT')
+    # Single USB-host opening aligned with the three audio sockets; lower slot removed.
+    port = json.loads((ROOT / 'panel_spec.json').read_text())['usb_c_port']
+    m.add_circle(port['center_mm'], port['hole_diameter_mm']/2, dxfattribs={'layer':'SCHNITT'})
 
-    # Add new Ø 11.5 mm round hole for M11x1.0 USB-C port at (136.5, 28.0)
-    m.add_circle((136.5, 28.0), 11.5 / 2, dxfattribs={'layer': 'SCHNITT'})
+    # Matrix cable passage, tucked under the upper-left LED corner.
+    cable_spec = json.loads((ROOT / 'panel_spec.json').read_text())
+    m.add_lwpolyline(cable_spec['matrix_cable_cut_contour_mm'],close=True,dxfattribs={'layer':'SCHNITT'})
 
     # Add revJ MountingHole4 at (24.42, 66.68), Ø 2.2 mm (tight fit on panel)
     m.add_circle(NEW_MH4, 2.2 / 2, dxfattribs={'layer': 'SCHNITT'})
 
-    for t in data['texts']:
-        b = t['bounds']
-        m.add_text(
-            t['text'],
-            dxfattribs={'height': t['height_mm'], 'style': 'LABELS', 'layer': 'GRAVUR'},
-        ).set_placement(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), align=TextEntityAlignment.MIDDLE_CENTER)
+    # Export native Fusion glyph curves, preserving their measured placement
+    # and font shape without DXF font substitution or cap-height scaling.
+    repo = OUT.parents[2]
+    native = json.loads((repo / 'tools/board-explorer/source/modular-fusion-lettering.json').read_text())
+    targets = {t['text']: t for t in json.loads((ROOT / 'panel_spec.json').read_text())['labels']}
+    for text in native['texts']:
+        pts = [p for path in text['paths'] for p in path]
+        center = [(min(p[i] for p in pts)+max(p[i] for p in pts))/2 for i in (0,1)]
+        target = targets[text['text']]
+        assert abs(center[0]-target['x']) < .002 and abs(center[1]-target['y']) < .002, text['text']
+        for path in text['paths']:
+            if len(path)>1:
+                m.add_lwpolyline(path,dxfattribs={'layer':'GRAVUR'})
 
     d.set_modelspace_vport(height=140, center=(91.25, 64.25))
     d.saveas(OUT / name)
@@ -237,17 +288,18 @@ def validate(doc, count):
     return sorted(polys.geoms, key=lambda p: p.area, reverse=True)
 
 
-validate(base, 28)
+validate(base, 27)
 validate(front, 5)
-panels = validate(combined, 33)[:2]
+panels = validate(combined, 32)[:2]
 assert abs(panels[0].distance(panels[1]) - 4.0) < 1e-5
-assert sorted(len(p.interiors) for p in panels) == [4, 27]
+assert sorted(len(p.interiors) for p in panels) == [4, 26]
 
 circles = list(base.modelspace().query('CIRCLE[layer=="SCHNITT"]'))
 assert len(circles) == 18
 for x in [83, 101, 119]:
-    assert any(abs(c.dxf.center.x - x) < 0.001 and abs(c.dxf.center.y - 18.0) < 0.001 and abs(c.dxf.radius - 5.75) < 0.001 for c in circles)
-assert any(abs(c.dxf.center.x - 136.5) < 0.001 and abs(c.dxf.center.y - 28.0) < 0.001 and abs(c.dxf.radius - 5.75) < 0.001 for c in circles)
+    assert any(abs(c.dxf.center.x - x) < 0.001 and abs(c.dxf.center.y - 18.0) < 0.001 and abs(c.dxf.radius - 6.25) < 0.001 for c in circles)
+assert any(abs(c.dxf.center.x - 136.5) < 0.001 and abs(c.dxf.center.y - 18.0) < 0.001 and abs(c.dxf.radius - 5.75) < 0.001 for c in circles)
+assert any(abs(c.dxf.center.x-62)<.001 and abs(c.dxf.center.y-13)<.001 and abs(c.dxf.radius-4.25)<.001 for c in circles)
 assert sum(abs(c.dxf.radius - 1.1) < 0.001 for c in circles) == 5
 assert any(abs(c.dxf.center.x - NEW_MH4[0]) < 0.001 and abs(c.dxf.center.y - NEW_MH4[1]) < 0.001 and abs(c.dxf.radius - 1.1) < 0.001 for c in circles)
 assert not any(abs(c.dxf.center.x - OLD_MH4[0]) < 0.05 and abs(c.dxf.center.y - OLD_MH4[1]) < 0.05 for c in circles)
@@ -267,16 +319,25 @@ slot_arcs = [
     e for e in base.modelspace().query('ARC[layer=="SCHNITT"]')
     if abs(e.dxf.center.x - 136.5) < 0.001 and abs(abs(e.dxf.center.y - 13.0) - 0.5) < 0.001 and abs(e.dxf.radius - 5.5) < 0.001
 ]
-assert len(slot_arcs) == 2
+assert len(slot_arcs) == 0
 
 # Update validation.json, result.json, LASER_README.txt
 v = json.loads((ROOT / 'validation.json').read_text())
+v.pop('usb_c_below_sc',None)
 v.update({
-    'base_closed_cut_regions': 28,
-    'combined_closed_cut_regions': 33,
+    'label_centers_mm': {t['text']: [t['x'],t['y']] for t in spec['labels']},
+    'engraving_text_format': 'Fusion native glyph curves',
+    'base_closed_cut_regions': 27,
+    'combined_closed_cut_regions': 32,
+    'din_edge_notch_mm': spec.get('din_edge_notch_mm'),
+    'connector_fit': spec['connector_fit'],
+    'din_port': spec['din_port'],
+    'usb_c_port': spec['usb_c_port'],
+    'matrix_cable_slot_mm': spec['matrix_cable_slot_mm'],
+    'matrix_cable_slot_merges_clamp': True,
     'rack_slot_width_height_mm': [5.5, 3.4],
-    'slot_center_mm': [136.5, 13.0],
-    'usb_port_center_mm': [136.5, 28.0],
+    'slot_center_mm': None, 'usb_empty_slot_removed': True,
+    'usb_port_center_mm': [136.5, 18.0],
     'usb_port_hole_diameter_mm': 11.5,
     'usb_port_thread': 'M11x1.0',
     'usb_port_bezel_od_mm': 13.8,
@@ -289,14 +350,24 @@ v.update({
 (ROOT / 'validation.json').write_text(json.dumps(v, indent=2) + '\n')
 
 res = json.loads((ROOT / 'result.json').read_text())
+res.pop('usb_c_below_sc',None)
 for mh in res.get('PCB_mount_holes', []):
     if mh.get('name') == 'PCB MountingHole4':
         mh['position_mm'] = list(NEW_MH4)
 res.update({
+    'din_edge_notch_mm': spec.get('din_edge_notch_mm'),
+    'connector_fit': spec['connector_fit'],
+    'din_port': spec['din_port'],
+    'usb_c_port': spec['usb_c_port'],
+    'matrix_cable_slot_mm': spec['matrix_cable_slot_mm'],
+    'matrix_cable_slot_merges_clamp': True,
+    'label_centers_mm': {t['text']: [t['x'],t['y']] for t in spec['labels']},
+    'engraving_text_format': 'Fusion native glyph curves',
+    'slots': len(spec['slots']),
     'circles': 18,
-    'slot_center_mm': [136.5, 13.0],
+    'slot_center_mm': None, 'usb_empty_slot_removed': True,
     'rack_slot_mm': [5.5, 3.4],
-    'usb_port_mm': {'center_mm': [136.5, 28.0], 'diameter_mm': 11.5, 'thread': 'M11x1.0', 'bezel_od_mm': 13.8, 'nut_af_mm': 14.0},
+    'usb_port_mm': {'center_mm': [136.5, 18.0], 'diameter_mm': 11.5, 'thread': 'M11x1.0', 'bezel_od_mm': 13.8, 'nut_af_mm': 14.0},
     'pcb_revision': 'revJ',
     'pcb_board_drill_mm': 2.5,
 })
@@ -319,4 +390,4 @@ with zipfile.ZipFile(OUT / 'modular_laser_files.zip', 'w', zipfile.ZIP_DEFLATED)
     z.write(OUT / 'modular_clearances.dxf', 'reference/modular_clearances.dxf')
 
 assert zipfile.ZipFile(OUT / 'modular_laser_files.zip').testzip() is None
-print('Validated: 28 base + 5 front = 33 closed cut regions, 5.5 x 3.4 mm rail slots, lowered 11 x 12 mm slot at (136.5, 13), new Ø 11.5 mm USB-C M11 hole at (136.5, 28), revJ MountingHole4 at (24.42, 66.68).')
+print('Validated: 27 base + 5 front = 32 closed cut regions. USB-HOST at (136.5,18); lower empty slot removed; seven native Fusion labels.')

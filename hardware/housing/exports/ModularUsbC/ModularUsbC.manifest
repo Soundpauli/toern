@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "da8ff5a9-1824-4c43-8914-c076ca119afe",
+  "author": "TOERN",
+  "description": {"": "Move the CY USB-C port above-right of LINE-IN, restore lower SC bore, and save local F3D."},
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

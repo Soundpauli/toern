@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "89f355a1-56e3-48dd-842c-2428299f6714",
+  "author": "TOERN",
+  "description": {"": "Resize modular cable slot to 15x9, 1.5mm up, X unchanged, and save local F3D."},
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

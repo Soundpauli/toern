@@ -1,0 +1,30 @@
+{
+  "document": "toern_final_v3_v118",
+  "center_mm": [
+    136.5,
+    18
+  ],
+  "hole_diameter_mm": 11.5,
+  "lower_empty_slot_removed": true,
+  "native_solid_hole_bounds_mm": [
+    [
+      130.75,
+      12.250000000000007,
+      142.25,
+      23.749999999999993
+    ],
+    [
+      130.75,
+      12.250000000000007,
+      142.25,
+      23.749999999999993
+    ]
+  ],
+  "label": "USB-HOST",
+  "label_center_mm": [
+    136.5,
+    28.5
+  ],
+  "font_preserved": true,
+  "local_archive": "32_16/toern_default.f3d"
+}

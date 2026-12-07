@@ -1,0 +1,12 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "52125662-b31b-4bb9-a409-273fb4e928ef",
+  "author": "TOERN",
+  "description": {
+    "": "Move the DIN notch to the right edge, 4 x 4 mm; verify native geometry and save F3D."
+  },
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

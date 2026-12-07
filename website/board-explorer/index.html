@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>TŒRN revJ · Board explorer</title>
  <link rel="stylesheet" href="style.css?v=warft-front-smaller-left-20261202">
- <link rel="stylesheet" href="brand.css?v=warft-front-smaller-left-20261202">
+ <link rel="stylesheet" href="brand.css?v=modular-hardware-20261207">
  <link rel="stylesheet" href="embed.css">
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
@@ -32,9 +32,14 @@
     <details class="layers-rail viewer-controls" id="layers-rail" aria-label="Viewer controls" open>
      <summary>View &amp; layers</summary>
      <div class="viewer-controls-body">
+    <div class="segmented" id="layouts" aria-label="Housing version">
+     <button data-layout="desktop" aria-pressed="true">Desktop</button>
+     <button data-layout="modular" aria-pressed="false">Modular · 36 HP</button>
+    </div>
     <div class="segmented" id="views">
      <button data-view="iso" aria-pressed="true">Perspective</button>
      <button data-view="top" aria-pressed="false">Top</button>
+     <button data-view="bottom" aria-pressed="false" hidden>Rear</button>
     </div>
      <div class="toggles">
       <label><input id="housing-toggle" type="checkbox" checked>Housing</label>
@@ -43,6 +48,10 @@
       <label><input id="knobs-toggle" type="checkbox" checked>Knobs</label>
       <label><input id="touch-toggle" type="checkbox" checked>Touch buttons</label>
       <label><input id="pj-toggle" type="checkbox" checked>3.5 mm jacks</label>
+      <label hidden><input id="audio-jacks-toggle" type="checkbox" checked>6.35 mm jacks</label>
+      <label hidden><input id="cables-toggle" type="checkbox" checked>Cables</label>
+      <label hidden><input id="din-toggle" type="checkbox" checked>DIN socket</label>
+      <label hidden><input id="usb-port-toggle" type="checkbox" checked>USB-C port</label>
       <label><input id="speaker-toggle" type="checkbox" checked>Speaker</label>
       <label><input id="matrix-toggle" type="checkbox" checked>LED matrix</label>
       <label><input id="foam-toggle" type="checkbox" checked>Matrix isolation</label>
@@ -70,7 +79,7 @@
   <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
   <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
  </nav>
- <script type="module" src="app.js?v=alternative-controls-20261207"></script>
+ <script type="module" src="app.js?v=modular-black-audio-hardware-20261207"></script>
  <script src="embed.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "5f616e72-1600-4101-92ed-c8bca86fd8c7",
+  "author": "TOERN",
+  "description": {"": "Export native modular glyph outlines for inside without modifying the design."},
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

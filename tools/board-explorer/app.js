@@ -3,12 +3,34 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=warft-front-smaller-left-20261202';
-import { addHousingAssembly } from './housing-assembly.js?v=alternative-controls-20261207';
+import { addHousingAssembly } from './housing-assembly.js?v=modular-hardware-20261207';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
+import { addModularAssembly } from './modular-assembly.js?v=modular-black-audio-hardware-20261207';
 
 const $ = (id) => document.getElementById(id);
 const embedded = document.body.classList.contains('embedded');
+const layout=new URLSearchParams(location.search).get('layout')==='modular'?'modular':'desktop';
+const modular=layout==='modular';
+const boardTransform=new THREE.Matrix4();
+for(const button of document.querySelectorAll('[data-layout]')){
+ button.setAttribute('aria-pressed',button.dataset.layout===layout);
+ button.onclick=()=>{
+  if(button.dataset.layout===layout)return;
+  const url=new URL(location.href);url.searchParams.set('layout',button.dataset.layout);url.hash='';location.assign(url);
+ };
+}
+if(modular){
+ document.title='TŒRN revJ · Modular 36 HP explorer';
+ document.querySelector('.headline').textContent='Inside the modular instrument';
+ document.querySelector('[data-view="top"]').textContent='Front';
+ document.querySelector('[data-view="bottom"]').hidden=false;
+ $('audio-jacks-toggle').closest('label').hidden=false;
+ $('usb-port-toggle').closest('label').hidden=false;
+ $('din-toggle').closest('label').hidden=false;
+ $('cables-toggle').closest('label').hidden=false;
+ for(const id of ['encoders','knobs','touch','speaker','foam','battery'])$(id+'-toggle')?.closest('label').setAttribute('hidden','');
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const viewport = $('viewport'), canvas = $('scene');
 const scene = new THREE.Scene();
@@ -217,10 +239,20 @@ let encodersVisible=true, encoderGroup, setEncoderColor;
 let housingVisible=!embedded, knobsVisible=!embedded, touchVisible=!embedded;
 let matrixVisible=!embedded, foamVisible=!embedded, batteryVisible=!embedded, pjVisible=!embedded;
 let speakerVisible=!embedded,speakerGroup;
+let audioJacksVisible=!embedded,housingAudioGroup;
+let usbPortVisible=!embedded,housingUsbGroup;
+let dinVisible=!embedded,housingDinGroup;
+let cablesVisible=!embedded,housingCableGroups=[];
 let housingGroup, endCapsGroup, housingKnobsGroup, housingTouchGroup, housingMatrixGroup, housingFoamGroup, housingBatteryGroup, housingPjGroup;
 let updateMatrixLeds=null;
 const encoderLightUpdates=[];
 function isPartVisible(ref){
+ const cableOwner=byRef?.get(ref)?.cableOwnerRef;
+ if(cableOwner)return cablesVisible&&isPartVisible(cableOwner);
+ if(ref==='DIN.MOD')return dinVisible;
+ if(ref==='USB.MOD.PORT')return usbPortVisible;
+ if(ref.startsWith('AJ.MOD.'))return audioJacksVisible;
+ if(ref.startsWith('MOD.'))return housingVisible;
  if(ref==='U6')return moduleVisible;
  if(ref.endsWith('.KNOB'))return knobsVisible;
  if(ref.startsWith('ENC'))return encodersVisible;
@@ -245,7 +277,7 @@ function setPcbColor(value){
 const dotMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false});
 const peerMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false});
 const guideMaterial = new THREE.LineBasicMaterial({color:0xff3b30,transparent:true,opacity:.55,depthTest:false});
-const point = (p, height=3.2) => new THREE.Vector3(p.x-origin.x, (p.height??height)-origin.y, p.z-origin.z);
+const point = (p, height=3.2) => new THREE.Vector3(p.x-origin.x, (p.height??height)-origin.y, p.z-origin.z).applyMatrix4(boardTransform);
 const sanitize = THREE.PropertyBinding.sanitizeNodeName;
 const categoryMatches = (p) => category==='All' || (category==='Connectors' ? ['I/O','JST','Audio'].includes(p.category) && p.ref!=='MK1' : category==='Housing' ? p.category==='Housing'||Boolean(p.housing) : p.category===category);
 const queryMatches = (p) => !query || `${p.ref} ${p.title} ${p.value} ${p.footprint} ${p.description} ${p.pads.map(x=>x.net).join(' ')}`.toLowerCase().includes(query);
@@ -258,7 +290,10 @@ function lowerSwitchHandle(root){
  handle.name='S1_HANDLE';
  const faces=[];
  powerSwitch.traverse(mesh=>{
-  if(!mesh.isMesh||mesh.material.name!=='mat_31')return;
+  if(!mesh.isMesh)return;
+  const color=mesh.material.color;
+  // Export material numbers change as PCB components are added or removed.
+  if(!color||Math.max(color.r,color.g,color.b)>.15||Math.max(color.r,color.g,color.b)-Math.min(color.r,color.g,color.b)>.02)return;
   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
   const box=mesh.geometry.boundingBox;
   // EG2219 actuator faces, including its narrow root, in the GLB's metre units.
@@ -277,7 +312,7 @@ function finishMaterials(root){
  for(const ref of ['J1','J3','J5','J6','J7','J17']){
   const copies=new Map();
   root.getObjectByName(sanitize(ref))?.traverse(mesh=>{if(!mesh.isMesh)return;
-   const finish=m=>{if(copies.has(m))return copies.get(m);const material=m.clone();material.name='jack-housing';material.color.set(0x363a3e);copies.set(m,material);return material;};
+   const finish=m=>{if(copies.has(m))return copies.get(m);const material=m.clone();material.name='jack-housing';material.userData.toernFinish='plastic';material.color.set(0x363a3e);copies.set(m,material);return material;};
    mesh.material=Array.isArray(mesh.material)?mesh.material.map(finish):finish(mesh.material);
   });
  }
@@ -318,17 +353,17 @@ function finishMaterials(root){
  root.traverse(mesh=>{if(!mesh.isMesh)return;
   for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
    if(finished.has(material))continue;finished.add(material);
-   const color=material.color;
+   const color=material.color,finish=material.userData.toernFinish;
    if(material.name==='teensy-module'){
     material.needsUpdate=true;continue;
-   }else if(material.name==='mat_39'||material.name==='mat_40'){
+   }else if(finish==='soldermask'||(!finish&&(material.name==='mat_39'||material.name==='mat_40'))){
     pcbMaterials.push([material,false]);
     color.set(0x0b512f);material.metalness=0;material.roughness=.58;
     material.opacity=1;material.transparent=false;material.depthWrite=true;
-   }else if(material.name==='mat_41'){
+   }else if(finish==='pcb-edge'||(!finish&&material.name==='mat_41')){
     pcbMaterials.push([material,true]);
     color.set(0x30452b);material.metalness=0;material.roughness=.9;
-   }else if(metalNames.has(material.name)){
+   }else if(finish==='metal'||(!finish&&metalNames.has(material.name))){
     material.metalness=.82;material.roughness=.32;
    }else{
     material.metalness=0;material.roughness=.72;
@@ -464,6 +499,7 @@ function selectPin(index){
  }
 }
 function padBounds(p){
+ if(p.assembly==='modular')return boxes.get(p.ref)?.clone()||new THREE.Box3();
  // Fallback volume from footprint pads / placement — used when the GLTF has no solid
  // or only a paper-thin copper/silk fragment that would make an invisible selection box.
  const y0=(p.height??1.6)-origin.y;
@@ -479,7 +515,7 @@ function padBounds(p){
   const x=p.x-origin.x, z=p.z-origin.z;
   pts.push(new THREE.Vector3(x-2,y0,z-2),new THREE.Vector3(x+2,y1,z+2));
  }
- return new THREE.Box3().setFromPoints(pts).expandByScalar(.5);
+ return new THREE.Box3().setFromPoints(pts).expandByScalar(.5).applyMatrix4(boardTransform);
 }
 function ensureSelectionBox(ref){
  const p=byRef.get(ref); if(!p)return null;
@@ -536,7 +572,7 @@ function fit(view='iso',focus=false){
  currentView=view;
  const box=focus&&selected?boxes.get(selected.ref):new THREE.Box3().setFromObject(modelGroup);
  if(!focus){
-  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,speakerGroup]){
+  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup,speakerGroup]){
    if(grp?.visible)box.union(new THREE.Box3().setFromObject(grp));
   }
  }
@@ -570,11 +606,11 @@ function updateLabels(){
  const visibleBoxes=[...boxes].filter(([ref])=>isPartVisible(ref));
  // Top-face labels only: hide when looking up at the board underside.
  _labelViewDir.subVectors(controls.target,camera.position).normalize();
- const underside=_labelViewDir.y>0.06;
  const ordered=[...parts].sort((a,b)=>(a.ref===selected?.ref?-1:b.ref===selected?.ref?1:0));
  for(const p of ordered){
   const el=labelNodes.get(p.ref);if(!el)continue;
   const active=p.ref===selected?.ref;
+  const underside=modular&&!p.housing?_labelViewDir.y<-.06:_labelViewDir.y>.06;
   const canShow=active&&isPartVisible(p.ref)&&!underside;
   if(!canShow){el.hidden=true;continue;}
   const box=boxes.get(p.ref);if(!box){el.hidden=true;continue;}
@@ -654,20 +690,24 @@ if($('matrix-toggle'))$('matrix-toggle').onchange=e=>{matrixVisible=e.target.che
 if($('foam-toggle'))$('foam-toggle').onchange=e=>{foamVisible=e.target.checked;if(housingFoamGroup)housingFoamGroup.visible=foamVisible;updateSelection();updateLabels();};
 if($('battery-toggle'))$('battery-toggle').onchange=e=>{batteryVisible=e.target.checked;if(housingBatteryGroup)housingBatteryGroup.visible=batteryVisible;updateSelection();updateLabels();};
 if($('pj-toggle'))$('pj-toggle').onchange=e=>{pjVisible=e.target.checked;if(housingPjGroup)housingPjGroup.visible=pjVisible;updateSelection();updateLabels();};
+if($('audio-jacks-toggle'))$('audio-jacks-toggle').onchange=e=>{audioJacksVisible=e.target.checked;if(housingAudioGroup)housingAudioGroup.visible=audioJacksVisible;updateSelection();updateLabels();};
+if($('cables-toggle'))$('cables-toggle').onchange=e=>{cablesVisible=e.target.checked;for(const group of housingCableGroups)group.visible=cablesVisible;updateSelection();updateLabels();};
+if($('din-toggle'))$('din-toggle').onchange=e=>{dinVisible=e.target.checked;if(housingDinGroup)housingDinGroup.visible=dinVisible;updateSelection();updateLabels();};
+if($('usb-port-toggle'))$('usb-port-toggle').onchange=e=>{usbPortVisible=e.target.checked;if(housingUsbGroup)housingUsbGroup.visible=usbPortVisible;updateSelection();updateLabels();};
 if($('speaker-toggle'))$('speaker-toggle').onchange=e=>{speakerVisible=e.target.checked;if(speakerGroup)speakerGroup.visible=speakerVisible;updateSelection();updateLabels();};
 if($('housing-toggle'))$('housing-toggle').onchange=e=>{housingVisible=e.target.checked;if(housingGroup)housingGroup.visible=housingVisible;updateSelection();updateLabels();};
 window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.hash.slice(1));if(byRef?.has(ref))select(ref);});
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json?v=alternative-controls-20261207');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ const response=await fetch('./assets/board-data.json?v=pcb-0149f6afaa79');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  else{renderList();renderInspector();}
  const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([
-  new GLTFLoader().loadAsync('./assets/revj.glb',event=>{if(event.total)$('loading-text').textContent=`Loading board geometry · ${Math.round(event.loaded/event.total*100)}%`;}),
-  new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
-  new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
-  fetch('./assets/housing-32_16.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
+  new GLTFLoader().loadAsync(`./assets/revj.glb?v=${data.modelSha256||data.sha256}`,event=>{if(event.total)$('loading-text').textContent=`Loading board geometry · ${Math.round(event.loaded/event.total*100)}%`;}),
+  modular?null:new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
+  modular?null:new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
+  fetch(`./assets/housing-${modular?'modular':'32_16'}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Could not load housing geometry');return r.json();})
  ]);
  boardRoot=gltf.scene;
  lowerSwitchHandle(boardRoot);
@@ -727,6 +767,13 @@ async function init(){
  const fullBox=new THREE.Box3().setFromObject(modelGroup);
  origin=fullBox.getCenter(new THREE.Vector3());origin.y=0;
  modelGroup.position.copy(origin).multiplyScalar(-1);modelGroup.updateMatrixWorld(true);
+ if(modular){
+  // Fusion: panel x=PCB x−19.73, panel y=PCB z+18.48;
+  // the flat underside faces the panel, on 10 mm standoffs behind the base.
+  boardTransform.makeRotationX(Math.PI);
+  boardTransform.setPosition(origin.x-110.98,housingData.viewerStack.pcbUnderside,45.77-origin.z);
+  modelGroup.applyMatrix4(boardTransform);modelGroup.updateMatrixWorld(true);
+ }
  for(const p of parts){
   const obj=boardRoot.getObjectByName(sanitize(p.ref));
   if(obj){objects.set(p.ref,obj);obj.traverse(child=>{if(child.isMesh)child.userData.ref=p.ref;});}
@@ -742,6 +789,18 @@ async function init(){
  boardRoot.traverse(o=>{if(o.isMesh){pickMeshes.push(o);o.castShadow=true;o.receiveShadow=true;}});
  const module=objects.get('U6');if(module)module.visible=moduleVisible;
  if($('module-toggle'))$('module-toggle').checked=moduleVisible;
+ if(modular){
+  setPcbColor('black');
+  const housing=addModularAssembly({scene,housingData,byRef,objects,boxes,pickMeshes,boardPoint:point});
+  housingGroup=housing.group;housingMatrixGroup=housing.matrixGroup;housingPjGroup=housing.pjGroup;updateMatrixLeds=housing.updateMatrixLeds;
+  housingAudioGroup=housing.audioGroup;housingAudioGroup.visible=audioJacksVisible;
+  housingCableGroups=housing.cableGroups;for(const group of housingCableGroups)group.visible=cablesVisible;
+  housingDinGroup=housing.dinGroup;housingDinGroup.visible=dinVisible;
+  housingUsbGroup=housing.usbGroup;housingUsbGroup.visible=usbPortVisible;
+  housingGroup.visible=housingVisible;housingMatrixGroup.visible=matrixVisible;housingPjGroup.visible=pjVisible;
+  parts.push(...housing.parts);makeFilters();attachLabels();renderList();
+  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
+ }else{
  const controlDeck=housingData?.plates.find(plate=>plate.id==='COMMON_1');
  const panelTopY=controlDeck?controlDeck.origin[1]+housingData.thickness:undefined;
  const encoders=addEncoderAssemblies({scene,moduleModel:encoderGLTF.scene,rotaryModel:rotaryGLTF.scene,byRef,objects,boxes,pickMeshes,origin,panelTopY});
@@ -786,6 +845,7 @@ async function init(){
   parts.push(speaker.part);attachLabels();renderList();
   if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  }
+ }
  // Grounded studio shadow plane underneath the lowest housing/board point
  const floorBox=new THREE.Box3().setFromObject(modelGroup);
  if(housingGroup)floorBox.expandByObject(housingGroup);
@@ -805,7 +865,7 @@ async function init(){
  }
  ready=true;resize();fit();updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
+ window.boardExplorer={getState:()=>({ready,layout,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
 }
 let lastLabels=0;
 let canvasVisible=true;

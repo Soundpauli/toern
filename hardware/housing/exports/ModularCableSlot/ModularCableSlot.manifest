@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "66ec5a01-c249-4294-9f4b-57eda7bfcafd",
+  "author": "TOERN",
+  "description": {"": "Add 10x5 modular matrix cable slot and export local F3D."},
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

@@ -1,0 +1,12 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "b63b243d-851e-4d92-91f3-173f278be432",
+  "author": "TOERN",
+  "description": {
+    "": "Apply and verify supplier-based connector hole clearances; save local F3D."
+  },
+  "version": "1.0.0",
+  "runOnStartup": false,
+  "supportedOS": "mac"
+}

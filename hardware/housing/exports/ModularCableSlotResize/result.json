@@ -1,0 +1,35 @@
+{
+  "document": "toern_final_v3_v118",
+  "slot_center_mm": [
+    18.25,
+    116.5
+  ],
+  "slot_size_mm": [
+    15,
+    9
+  ],
+  "bounds_mm": [
+    10.75,
+    112.0,
+    25.75,
+    121.0
+  ],
+  "downward_move_mm": 0.5,
+  "merged_with_upper_left_clamp": true,
+  "native_solid_hole_bounds_mm": [
+    [
+      6.25,
+      112.0,
+      25.75,
+      121.0
+    ],
+    [
+      6.25,
+      112.0,
+      25.75,
+      121.0
+    ]
+  ],
+  "base_solid_verified": true,
+  "local_archive": "32_16/toern_default.f3d"
+}

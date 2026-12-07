@@ -443,7 +443,7 @@ function makeCrimpRingTerminalGeometry(){
  return geo;
 }
 
-function makeHexNutGeometry(acrossFlats, thickness, boreRadius, bevel=0.28){
+export function makeHexNutGeometry(acrossFlats, thickness, boreRadius, bevel=0.28){
  // 6-sided chamfered hex nut extruded along local +Y (resting at y=0..thickness)
  const R=(acrossFlats/2)/Math.cos(Math.PI/6);
  const hex=new THREE.Shape();
@@ -515,7 +515,7 @@ function makeAudioJackEndCap(materials, rotateNut=false){
  return cap;
 }
 
-function makePJ392A(plateThickness, materials){
+export function makePJ392A(plateThickness, materials){
  // PJ-392A 3.5 mm stereo 3-pin panel-mount audio jack (exact drawing: Ø 10.2 mm head x 3.3 mm outside,
  // 12.7 mm inner body -> 16 mm plastic body, M8x0.75 thread Ø 7.8 mm, 9.5 mm AF x 2.0 mm chrome nut inside,
  // Ø 7.0 mm rear barrel + 3 solder lugs -> 21 mm total length).
@@ -797,7 +797,7 @@ function makeMoosgummiLayer(origin){
  return {mesh, cx:(xMin+xMax)/2, cz:(zMin+zMax)/2, yTop:yBot+thickness};
 }
 
-function makeLedMatrix(origin){
+export function makeLedMatrix(origin){
  // 32x16 perforated black flexible WS2812B-2020 LED matrix (159.2 x 79.6 mm, 4.95 mm pitch)
  // Seated inside the front acrylic compartment (X=31.2..190.8, Z=-63.24..+17.76, Y=-2.325..+5.175)
  // directly under the 32_16_2 cover and above the Moosgummi spacer + LP503759 LiPo battery.
@@ -1454,52 +1454,7 @@ function match635JackRef(plateId, worldX, worldZ){
  return null;
 }
 
-export function addHousingAssembly({scene, housingData, origin, encoderCenters=[], byRef, objects, boxes, pickMeshes}){
- const group=new THREE.Group();
- group.name='Housing 32x16';
- scene.add(group);
-
- // Mount each toggleable sub-assembly at scene root so its checkbox works independently of the acrylic housing;
- // 6.35 mm jack end-caps belong permanently to the PCB assembly.
- const endCapsGroup=new THREE.Group();
- endCapsGroup.name='6.35mm jack end-caps';
- scene.add(endCapsGroup);
-
- const touchGroup=new THREE.Group();
- touchGroup.name='Touch 1-5 studs';
- scene.add(touchGroup);
-
- const knobsGroup=new THREE.Group();
- knobsGroup.name='Encoder knobs';
- const encoderPlaybackLights=[];
- scene.add(knobsGroup);
-
- const matrixGroup=new THREE.Group();
- matrixGroup.name='LED matrix 32x16';
- scene.add(matrixGroup);
-
- const foamGroup=new THREE.Group();
- foamGroup.name='Matrix isolation (Moosgummi)';
- scene.add(foamGroup);
-
- const batteryGroup=new THREE.Group();
- batteryGroup.name='LiPo battery';
- scene.add(batteryGroup);
-
- const pjGroup=new THREE.Group();
- pjGroup.name='PJ392A 3.5mm jacks';
- scene.add(pjGroup);
-
- const added=[];
- function register(ref, pickRoot, boxRoot=pickRoot){
-  if(!objects||!boxes||!pickMeshes)return;
-  objects.set(ref, pickRoot);
-  pickRoot.updateWorldMatrix(true, true);
-  boxRoot.updateWorldMatrix(true, true);
-  boxes.set(ref, new THREE.Box3().setFromObject(boxRoot));
-  pickRoot.traverse(mesh=>{if(mesh.isMesh){mesh.userData.ref=ref;pickMeshes.push(mesh);}});
- }
-
+export function makeHousingMaterials({matrixCenter,coverTop,emitterY}){
  // PLEXIGLAS® LED Black & White II 9H04 SC (3.2 mm cast PMMA):
  // Opaque satin faces occlude the internals. LED transmission is calculated
  // explicitly below, without blending rear geometry into the housing.
@@ -1551,9 +1506,9 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  const matrixLightUniforms={
   matrixRadiance:{value:null},
   matrixLightEnabled:{value:0},
-  matrixCenter:{value:new THREE.Vector2(111-origin.x,-23.2-origin.z)},
-  matrixCoverTop:{value:8.375-origin.y},
-  matrixEmitterY:{value:4.55-origin.y},
+  matrixCenter:{value:matrixCenter},
+  matrixCoverTop:{value:coverTop},
+  matrixEmitterY:{value:emitterY},
  };
  const matrixCoverMaterial=plexiMaterial.clone();
  matrixCoverMaterial.onBeforeCompile=shader=>{
@@ -1636,6 +1591,73 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  };
  plexiCutEdgeMaterial.customProgramCacheKey=()=>'laser-cut-satin-edge-v3';
 
+ return {plexiMaterial,matrixCoverMaterial,matrixLightUniforms,plexiCutEdgeMaterial};
+}
+
+export function makeJackMaterials(){
+ return {
+  blackCollar:new THREE.MeshStandardMaterial({color:0x1c1f24, metalness:.12, roughness:.54}),
+  nylonBlack:new THREE.MeshStandardMaterial({color:0x191b1f, metalness:.04, roughness:.68}),
+  chrome:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.16, envMapIntensity:1.15}),
+  endCapMetal:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.45, envMapIntensity:.75}),
+  brass:new THREE.MeshStandardMaterial({color:0xd8b153, metalness:.88, roughness:.24, envMapIntensity:1.1}),
+  solderTin:new THREE.MeshStandardMaterial({color:0xc9cfd6, metalness:.88, roughness:.24}),
+  darkBore:new THREE.MeshStandardMaterial({color:0x060709, metalness:0, roughness:.95}),
+  jack635NutGeo:makeHexNutGeometry(11.0, 1.9, 3.90, 0.22),
+  pjNutGeo:makeHexNutGeometry(9.5, 2.0, 3.85, 0.20),
+ };
+}
+
+export function addHousingAssembly({scene, housingData, origin, encoderCenters=[], byRef, objects, boxes, pickMeshes}){
+ const group=new THREE.Group();
+ group.name='Housing 32x16';
+ scene.add(group);
+
+ // Mount each toggleable sub-assembly at scene root so its checkbox works independently of the acrylic housing;
+ // 6.35 mm jack end-caps belong permanently to the PCB assembly.
+ const endCapsGroup=new THREE.Group();
+ endCapsGroup.name='6.35mm jack end-caps';
+ scene.add(endCapsGroup);
+
+ const touchGroup=new THREE.Group();
+ touchGroup.name='Touch 1-5 studs';
+ scene.add(touchGroup);
+
+ const knobsGroup=new THREE.Group();
+ knobsGroup.name='Encoder knobs';
+ const encoderPlaybackLights=[];
+ scene.add(knobsGroup);
+
+ const matrixGroup=new THREE.Group();
+ matrixGroup.name='LED matrix 32x16';
+ scene.add(matrixGroup);
+
+ const foamGroup=new THREE.Group();
+ foamGroup.name='Matrix isolation (Moosgummi)';
+ scene.add(foamGroup);
+
+ const batteryGroup=new THREE.Group();
+ batteryGroup.name='LiPo battery';
+ scene.add(batteryGroup);
+
+ const pjGroup=new THREE.Group();
+ pjGroup.name='PJ392A 3.5mm jacks';
+ scene.add(pjGroup);
+
+ const added=[];
+ function register(ref, pickRoot, boxRoot=pickRoot){
+  if(!objects||!boxes||!pickMeshes)return;
+  objects.set(ref, pickRoot);
+  pickRoot.updateWorldMatrix(true, true);
+  boxRoot.updateWorldMatrix(true, true);
+  boxes.set(ref, new THREE.Box3().setFromObject(boxRoot));
+  pickRoot.traverse(mesh=>{if(mesh.isMesh){mesh.userData.ref=ref;pickMeshes.push(mesh);}});
+ }
+
+ const {plexiMaterial,matrixCoverMaterial,matrixLightUniforms,plexiCutEdgeMaterial}=makeHousingMaterials({
+  matrixCenter:new THREE.Vector2(111-origin.x,-23.2-origin.z),coverTop:8.375-origin.y,emitterY:4.55-origin.y,
+ });
+
  const edgeMaterial=new THREE.LineBasicMaterial({
   color:0x4a515d,
   transparent:true,
@@ -1669,17 +1691,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
  const touchStudGeo=makeTouchStudGeometry(housingData.thickness);
  const crimpRingGeo=makeCrimpRingTerminalGeometry();
 
- const jackMaterials={
-  blackCollar:new THREE.MeshStandardMaterial({color:0x1c1f24, metalness:.12, roughness:.54}),
-  nylonBlack:new THREE.MeshStandardMaterial({color:0x191b1f, metalness:.04, roughness:.68}),
-  chrome:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.16, envMapIntensity:1.15}),
-  endCapMetal:new THREE.MeshStandardMaterial({color:0xdde2e8, metalness:.92, roughness:.45, envMapIntensity:.75}),
-  brass:new THREE.MeshStandardMaterial({color:0xd8b153, metalness:.88, roughness:.24, envMapIntensity:1.1}),
-  solderTin:new THREE.MeshStandardMaterial({color:0xc9cfd6, metalness:.88, roughness:.24}),
-  darkBore:new THREE.MeshStandardMaterial({color:0x060709, metalness:0, roughness:.95}),
-  jack635NutGeo:makeHexNutGeometry(11.0, 1.9, 3.90, 0.22),
-  pjNutGeo:makeHexNutGeometry(9.5, 2.0, 3.85, 0.20),
- };
+ const jackMaterials=makeJackMaterials();
 
  const depth=housingData.thickness;
  const basis=new THREE.Matrix4();

@@ -34,9 +34,21 @@ def run(context):
   ref=root.sketches.add(root.xYConstructionPlane);ref.name='modular_clearances_update';made.append(ref)
   front=root.sketches.add(root.xYConstructionPlane);front.name='modular_front_update';made.append(front)
   for s in made:s.isComputeDeferred=True
-  for a,b in data['cut_lines']:line(sk,a,b)
+  def panel_outline(target):
+   for a,b in data['cut_lines']:line(target,a,b)
+   for x,y,r,a,b in data.get('cut_arcs',[]):
+    start=(x+r*math.cos(math.radians(a)),y+r*math.sin(math.radians(a)))
+    target.sketchCurves.sketchArcs.addByCenterStartSweep(pt((x,y)),pt(start),math.radians(b-a))
+  panel_outline(sk)
   for x,y,diam,tag in data['cut_circles']:circle(sk,x,y,diam).attributes.add('TOERN','function',tag)
-  for sl in data['slots']:slot(sk,*sl)
+  def panel_slots(target):
+   for sl in data['slots']:
+    if data.get('matrix_cable_slot_merges_clamp') and sl in (data['matrix_cable_slot_mm'],[8.75,118.5,5,2.8]):continue
+    slot(target,*sl)
+   if data.get('matrix_cable_slot_merges_clamp'):
+    contour=data['matrix_cable_cut_contour_mm']
+    for a,b in zip(contour,contour[1:]+contour[:1]):line(target,a,b)
+  panel_slots(sk)
   for a,b in data['engrave_lines']:line(sk,a,b,True)
   for poly in data['logo_polylines']+data.get('icon_polylines',[]):
    for a,b in zip(poly,poly[1:]):line(sk,a,b,True)
@@ -57,7 +69,12 @@ def run(context):
     inp=sk.sketchTexts.createInput3("'"+t['text']+"'",adsk.core.ValueInput.createByReal(t['height']/10))
     inp.fontName='Space Grotesk';inp.textStyle=adsk.fusion.TextStyles.TextStyleBold
     inp.setAsMultiLine(pt((cx-12,cy-2)),pt((cx+12,cy+2)),adsk.core.HorizontalAlignments.CenterHorizontalAlignment,adsk.core.VerticalAlignments.MiddleVerticalAlignment,0)
-    return sk.sketchTexts.add(inp)
+    added=sk.sketchTexts.add(inp)
+    if t['text']=='USB-HOST':
+     reference=next(text for text in sk.sketchTexts if text.text=='PHONES')
+     rb=glyph_bounds(reference);ab=glyph_bounds(added)
+     added.height*=(rb[3]-rb[1])/(ab[3]-ab[1])
+    return added
    tx=add_label(t['x'],t['y']);bounds=glyph_bounds(tx)
    shift_x=t['x']-(bounds[0]+bounds[2])*5;shift_y=t['y']-(bounds[1]+bounds[3])*5
    tx.deleteMe();tx=add_label(t['x']+shift_x,t['y']+shift_y);tx.isFixed=True
@@ -120,10 +137,11 @@ def run(context):
    tr=adsk.core.Matrix3D.create();tr.translation=adsk.core.Vector3D.create(0,0,z/10)
    occ=stack.component.occurrences.addNewComponent(tr);co=occ.component;co.name=name
    s=co.sketches.add(co.xYConstructionPlane);s.name=name+'_profile';s.isComputeDeferred=True
-   rect(s,*outline)
+   if name=='BASE_PANEL_REFERENCE_2mm':panel_outline(s)
+   else:rect(s,*outline)
    for x,y,di,tag in holes:circle(s,x,y,di)
    if slots:
-    for sl in data['slots']:slot(s,*sl)
+    panel_slots(s)
    s.isComputeDeferred=False
    profile=max(list(s.profiles),key=lambda p:p.areaProperties().area)
    feature=co.features.extrudeFeatures.addSimple(profile,adsk.core.ValueInput.createByReal(distance/10),adsk.fusion.FeatureOperations.NewBodyFeatureOperation)

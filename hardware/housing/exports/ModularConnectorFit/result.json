@@ -1,0 +1,151 @@
+{
+  "document": "toern_final_v3_v118",
+  "checks": [
+    {
+      "center_mm": [
+        36,
+        28
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "MIDI IN",
+      "native_cylinder_radii_mm": [
+        4.250000000000003
+      ]
+    },
+    {
+      "center_mm": [
+        36,
+        13
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "MIDI OUT",
+      "native_cylinder_radii_mm": [
+        4.250000000000003
+      ]
+    },
+    {
+      "center_mm": [
+        49,
+        28
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "CLOCK IN",
+      "native_cylinder_radii_mm": [
+        4.249999999999998
+      ]
+    },
+    {
+      "center_mm": [
+        49,
+        13
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "CLOCK OUT",
+      "native_cylinder_radii_mm": [
+        4.249999999999998
+      ]
+    },
+    {
+      "center_mm": [
+        62,
+        28
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "SIDECHAIN",
+      "native_cylinder_radii_mm": [
+        4.249999999999998
+      ]
+    },
+    {
+      "center_mm": [
+        62,
+        13
+      ],
+      "old_diameter_mm": 7.8,
+      "diameter_mm": 8.5,
+      "function": "SPARE BELOW SC",
+      "native_cylinder_radii_mm": [
+        4.249999999999998
+      ]
+    },
+    {
+      "center_mm": [
+        83,
+        18
+      ],
+      "old_diameter_mm": 11.5,
+      "diameter_mm": 12.5,
+      "function": "HEADPHONE OUT",
+      "native_cylinder_radii_mm": [
+        6.25
+      ]
+    },
+    {
+      "center_mm": [
+        101,
+        18
+      ],
+      "old_diameter_mm": 11.5,
+      "diameter_mm": 12.5,
+      "function": "LINE OUT",
+      "native_cylinder_radii_mm": [
+        6.25
+      ]
+    },
+    {
+      "center_mm": [
+        119,
+        18
+      ],
+      "old_diameter_mm": 11.5,
+      "diameter_mm": 12.5,
+      "function": "LINE IN",
+      "native_cylinder_radii_mm": [
+        6.25
+      ]
+    },
+    {
+      "center_mm": [
+        161.75,
+        20.5
+      ],
+      "old_diameter_mm": 20,
+      "diameter_mm": 24,
+      "function": "DIN",
+      "native_cylinder_radii_mm": [
+        11.999999999999993
+      ]
+    },
+    {
+      "center_mm": [
+        149.75,
+        11
+      ],
+      "old_diameter_mm": 3,
+      "diameter_mm": 3.2,
+      "function": "DIN SCREW",
+      "native_cylinder_radii_mm": [
+        1.6000000000000014
+      ]
+    },
+    {
+      "center_mm": [
+        173.75,
+        30
+      ],
+      "old_diameter_mm": 3,
+      "diameter_mm": 3.2,
+      "function": "DIN SCREW",
+      "native_cylinder_radii_mm": [
+        1.6000000000000014
+      ]
+    }
+  ],
+  "base_solid_verified": true,
+  "local_archive": "32_16/toern_default.f3d"
+}
