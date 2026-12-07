@@ -1,0 +1,95 @@
+TOERN revJ A01 — ALUMINIUM ENCLOSURE
+ENGINEERING DRAFT / NOT RELEASED FOR MANUFACTURE
+
+Scope and source
+Target PCB: revJ, confirmed by owner on 2026-12-07.
+The upper and lower bodies are formed sheet-metal geometry with real R1.5 inner
+bend surfaces. Proposed sheet: 1.5 mm EN AW-5754 H111. Both material and bend
+radius need the fabricator's agreement. No metal flat cutting pattern is released.
+STEP coordinates match KiCad: X = KiCad X, Y = -KiCad Y, Z above PCB underside.
+
+The live Fusion cloud document was read without editing it. Its COMMON_1 control
+and COMMON_2 bezel material profiles match the repository exactly (zero symmetric
+difference area). The COMMON discrepancy was isolated to front branding treated
+as cuts in the cloud sketch. That branding is NOT cut into this aluminium design.
+The standalone source audit is a historical capture, not the current release status.
+
+Design
+166 x 182 x 29.975 mm exterior before knobs, screw heads and rubber feet.
+Top outside Z25.475, preserving the existing control panel's nominal height.
+Base underside Z-4.5; its upper surface Z-3.0 accepts 3 mm PCB spacers.
+Two folded metal shells, four shouldered aluminium posts and five PCB spacers.
+Upper shell: front/rear folds. Lower tray: left/right folds, corner reliefs.
+A separate 162.4 x 102.4 x 3.2 mm rectangular acrylic panel sits under the metal
+frame. Sight aperture: 160 x 80.6 mm. It overlaps the acrylic 1.2 mm on the narrow
+sides. Four screws inserted from outside/top fasten to the posts. The wider front
+and rear acrylic borders contain their clearance holes. This is a new acrylic part;
+the old acrylic plate is not a direct replacement. It is not flush with the top:
+its upper surface is Z23.775, 1.7 mm below the metal top.
+The matrix location is raised relative to the old enclosure. Its mounting/carrier,
+optical gap and actual LED assembly thickness must still be confirmed.
+
+Hardware / assembly proposal
+4 x aluminium shoulder posts: diameter 8 body, diameter 4.5 shoulder x 3.4 long,
+overall length 26.975; tap M2.5 x 0.45 both ends, 6 mm minimum full thread.
+The STEP represents tap drills only; threads are specified here, not modelled.
+4 x M2.5 x 6 pan-head screws from the top; 4 x M2.5 x 6 from the bottom.
+Shoulder posts carry screw preload, rather than clamping the acrylic directly.
+Nominal acrylic-to-metal clearance is 0.2 mm; actual acrylic thickness/retention
+must be checked to prevent rattling or clamping stress.
+5 x diameter 4 x 3 mm aluminium spacers, M2 tapped through; base holes diameter
+2.2, matching PCB holes diameter 2.5 with M2 screws. Use M2 x 4 from below and
+M2 x 4 above the board, checking real thread engagement and purchased hardware.
+Screw heads, rubber feet, encoder knobs, battery, cables and the matrix carrier
+are not included in the exported enclosure assembly. User handles insulation.
+
+Changes from the Fusion holes
+20 source cut loops retained unchanged, including the control deck and grille.
+Four 6.35 mm jack apertures enlarged diameter 12 -> 13 mm, retaining source
+centres. Existing explorer Neutrik meshes intersected the old apertures slightly.
+S1 slot enlarged 0.5 mm at each vertical edge, 4.5 -> 5.5 mm total height.
+The unmodified revJ S1 STEP handle was 0.17 mm above the original aperture.
+Both former bevel touch holes become circular diameter 5.25 top holes at their
+projected XY centres; their original sloping-plane projection would be elliptical.
+The concealed acrylic border has diameter 6 relief holes for those studs.
+
+Verification and limits
+See draft/validation.json, full-pcb-clearance.json and
+explorer-connector-clearance.json. Zero intersections in available source geometry
+do not establish fit for parts missing from that geometry or account for tolerance.
+The current KiCad export omits the four 6.35 mm jacks, two USB-C receptacles and
+SD socket because their source model links were removed. The preserved explorer
+GLB supplies a separate tessellated check for the four jack barrels; that check
+has no detected projected surface outside the enlarged apertures. These connector
+models are not redistributed in the deliverable.
+The USB-C receptacles and SD socket do not reach the wall in the preserved mesh;
+mating-plug/card access is NOT verified by an empty intersection result.
+Encoder header height in the explorer is estimated. It must be confirmed against
+real assembly hardware, along with shaft travel, bushing engagement and knobs.
+Full electronics including user-added modules, battery and cables are not complete
+in the board STEP. There is no claim of full tolerance-stack verification.
+
+Release still requires
+1. Actual matrix/encoder stack and mount verification, including acrylic retention.
+2. USB plug, SD card, audio plug and panel jack nut/bushing access checks.
+3. Fabricator confirms material/temper, sheet tolerance, bend radius, bend allowance,
+   bend sequence/tool access, minimum flange and corner relief feasibility.
+4. Fabricator creates flat patterns from approved formed geometry using its tooling.
+5. Dimensioned tolerances/finish and hardware selections agreed; fit prototype passed.
+
+Contents
+- draft/enclosure-formed.step: enclosure assembly, no PCB or external models.
+- draft/upper-shell.step and lower-tray.step: individual formed metal parts.
+- draft/shouldered-post-qty4.step and pcb-spacer-qty5.step: nominal turned parts.
+- draft/acrylic-window.step and acrylic-window-DRAFT.dxf: separate acrylic geometry.
+- draft/formed-drawings-NOT-A-CUT-FILE.dxf: dimensioned formed reference views.
+- draft/formed-drawings.svg/png and formed-model-preview.png: visual references.
+- JSON files: source hole records and nominal geometry validation.
+No flat metal DXF is supplied. Do not send the formed-view DXF to a cutting machine.
+
+Rebuild
+Use a separate Python environment with cadquery, numpy, shapely, ezdxf, matplotlib.
+Run build_enclosure.py, check_full_pcb.py, check_explorer_connectors.py,
+make_drawings.py, render_model.py from this directory or by absolute path.
+The source/ folder retains private reference exports and is excluded from the
+fabricator review ZIP. Current PCB STEP was regenerated using KiCad CLI.

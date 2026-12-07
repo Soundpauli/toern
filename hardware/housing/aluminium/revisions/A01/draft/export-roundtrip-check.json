@@ -1,0 +1,38 @@
+[
+  {
+    "file": "acrylic-window.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 52792.90141639263
+  },
+  {
+    "file": "enclosure-formed.step",
+    "valid": true,
+    "solid_count": 12,
+    "volume_mm3": 153123.41872116982
+  },
+  {
+    "file": "lower-tray.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 58043.47796867654
+  },
+  {
+    "file": "pcb-spacer-qty5.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 31.667253948184424
+  },
+  {
+    "file": "shouldered-post-qty4.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 1192.8745115404706
+  },
+  {
+    "file": "upper-shell.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 37357.2050201952
+  }
+]

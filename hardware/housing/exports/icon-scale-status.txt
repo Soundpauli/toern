@@ -1,0 +1,1 @@
+OK: 18 desktop icons scaled to 80%; centres, cut geometry and text preserved; Fusion archive and geometry exported.

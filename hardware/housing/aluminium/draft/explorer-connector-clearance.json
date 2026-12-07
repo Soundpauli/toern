@@ -1,0 +1,176 @@
+[
+  {
+    "ref": "J1",
+    "panel": "32_16_5",
+    "triangle_count": 944,
+    "mesh_bounds_internal_mm": [
+      [
+        28.999999973922964,
+        74.01499962598086,
+        -2.405000189989805
+      ],
+      [
+        55.530000820755966,
+        92.21500037401916,
+        17.24628192305566
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": [
+      77.41499990388752,
+      4.03499995291233,
+      88.8150000961125,
+      15.435000145137312
+    ],
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": true,
+    "status": "CHECKED_MESH_CROSSING",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J5",
+    "panel": "32_16_5",
+    "triangle_count": 944,
+    "mesh_bounds_internal_mm": [
+      [
+        28.98101997392296,
+        26.09233862598085,
+        -2.405000189989805
+      ],
+      [
+        55.51102082075597,
+        44.29233937401915,
+        17.24628192305566
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": [
+      29.492338903887507,
+      4.03499995291233,
+      40.89233909611249,
+      15.435000145137312
+    ],
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": true,
+    "status": "CHECKED_MESH_CROSSING",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J6",
+    "panel": "32_16_3",
+    "triangle_count": 944,
+    "mesh_bounds_internal_mm": [
+      [
+        155.65999962598084,
+        72.16999917924404,
+        -2.4050001899898077
+      ],
+      [
+        173.86000037401914,
+        98.70000002607703,
+        17.246281923055644
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": [
+      159.0599999038875,
+      4.03499995291233,
+      170.46000009611248,
+      15.435000145137307
+    ],
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": true,
+    "status": "CHECKED_MESH_CROSSING",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J7",
+    "panel": "32_16_3",
+    "triangle_count": 944,
+    "mesh_bounds_internal_mm": [
+      [
+        132.90499962598085,
+        72.16999917924404,
+        -2.4050001899898077
+      ],
+      [
+        151.10500037401914,
+        98.70000002607703,
+        17.246281923055644
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": [
+      136.3049999038875,
+      4.03499995291233,
+      147.70500009611249,
+      15.435000145137307
+    ],
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": true,
+    "status": "CHECKED_MESH_CROSSING",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J8",
+    "panel": "32_16_3",
+    "triangle_count": 7136,
+    "mesh_bounds_internal_mm": [
+      [
+        113.97500012218953,
+        79.12000012814998,
+        1.5850000002526212
+      ],
+      [
+        127.8369999691844,
+        95.16999987185001,
+        3.6320446145534517
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": null,
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": null,
+    "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J4",
+    "panel": "32_16_5",
+    "triangle_count": 12576,
+    "mesh_bounds_internal_mm": [
+      [
+        31.673999992921946,
+        48.38999995648861,
+        0.7449999887309969
+      ],
+      [
+        39.573999844282866,
+        57.33000004351139,
+        4.8460000746697185
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": null,
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": null,
+    "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  },
+  {
+    "ref": "J33",
+    "panel": "32_16_5",
+    "triangle_count": 12576,
+    "mesh_bounds_internal_mm": [
+      [
+        31.673999992921946,
+        61.99999995648861,
+        0.7449999887309969
+      ],
+      [
+        39.573999844282866,
+        70.94000004351139,
+        4.8460000746697185
+      ]
+    ],
+    "panel_crossing_projected_bounds_mm": null,
+    "uncovered_projected_surface_mm2": 0.0,
+    "pass": null,
+    "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+    "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+  }
+]

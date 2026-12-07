@@ -1,0 +1,20 @@
+[
+  {
+    "part": "upper-shell",
+    "overlap_with_full_revJ_mm3": 0.0,
+    "pass": true,
+    "regions": []
+  },
+  {
+    "part": "lower-tray",
+    "overlap_with_full_revJ_mm3": 0.0,
+    "pass": true,
+    "regions": []
+  },
+  {
+    "part": "acrylic-window",
+    "overlap_with_full_revJ_mm3": 0.0,
+    "pass": true,
+    "regions": []
+  }
+]

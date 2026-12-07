@@ -1,0 +1,286 @@
+{
+  "status": "ENGINEERING DRAFT \u2014 NOT FOR MANUFACTURE",
+  "coordinate_system_STEP": "X=KiCad X, Y=-KiCad Y, Z=height above PCB underside",
+  "nominal_outer_mm": [
+    166.0,
+    182.0,
+    29.975
+  ],
+  "bend_radius_mm_provisional": 1.5,
+  "sheet_thickness_mm": 1.5,
+  "acrylic_top_z_mm": 23.975,
+  "acrylic_bottom_z_mm": 20.775000000000002,
+  "revision": "revJ-A02",
+  "window_fixing": "4 outside screws / 4 underside nuts",
+  "pcb_standoffs_added": 0,
+  "window_posts_added": 0,
+  "base_mounting_holes_added": 0,
+  "shell_interferences": [
+    {
+      "pair": "upper-lower",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "upper-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "lower-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "nut-1-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "nut-2-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "nut-3-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "nut-4-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "screw-1-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "screw-2-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "screw-3-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "pair": "screw-4-acrylic",
+      "overlap_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "source_connector_loops_copied_unchanged": 20,
+  "four_audio_jack_apertures_diameter_mm": 13.0,
+  "S1_slot_height_correction_mm": 1.0,
+  "projected_touch_loops": 2,
+  "pcb_mount_holes": 0,
+  "pending": [
+    "Shell-to-tray closure after window-post removal; no closure hardware has been added",
+    "PCB mounting to be specified by owner, not added by this design",
+    "Fabricator bend radius, material and bend compensation",
+    "Real matrix carrier/support and complete module stack confirmation",
+    "Confirm parts absent from current KiCad STEP using real hardware",
+    "Encoder/header stack and mating plug access",
+    "Physical fit prototype before series release"
+  ],
+  "full_pcb_geometry_checks": [
+    {
+      "part": "upper-shell",
+      "overlap_with_full_revJ_mm3": 0.0,
+      "pass": true,
+      "regions": []
+    },
+    {
+      "part": "lower-tray",
+      "overlap_with_full_revJ_mm3": 0.0,
+      "pass": true,
+      "regions": []
+    },
+    {
+      "part": "acrylic-window",
+      "overlap_with_full_revJ_mm3": 0.0,
+      "pass": true,
+      "regions": []
+    }
+  ],
+  "explorer_connector_checks": [
+    {
+      "ref": "J1",
+      "panel": "32_16_5",
+      "triangle_count": 944,
+      "mesh_bounds_internal_mm": [
+        [
+          28.999999973922964,
+          74.01499962598086,
+          -2.405000189989805
+        ],
+        [
+          55.530000820755966,
+          92.21500037401916,
+          17.24628192305566
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": [
+        77.41499990388752,
+        4.03499995291233,
+        88.8150000961125,
+        15.435000145137312
+      ],
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": true,
+      "status": "CHECKED_MESH_CROSSING",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J5",
+      "panel": "32_16_5",
+      "triangle_count": 944,
+      "mesh_bounds_internal_mm": [
+        [
+          28.98101997392296,
+          26.09233862598085,
+          -2.405000189989805
+        ],
+        [
+          55.51102082075597,
+          44.29233937401915,
+          17.24628192305566
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": [
+        29.492338903887507,
+        4.03499995291233,
+        40.89233909611249,
+        15.435000145137312
+      ],
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": true,
+      "status": "CHECKED_MESH_CROSSING",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J6",
+      "panel": "32_16_3",
+      "triangle_count": 944,
+      "mesh_bounds_internal_mm": [
+        [
+          155.65999962598084,
+          72.16999917924404,
+          -2.4050001899898077
+        ],
+        [
+          173.86000037401914,
+          98.70000002607703,
+          17.246281923055644
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": [
+        159.0599999038875,
+        4.03499995291233,
+        170.46000009611248,
+        15.435000145137307
+      ],
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": true,
+      "status": "CHECKED_MESH_CROSSING",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J7",
+      "panel": "32_16_3",
+      "triangle_count": 944,
+      "mesh_bounds_internal_mm": [
+        [
+          132.90499962598085,
+          72.16999917924404,
+          -2.4050001899898077
+        ],
+        [
+          151.10500037401914,
+          98.70000002607703,
+          17.246281923055644
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": [
+        136.3049999038875,
+        4.03499995291233,
+        147.70500009611249,
+        15.435000145137307
+      ],
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": true,
+      "status": "CHECKED_MESH_CROSSING",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J8",
+      "panel": "32_16_3",
+      "triangle_count": 7136,
+      "mesh_bounds_internal_mm": [
+        [
+          113.97500012218953,
+          79.12000012814998,
+          1.5850000002526212
+        ],
+        [
+          127.8369999691844,
+          95.16999987185001,
+          3.6320446145534517
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": null,
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": null,
+      "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J4",
+      "panel": "32_16_5",
+      "triangle_count": 12576,
+      "mesh_bounds_internal_mm": [
+        [
+          31.673999992921946,
+          48.38999995648861,
+          0.7449999887309969
+        ],
+        [
+          39.573999844282866,
+          57.33000004351139,
+          4.8460000746697185
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": null,
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": null,
+      "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    },
+    {
+      "ref": "J33",
+      "panel": "32_16_5",
+      "triangle_count": 12576,
+      "mesh_bounds_internal_mm": [
+        [
+          31.673999992921946,
+          61.99999995648861,
+          0.7449999887309969
+        ],
+        [
+          39.573999844282866,
+          70.94000004351139,
+          4.8460000746697185
+        ]
+      ],
+      "panel_crossing_projected_bounds_mm": null,
+      "uncovered_projected_surface_mm2": 0.0,
+      "pass": null,
+      "status": "NO_MESH_CROSSES_PANEL; PLUG_ACCESS_NOT_VERIFIED",
+      "limitation": "Existing GLB tessellation, nominal geometry only; no plug-body or manufacturing tolerances"
+    }
+  ],
+  "geometric_checks_passed": true
+}

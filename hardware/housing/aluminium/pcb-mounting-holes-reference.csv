@@ -1,0 +1,11 @@
+revision,reference,pcb_x_mm,pcb_y_mm,drill_mm,coordinate_system
+toern_revH,MountingHole2,118.8,69.6,2.2,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revH,MountingHole1,71.45,74.7,2.2,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revH,MountingHole5,167.55,51.8,2.2,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revH,MountingHole4,34.35,61.85,2.2,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revH,MountingHole3,87.8,44.65,2.2,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revJ,MountingHole4,44.15,48.2,2.5,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revJ,MountingHole2,118.8,69.6,2.5,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revJ,MountingHole1,71.45,74.7,2.5,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revJ,MountingHole5,167.55,51.8,2.5,Native KiCad PCB XY; NOT enclosure coordinates
+toern_revJ,MountingHole3,87.8,44.65,2.5,Native KiCad PCB XY; NOT enclosure coordinates

@@ -1,0 +1,59 @@
+{
+  "revision": "revJ-A02",
+  "release_status": "ENGINEERING DRAFT \u2014 NOT FOR MANUFACTURE",
+  "target_pcb": "toern_revJ",
+  "sheet_material_proposal": "EN AW-5754 H111; supplier to confirm decorative anodising quality",
+  "thickness_mm": 1.5,
+  "inside_bend_radius_mm_provisional": 1.5,
+  "k_factor_provisional": 0.4,
+  "x_min_mm": 28.0,
+  "x_max_mm": 194.0,
+  "pcb_y_front_mm": -82.44,
+  "pcb_y_rear_mm": 99.56,
+  "bottom_outside_z_mm": -4.5,
+  "top_outside_z_mm": 25.475,
+  "joint_gap_mm": 0.2,
+  "matrix_center_pcb_xy_mm": [
+    111.0,
+    -23.2
+  ],
+  "matrix_opening_mm": [
+    160.0,
+    80.6
+  ],
+  "acrylic_size_mm": [
+    162.4,
+    102.4
+  ],
+  "acrylic_thickness_mm": 3.2,
+  "acrylic_top_clearance_mm": 0.0,
+  "window_screws_pcb_xy_mm": [
+    [
+      36.0,
+      -67.2
+    ],
+    [
+      186.0,
+      -67.2
+    ],
+    [
+      36.0,
+      20.8
+    ],
+    [
+      186.0,
+      20.8
+    ]
+  ],
+  "window_screw_clearance_mm": 2.7,
+  "acrylic_screw_clearance_mm": 3.0,
+  "notes": [
+    "Internal modelling coordinates: X=KiCad X, Y=KiCad Y, Z=height above PCB underside. STEP exports use X, -Y, Z to match KiCad STEP.",
+    "Outside screws pass through aluminium and acrylic; separate nuts retain the acrylic from below. No through-body window posts or PCB standoffs.",
+    "Matrix is raised relative to existing case. Its carrier and actual module stack remain to be confirmed.",
+    "No final flat pattern until fabricator confirms bend compensation.",
+    "After removing the through-body posts, shell-to-tray closure is unresolved and must be designed separately; no new fixings have been invented."
+  ],
+  "window_fixing": "Outside M2.5 screws, hex nuts below acrylic",
+  "pcb_mounting": "Owner-specified; no PCB spacers, mounting holes or terminals added"
+}

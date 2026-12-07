@@ -1,0 +1,26 @@
+[
+  {
+    "file": "acrylic-window.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 52943.79839472989
+  },
+  {
+    "file": "enclosure-formed.step",
+    "valid": true,
+    "solid_count": 11,
+    "volume_mm3": 148793.87256027796
+  },
+  {
+    "file": "lower-tray.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 58106.34123767519
+  },
+  {
+    "file": "upper-shell.step",
+    "valid": true,
+    "solid_count": 1,
+    "volume_mm3": 37357.2050201952
+  }
+]

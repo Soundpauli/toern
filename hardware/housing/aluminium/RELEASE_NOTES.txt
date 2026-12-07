@@ -1,0 +1,64 @@
+TOERN revJ A02 — ALUMINIUM ENCLOSURE
+ENGINEERING DRAFT / NOT RELEASED FOR MANUFACTURE
+
+Revision A02 — owner correction
+The rectangular acrylic is held by four screws inserted from outside/top, with
+four separate M2.5 nuts below the acrylic. The previous window support columns
+are removed. No PCB standoffs, distance terminals or PCB mounting holes are added.
+The base is plain: both the five PCB mounting holes and four through-body window
+post holes from A01 have been removed. Original PCB holes are reference data only.
+A01 geometry and notes are retained in revisions/A01, outside this review package.
+
+Nominal enclosure and window
+External enclosure: 166 x 182 x 29.975 mm, excluding heads, knobs and feet.
+Proposed aluminium: EN AW-5754 H111, 1.5 mm; inside bend R1.5 provisional.
+Two folded shells: upper with front/rear folds; lower with left/right folds.
+Rectangular acrylic: 162.4 x 102.4 x 3.2 mm, beneath the metal frame.
+Visible aperture: 160 x 80.6 mm. Nominal acrylic overlap at narrow sides: 1.2 mm.
+Acrylic top at Z23.975 (sheet underside); acrylic bottom at Z20.775.
+Four diameter 3.0 acrylic screw holes align with diameter 2.7 metal holes.
+Two concealed diameter 6 touch-stud relief holes remain.
+The acrylic is a new rectangular part, not direct reuse of the old plate.
+
+Window fastening, outside to inside
+1. M2.5 x 8 pan-head screw, through aluminium from outside.
+2. Aluminium frame, 1.5 mm thick.
+3. Acrylic panel, 3.2 mm thick, directly below frame.
+4. Separate M2.5 hex nut against acrylic underside.
+No long window posts and no connections from these fasteners to the base.
+Screw and nut solids are nominal purchased-hardware envelopes; threads are not
+modelled. Exact fastener selection, acrylic retention and tightening are pending.
+Owner handles isolation. PCB support and attachment are left to the owner.
+
+Source and nominal checks
+Target PCB revJ, owner-confirmed. Coordinate frame matches KiCad STEP:
+X=KiCad X, Y=-KiCad Y, Z above PCB underside.
+Live Fusion source was exported read-only. COMMON_1 and COMMON_2 hole/material
+profiles match the repository. The COMMON discrepancy was isolated to front
+branding classified as cuts; that branding is not cut into the new metal.
+Twenty source cut loops retained unchanged. Four audio jack holes enlarged from
+diameter 12 to 13 mm while retaining source centres, clearing preserved explorer
+barrel meshes. Power-switch slot increased from 4.5 to 5.5 mm height, clearing
+unmodified revJ S1 STEP handle. Former bezel touch holes are circular diameter
+5.25 in the new flat face at their projected XY centres.
+Current KiCad STEP omits some model links. Available source meshes do not establish
+mating USB plug/card clearance, exact purchased components or tolerance stacks.
+See validation.json, full-pcb-clearance.json and explorer-connector-clearance.json.
+
+Unresolved before production
+- Shell-to-tray closure: the A01 posts also joined the shells; their removal leaves
+  closure unfixed. No replacement closure hardware has been invented in A02.
+- Owner PCB mounting and actual matrix/encoder stack and carrier/support.
+- Fastener, nut, jack bushing/nut, plug, SD-card and assembly/tool access.
+- Actual acrylic thickness/retention, tolerances and prototype fit.
+- Fabricator approval of material/temper, sheet tolerances, radii, bend allowance,
+  sequence, tool access, corner reliefs and surface finish.
+No production flat metal DXF is supplied. The formed-view DXF is NOT a cut file.
+
+Package
+Enclosure STEP contains upper shell, lower tray, acrylic, four screws and four
+underside nuts. PCB standoffs and window columns are absent.
+Individual upper-shell, lower-tray and acrylic-window STEP files are included.
+Acrylic-window-DRAFT.dxf is the nominal acrylic contour for review.
+Dimensioned formed-view DXF, SVG/PNG drawings and STEP preview are references.
+Private PCB/source models are excluded from the fabricator review ZIP.

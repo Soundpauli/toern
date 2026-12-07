@@ -1,0 +1,30 @@
+ALUMINIUM ENCLOSURE — SOURCE AUDIT
+STATUS: HOLD / NOT FOR MANUFACTURE
+
+Live Fusion document: toern_final_v3_v118
+Captured UTC: 2026-12-07T10:12:04.460597+00:00
+
+Assembly components:
+MODULAR_STACK_REFERENCE
+PCB_REVH_REFERENCE
+
+Live/stored desktop source comparison:
+COMMON: cut geometry/classification identical = False; live 677, stored 116 cut-classified curves.
+16_16: cut geometry/classification identical = True; live 346, stored 346 cut-classified curves.
+32_16: cut geometry/classification identical = True; live 284, stored 284 cut-classified curves.
+
+Explicit assumptions in live assembly:
+MODULAR_STACK_REFERENCE:1+PCB_M2_STANDOFFS_REFERENCE_LENGTH_ASSUMED (1):1
+MODULAR_STACK_REFERENCE:1+LED_PANEL_REFERENCE_160x80_THICKNESS_ASSUMED_8mm:1
+
+Release blockers:
+Confirm revH or revJ target PCB. Live Fusion assembly uses revH Eurorack reference; inside explorer uses revJ.
+Resolve COMMON sketch mismatch before assigning aluminium cuts.
+Confirm actual desktop matrix assembly thickness, support locations and encoder socket/header stack. Existing explorer header height is estimated.
+Confirm fabricator sheet-metal alloy, temper, thickness, inside bend radius and bend compensation.
+Complete aluminium folded assembly, acrylic frame/fastener design, interference and assembly access verification.
+
+Requirements retained: aluminium enclosure; separate rectangular acrylic matrix cover framed by metal, with screws inserted from outside. Touch/electrical isolation handled by owner.
+No production DXF or validated aluminium STEP has been released. The archived live-source.f3d is the unmodified source, not a new aluminium design.
+Reference hole CSV uses native PCB coordinates and must not be used to drill an enclosure.
+Run: python3 hardware/housing/aluminium/audit_sources.py

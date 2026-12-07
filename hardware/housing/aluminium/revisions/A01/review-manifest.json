@@ -1,0 +1,81 @@
+{
+  "release_status": "ENGINEERING DRAFT \u2014 NOT FOR MANUFACTURE",
+  "files": [
+    {
+      "path": "draft/acrylic-window-DRAFT.dxf",
+      "sha256": "1bb8d10c3bc0d7346634f133c696feaf593ca196113384f5dd6cf7c4afef860b"
+    },
+    {
+      "path": "draft/acrylic-window.step",
+      "sha256": "4af30f33398e833842b0d0bccea606f442aa15cac6566cf2572312d2f3ae52b8"
+    },
+    {
+      "path": "draft/enclosure-formed.step",
+      "sha256": "378a1c33d1ef8c5d8b2aaec8064a91f101a69fc77dfecff49ddc28cf7f1ad694"
+    },
+    {
+      "path": "draft/explorer-connector-clearance.json",
+      "sha256": "c519f6e615ed1ffea42aecae3e35f5a466ea39a9cccd47d1d29fbd5fdbee56b6"
+    },
+    {
+      "path": "draft/export-roundtrip-check.json",
+      "sha256": "47d5e32a31aa074a3c62772f7303425a1a7c51fc7ab9bf3117170d6b63e63d8a"
+    },
+    {
+      "path": "draft/formed-drawings-NOT-A-CUT-FILE.dxf",
+      "sha256": "45d8fcf923a7547b42b0680a659873489e4a46a18fe25067ea5f94dccb46af73"
+    },
+    {
+      "path": "draft/formed-drawings.png",
+      "sha256": "cf9af0092fb03372ed02c15893bba6e6093e1479cbdf75eba5289a25ad7b5dc5"
+    },
+    {
+      "path": "draft/formed-drawings.svg",
+      "sha256": "b7858e26284671be0dec7fceeed6a9f91c0e78585f78c769cb0b5859eb8f9249"
+    },
+    {
+      "path": "draft/formed-model-preview.png",
+      "sha256": "10934e5616e2b2c2ea7202be5d3b66b9ddd518aab4136202f14adda714771746"
+    },
+    {
+      "path": "draft/full-pcb-clearance.json",
+      "sha256": "f026f850c193f5fb126bd21e071ea3f4c0693abc7df5eaa81e3fec702a9a128a"
+    },
+    {
+      "path": "draft/lower-tray.step",
+      "sha256": "a845fde6715c74bb601f6c32c398bbee9f0fe435c01ca40e2ddcbbc41024e45e"
+    },
+    {
+      "path": "draft/pcb-clearance.json",
+      "sha256": "ba9fd1eba50ae3b377809721e1a7cbfa97358d54b37a44bd371a9081f61f1533"
+    },
+    {
+      "path": "draft/pcb-spacer-qty5.step",
+      "sha256": "10c23147d2181f16db59353beea4a41a9997ab19d265700ff4442c3cb17c28b8"
+    },
+    {
+      "path": "draft/shouldered-post-qty4.step",
+      "sha256": "85cf7c5123a13666a79f4c58429699fe6865c3b21f9247f1f22d06e89d84cb84"
+    },
+    {
+      "path": "draft/source-hole-register.json",
+      "sha256": "d86db6a238352e6c96b04271bde9f6b39f35ad9efabe9709b513eaf057156873"
+    },
+    {
+      "path": "draft/upper-shell.step",
+      "sha256": "5430b017e15fdec4d5b31eaea224a045c2add51ce5c95e8fd115605c2b07171d"
+    },
+    {
+      "path": "draft/validation.json",
+      "sha256": "2b7a6a3952aa0916b03ee40674c5be1d4f927d8797befe0e05b481b428e1472a"
+    },
+    {
+      "path": "RELEASE_NOTES.txt",
+      "sha256": "64fd48cfa8058fabb12a830672e2b19d4baaabe9fd78baaa5489d33bb8e4e6ff"
+    },
+    {
+      "path": "design_parameters.json",
+      "sha256": "72f7ab0c9435ad290a650cc50b90e9be248afd753a69dd8dbe2d876340d875d4"
+    }
+  ]
+}

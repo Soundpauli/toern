@@ -1,0 +1,154 @@
+{
+  "release_status": "HOLD \u2014 NOT FOR MANUFACTURE",
+  "live_document": "toern_final_v3_v118",
+  "source_capture_utc": "2026-12-07T10:12:04.460597+00:00",
+  "source_hashes": [
+    {
+      "path": "hardware/PCB/toern_revH/toern_revH.kicad_pcb",
+      "sha256": "2c95339828b629ba7f603f159ad93320ec9286e18b8d08da644adf85783445c5"
+    },
+    {
+      "path": "hardware/PCB/toern_revJ/toern_revJ.kicad_pcb",
+      "sha256": "f6b75733fb2b380e465fe7b50e87d45ed278297d69ec1fa89c2462a1c4670d4d"
+    },
+    {
+      "path": "hardware/housing/exports/fusion_geometry.json",
+      "sha256": "2078632b7b8c88d0be43cfb2ec7d395d70dd743c7963b76f39ec946ba1a5617d"
+    },
+    {
+      "path": "hardware/housing/toern_final_v3_modular.f3d",
+      "sha256": "f24808099df19a4c7fff0f7a17475cb983f574703cec925910ea223dcaa32780"
+    },
+    {
+      "path": "hardware/PCB/toern_revJ/toern_revJ.step",
+      "sha256": "06edaf571fb2c0f7ffa8a64bfb3e371985b83eb3b51d6b4c6d9edfde4918d2d3"
+    },
+    {
+      "path": "tools/board-explorer/assets/housing-32_16.json",
+      "sha256": "182b766e935f0456f26314f91beff89de189d9fa3d82e3ac5559166987fcf275"
+    }
+  ],
+  "sketch_comparison": [
+    {
+      "sketch": "COMMON",
+      "live_curve_count": 1961,
+      "stored_curve_count": 1961,
+      "live_cut_classified_count": 677,
+      "stored_cut_classified_count": 116,
+      "cut_classification_and_geometry_identical": false
+    },
+    {
+      "sketch": "16_16",
+      "live_curve_count": 1928,
+      "stored_curve_count": 1928,
+      "live_cut_classified_count": 346,
+      "stored_cut_classified_count": 346,
+      "cut_classification_and_geometry_identical": true
+    },
+    {
+      "sketch": "32_16",
+      "live_curve_count": 1918,
+      "stored_curve_count": 1918,
+      "live_cut_classified_count": 284,
+      "stored_cut_classified_count": 284,
+      "cut_classification_and_geometry_identical": true
+    }
+  ],
+  "live_assembly_top_level_components": [
+    "MODULAR_STACK_REFERENCE",
+    "PCB_REVH_REFERENCE"
+  ],
+  "explicitly_assumed_assembly_geometry": [
+    "MODULAR_STACK_REFERENCE:1+PCB_M2_STANDOFFS_REFERENCE_LENGTH_ASSUMED (1):1",
+    "MODULAR_STACK_REFERENCE:1+LED_PANEL_REFERENCE_160x80_THICKNESS_ASSUMED_8mm:1"
+  ],
+  "mounting_holes": [
+    {
+      "revision": "toern_revH",
+      "reference": "MountingHole2",
+      "pcb_x_mm": 118.8,
+      "pcb_y_mm": 69.6,
+      "drill_mm": 2.2,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revH",
+      "reference": "MountingHole1",
+      "pcb_x_mm": 71.45,
+      "pcb_y_mm": 74.7,
+      "drill_mm": 2.2,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revH",
+      "reference": "MountingHole5",
+      "pcb_x_mm": 167.55,
+      "pcb_y_mm": 51.8,
+      "drill_mm": 2.2,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revH",
+      "reference": "MountingHole4",
+      "pcb_x_mm": 34.35,
+      "pcb_y_mm": 61.85,
+      "drill_mm": 2.2,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revH",
+      "reference": "MountingHole3",
+      "pcb_x_mm": 87.8,
+      "pcb_y_mm": 44.65,
+      "drill_mm": 2.2,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revJ",
+      "reference": "MountingHole4",
+      "pcb_x_mm": 44.15,
+      "pcb_y_mm": 48.2,
+      "drill_mm": 2.5,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revJ",
+      "reference": "MountingHole2",
+      "pcb_x_mm": 118.8,
+      "pcb_y_mm": 69.6,
+      "drill_mm": 2.5,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revJ",
+      "reference": "MountingHole1",
+      "pcb_x_mm": 71.45,
+      "pcb_y_mm": 74.7,
+      "drill_mm": 2.5,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revJ",
+      "reference": "MountingHole5",
+      "pcb_x_mm": 167.55,
+      "pcb_y_mm": 51.8,
+      "drill_mm": 2.5,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    },
+    {
+      "revision": "toern_revJ",
+      "reference": "MountingHole3",
+      "pcb_x_mm": 87.8,
+      "pcb_y_mm": 44.65,
+      "drill_mm": 2.5,
+      "coordinate_system": "Native KiCad PCB XY; NOT enclosure coordinates"
+    }
+  ],
+  "blocking_inputs": [
+    "Confirm revH or revJ target PCB. Live Fusion assembly uses revH Eurorack reference; inside explorer uses revJ.",
+    "Resolve COMMON sketch mismatch before assigning aluminium cuts.",
+    "Confirm actual desktop matrix assembly thickness, support locations and encoder socket/header stack. Existing explorer header height is estimated.",
+    "Confirm fabricator sheet-metal alloy, temper, thickness, inside bend radius and bend compensation.",
+    "Complete aluminium folded assembly, acrylic frame/fastener design, interference and assembly access verification."
+  ]
+}
