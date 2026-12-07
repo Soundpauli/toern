@@ -70,8 +70,8 @@ def run(context):
   cam=app.activeViewport.camera;cam.isPerspective=False
   cam.eye=adsk.core.Point3D.create(9.125,6.425,60);cam.target=adsk.core.Point3D.create(9.125,6.425,0);cam.upVector=adsk.core.Vector3D.create(0,1,0);cam.isFitView=True
   app.activeViewport.camera=cam;adsk.doEvents();app.activeViewport.refresh();adsk.doEvents()
-  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular_pcb.png'),1800,1300)
-  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d'))):raise RuntimeError('Archive export failed')
+  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_pcb.png'),1800,1300)
+  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d'))):raise RuntimeError('Archive export failed')
   ui.messageBox('Updated current v118 modular sketch: MIDI A, CLCK, SC; IN/OUT replaced with engraved arrow/bar icons. Existing cut geometry and components preserved. Archive and preview exported.')
  except:
   try:sk.isComputeDeferred=False

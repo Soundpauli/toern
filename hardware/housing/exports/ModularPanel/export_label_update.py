@@ -6,7 +6,7 @@ from ezdxf.enums import TextEntityAlignment
 from ezdxf.path import make_path
 from shapely.geometry import LineString,Polygon,Point
 from shapely.ops import unary_union,polygonize_full
-ROOT=Path(__file__).parent;OUT=ROOT.parent.parent
+ROOT=Path(__file__).parent;OUT=ROOT.parent.parent/'modular'
 r=json.loads((ROOT/'label_update_result.json').read_text())
 assert r['cut_geometry_preserved'] and r['original_curves_preserved']
 d=ezdxf.new('R2010');d.units=4;d.header['$MEASUREMENT']=1
@@ -41,7 +41,7 @@ cut_shapes=[Point(*c['circle_mm'][:2]).buffer(c['circle_mm'][2]) for c in r['cur
 for icon in r['direction_icons']:
  shape=unary_union([Polygon(poly) for poly in icon['polylines']])
  assert shape.is_valid and all(shape.distance(c)>1.5 for c in cut_shapes)
-assert zipfile.ZipFile(OUT/'toern_final_v3_modular.f3d').namelist()
+assert zipfile.ZipFile(OUT.parent/'32_16/toern_default.f3d').namelist()
 v=json.loads((ROOT/'validation.json').read_text());v.update({'source_document':r['document'],'current_cut_geometry_preserved':True,'existing_engraving_preserved':True,'label_contents':[t['text'] for t in r['texts']],'IN_OUT_text_removed':True,'direction_icons':['right arrow toward bar (IN)','left arrow away from bar (OUT)'],'direction_icon_stroke_mm':.45,'direction_icon_clearance_verified':True,'midi_type':'A','base_closed_cut_regions':27,'cover_closed_cut_regions':5})
 (ROOT/'validation.json').write_text(json.dumps(v,indent=2)+'\n')
 p=ROOT/'LASER_README.txt';t=p.read_text();start=t.index('PORT LAYOUT');end=t.index('PCB MOUNTING',start)

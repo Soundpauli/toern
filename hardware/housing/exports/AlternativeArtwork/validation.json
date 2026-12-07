@@ -1,0 +1,26 @@
+{
+  "artwork_variant": "default",
+  "cuts_and_cable_slits_preserved": true,
+  "encoder_artwork": false,
+  "touch_circles": true,
+  "sketches": [
+    {
+      "name": "COMMON",
+      "cut_curves": 116,
+      "engraving_curves": 988,
+      "fitted_stroke_deviation_mm2": 0.11523136319471677
+    },
+    {
+      "name": "16_16",
+      "cut_curves": 366,
+      "engraving_curves": 1282,
+      "fitted_stroke_deviation_mm2": 0.5433585119804092
+    },
+    {
+      "name": "32_16",
+      "cut_curves": 304,
+      "engraving_curves": 1337,
+      "fitted_stroke_deviation_mm2": 0.5366606886793104
+    }
+  ]
+}

@@ -7,7 +7,7 @@ from ezdxf.addons import Importer
 from ezdxf.path import make_path
 from shapely.geometry import LineString
 from shapely.ops import unary_union,polygonize_full
-ROOT=Path(__file__).parent;OUT=ROOT.parent.parent
+ROOT=Path(__file__).parent;OUT=ROOT.parent.parent/'modular'
 r=json.loads((ROOT/'mount_update_result.json').read_text())
 assert r['pcb_mounts_preserved']
 def export(data,name,offset=(0,0)):
@@ -85,5 +85,5 @@ with zipfile.ZipFile(OUT/'modular_laser_files.zip','w',zipfile.ZIP_DEFLATED) as 
  for name in ['PCB_MOUNTING_HOLES.csv','validation.json','MIDI_TYPE_A_VERIFICATION.txt']:z.write(ROOT/name,'reference/'+name)
  z.write(OUT/'modular_clearances.dxf','reference/modular_clearances.dxf')
 assert zipfile.ZipFile(OUT/'modular_laser_files.zip').testzip() is None
-assert zipfile.ZipFile(OUT/'toern_final_v3_modular.f3d').namelist()
+assert zipfile.ZipFile(OUT.parent/'32_16/toern_default.f3d').namelist()
 print('Validated: 27 base + 5 front closed cut regions, 4 mm separation, M2.5 clearances/slots, three diameter 11.5 mm audio holes; five M2 PCB holes and engraving preserved.')

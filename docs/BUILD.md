@@ -155,10 +155,10 @@ and rotary/push/RGB behaviour before closing the case.
 
 ## Laser-cut the enclosure
 
-1. Use [`32_16.dxf`](../hardware/housing/32_16.dxf) for the standard 32×16 build,
-   or [`16_16.dxf`](../hardware/housing/16_16.dxf) for the optional smaller build, with
-   [`COMMON.dxf`](../hardware/housing/COMMON.dxf) for the desktop stack.
-   For the 36 HP modular panel use [`modular_2parts.dxf`](../hardware/housing/modular_2parts.dxf)
+1. Use [`32_16.dxf`](../hardware/housing/32_16/32_16.dxf) for the standard 32×16 build,
+   or [`16_16.dxf`](../hardware/housing/32_16/16_16/16_16.dxf) for the optional smaller build, with
+   [`COMMON.dxf`](../hardware/housing/32_16/COMMON.dxf) for the desktop stack.
+   For the 36 HP modular panel use [`modular_2parts.dxf`](../hardware/housing/modular/modular_2parts.dxf)
    (both sheets) or the separate `modular.dxf` and `modular_front.dxf` files.
    Do not cut both the combined file and its separate copies.
 2. Import in **millimetres, 1:1**, with no “fit to page”. Check a known dimension:
@@ -182,7 +182,7 @@ and rotary/push/RGB behaviour before closing the case.
    PCB mounts use **M2 / 2.2 mm holes**; front clamps use **M2.5 / 2.8 mm holes**
    and matching base slots. Provide flush screw heads or an LED spacer gap.
    Check rail/rear component clearance and select spacer/screw lengths from the
-   actual parts, following the [modular laser notes](../hardware/housing/exports/ModularPanel/LASER_README.txt).
+   actual parts, following the [modular laser notes](../hardware/housing/modular/LASER_README.txt).
 
 The older [`tools/case/TOERN_M1_FINAL.dxf`](../tools/case/TOERN_M1_FINAL.dxf)
 and browser case generator use an older board template. Check rev H mounting

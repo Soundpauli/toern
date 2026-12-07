@@ -9,7 +9,7 @@ from matplotlib.patches import Rectangle, Circle, Arc
 from matplotlib import font_manager
 font_manager.fontManager.addfont('/Users/jank/Library/Fonts/SpaceGrotesk-Bold.ttf')
 plt.rcParams['font.family']='Space Grotesk'
-R=Path(__file__).parent;OUT=R.parent.parent
+R=Path(__file__).parent;OUT=R.parent.parent/'modular'
 S={'name':'modular','width':182.5,'height':128.5,'led':[11.25,39,160,80],'pcb':[11.25,43.52,160,70.96],'cut_lines':[],'cut_circles':[],'slots':[],'engrave_lines':[],'labels':[],'clearance_rects':[],'clearance_circles':[],'reference_rects':[],'rack_head_slots':[]}
 def rect(x,y,w,h,lines):
  pts=[(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)];lines.extend([[a,b] for a,b in zip(pts,pts[1:])])

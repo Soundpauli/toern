@@ -86,7 +86,7 @@ def run(context):
    with open(os.path.join(OUT,'icon-scale-validation.json'),'w') as f:json.dump({'document':app.activeDocument.name,'factor':.8,'cut_geometry_preserved':True,'text_preserved':True,'icons':audit},f,indent=2)
   result={'document':app.activeDocument.name,'sketches':[record(sk) for sk in sketches]}
   with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump(result,f,indent=2)
-  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d'))):raise RuntimeError('Archive export failed')
+  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d'))):raise RuntimeError('Archive export failed')
   with open(os.path.join(OUT,'icon-scale-status.txt'),'w') as f:f.write('OK: 18 desktop icons scaled to 80%; centres, cut geometry and text preserved; Fusion archive and geometry exported.')
   ui.messageBox('Desktop icons resized to 80% about their centres in 16_16 and 32_16. Fusion archive and geometry exported. All cut geometry and text preserved.')
  except:

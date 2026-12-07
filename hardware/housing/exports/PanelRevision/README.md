@@ -1,6 +1,6 @@
 # Desktop panel revision — 2026-12-01
 
-Run `PanelRevision.py` through Fusion’s Scripts dialog with the housing document active. It updates the `16_16` and `32_16` source sketches and exports `../fusion_geometry.json` and `../../toern_final_v3_modular.f3d`. Document attributes prevent repeated scaling. A backup archive is written to `/tmp/toern_before_panel_revision.f3d` before the first edit.
+Run `PanelRevision.py` through Fusion’s Scripts dialog with the housing document active. It updates the `16_16` and `32_16` source sketches and exports `../fusion_geometry.json` and `../../32_16/toern_default.f3d`. Document attributes prevent repeated scaling. A backup archive is written to `/tmp/toern_before_panel_revision.f3d` before the first edit.
 
 `outlines.json` contains vector outlines traced from the supplied microphone, line-arrow and chain references, plus the sun and clock. The chain is rotated 90 degrees. Reference icons finish at 3.2256 mm high; existing headphones and chevrons shrink by 20% about their centres. The TŒRN and MIDI logos retain their sizes.
 

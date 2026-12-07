@@ -54,7 +54,7 @@ def run(context):
    root.attributes.add('TOERN',REVISION,json.dumps({k:v for k,v in plan.items() if k!='sketches'}))
   result={'document':app.activeDocument.name,'sketches':[exporter.record(s) for s in sketches.values()]}
   with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump(result,f,indent=2)
-  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
   with open(os.path.join(HERE,'status.txt'),'w') as f:f.write('OK: Three 1.7 mm cable slits at 34.8/38.8/42.8 mm, 8 mm below recessed top edge, in both desktop variants; native source and archive exported.')
   ui.messageBox('Added three 1.7 mm cable slits to each SD-slot wall at 34.8, 38.8 and 42.8 mm from outside-view left. Slits end 8 mm below the recessed top edge. Archive and geometry exported.')
  except:

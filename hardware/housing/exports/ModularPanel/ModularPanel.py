@@ -165,25 +165,25 @@ def run(context):
    cam.eye=adsk.core.Point3D.create(29,-25,34) if iso else adsk.core.Point3D.create(9.125,6.425,60)
    cam.target=adsk.core.Point3D.create(9.125,6.425,0);cam.upVector=adsk.core.Vector3D.create(0,0,1) if iso else adsk.core.Vector3D.create(0,1,0)
    cam.isFitView=True;app.activeViewport.camera=cam;adsk.doEvents();app.activeViewport.refresh();adsk.doEvents()
-  camera();app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular_pcb.png'),1800,1300)
+  camera();app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_pcb.png'),1800,1300)
   # Exploded preview, then restore the assembled stack before exporting.
   def zpose(occ,z):
    t=adsk.core.Matrix3D.create();t.translation=adsk.core.Vector3D.create(0,0,z/10);occ.createForAssemblyContext(stack).transform2=t
   zpose(led,10);zpose(cap,30);zpose(headocc,32);sync();camera(True)
-  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular_stack.png'),1800,1300)
+  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_stack.png'),1800,1300)
   zpose(led,0);zpose(cap,8);zpose(headocc,10);sync()
   try:
    if d.snapshots.hasPendingSnapshot:d.snapshots.add()
   except RuntimeError:pass
   # Rear view makes the component-side orientation visible.
   cam=app.activeViewport.camera;cam.isPerspective=False;cam.eye=adsk.core.Point3D.create(29,-25,-34);cam.target=adsk.core.Point3D.create(9.125,6.425,-2);cam.upVector=adsk.core.Vector3D.create(0,1,0);cam.isFitView=True;app.activeViewport.camera=cam;adsk.doEvents();app.activeViewport.refresh();adsk.doEvents()
-  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular_pcb_rear.png'),1800,1300)
+  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_pcb_rear.png'),1800,1300)
   camera()
   box=pcbocc.boundingBox
   result={'document':app.activeDocument.name,'sketch':sk.name,'curves':sk.sketchCurves.count,'circles':sk.sketchCurves.sketchCircles.count,'texts':sk.sketchTexts.count,'slots':len(data['slots']),'rack_slots':4,'long_slot_mm':data['slots'][-1][2:],'slot_center_mm':data['slots'][-1][:2],'PCB_mount_holes':mount_checks,'PCB_standoff_length_mm_reference':stand_height,'clearance_curves':ref.sketchCurves.count,'pcb_source':STEP,'pcb_body_dimensions_mm':[v*10 for v in dims(board)],'assembly_bounds_mm':{'min_mm':[box.minPoint.x*10,box.minPoint.y*10,box.minPoint.z*10],'max_mm':[box.maxPoint.x*10,box.maxPoint.y*10,box.maxPoint.z*10]},'assembly_fits_panel_xy':box.minPoint.x>=0 and box.maxPoint.x<=18.25 and box.minPoint.y>=0 and box.maxPoint.y<=12.85,'pcb_local_board_bbox_mm':[[bb.minPoint.x*10,bb.minPoint.y*10,bb.minPoint.z*10],[bb.maxPoint.x*10,bb.maxPoint.y*10,bb.maxPoint.z*10]],'pcb_transform_mm':[dx*10,dy*10,dz*10],'depth_reference_only':True,'PCB_orientation':data['PCB_orientation'],'PCB_component_side_normal_world':[pcbocc.transform2.getCell(0,2),pcbocc.transform2.getCell(1,2),pcbocc.transform2.getCell(2,2)],'fonts':list(set(t.fontName for t in sk.sketchTexts)),'label_contents':[t.text for t in sk.sketchTexts],'direction_icons':data.get('direction_icons',[]),'midi_type':data.get('midi_type'),'text_center_checks':text_checks,'font_sizes_mm':data['font_sizes_mm'],'font_weight':'Bold','text_styles':[int(t.textStyle) for t in sk.sketchTexts],'alignment':data['alignment'],'cover_mm':[172,86],'clamp_holes_mm':data['clamp_holes'],'clamp_head_allowance_mm':6,'stack_mm':data['stack_mm'],'logo_source':data['logo_source']}
   with open(os.path.join(ROOT,'result.json'),'w') as f:json.dump(result,f,indent=2)
   manager=d.exportManager
-  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d'))):raise RuntimeError('Archive export failed')
+  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d'))):raise RuntimeError('Archive export failed')
   ui.messageBox('modular updated: MIDI A (verified TRS Type A), CLCK, SC. Shared IN/OUT words replaced with engraved horizontal arrow/bar icons. Archive and previews exported.')
  except:
   for s in made:

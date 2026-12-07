@@ -8,20 +8,20 @@ description: Current desktop and modular source files, manufacturing layers and 
 
 Current sources live in [`hardware/housing/`](https://github.com/Soundpauli/toern/tree/main/hardware/housing). The detailed export and validation workflow is maintained in its [README](https://github.com/Soundpauli/toern/blob/main/hardware/housing/README.md).
 
-Lead with the **32×16 desktop** panel. Retain the `16_16` files for legacy units without treating that geometry as the default. The separate **36 HP modular** panel has its own files and stack; do not apply desktop material/assembly assumptions to it.
+Lead with the **32×16 desktop** panel. The optional `16_16` files live inside the default `32_16` folder. Each size has a matching COMMON file and a maritime subfolder. The separate **36 HP modular** panel has its own files and stack; do not apply desktop material/assembly assumptions to it.
 
 ## Current file inventory
 
 | File | Purpose |
 | --- | --- |
-| [`toern_final_v3_modular.f3d`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/toern_final_v3_modular.f3d) | Current native archive containing desktop and modular sketches/reference assembly |
-| [`COMMON.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/COMMON.dxf) | Shared desktop plates |
-| [`32_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16.dxf) | Current wide-panel variant plates |
-| [`16_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/16_16.dxf) | Legacy narrow-panel variant plates |
-| [`modular.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular.dxf), [`modular_front.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_front.dxf) | Modular base and front clamp |
-| [`modular_2parts.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_2parts.dxf) | Combined modular parts |
-| [`modular_laser_files.zip`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_laser_files.zip) | Modular send-to-laser bundle with its own instructions/fonts/reference data |
-| [`modular_clearances.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular_clearances.dxf) | Reference clearances; not a direct cutting master |
+| [`toern_default.f3d`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16/toern_default.f3d) | Current native archive containing desktop and modular sketches/reference assembly |
+| [`COMMON.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16/COMMON.dxf) | Shared desktop plates |
+| [`32_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16/32_16.dxf) | Current wide-panel variant plates |
+| [`16_16.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/32_16/16_16/16_16.dxf) | Optional narrow-panel variant plates |
+| [`modular.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular/modular.dxf), [`modular_front.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular/modular_front.dxf) | Modular base and front clamp |
+| [`modular_2parts.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular/modular_2parts.dxf) | Combined modular parts |
+| [`modular_laser_files.zip`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular/modular_laser_files.zip) | Modular send-to-laser bundle with its own instructions/fonts/reference data |
+| [`modular_clearances.dxf`](https://github.com/Soundpauli/toern/blob/main/hardware/housing/modular/modular_clearances.dxf) | Reference clearances; not a direct cutting master |
 | `exports/` | Export scripts, raw geometry, nesting and validation artifacts |
 
 For one desktop enclosure, use COMMON once plus the matching variant. The current source README identifies `toern_final_v3_v118` as the Fusion cloud document; edits must be synchronized back to that document and re-exported consistently. Do not mix an old native archive with newly edited DXFs. Historical filenames `Fusion360_project.zip`, `toern_final_v3_v75.f3d` and `TestStueck.dxf` are not present in the current folder and are not current download instructions.

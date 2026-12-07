@@ -1,0 +1,228 @@
+{
+  "default_layout": "32_16",
+  "default_artwork": "functional: menu / eye / REC / heart / fn",
+  "desktop_profiles": [
+    {
+      "size": "32_16",
+      "artwork": "default",
+      "default": true,
+      "files": [
+        {
+          "file": "COMMON.dxf",
+          "sha256": "222fa2e3a93c3abe8cabdd15b8a68857b12fbf13dc52e1af9417ad8526d05e2e",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 116,
+            "GRAVUR": 1061
+          },
+          "parts": 3,
+          "closed_cut_regions": 16,
+          "cut_deviation_from_source_mm": 0.0016375063462067431,
+          "dxf_audit_errors": 0
+        },
+        {
+          "file": "32_16.dxf",
+          "sha256": "e90058a2495f66e3dccc69c2f852f6fec1daf1b81eb4bda5490c72c879d57eb2",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 303,
+            "GRAVUR": 1604
+          },
+          "parts": 5,
+          "closed_cut_regions": 19,
+          "cut_deviation_from_source_mm": 0.0017859837727261672,
+          "dxf_audit_errors": 0
+        }
+      ],
+      "total_parts": 8,
+      "cuts_match_native_source": true,
+      "path": "32_16",
+      "bundle": "toern_32_16_default_laser.zip"
+    },
+    {
+      "size": "16_16",
+      "artwork": "default",
+      "default": false,
+      "files": [
+        {
+          "file": "COMMON.dxf",
+          "sha256": "222fa2e3a93c3abe8cabdd15b8a68857b12fbf13dc52e1af9417ad8526d05e2e",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 116,
+            "GRAVUR": 1061
+          },
+          "parts": 3,
+          "closed_cut_regions": 16,
+          "cut_deviation_from_source_mm": 0.0016375063462067431,
+          "dxf_audit_errors": 0
+        },
+        {
+          "file": "16_16.dxf",
+          "sha256": "05653d1cc8d433847f9e917e2ba812bb6f979ff1868fbc5805720bf809a52208",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 366,
+            "GRAVUR": 1549
+          },
+          "parts": 5,
+          "closed_cut_regions": 19,
+          "cut_deviation_from_source_mm": 0.0017859837727261672,
+          "dxf_audit_errors": 0
+        }
+      ],
+      "total_parts": 8,
+      "cuts_match_native_source": true,
+      "path": "32_16/16_16",
+      "bundle": "toern_16_16_default_laser.zip"
+    },
+    {
+      "size": "32_16",
+      "artwork": "maritime",
+      "default": false,
+      "files": [
+        {
+          "file": "COMMON.dxf",
+          "sha256": "3f3f9a2e7bcd8f647e1f8667fa11c09b5323b109168bb86737b36ac941f8ad43",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 116,
+            "GRAVUR": 1914
+          },
+          "parts": 3,
+          "closed_cut_regions": 16,
+          "cut_deviation_from_source_mm": 0.0016375063462067431,
+          "dxf_audit_errors": 0
+        },
+        {
+          "file": "32_16.dxf",
+          "sha256": "1f1bc2e75e424141844a921eb3b4e6646de784a6f0b8f9ca1877c9d627a0c188",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 303,
+            "GRAVUR": 1882
+          },
+          "parts": 5,
+          "closed_cut_regions": 19,
+          "cut_deviation_from_source_mm": 0.0017859837727261672,
+          "dxf_audit_errors": 0
+        }
+      ],
+      "total_parts": 8,
+      "cuts_match_native_source": true,
+      "path": "32_16/maritime",
+      "bundle": "toern_32_16_maritime_laser.zip"
+    },
+    {
+      "size": "16_16",
+      "artwork": "maritime",
+      "default": false,
+      "files": [
+        {
+          "file": "COMMON.dxf",
+          "sha256": "3f3f9a2e7bcd8f647e1f8667fa11c09b5323b109168bb86737b36ac941f8ad43",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 116,
+            "GRAVUR": 1914
+          },
+          "parts": 3,
+          "closed_cut_regions": 16,
+          "cut_deviation_from_source_mm": 0.0016375063462067431,
+          "dxf_audit_errors": 0
+        },
+        {
+          "file": "16_16.dxf",
+          "sha256": "94fef6b31d5f426920a760480671b25b919206159d566baf15662b2dd17bcf1f",
+          "units": "mm",
+          "scale": "1:1",
+          "dxf_version": "R2010",
+          "entities": {
+            "SCHNITT": 366,
+            "GRAVUR": 1830
+          },
+          "parts": 5,
+          "closed_cut_regions": 19,
+          "cut_deviation_from_source_mm": 0.0017859837727261672,
+          "dxf_audit_errors": 0
+        }
+      ],
+      "total_parts": 8,
+      "cuts_match_native_source": true,
+      "path": "32_16/16_16/maritime",
+      "bundle": "toern_16_16_maritime_laser.zip"
+    }
+  ],
+  "modular": [
+    {
+      "file": "modular.dxf",
+      "sha256": "1eb199c1af65482772d5ad53d11eb8f54a9e208c082355903b6deebcc42b995b",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 58,
+        "GRAVUR": 602
+      },
+      "parts": 1,
+      "closed_cut_regions": 28,
+      "cut_deviation_from_source_mm": null,
+      "dxf_audit_errors": 0
+    },
+    {
+      "file": "modular_front.dxf",
+      "sha256": "c1ce129b00e2a6ca663a705300135446724778d41bce503e90bfaa0de9b363ad",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 8
+      },
+      "parts": 1,
+      "closed_cut_regions": 5,
+      "cut_deviation_from_source_mm": null,
+      "dxf_audit_errors": 0
+    },
+    {
+      "file": "modular_2parts.dxf",
+      "sha256": "13d461d224a170fe70de650ddadc24ccb6f05b54a4cb253474df9fd67f6bd4e3",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 66,
+        "GRAVUR": 602
+      },
+      "parts": 2,
+      "closed_cut_regions": 33,
+      "cut_deviation_from_source_mm": null,
+      "dxf_audit_errors": 0
+    }
+  ],
+  "native_archives": [
+    {
+      "file": "32_16/toern_default.f3d",
+      "sha256": "12be006332beffbc30640bafbf02d2f3f218dc75e88fcdb0bb60a13efbb747be",
+      "bytes": 5380542
+    },
+    {
+      "file": "32_16/maritime/toern_maritime.f3d",
+      "sha256": "d21a3969edfe38f30faae5e9d7d9708bc1ebc835dec3415d9e27cef2eb529cfe",
+      "bytes": 6012977
+    }
+  ]
+}

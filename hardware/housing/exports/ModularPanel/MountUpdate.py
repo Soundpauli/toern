@@ -101,8 +101,8 @@ def run(context):
   cam=app.activeViewport.camera;cam.isPerspective=False
   cam.eye=adsk.core.Point3D.create(9.125,6.425,60);cam.target=adsk.core.Point3D.create(9.125,6.425,0);cam.upVector=adsk.core.Vector3D.create(0,1,0);cam.isFitView=True
   app.activeViewport.camera=cam;adsk.doEvents();app.activeViewport.refresh();adsk.doEvents()
-  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular_pcb.png'),1800,1300)
-  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d'))):raise RuntimeError('Archive export failed')
+  app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_pcb.png'),1800,1300)
+  if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d'))):raise RuntimeError('Archive export failed')
   ui.messageBox('Updated M2.5 front holes diameter 2.8 mm, horizontal base slots 5 x 2.8 mm, three audio holes diameter 11.5 mm. Five PCB M2 holes and all engraving preserved. Reference bodies and archive updated.')
  except:
   with open(os.path.join(ROOT,'mount_error.txt'),'w') as f:f.write(traceback.format_exc())

@@ -1,0 +1,39 @@
+{
+  "size": "32_16",
+  "artwork": "maritime",
+  "default": false,
+  "files": [
+    {
+      "file": "COMMON.dxf",
+      "sha256": "3f3f9a2e7bcd8f647e1f8667fa11c09b5323b109168bb86737b36ac941f8ad43",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 116,
+        "GRAVUR": 1914
+      },
+      "parts": 3,
+      "closed_cut_regions": 16,
+      "cut_deviation_from_source_mm": 0.0016375063462067431,
+      "dxf_audit_errors": 0
+    },
+    {
+      "file": "32_16.dxf",
+      "sha256": "1f1bc2e75e424141844a921eb3b4e6646de784a6f0b8f9ca1877c9d627a0c188",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 303,
+        "GRAVUR": 1882
+      },
+      "parts": 5,
+      "closed_cut_regions": 19,
+      "cut_deviation_from_source_mm": 0.0017859837727261672,
+      "dxf_audit_errors": 0
+    }
+  ],
+  "total_parts": 8,
+  "cuts_match_native_source": true
+}

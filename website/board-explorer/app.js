@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=midi-chevrons-cw20-20261202';
-import { addHousingAssembly } from './housing-assembly.js?v=midi-chevrons-cw20-20261202';
+import { addHousingAssembly } from './housing-assembly.js?v=alternative-controls-20261207';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
 
@@ -660,7 +660,7 @@ window.addEventListener('hashchange',()=>{const ref=decodeURIComponent(location.
 
 async function init(){
  const requestedRef=decodeURIComponent(location.hash.slice(1));
- const response=await fetch('./assets/board-data.json?v=midi-chevrons-cw20-20261202');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
+ const response=await fetch('./assets/board-data.json?v=alternative-controls-20261207');if(!response.ok)throw new Error('Could not load board data');data=await response.json();parts=data.parts;byRef=new Map(parts.map(p=>[p.ref,p]));makeFilters();attachLabels();
  if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  else{renderList();renderInspector();}
  const [gltf,encoderGLTF,rotaryGLTF,housingData]=await Promise.all([

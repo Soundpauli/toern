@@ -1,0 +1,7 @@
+ezdxf
+matplotlib
+numpy
+opencv-python-headless
+rectpack
+shapely
+zstandard

@@ -1190,14 +1190,14 @@ const TOUCH_SPECS=[
   description:'Bottom-right edge capacitive touch stud on the front rim wall (32_16_3) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 2 (Teensy GPIO4). Dedicated to live / fast sample recording on the grid and record mode in the sample browser.',
  },
  {
-  ref:'TOUCH1', wireRef:'TOUCH4', title:'Touch 1 · Singlemode', j13Pin:'4', net:'6_OUT1D', gpio:'GPIO6',
+  ref:'TOUCH2', wireRef:'TOUCH4', title:'Touch 2 · Singlemode', j13Pin:'4', net:'6_OUT1D', gpio:'GPIO6',
   plate:'COMMON_2', side:'left', flagYaw:0.40,
-  description:'Left capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 4 (Teensy GPIO6). Toggles DRAW / SINGLE mode; tap left-first with Touch 2 for the sample browser; hold at power-on for FULL / RAM reset.',
+  description:'Left capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 4 (Teensy GPIO6). Toggles DRAW / SINGLE mode; tap left-first with Touch 1 for the sample browser; hold at power-on for FULL / RAM reset.',
  },
  {
-  ref:'TOUCH2', wireRef:'TOUCH5', title:'Touch 2 · Menu', j13Pin:'5', net:'39_MISO1_OUT1A', gpio:'GPIO39',
+  ref:'TOUCH1', wireRef:'TOUCH5', title:'Touch 1 · Menu', j13Pin:'5', net:'39_MISO1_OUT1A', gpio:'GPIO39',
   plate:'COMMON_2', side:'right', flagYaw:Math.PI,
-  description:'Right capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 5 (Teensy GPIO39). Opens or exits the menu; tap right-first with Touch 1 for filters; flips filter pages.',
+  description:'Right capacitive touch stud on the angled bezel (COMMON_2) with 5.2 mm silver-plated solder lug clamped inside, wired to J13 pin 5 (Teensy GPIO39). Opens or exits the menu; tap right-first with Touch 2 for filters; flips filter pages.',
  },
 ];
 

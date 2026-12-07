@@ -1,0 +1,39 @@
+{
+  "size": "32_16",
+  "artwork": "default",
+  "default": true,
+  "files": [
+    {
+      "file": "COMMON.dxf",
+      "sha256": "222fa2e3a93c3abe8cabdd15b8a68857b12fbf13dc52e1af9417ad8526d05e2e",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 116,
+        "GRAVUR": 1061
+      },
+      "parts": 3,
+      "closed_cut_regions": 16,
+      "cut_deviation_from_source_mm": 0.0016375063462067431,
+      "dxf_audit_errors": 0
+    },
+    {
+      "file": "32_16.dxf",
+      "sha256": "e90058a2495f66e3dccc69c2f852f6fec1daf1b81eb4bda5490c72c879d57eb2",
+      "units": "mm",
+      "scale": "1:1",
+      "dxf_version": "R2010",
+      "entities": {
+        "SCHNITT": 303,
+        "GRAVUR": 1604
+      },
+      "parts": 5,
+      "closed_cut_regions": 19,
+      "cut_deviation_from_source_mm": 0.0017859837727261672,
+      "dxf_audit_errors": 0
+    }
+  ],
+  "total_parts": 8,
+  "cuts_match_native_source": true
+}

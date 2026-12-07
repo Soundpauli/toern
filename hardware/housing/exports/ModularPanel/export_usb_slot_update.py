@@ -14,7 +14,7 @@ from shapely.geometry import LineString
 from shapely.ops import unary_union, polygonize_full
 
 ROOT = Path(__file__).parent
-OUT = ROOT.parent.parent
+OUT=ROOT.parent.parent/'modular'
 
 r = json.loads((ROOT / 'mount_update_result.json').read_text())
 assert r['pcb_mounts_preserved']

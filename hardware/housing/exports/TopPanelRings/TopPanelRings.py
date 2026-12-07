@@ -42,7 +42,7 @@ def run(context):
   with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump(result,f,indent=2)
   report=dict(SPEC,center_mm=exporter.pt(centre),cut_geometry_preserved=True)
   with open(os.path.join(OUT,'top-ring-validation.json'),'w') as f:json.dump(report,f,indent=2)
-  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
   ui.messageBox('Removed the outer top-panel ring. Retained the 4.6 mm centre-diameter ring with 0.30 mm stroke. Fusion archive and geometry exported; cut geometry preserved.')
  except:
   with open('/tmp/toern_top_ring_error.txt','w') as f:f.write(traceback.format_exc())

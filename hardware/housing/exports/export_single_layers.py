@@ -1,14 +1,17 @@
 from pathlib import Path
-import json,math,collections,os,argparse
+import json,math,collections,os,argparse,shutil
 import ezdxf
 ROOT=Path(__file__).resolve().parent
-DEST=ROOT.parent
+DEST=ROOT.parent/'32_16'
 
 def main():
  parser=argparse.ArgumentParser(description='Export laser DXFs from current Fusion geometry (or an explicit snapshot).')
- parser.add_argument('--source',type=Path,default=ROOT)
+ parser.add_argument('--source',type=Path,help='Geometry snapshot directory; inferred from the variant by default')
+ parser.add_argument('--destination',type=Path,default=DEST,help='Default 32_16 housing directory')
+ parser.add_argument('--variant',choices=['default','maritime'],default='default')
  args=parser.parse_args()
- data=json.loads((args.source/'fusion_geometry.json').read_text())
+ source=args.source or (ROOT if args.variant=='default' else DEST/'maritime/source')
+ data=json.loads((source/'fusion_geometry.json').read_text())
  assert {s['name'].upper() for s in data['sketches']}=={'COMMON','16_16','32_16'}
  staged=[]
  for s in data['sketches']:
@@ -39,7 +42,13 @@ def main():
   verify=ezdxf.readfile(file);assert not verify.audit().has_errors
   assert len(verify.modelspace())==len(curves)-removed
   print(name,dict(collections.Counter(e.dxf.layer for e in verify.modelspace())),'duplicate lines removed:',removed)
-  staged.append((file,DEST/file.name))
+  family=args.destination/('16_16' if name=='16_16' else '')
+  if args.variant=='maritime':family=family/'maritime'
+  family.mkdir(parents=True,exist_ok=True)
+  staged.append((file,family/file.name))
  for file,dest in staged:os.replace(file,dest)
- print('Verified and replaced all three DXFs.')
+ common=args.destination/('maritime/COMMON.dxf' if args.variant=='maritime' else 'COMMON.dxf')
+ small=args.destination/'16_16'/('maritime' if args.variant=='maritime' else '')
+ shutil.copy2(common,small/'COMMON.dxf')
+ print('Verified all three DXFs and included COMMON with both sizes:',args.variant)
 if __name__=='__main__':main()

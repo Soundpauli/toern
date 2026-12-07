@@ -34,7 +34,7 @@ def run(context):
     centre_text(sk,tx,82.7,-146.7433926718023)
    design.computeAll();root.attributes.add('TOERN','sd_label_switch_side_20261201','ON/OFF opposite S1 side rotated 180 degrees; SD left of slot')
    with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump({'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]},f,indent=2)
-   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
    status('LABELS_OK')
    ui.messageBox('Moved and rotated ON/OFF; added SD beside slot in both desktop variants. Labels exported. Prepare the text-circle contours, then rerun HoleOutlines.')
    return
@@ -49,7 +49,7 @@ def run(context):
     mat=adsk.core.Matrix3D.create();mat.translation=adsk.core.Vector3D.create((265.7-bx)/10,(-115.3-by)/10,0);sk.move(objs,mat)
    design.computeAll();root.attributes.add('TOERN','onoff_nearer_priority_20261201','ON/OFF moved 2 mm toward S1; rotation preserved')
    with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump({'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]},f,indent=2)
-   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
    status('LABELS_OK')
    ui.messageBox('Moved ON/OFF 2 mm toward S1, keeping its rotation. Prepare the merged switch priority outline, then rerun HoleOutlines.')
    return
@@ -66,7 +66,7 @@ def run(context):
      mat=adsk.core.Matrix3D.create();mat.translation=adsk.core.Vector3D.create((x-bx)/10,(y-by)/10,0);sk.move(objs,mat)
    design.computeAll();root.attributes.add('TOERN','clockface_label_positions_20261201','SD at 10 oclock; ON/OFF at 5 oclock; rotations preserved')
    with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump({'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]},f,indent=2)
-   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
    status('LABELS_OK');ui.messageBox('Moved SD to 10 oclock and ON/OFF to 5 oclock. Exported labels; prepare icon contours and rerun HoleOutlines.')
    return
   if not root.attributes.itemByName('TOERN','angle_refinement_label_clearance_20261201'):
@@ -82,7 +82,7 @@ def run(context):
      mat=adsk.core.Matrix3D.create();mat.translation=adsk.core.Vector3D.create((x-bx)/10,(y-by)/10,0);sk.move(objs,mat)
    design.computeAll();root.attributes.add('TOERN','angle_refinement_label_clearance_20261201','SD 20 degrees CCW; ON/OFF 40 degrees CCW; text rotations preserved')
    with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump({'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]},f,indent=2)
-   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+   assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
    status('LABELS_OK');ui.messageBox('Moved SD 20 degrees CCW and ON/OFF 40 degrees CCW. Exported labels; prepare contours and rerun HoleOutlines.')
    return
   spec=json.load(open(os.path.join(HERE,'outlines.json')));assert len(sketches)==3
@@ -131,7 +131,7 @@ def run(context):
    design.computeAll();root.attributes.add('TOERN',REVISION,'No grille outline. Fixed artwork. 0.9 mm hardware gap; 0.5 mm artwork/edge clearance.')
   status('Exporting Fusion archive and geometry')
   with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump({'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]},f,indent=2)
-  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
   with open(os.path.join(HERE,'validation.json'),'w') as f:json.dump({'revision':REVISION,'gap_mm':spec['gap_mm'],'stroke_mm':spec['stroke_mm'],'artwork_clearance_mm':.5,'panel_clearance_mm':.5,'grille_outlines':False,'top_logo_outline':False,'standard_chevron_circles':True,'clockface_layout':True,'sd_outline_separate':True,'onoff_priority':True,'onoff_outline_clearance_mm':.5,'sd_outline_clearance_mm':.5,'fixed_artwork_reference':'layout-reference.json','cut_geometry_preserved':True,'text_preserved':True,'sketches':[{'name':s['name'],'openings':s['opening_count'],'icons':s['icon_count'],'texts':s['text_count'],'merged_contours':s['merged_contours']} for s in spec['sketches']]},f,indent=2)
   status('OK')
   ui.messageBox('Reduced front logo 20 percent and shifted logo and text left one resized logo width. Archive and geometry exported.')

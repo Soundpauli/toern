@@ -133,7 +133,7 @@ def run(context):
    root.attributes.add('TOERN',adjustment,'CLOCK rotated 180 degrees; ON/OFF moved across S1 and rotated 180 degrees')
   result={'document':app.activeDocument.name,'sketches':[ex.record(s) for s in sketches]}
   with open(os.path.join(OUT,'fusion_geometry.json'),'w') as f:json.dump(result,f,indent=2)
-  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'toern_final_v3_modular.f3d')))
+  assert design.exportManager.execute(design.exportManager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d')))
   for item in audit:
    if item['text']=='ON/OFF':item['center_mm']=[switch_x,-115.3]
   with open(os.path.join(HERE,'validation.json'),'w') as f:json.dump({'revision':REVISION,'clock_rotation_deg':180,'icon_scale':.8,'new_icon_height_mm':spec['height_mm'],'labels':audit,'switch_label':{'font':'Bebas Neue','bold':True,'center_mm':[switch_x,-115.3],'rotation_deg':0,'moved_across_s1':True}},f,indent=2)

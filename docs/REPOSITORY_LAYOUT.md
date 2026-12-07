@@ -7,7 +7,7 @@ toern/
 ├── platformio/              Arduino source, src/, scripts/, config and flash.toern
 ├── hardware/
 │   ├── PCB/
-│   └── housing/             Fusion projects, DXFs, previews and export scripts
+│   └── housing/             Default 32_16 (nested 16_16/maritime), modular files and export scripts
 ├── website/                tracked homepage and board-explorer; other assets/builds ***
 ├── docs/
 │   ├── devdocs/

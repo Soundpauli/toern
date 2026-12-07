@@ -439,9 +439,9 @@ def run(context):
         adsk.doEvents()
         app.activeViewport.refresh()
         adsk.doEvents()
-        app.activeViewport.saveAsImageFile(os.path.join(HOUSING, 'modular_pcb.png'), 1800, 1300)
+        app.activeViewport.saveAsImageFile(os.path.join(HOUSING,'modular','modular_pcb.png'), 1800, 1300)
 
-        if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING, 'toern_final_v3_modular.f3d'))):
+        if not manager.execute(manager.createFusionArchiveExportOptions(os.path.join(HOUSING,'32_16','toern_default.f3d'))):
             raise RuntimeError('Archive export failed')
 
         ui.messageBox(
@@ -449,7 +449,7 @@ def run(context):
             '- Modular: 4x rail slots 5.5 x 3.4 mm, 11 x 12 mm slot at (136.5, 13.0), Ø 11.5 mm USB-C M11 hole at (136.5, 28.0), revJ MountingHole4 at (24.42, 66.68)\n'
             '- 16_16 & 32_16 top-left wall: 27.61 x 6.00 mm USB-C slot, aligned 5.04 mm HP + arrow, 2/3-size HOST/POWER\n'
             '- 16_16 & 32_16 mid-left wall: aligned 5.04 mm mic + arrow, SD card slot 16.0 x 2.3 mm (+0.2 mm toward center)\n\n'
-            'Exported toern_final_v3_modular.f3d & modular_pcb.png. Press Cmd+S to save cloud version.'
+            'Exported 32_16/toern_default.f3d & modular/modular_pcb.png. Press Cmd+S to save cloud version.'
         )
     except Exception:
         with open(os.path.join(MODULAR_DIR, 'usb_slot_error.txt'), 'w') as f:

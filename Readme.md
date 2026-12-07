@@ -132,7 +132,7 @@ Open source as always: schematics, code, and design files are here for you to po
 |------|----------|
 | `platformio/` | Arduino sketch tabs, headers, custom audio in `src/`, build scripts and `platformio.ini` |
 | `hardware/PCB/` | KiCad boards, schematics, manufacturing files and [purchasing BOMs](hardware/PCB/BOM/README.md) |
-| `hardware/housing/` | Fusion archives, laser DXFs and panel previews |
+| `hardware/housing/` | Default 32×16 housing, nested 16×16 option, maritime variants, modular DXFs and local Fusion archives |
 | `docs/devdocs/` | Developer documentation → [docs.toern.live](https://docs.toern.live/) |
 | `docs/handbook/` | Operator handbook → [handbook.toern.live](https://handbook.toern.live/) |
 | `docs/BUILD.md`, `docs/info.md` | Hardware assembly and firmware build instructions |

@@ -119,7 +119,8 @@ def generate(parts,count=4,gap=4):
  min_margin=min(min(p.bounds[0],p.bounds[1],750-p.bounds[2],500-p.bounds[3]) for _,_,p in placed)
  assert min_gap>=gap-1e-5 and min_margin>=4-1e-5,(min_gap,min_margin)
  assert all(box(0,0,750,500).covers(p) for _,_,p in placed)
- out=ROOT/f'TOERN_COMMON_32_16_750x500_{count}sets.dxf'
+ production=ROOT.parent/'32_16/production';production.mkdir(parents=True,exist_ok=True)
+ out=production/f'TOERN_COMMON_32_16_750x500_{count}sets.dxf'
  doc.set_modelspace_vport(height=530,center=(375,250));doc.saveas(out)
  audit=ezdxf.readfile(out).audit();assert not audit.has_errors
  ax.set_xlim(-7,757);ax.set_ylim(-7,507);ax.set_aspect('equal');ax.set_xlabel('mm');ax.set_ylabel('mm')
