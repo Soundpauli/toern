@@ -17,7 +17,7 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261205routing"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -247,7 +247,7 @@
           <section class="hb-sub" id="side">
             <h2 data-hb-copy="midi.064">TRIG — selected-voice trigger output</h2>
             <p class="lede" data-hb-copy="midi.065">5&nbsp;V trigger on <strong>SIDEC-5V (J27)</strong> when the selected voice is triggered by the sequencer or a fill. Painting, auditioning and live MIDI do not pulse J27. This is a trigger signal for external equipment, not built-in sidechain compression. Pulse width follows <a href="#ppqn">PQ-O</a>; J27 always uses positive polarity (idle low).</p>
-            <p>For a silent sidechain source, open <strong>ETC → ADV → 2-CH → CH</strong>, select this TRIG channel with encoder 1, then choose <strong>SC</strong> (sidechain only) with encoder 2. SC generates sequencer/fill trigger pulses without starting audio for this voice, and silences its existing effects tail. All other channels retain their audio and routing. This choice is available only to the current TRIG channel.</p>
+            <p data-hb-copy="midi.sc">For a silent sidechain source, open <strong>ETC → ADV → 2-CH → CH</strong>, select this TRIG channel with encoder 1, then choose <strong>SC</strong> (sidechain only) with encoder 2. SC generates sequencer/fill trigger pulses without starting audio for this voice, and silences its existing effects tail. All other channels retain their audio and routing. This choice is available only to the current TRIG channel in CH mode. Choose L/R/LR to restore its audio. Moving TRIG to another voice or turning TRIG off restores the previous voice’s saved route. See the <a href="audiopath.html#output">output-mode table and silent-kick example</a>.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="md_side" width="640" height="320" role="img" aria-label="MIDI TRIG"></canvas>
@@ -313,7 +313,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="song.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Song</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261204release" defer></script>
+      <script src="handbook-led.js?v=20261205routing" defer></script>
     </div>
   </div>
 </div>

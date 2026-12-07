@@ -35,8 +35,8 @@ html, inspector_count = re.subn(r'(<aside\b[^>]*\bid="inspector"[^>]*)(>)',
                     + match.group(1) + ' inert>', html)
 assert inspector_count == 1, 'Expected one inspector in the website embed'
 html = re.sub(r' <header>.*?</header>\n', '', html)
-html = html.replace('<link rel="stylesheet" href="brand.css?v=midi-chevrons-cw20-20261202">',
-                    '<link rel="stylesheet" href="brand.css?v=midi-chevrons-cw20-20261202">\n <link rel="stylesheet" href="embed.css">')
+html = html.replace('<link rel="stylesheet" href="brand.css?v=warft-front-smaller-left-20261202">',
+                    '<link rel="stylesheet" href="brand.css?v=warft-front-smaller-left-20261202">\n <link rel="stylesheet" href="embed.css">')
 html = html.replace('scroll to zoom', 'Ctrl/⌘ + scroll to zoom')
 html = html.replace(' <script type="module" src="app.js?v=alternative-controls-20261207"></script>',
                     ' <script type="module" src="app.js?v=alternative-controls-20261207"></script>\n <script src="embed.js" defer></script>')

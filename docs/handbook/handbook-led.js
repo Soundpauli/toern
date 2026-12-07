@@ -881,9 +881,8 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       m.menuColors = true;
       largeInd4Parent(m, 14);
       drawSubmenuDots16(m, 7, 10, 14);
-      const tc = menuTextFromCol(14);
-      drawText(m, "2-CH", 2, 10, tc[0], tc[1], tc[2]);
-      drawText(m, "M+P", 2, 3, 0, 120, 0);
+      drawText(m, "CH01", 1, 10, 255, 255, 0);
+      drawText(m, "SC", 2, 3, 255, 0, 0);
       m.indL(3, "G");
     },
     vol_spkr(m) {

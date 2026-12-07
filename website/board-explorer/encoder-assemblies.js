@@ -1,4 +1,4 @@
-import { ENCODER_COLORS, createEncoderPlaybackLight } from './encoder-lighting.js?v=midi-chevrons-cw20-20261202';
+import { ENCODER_COLORS, createEncoderPlaybackLight } from './encoder-lighting.js?v=warft-front-smaller-left-20261202';
 import * as THREE from 'three';
 
 function makeEncoderThreadGeometry(){

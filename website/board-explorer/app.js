@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addEncoderAssemblies } from './encoder-assemblies.js?v=midi-chevrons-cw20-20261202';
+import { addEncoderAssemblies } from './encoder-assemblies.js?v=warft-front-smaller-left-20261202';
 import { addHousingAssembly } from './housing-assembly.js?v=alternative-controls-20261207';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';

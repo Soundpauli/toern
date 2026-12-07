@@ -1,4 +1,4 @@
-import { createEncoderPlaybackLight } from './encoder-lighting.js?v=midi-chevrons-cw20-20261202';
+import { createEncoderPlaybackLight } from './encoder-lighting.js?v=warft-front-smaller-left-20261202';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createLaserCutFinish } from './laser-cut-finish.js';

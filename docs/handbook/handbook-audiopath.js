@@ -352,8 +352,9 @@
         { id: "m0", l: "mixer0", s: "preview", k: "source", c: 0, r: 2 },
         { id: "m1", l: "mixer1", s: "ch 1–4", k: "bus", c: 0, r: 0 },
         { id: "m2", l: "mixer2", s: "ch 5–8", k: "bus", c: 0, r: 3 },
-        { id: "l", l: "mixer_stereoL", s: "→ i2s1 ch1", k: "mix", c: 1, r: 1 },
-        { id: "r", l: "mixer_stereoR", s: "→ i2s1 ch0", k: "mix", c: 1, r: 2 },
+        { id: "l", l: "mixer_stereoL", s: "RIGHT · I2S/USB 1", k: "mix", c: 1, r: 1 },
+        { id: "r", l: "mixer_stereoR", s: "LEFT · I2S/USB 0", k: "mix", c: 1, r: 2 },
+        { id: "custom", l: "CH voice routes", s: "1–8 / 11 / 13 / 14", k: "bus", c: 0, r: 4 },
         { id: "dac", l: "i2s1", s: "SGTL5000", k: "out", c: 2, r: 1, h: 2 }
       ],
       edges: [
@@ -363,6 +364,8 @@
         { from: "m0", to: "r", label: "in1" },
         { from: "m1", to: "l", label: "in2 L+R" },
         { from: "m2", to: "r", label: "in2 L+R" },
+        { from: "custom", to: "l", label: "CH: R / LR" },
+        { from: "custom", to: "r", label: "CH: L / LR" },
         { from: "l", to: "dac" },
         { from: "r", to: "dac" }
       ]

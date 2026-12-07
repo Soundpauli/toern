@@ -805,6 +805,7 @@ html.rotate-gate-on body {
   display: grid;
   place-items: center;
   padding: 24px;
+  overflow-y: auto;
   background: rgba(20, 22, 26, 0.55);
   backdrop-filter: blur(2px);
 }
@@ -812,7 +813,10 @@ html.rotate-gate-on body {
 .welcome-modal[hidden] { display: none; }
 
 .welcome-card {
-  width: min(440px, 100%);
+  width: min(880px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 28px 28px 24px;
   background: #fff;
   color: #1d2027;

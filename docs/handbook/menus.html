@@ -17,7 +17,7 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261205routing"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -718,9 +718,9 @@
                               <li><strong>OFF</strong> — mono centre</li>
                               <li><strong>M+P</strong> — separate main mix and preview</li>
                               <li><strong>L+R</strong> — legacy sample-bank split</li>
-                              <li><strong>CH</strong> — assign each voice to L, R or both; encoder 1 selects voice, encoder 2 sets side</li>
+                              <li><strong>CH</strong> — assign each voice to L, R or LR; the MIDI TRIG voice also offers SC (sidechain only). Encoder 1 selects voice, encoder 2 sets destination, encoder 3 selects the routing mode</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.024">Firmware routing is on <a href="audiopath.html#output">Audio path → stereo out</a>: OFF = main+preview both sides; M+P = main L / preview R; L+R = voices 1–4 L, 5–8 R (synths drop out).</span>
+                            <span class="how" data-hb-copy="menus.024">Firmware routing is on <a href="audiopath.html#output">Audio path → stereo out</a>: OFF = main+preview both sides; M+P = preview left / main right; L+R = voices 5–8 left, 1–4 right (synths drop out). CH assigns physical L/R/LR independently, with SC available only for MIDI → TRIG.</span>
                           </span>
                         </li>
 <li>
@@ -775,7 +775,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="reference.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Screen index</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261204release" defer></script>
+      <script src="handbook-led.js?v=20261205routing" defer></script>
     </div>
   </div>
 </div>
