@@ -6,12 +6,12 @@ The standard build uses **one 32×16 LED panel**.
 
 | File | Use |
 |---|---|
-| [Production BOM](../toern_revH/jlcpcb/production_files/BOM-toern_revH.csv) | Upload with the matching [CPL](../toern_revH/jlcpcb/production_files/CPL-toern_revH.csv) and [Gerbers](../toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip) |
+| [Production BOM](../backups/toern_revH/jlcpcb/production_files/BOM-toern_revH.csv) | Upload with the matching [CPL](../backups/toern_revH/jlcpcb/production_files/CPL-toern_revH.csv) and [Gerbers](../backups/toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip) |
 | [preorder-parts.csv](preorder-parts.csv) | Parts to pre-order or source for JLCPCB assembly |
 | [assembly-sourcing.csv](assembly-sourcing.csv) | Complete production parts list, quantities, LCSC IDs and assembly responsibilities |
 | [hand-solder-parts.csv](hand-solder-parts.csv) | Four separately purchased Teensy carrier sockets to solder at J28–J31 |
 | [additional-purchased-parts.csv](additional-purchased-parts.csv) | Teensy, PSRAM, encoders, 32×16 panel, touchpads/inlay, cables, speaker and enclosure hardware |
-| [Older KiCad CSV](../toern_revH/toern_revH.csv) | Reference only: differs from the production export in values, references and quantities |
+| [Older KiCad CSV](../backups/toern_revH/toern_revH.csv) | Reference only: differs from the production export in values, references and quantities |
 
 ## Pre-order or source for JLCPCB assembly
 

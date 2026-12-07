@@ -6,7 +6,7 @@ description: How toern.ino pin defines line up with toern_revH nets.
 
 # Firmware ↔ rev H pin map
 
-Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino). Net names below match the rev H netlist (`hardware/PCB/toern_revH/toern_revH.net`). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
+Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino). Net names below match the rev H netlist (`hardware/PCB/backups/toern_revH/toern_revH.net`). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/schematic.pdf) wins if a silk label disagrees.
 
 Hardware selection lives in `toern_hardware.h`: `exttouch=false` selects the
 capacitive panel; `exttouch=true` selects grounded buttons A–D and approximately

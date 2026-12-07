@@ -21,7 +21,7 @@ import wx
 import pcbnew as pcb
 
 ROOT = Path(__file__).resolve().parents[2]
-PROJECT = ROOT / 'hardware/PCB/toern_revH'
+PROJECT = ROOT / 'hardware/PCB/backups/toern_revH'
 NAME = 'toern_revH'
 CLI = os.environ.get('KICAD_CLI', '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli')
 # Assembly responsibilities: hardware/PCB/BOM/README.md.

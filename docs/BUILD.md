@@ -25,15 +25,15 @@ The older `toern_revH.csv` differs from the production BOM (including resistor
 values and quantities). Use the matching production BOM/CPL/Gerbers together;
 review them against the KiCad board before manufacturing.
 
-Upload [`hardware/PCB/toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip`](../hardware/PCB/toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip).
+Upload [`hardware/PCB/backups/toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip`](../hardware/PCB/backups/toern_revH/jlcpcb/production_files/GERBER-toern_revH.zip).
 
 | | |
 |---|---|
 | Layers | 4 |
 | Thickness | 1.6 mm |
-| BOM | [`BOM-toern_revH.csv`](../hardware/PCB/toern_revH/jlcpcb/production_files/BOM-toern_revH.csv) |
-| Placement | [`CPL-toern_revH.csv`](../hardware/PCB/toern_revH/jlcpcb/production_files/CPL-toern_revH.csv) |
-| Schematic | [`schematic.pdf`](../hardware/PCB/toern_revH/schematic.pdf) |
+| BOM | [`BOM-toern_revH.csv`](../hardware/PCB/backups/toern_revH/jlcpcb/production_files/BOM-toern_revH.csv) |
+| Placement | [`CPL-toern_revH.csv`](../hardware/PCB/backups/toern_revH/jlcpcb/production_files/CPL-toern_revH.csv) |
+| Schematic | [`schematic.pdf`](../hardware/PCB/backups/toern_revH/schematic.pdf) |
 
 Order the carrier assembled, including the chip parts, pogo pins, audio/MIDI jacks, encoder sockets, JST-PH headers, power switch and microphone. If the quote substitutes the codec or the charger, stop and check the footprint. Those two packages are unforgiving.
 

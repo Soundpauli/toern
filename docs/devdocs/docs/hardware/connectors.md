@@ -18,7 +18,7 @@ Use the [board explorer guide](./board-explorer) to inspect net peers and revisi
 
 ## Retained carrier electrical tables
 
-Pin tables below follow the **rev H netlist** (`toern_revH.net`). Teensy pin names use the schematic global-label style (`18_A4_SDA` = digital pin 18 / A4 / SDA, etc.). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) wins if a silk label disagrees.
+Pin tables below follow the **rev H netlist** (`toern_revH.net`). Teensy pin names use the schematic global-label style (`18_A4_SDA` = digital pin 18 / A4 / SDA, etc.). The [schematic PDF](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/schematic.pdf) wins if a silk label disagrees.
 
 For *which jack is which on the finished box*, see the handbook hardware page — this doc is the electrical map.
 
@@ -138,7 +138,7 @@ Same I²C bus as the encoder chain (distinct 7-bit addresses).
 
 ## Schematic PDF
 
-Full readable schematic: [`hardware/PCB/toern_revH/schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf).
+Full readable schematic: [`hardware/PCB/backups/toern_revH/schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/schematic.pdf).
 
 ## Audio routing versus connector wiring
 

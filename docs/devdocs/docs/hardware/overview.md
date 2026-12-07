@@ -35,15 +35,15 @@ A custom carrier that mounts a **Teensy 4.1** and an **SGTL5000** codec, and bri
 
 Board stackup: **4-layer**, **1.6 mm** (`F.Cu` / `In1.Cu` / `In2.Cu` / `B.Cu`).
 
-## Files in `hardware/PCB/toern_revH/`
+## Files in `hardware/PCB/backups/toern_revH/`
 
 | Path | Role |
 |------|------|
-| [`toern_revH.kicad_pro`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/toern_revH.kicad_pro) / `.kicad_sch` / `.kicad_pcb` | KiCad project (schematic + layout) |
-| [`schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/schematic.pdf) | Plot of the schematic |
-| [`Gerber/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revH/Gerber) | Gerber + drill export |
-| [`jlcpcb/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/toern_revH/jlcpcb) | JLCPCB-oriented gerbers, BOM, CPL |
-| [`teensy/teensy.kicad_sym`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/toern_revH/teensy/teensy.kicad_sym) | Teensy 4.1 symbol, vendored so the schematic opens off this repo |
+| [`toern_revH.kicad_pro`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/toern_revH.kicad_pro) / `.kicad_sch` / `.kicad_pcb` | KiCad project (schematic + layout) |
+| [`schematic.pdf`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/schematic.pdf) | Plot of the schematic |
+| [`Gerber/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/backups/toern_revH/Gerber) | Gerber + drill export |
+| [`jlcpcb/`](https://github.com/Soundpauli/toern/tree/main/hardware/PCB/backups/toern_revH/jlcpcb) | JLCPCB-oriented gerbers, BOM, CPL |
+| [`teensy/teensy.kicad_sym`](https://github.com/Soundpauli/toern/blob/main/hardware/PCB/backups/toern_revH/teensy/teensy.kicad_sym) | Teensy 4.1 symbol, vendored so the schematic opens off this repo |
 | `LIB_*`, `TPS22918DBVR/`, `SJ1-3533/` | Local footprints / symbols for key parts. The `LIB_*` trees also contain unused EasyEDA / Eagle / Altium exports |
 | `toern_revH-backups/` | KiCad autosave archives |
 
