@@ -1,0 +1,2380 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-07T15:33:49+0100",
+    "kicad_version": "9.0.5",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/4e740c49-d4f0-4138-8338-bf55423f3932",
+            "violations": [
+                {
+                    "description": "Pins of type Output and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U6 Pin 47 [GND, Output, Line]",
+                            "pos": {
+                                "x": 2.4511,
+                                "y": 0.4318
+                            },
+                            "uuid": "dbe1d973-4b0d-4cf5-96ed-bde2fce043bb"
+                        },
+                        {
+                            "description": "Symbol U4 Pin 4 [gnd, Power output, Line]",
+                            "pos": {
+                                "x": 0.9779,
+                                "y": 1.1176
+                            },
+                            "uuid": "f543eb9f-9e27-47c7-9f42-1b849f2a5525"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR059 Pin 1 [Power input, Line]",
+                            "pos": {
+                                "x": 1.3843,
+                                "y": 3.0988
+                            },
+                            "uuid": "73064f33-8e5b-4a82-91e7-7936d8657119"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                },
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR086 Hidden pin 1 [+5V, Power input, Line]",
+                            "pos": {
+                                "x": 3.4544,
+                                "y": 2.8067
+                            },
+                            "uuid": "ad0c1c10-6464-4103-acc5-53d8b748ef57"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                },
+                {
+                    "description": "Symbol 'USB_C_Receptacle_USB2.0' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol J4 [USB_C_Receptacle_USB2.0]",
+                            "pos": {
+                                "x": 0.4191,
+                                "y": 0.4445
+                            },
+                            "uuid": "40115b04-8741-48f7-b638-357d6df13fbd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR032 [GND]",
+                            "pos": {
+                                "x": 0.7112,
+                                "y": 0.3556
+                            },
+                            "uuid": "0e628598-5d64-45b2-b82a-f20e326885f9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR033 [GND]",
+                            "pos": {
+                                "x": 0.4191,
+                                "y": 0.7112
+                            },
+                            "uuid": "c5e43c17-f8b8-4545-a8d5-9f1cf12c953f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'myLibKicad'.",
+                    "items": [
+                        {
+                            "description": "Symbol U4 [TLP2361V4_E]",
+                            "pos": {
+                                "x": 0.799846,
+                                "y": 0.9906
+                            },
+                            "uuid": "b3ef7ea1-856d-4570-9aba-b77d2cc3a4a1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library '2023-10-22_10-01-06'",
+                    "items": [
+                        {
+                            "description": "Symbol U4 [TLP2361V4_E]",
+                            "pos": {
+                                "x": 0.799846,
+                                "y": 0.9906
+                            },
+                            "uuid": "b3ef7ea1-856d-4570-9aba-b77d2cc3a4a1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Pins of type Unspecified and Passive are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U4 Pin 1 [1, Unspecified, Line]",
+                            "pos": {
+                                "x": 0.7747,
+                                "y": 1.016
+                            },
+                            "uuid": "139cbb4f-d2ec-4c06-bbd9-58a455a19745"
+                        },
+                        {
+                            "description": "Symbol D1 Pin 1 [K, Passive, Line]",
+                            "pos": {
+                                "x": 0.7112,
+                                "y": 1.0414
+                            },
+                            "uuid": "434d005b-eb77-4ea2-9f22-3e1f3b9645a7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR022 [+3.3V]",
+                            "pos": {
+                                "x": 1.0287,
+                                "y": 0.8636
+                            },
+                            "uuid": "c2b2143e-39b3-481e-8efa-082057c4381d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Pins of type Unspecified and Passive are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U4 Pin 3 [3, Unspecified, Line]",
+                            "pos": {
+                                "x": 0.7747,
+                                "y": 1.1176
+                            },
+                            "uuid": "96a442dd-c406-4bae-bb1c-8559dfc562b1"
+                        },
+                        {
+                            "description": "Symbol D1 Pin 2 [A, Passive, Line]",
+                            "pos": {
+                                "x": 0.7112,
+                                "y": 1.1176
+                            },
+                            "uuid": "6b747bba-1b30-48b7-bb0b-493ae038ca56"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Pins of type Unspecified and Passive are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U4 Pin 6 [vcc, Unspecified, Line]",
+                            "pos": {
+                                "x": 0.9779,
+                                "y": 1.016
+                            },
+                            "uuid": "2105b15d-8913-4b6f-90f5-d7edee044c27"
+                        },
+                        {
+                            "description": "Symbol C14 Pin 2 [Passive, Line]",
+                            "pos": {
+                                "x": 1.0922,
+                                "y": 0.9144
+                            },
+                            "uuid": "6d58bd27-3e90-49e2-92e7-445c0bf3005b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR025 [+3.3V]",
+                            "pos": {
+                                "x": 0.5207,
+                                "y": 1.3208
+                            },
+                            "uuid": "a7a1054f-62f8-4a1a-b425-f7ceca73f0cb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR023 [GND]",
+                            "pos": {
+                                "x": 1.0922,
+                                "y": 0.9906
+                            },
+                            "uuid": "167871cf-b492-4d17-82f8-7dba48d51dce"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR026 [GND]",
+                            "pos": {
+                                "x": 0.4191,
+                                "y": 1.4478
+                            },
+                            "uuid": "cdb7bcdb-3f59-4c4a-a02b-70238eb241d8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Both +3.3V and VCC are attached to the same items; +3.3V will be used in the netlist",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0118 Hidden pin 1 [+3.3V, Power input, Line]",
+                            "pos": {
+                                "x": 4.4831,
+                                "y": 3.3528
+                            },
+                            "uuid": "1cce79c8-fb72-473f-a2f4-ac8567e02c68"
+                        },
+                        {
+                            "description": "Symbol U5 Hidden pin 5 [VCC, Power input, Line]",
+                            "pos": {
+                                "x": 0.4953,
+                                "y": 1.4732
+                            },
+                            "uuid": "3aca3e71-3b18-4606-ab4b-f27c0e549dc1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "multiple_net_names"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR024 [GND]",
+                            "pos": {
+                                "x": 1.0414,
+                                "y": 1.1684
+                            },
+                            "uuid": "f98fdbce-6a16-496c-9377-dcbbb01eb5bb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '74LVC2G14' doesn't match copy in library '74xGxx'",
+                    "items": [
+                        {
+                            "description": "Symbol U5 [74LVC2G14]",
+                            "pos": {
+                                "x": 0.4953,
+                                "y": 1.4986
+                            },
+                            "uuid": "e69ac5f9-48df-4b99-b675-089457434850"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 0.0318 mm",
+                            "pos": {
+                                "x": 0.5588,
+                                "y": 1.4986
+                            },
+                            "uuid": "09cecd42-a396-432a-a0c1-2f708e046756"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 0.0063 mm",
+                            "pos": {
+                                "x": 0.4953,
+                                "y": 1.5367
+                            },
+                            "uuid": "1249fc21-45fc-46f1-ba56-40aaadf15075"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Vertical Wire, length 0.0318 mm",
+                            "pos": {
+                                "x": 0.50165,
+                                "y": 1.5367
+                            },
+                            "uuid": "637874fa-3282-459a-8a53-5ca7cb56067f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol '74LVC2G14' doesn't match copy in library '74xGxx'",
+                    "items": [
+                        {
+                            "description": "Symbol U5 [74LVC2G14]",
+                            "pos": {
+                                "x": 0.66675,
+                                "y": 1.4986
+                            },
+                            "uuid": "1ba85299-741e-43aa-b960-e9702c1a0547"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR028 Hidden pin 1 [GND, Power input, Line]",
+                            "pos": {
+                                "x": 0.50165,
+                                "y": 1.56845
+                            },
+                            "uuid": "0015af0b-df24-4c5f-a58b-865ba96c1a45"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR028 [GND]",
+                            "pos": {
+                                "x": 0.50165,
+                                "y": 1.56845
+                            },
+                            "uuid": "27e65ab5-7ec0-4282-a296-c11235baa566"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Symbol U5 Hidden pin 2 [GND, Power input, Line]",
+                            "pos": {
+                                "x": 0.66675,
+                                "y": 1.524
+                            },
+                            "uuid": "816a809f-07d7-4bb0-b1c1-b0859b1c6557"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol pin or wire end off connection grid",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 0.0063 mm",
+                            "pos": {
+                                "x": 0.7239,
+                                "y": 1.4986
+                            },
+                            "uuid": "14834bbc-132f-4d32-9c2a-b56febccf0f7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "endpoint_off_grid"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR029 [+3.3V]",
+                            "pos": {
+                                "x": 0.6604,
+                                "y": 1.6764
+                            },
+                            "uuid": "d6a9725b-aab4-4734-8ee5-a00ed00857ce"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR030 [GND]",
+                            "pos": {
+                                "x": 1.0033,
+                                "y": 1.6002
+                            },
+                            "uuid": "4d39da2b-b0bc-4707-aa9d-6651ee153866"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Global label not connected anywhere else in the schematic",
+                    "items": [
+                        {
+                            "description": "Global Label '0_RX1_CRX2_CS1'",
+                            "pos": {
+                                "x": 1.8415,
+                                "y": 0.4318
+                            },
+                            "uuid": "917b88ab-f933-43d8-9906-3e83a490eb79"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "global_label_dangling"
+                },
+                {
+                    "description": "Global label not connected anywhere else in the schematic",
+                    "items": [
+                        {
+                            "description": "Global Label '1_TX1_CTX2_MISO1'",
+                            "pos": {
+                                "x": 1.8415,
+                                "y": 0.4572
+                            },
+                            "uuid": "5c01a29d-0035-4e81-8325-f66daa44e5b5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "global_label_dangling"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR046 [GND]",
+                            "pos": {
+                                "x": 1.8923,
+                                "y": 0.4064
+                            },
+                            "uuid": "f81d0b5c-fc3e-4fb6-9ee4-e4c45485777a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'DuppaI2C' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol U11 [DuppaI2C]",
+                            "pos": {
+                                "x": 0.6731,
+                                "y": 1.8923
+                            },
+                            "uuid": "5828586e-e5b8-4b80-98b8-80fc3f6a95ea"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Global label not connected anywhere else in the schematic",
+                    "items": [
+                        {
+                            "description": "Global Label '26_A12_MOSI1'",
+                            "pos": {
+                                "x": 1.8415,
+                                "y": 0.8382
+                            },
+                            "uuid": "817b451d-d8f3-4d51-9a15-5d6e48689aae"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "global_label_dangling"
+                },
+                {
+                    "description": "Global label not connected anywhere else in the schematic",
+                    "items": [
+                        {
+                            "description": "Global Label '29_TX7'",
+                            "pos": {
+                                "x": 1.8415,
+                                "y": 0.9144
+                            },
+                            "uuid": "e0060c4b-4428-44e0-9f82-e6545b412ee8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "global_label_dangling"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR073 [+5V]",
+                            "pos": {
+                                "x": 0.5334,
+                                "y": 1.9939
+                            },
+                            "uuid": "7a256d46-6cff-4940-b12c-5dae58e37c9e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR051 [GND]",
+                            "pos": {
+                                "x": 0.6477,
+                                "y": 2.032
+                            },
+                            "uuid": "c7e936ab-84ba-424d-aed5-65f20ddb4182"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR078 [GND]",
+                            "pos": {
+                                "x": 1.7018,
+                                "y": 1.3462
+                            },
+                            "uuid": "a1c3000a-add0-4e73-ae66-2192668c13c3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0126 [GND]",
+                            "pos": {
+                                "x": 1.8288,
+                                "y": 1.2065
+                            },
+                            "uuid": "59e51e99-35b2-4be8-b279-30c2dd905394"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'DuppaI2C' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol U10 [DuppaI2C]",
+                            "pos": {
+                                "x": 1.1176,
+                                "y": 1.905
+                            },
+                            "uuid": "edc8373e-2ae1-4cd5-b628-81fe8fd6c904"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR072 [+5V]",
+                            "pos": {
+                                "x": 0.9906,
+                                "y": 2.0066
+                            },
+                            "uuid": "b621e916-8a25-4fc1-bd78-0eb2f144def0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR077 [GND]",
+                            "pos": {
+                                "x": 1.6383,
+                                "y": 1.5621
+                            },
+                            "uuid": "85de4c47-ef8a-4318-962d-bd05a6ca4c06"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'DuppaI2C' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol U9 [DuppaI2C]",
+                            "pos": {
+                                "x": 0.6604,
+                                "y": 2.1717
+                            },
+                            "uuid": "4583be11-6879-43ee-abff-08ed4cd9f2a4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR052 [GND]",
+                            "pos": {
+                                "x": 1.0922,
+                                "y": 2.0447
+                            },
+                            "uuid": "d7348cd8-305f-4133-9f03-c4c867d20cce"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR070 [+5V]",
+                            "pos": {
+                                "x": 0.4572,
+                                "y": 2.2987
+                            },
+                            "uuid": "d6794f3f-f80a-4c2e-8f61-5cd7b2e0bd8f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0107 [GND]",
+                            "pos": {
+                                "x": 1.8669,
+                                "y": 1.4224
+                            },
+                            "uuid": "48593619-113a-496e-8ce1-3377045c73a2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR050 [GND]",
+                            "pos": {
+                                "x": 1.7653,
+                                "y": 1.5875
+                            },
+                            "uuid": "29dd59a0-62a8-4e35-af45-0f72d6e5a944"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR065 [GND]",
+                            "pos": {
+                                "x": 0.635,
+                                "y": 2.3114
+                            },
+                            "uuid": "2d7fafda-493c-4e69-bb63-931ac0c06627"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR060 [GND]",
+                            "pos": {
+                                "x": 0.3429,
+                                "y": 2.3876
+                            },
+                            "uuid": "fe311661-3788-4d44-8380-6289b42ed59d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'DuppaI2C' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol U12 [DuppaI2C]",
+                            "pos": {
+                                "x": 1.1049,
+                                "y": 2.1717
+                            },
+                            "uuid": "960fb818-f34f-48b7-be0f-4b01e0274fb4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR071 [+5V]",
+                            "pos": {
+                                "x": 0.9398,
+                                "y": 2.286
+                            },
+                            "uuid": "8261cadc-8960-4d6d-a296-838e8bfe8965"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR031 [+5V]",
+                            "pos": {
+                                "x": 0.4064,
+                                "y": 2.4638
+                            },
+                            "uuid": "27173463-df25-4b3b-b28a-c382787ea5f6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR045 [GND]",
+                            "pos": {
+                                "x": 2.4638,
+                                "y": 0.4318
+                            },
+                            "uuid": "a000b7c5-0f90-4916-bb46-4d3167d6e1c4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0109 [GND]",
+                            "pos": {
+                                "x": 1.8923,
+                                "y": 1.651
+                            },
+                            "uuid": "860b2db1-47c6-426c-a756-18197dbc23ca"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR067 [GND]",
+                            "pos": {
+                                "x": 1.0795,
+                                "y": 2.3114
+                            },
+                            "uuid": "aabb6ad6-ad97-467f-a56b-93b30c431ef6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR043 [+5V]",
+                            "pos": {
+                                "x": 2.5273,
+                                "y": 0.3683
+                            },
+                            "uuid": "af6ba18b-c973-4cd0-a632-34a0309889a9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR066 [GND]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 2.413
+                            },
+                            "uuid": "80113c3c-45f2-444d-bb3f-79298ddc76cf"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR044 [GND]",
+                            "pos": {
+                                "x": 2.4511,
+                                "y": 0.762
+                            },
+                            "uuid": "f5cc3a95-d794-451e-a71c-05ea38a9d901"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR068 [+5V]",
+                            "pos": {
+                                "x": 0.9017,
+                                "y": 2.4892
+                            },
+                            "uuid": "dbe2b07f-e5de-4853-bcfb-c1f8fce092ab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR069 [GND]",
+                            "pos": {
+                                "x": 0.3175,
+                                "y": 2.6289
+                            },
+                            "uuid": "c27c20ba-e7c9-4a72-9dc9-3ed4ab648ba3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR049 [+5V]",
+                            "pos": {
+                                "x": 2.2606,
+                                "y": 1.524
+                            },
+                            "uuid": "779f871f-dee9-4ff6-8a58-0ab77e9c08ff"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR081 [+5V]",
+                            "pos": {
+                                "x": 0.381,
+                                "y": 2.7051
+                            },
+                            "uuid": "96d99489-3766-4a04-8fb2-1e3161ee1cac"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR096 [GND]",
+                            "pos": {
+                                "x": 0.8509,
+                                "y": 2.6289
+                            },
+                            "uuid": "667bf2d8-6640-42fd-88ca-593d402118e3"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR048 [+3.3V]",
+                            "pos": {
+                                "x": 1.9177,
+                                "y": 2.0447
+                            },
+                            "uuid": "00850bc5-e25c-4b4e-ac75-e0b6d826071e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0108 [GND]",
+                            "pos": {
+                                "x": 2.2606,
+                                "y": 1.6637
+                            },
+                            "uuid": "7d4395f5-4601-4251-8c9b-884f11dc947c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR053 [GND]",
+                            "pos": {
+                                "x": 1.9177,
+                                "y": 2.0701
+                            },
+                            "uuid": "7afd24ae-b869-42ab-9924-c1cf6c689bd8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR098 [+5V]",
+                            "pos": {
+                                "x": 0.9144,
+                                "y": 2.7051
+                            },
+                            "uuid": "48792368-5b6f-412d-948a-88597816478d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR099 [GND]",
+                            "pos": {
+                                "x": 0.2667,
+                                "y": 2.8829
+                            },
+                            "uuid": "4a551706-9269-4f28-b129-114b722fb748"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR075 [+5V]",
+                            "pos": {
+                                "x": 1.9177,
+                                "y": 2.2606
+                            },
+                            "uuid": "24d35574-7b30-4ed3-af45-f6cddc8f3642"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0101 [GND]",
+                            "pos": {
+                                "x": 0.7874,
+                                "y": 2.8702
+                            },
+                            "uuid": "ccdc8fd6-9e87-4ff5-9d18-7c02c1e830c4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0100 [+5V]",
+                            "pos": {
+                                "x": 0.3302,
+                                "y": 2.9591
+                            },
+                            "uuid": "69633ee2-3aba-46e7-a016-44db888e973b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR076 [GND]",
+                            "pos": {
+                                "x": 1.9177,
+                                "y": 2.286
+                            },
+                            "uuid": "ef89b878-2af9-48e0-95b9-8fd5b0b204d1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0102 [+5V]",
+                            "pos": {
+                                "x": 0.8509,
+                                "y": 2.9464
+                            },
+                            "uuid": "f7e360fa-4910-42c1-89af-5a20748eac64"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR057 [+3.3V]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 1.6383
+                            },
+                            "uuid": "8fce1c2f-f5ee-4b92-9f6b-8ef3f4f54cad"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR058 [GND]",
+                            "pos": {
+                                "x": 2.6162,
+                                "y": 1.6637
+                            },
+                            "uuid": "ee936799-de5f-4b73-919d-8033a43a666c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0103 [GND]",
+                            "pos": {
+                                "x": 0.2794,
+                                "y": 3.1242
+                            },
+                            "uuid": "31c9f288-511a-40de-95f1-6f8837de5c77"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR061 [+3.3V]",
+                            "pos": {
+                                "x": 2.413,
+                                "y": 2.0574
+                            },
+                            "uuid": "5385cab4-5dbf-402a-86c9-d56bad41fbb5"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR062 [GND]",
+                            "pos": {
+                                "x": 2.413,
+                                "y": 2.0828
+                            },
+                            "uuid": "1345e51a-123d-4b34-8c74-b446495f1d7c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0105 [GND]",
+                            "pos": {
+                                "x": 0.7874,
+                                "y": 3.1115
+                            },
+                            "uuid": "b4b71436-26ac-40f1-896a-a010701ca26c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0104 [+5V]",
+                            "pos": {
+                                "x": 0.3429,
+                                "y": 3.2004
+                            },
+                            "uuid": "89468a5f-3a58-4295-9c26-d6d8423e4372"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR054 [+5V]",
+                            "pos": {
+                                "x": 3.2258,
+                                "y": 0.2921
+                            },
+                            "uuid": "c47759c2-2727-44c2-88f0-bed059a0a802"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0106 [+5V]",
+                            "pos": {
+                                "x": 0.8509,
+                                "y": 3.1877
+                            },
+                            "uuid": "edd1cffc-2fb2-442a-894e-608ee6a50329"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR063 [+3.3V]",
+                            "pos": {
+                                "x": 2.413,
+                                "y": 2.2606
+                            },
+                            "uuid": "1af5b031-15c1-459e-9b16-f19cc325567d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR064 [GND]",
+                            "pos": {
+                                "x": 2.413,
+                                "y": 2.286
+                            },
+                            "uuid": "e1f1009f-8714-4460-a721-0872939a2654"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR097 [+5V]",
+                            "pos": {
+                                "x": 1.4478,
+                                "y": 3.0099
+                            },
+                            "uuid": "7909d9a8-c43a-406f-9ad3-ca63ef0c0ba9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR07 [GND]",
+                            "pos": {
+                                "x": 2.1844,
+                                "y": 2.5527
+                            },
+                            "uuid": "d15f64f8-efa0-4c57-b12c-74debd8041dc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'EG2219'.",
+                    "items": [
+                        {
+                            "description": "Symbol S1 [EG2219]",
+                            "pos": {
+                                "x": 1.4224,
+                                "y": 3.0734
+                            },
+                            "uuid": "2afa4d84-790a-4630-9aea-2d9f61da2560"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'EG2219'",
+                    "items": [
+                        {
+                            "description": "Symbol S1 [EG2219]",
+                            "pos": {
+                                "x": 1.4224,
+                                "y": 3.0734
+                            },
+                            "uuid": "2afa4d84-790a-4630-9aea-2d9f61da2560"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR02 [GND]",
+                            "pos": {
+                                "x": 1.9177,
+                                "y": 2.8575
+                            },
+                            "uuid": "72e31b61-2ce1-4bfc-af5a-70284dab55c2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'Microphone_Condenser' doesn't match copy in library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol MK1 [Microphone_Condenser]",
+                            "pos": {
+                                "x": 3.3401,
+                                "y": 1.1049
+                            },
+                            "uuid": "3c0aec3d-9d7d-44a9-9d78-2bb6a7bc0fde"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR036 [GND]",
+                            "pos": {
+                                "x": 3.3401,
+                                "y": 1.1684
+                            },
+                            "uuid": "dacf891c-716c-418f-b4ae-0f255cb5827e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR074 [GND]",
+                            "pos": {
+                                "x": 2.1336,
+                                "y": 2.8575
+                            },
+                            "uuid": "c0b6fa35-7279-4cb6-ad63-87511f47d050"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR056 [+3.3V]",
+                            "pos": {
+                                "x": 3.556,
+                                "y": 0.2794
+                            },
+                            "uuid": "f1e067e8-e9a6-4412-adb4-b533eecb4540"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR055 [GND]",
+                            "pos": {
+                                "x": 3.556,
+                                "y": 0.4699
+                            },
+                            "uuid": "041fe8cf-7036-4bff-9781-f0612890b6cc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR037 [GND]",
+                            "pos": {
+                                "x": 3.5179,
+                                "y": 0.889
+                            },
+                            "uuid": "50d504b5-fe24-4649-84b3-8825b89980e2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR035 [GND]",
+                            "pos": {
+                                "x": 3.5814,
+                                "y": 0.6223
+                            },
+                            "uuid": "ed4accdb-b712-40f8-8e03-9e191e687ed8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 0.0127 mm",
+                            "pos": {
+                                "x": 3.5306,
+                                "y": 0.889
+                            },
+                            "uuid": "39910b2e-9be0-42ad-9376-5a3926a3267f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR06 [GND]",
+                            "pos": {
+                                "x": 1.7272,
+                                "y": 3.2131
+                            },
+                            "uuid": "f9669bba-6979-4f2f-9a99-cc067ebb2889"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR03 [+5V]",
+                            "pos": {
+                                "x": 3.8354,
+                                "y": 0.2921
+                            },
+                            "uuid": "09f8e9ad-9148-4bcc-803d-a9b667ba6100"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR095 [GND]",
+                            "pos": {
+                                "x": 2.8956,
+                                "y": 2.6162
+                            },
+                            "uuid": "cc799cb9-fe43-4e9a-a961-8a703ae56c3f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR093 [GND]",
+                            "pos": {
+                                "x": 3.0861,
+                                "y": 2.5019
+                            },
+                            "uuid": "a09c5fdc-0081-481b-9eac-b48a91e74e25"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'USB_C_Receptacle_USB2.0' not found in symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol J33 [USB_C_Receptacle_USB2.0]",
+                            "pos": {
+                                "x": 2.1336,
+                                "y": 3.3782
+                            },
+                            "uuid": "08848f6a-0f50-4061-b750-38a00b33d4cf"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'BQ24075TRGTR'.",
+                    "items": [
+                        {
+                            "description": "Symbol IC1 [BQ24075TRGTR]",
+                            "pos": {
+                                "x": 2.9337,
+                                "y": 2.7559
+                            },
+                            "uuid": "2e3f6f38-7f3e-4643-bd36-22e28b854639"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'BQ24075TRGTR'",
+                    "items": [
+                        {
+                            "description": "Symbol IC1 [BQ24075TRGTR]",
+                            "pos": {
+                                "x": 2.9337,
+                                "y": 2.7559
+                            },
+                            "uuid": "2e3f6f38-7f3e-4643-bd36-22e28b854639"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR092 [GND]",
+                            "pos": {
+                                "x": 2.8448,
+                                "y": 2.9083
+                            },
+                            "uuid": "9a9da979-c86d-4015-9c17-08e0346ecb21"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR091 [GND]",
+                            "pos": {
+                                "x": 3.2639,
+                                "y": 2.6289
+                            },
+                            "uuid": "a2d87a35-01ab-449b-a62d-bc901ab670c7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR08 [GND]",
+                            "pos": {
+                                "x": 4.1656,
+                                "y": 0.4699
+                            },
+                            "uuid": "41c6250a-3961-4840-a43a-8e96149d77d8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0127 [GND]",
+                            "pos": {
+                                "x": 2.1336,
+                                "y": 3.6449
+                            },
+                            "uuid": "842b7509-1cf4-4a8f-8e54-c540e1ba65f7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR017 [GND]",
+                            "pos": {
+                                "x": 4.1275,
+                                "y": 0.9271
+                            },
+                            "uuid": "28fa64e8-9050-449c-ac6b-6117fac96d6c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR038 [GND]",
+                            "pos": {
+                                "x": 3.8227,
+                                "y": 1.905
+                            },
+                            "uuid": "4cc677bd-131f-428f-a112-7ea81f486a54"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR016 [GND]",
+                            "pos": {
+                                "x": 4.2799,
+                                "y": 0.7112
+                            },
+                            "uuid": "2cc14967-9250-4e95-9edd-6e7b213eb332"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR089 [GND]",
+                            "pos": {
+                                "x": 3.1115,
+                                "y": 3.0353
+                            },
+                            "uuid": "bed2e404-8e53-4aed-9721-3b1e5bd38982"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR094 [GND]",
+                            "pos": {
+                                "x": 3.3655,
+                                "y": 2.7559
+                            },
+                            "uuid": "dbe889d8-6e74-4f28-9d9c-69e432ac08c8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR04 [+5V]",
+                            "pos": {
+                                "x": 4.3942,
+                                "y": 0.2921
+                            },
+                            "uuid": "f2a0174e-d387-42f0-9282-42fbf9245a11"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR090 [GND]",
+                            "pos": {
+                                "x": 3.3401,
+                                "y": 2.8829
+                            },
+                            "uuid": "7060c0f9-4c5f-4726-8b31-0f81cf9ff786"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR014 [GND]",
+                            "pos": {
+                                "x": 4.3942,
+                                "y": 0.6985
+                            },
+                            "uuid": "1cf363c1-4f73-4029-8859-45eb1eb86d44"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR047 [+3.3V]",
+                            "pos": {
+                                "x": 4.2164,
+                                "y": 1.4224
+                            },
+                            "uuid": "ba0e4dbf-edb8-4835-b0a8-aa87a14ae2f4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR086 [+5V]",
+                            "pos": {
+                                "x": 3.4544,
+                                "y": 2.8067
+                            },
+                            "uuid": "d2328f66-d335-44a8-84a3-0ae4f65b48bf"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR087 [+5V]",
+                            "pos": {
+                                "x": 3.0861,
+                                "y": 3.2131
+                            },
+                            "uuid": "11b02fcf-c0bc-4c5f-b7d5-8e3690f00888"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'Micro_SD_Card' doesn't match copy in library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol J8 [Micro_SD_Card]",
+                            "pos": {
+                                "x": 4.0513,
+                                "y": 2.0447
+                            },
+                            "uuid": "1d087fac-4686-4361-bd62-277a9c92b2c6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR010 [+3.3V]",
+                            "pos": {
+                                "x": 4.5085,
+                                "y": 0.5969
+                            },
+                            "uuid": "963b1694-d37b-4185-96b4-044ca714c1ad"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR088 [+5V]",
+                            "pos": {
+                                "x": 3.4544,
+                                "y": 2.9591
+                            },
+                            "uuid": "685f2ad8-e02f-4c3d-b515-c1bcf7cc457b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR018 [GND]",
+                            "pos": {
+                                "x": 4.3688,
+                                "y": 1.4859
+                            },
+                            "uuid": "ba115abb-45d8-447d-b956-7175f97cd9c0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR019 [GND]",
+                            "pos": {
+                                "x": 4.4069,
+                                "y": 1.4859
+                            },
+                            "uuid": "2767e31f-5377-4c3a-a556-b325df6c500a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR039 [GND]",
+                            "pos": {
+                                "x": 4.2926,
+                                "y": 1.9939
+                            },
+                            "uuid": "0c79e185-d031-4b50-a61c-893b83c3628f"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0113 [GND]",
+                            "pos": {
+                                "x": 3.8862,
+                                "y": 2.7051
+                            },
+                            "uuid": "74d9c5e0-c7ad-41ca-8baf-fa105effdcef"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR09 [GND]",
+                            "pos": {
+                                "x": 4.7244,
+                                "y": 0.4699
+                            },
+                            "uuid": "bd2f3c47-0e36-4f57-a521-290aa11660fb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR013 [GND]",
+                            "pos": {
+                                "x": 4.699,
+                                "y": 0.6858
+                            },
+                            "uuid": "2a879dce-c629-443a-8cc3-9bfc961a525e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR020 [GND]",
+                            "pos": {
+                                "x": 4.5593,
+                                "y": 1.4859
+                            },
+                            "uuid": "f16c5240-67db-4225-b342-1dadbe2b6a77"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR015 [GND]",
+                            "pos": {
+                                "x": 4.7879,
+                                "y": 0.6985
+                            },
+                            "uuid": "45921a92-2ad2-43ad-8196-0b7c7c38b862"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR021 [GND]",
+                            "pos": {
+                                "x": 4.6355,
+                                "y": 1.4859
+                            },
+                            "uuid": "1bfe8f9b-09d1-4edf-9be1-23501e505d6d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR040 [GND]",
+                            "pos": {
+                                "x": 4.3053,
+                                "y": 2.286
+                            },
+                            "uuid": "7ce98a80-0452-4943-b6cb-d95f2f14a7ec"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR079 [GND]",
+                            "pos": {
+                                "x": 4.8768,
+                                "y": 0.4572
+                            },
+                            "uuid": "de5a3fdb-9097-4cee-a3ff-138b6050a268"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Unconnected wire endpoint",
+                    "items": [
+                        {
+                            "description": "Horizontal Wire, length 0.0254 mm",
+                            "pos": {
+                                "x": 4.9022,
+                                "y": 0.4064
+                            },
+                            "uuid": "7f13b01a-3085-4219-b1f5-0e7c3ac71bb7"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "unconnected_wire_endpoint"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR041 [GND]",
+                            "pos": {
+                                "x": 4.3815,
+                                "y": 2.286
+                            },
+                            "uuid": "b2f2b117-7c6b-4e7a-babd-c82072d170a8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0114 [GND]",
+                            "pos": {
+                                "x": 4.2799,
+                                "y": 2.5019
+                            },
+                            "uuid": "43b06e1a-1d29-4e30-8cae-599e3d6d412e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR042 [+3.3V]",
+                            "pos": {
+                                "x": 4.6609,
+                                "y": 1.7653
+                            },
+                            "uuid": "c2d6cd42-935e-4766-bafa-f399a07f4d67"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0111 [GND]",
+                            "pos": {
+                                "x": 4.191,
+                                "y": 2.8067
+                            },
+                            "uuid": "e1070e43-e28b-4b43-82bb-f23cdda4a012"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR034 [GND]",
+                            "pos": {
+                                "x": 5.0292,
+                                "y": 0.7874
+                            },
+                            "uuid": "850f1daa-30ce-4593-806d-97e00e8d8700"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR085 [+5V]",
+                            "pos": {
+                                "x": 5.0927,
+                                "y": 0.5715
+                            },
+                            "uuid": "f9d154c7-381c-4f2c-bff0-2400a78f14a2"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR080 [GND]",
+                            "pos": {
+                                "x": 5.1562,
+                                "y": 0.2286
+                            },
+                            "uuid": "71eee7c7-7912-4bc5-9ce8-869b27704b3b"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0112 [GND]",
+                            "pos": {
+                                "x": 4.4958,
+                                "y": 2.7178
+                            },
+                            "uuid": "badfe601-6c9a-40f7-b995-7258683d0e2e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+5V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR084 [+5V]",
+                            "pos": {
+                                "x": 5.2832,
+                                "y": 0.1778
+                            },
+                            "uuid": "93c67341-ea48-41e1-b58f-201e4acabff0"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR082 [GND]",
+                            "pos": {
+                                "x": 5.2705,
+                                "y": 0.6604
+                            },
+                            "uuid": "95823419-e937-4067-8ce6-81446fce53bc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0119 [GND]",
+                            "pos": {
+                                "x": 4.5339,
+                                "y": 2.9718
+                            },
+                            "uuid": "133225cf-468a-4c2a-9c9a-e4a46bfe7e18"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0116 [GND]",
+                            "pos": {
+                                "x": 4.4958,
+                                "y": 3.0607
+                            },
+                            "uuid": "2cf18cac-ce0a-4583-88d1-fad522ec3544"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR083 [GND]",
+                            "pos": {
+                                "x": 5.4356,
+                                "y": 0.2286
+                            },
+                            "uuid": "524ed530-9cf9-4df3-a558-4977040410a6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR027 [GND]",
+                            "pos": {
+                                "x": 5.4991,
+                                "y": 0.2286
+                            },
+                            "uuid": "7002152a-0c0f-4baa-9388-5a870af914d8"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0120 [+3.3V]",
+                            "pos": {
+                                "x": 4.7244,
+                                "y": 2.9591
+                            },
+                            "uuid": "bcefdc5f-884b-4319-ac9b-ed9aa457915d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol '+3.3V' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0118 [+3.3V]",
+                            "pos": {
+                                "x": 4.4831,
+                                "y": 3.3528
+                            },
+                            "uuid": "0955183b-6fca-4ccc-b95e-a3aa5bff43fc"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0121 [GND]",
+                            "pos": {
+                                "x": 4.9403,
+                                "y": 2.667
+                            },
+                            "uuid": "fbe582d7-8386-4e76-9e4e-19ec6cbbe7c9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0117 [GND]",
+                            "pos": {
+                                "x": 4.7498,
+                                "y": 3.1623
+                            },
+                            "uuid": "0fc8999f-4259-49b6-b422-da145f392fd6"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0124 [GND]",
+                            "pos": {
+                                "x": 5.2578,
+                                "y": 2.4765
+                            },
+                            "uuid": "9fd5c581-13ef-4c58-87f3-98bcde746289"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0115 [GND]",
+                            "pos": {
+                                "x": 4.8006,
+                                "y": 3.2766
+                            },
+                            "uuid": "98c0830d-d52b-4868-9259-de7ee480baab"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0123 [GND]",
+                            "pos": {
+                                "x": 5.1689,
+                                "y": 2.7813
+                            },
+                            "uuid": "818269b7-1090-4b40-97aa-d0e2115047b1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                },
+                {
+                    "description": "Symbol 'GND' doesn't match copy in library 'power'",
+                    "items": [
+                        {
+                            "description": "Symbol #PWR0125 [GND]",
+                            "pos": {
+                                "x": 5.4737,
+                                "y": 2.6924
+                            },
+                            "uuid": "9219b648-1f0b-4147-8193-cd98d644e954"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_mismatch"
+                }
+            ]
+        }
+    ],
+    "source": "toern_revJ.kicad_sch"
+}

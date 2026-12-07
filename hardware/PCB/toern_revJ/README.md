@@ -9,6 +9,9 @@ J33 is the USB-C host receptacle. It uses the Teensy host +5 V output and the
 existing USBHost_t36 firmware. R11/R33 are separate 56 kΩ CC pull-ups; there is
 no additional CC controller or carrier VBUS switch.
 
+J34 is the alternate USB host header for a remote USB-A receptacle. J33 is
+selected by default. See the [J34 pinout and JP2/JP3 instructions](review/usb-host-jst/README.md).
+
 All seven pogo contacts use YZP0354-20100-01, LCSC C5157282. Host contacts
 CN3–CN7 use the same 2.2 mm copper pad, 0.8 mm drill and 3D model as CN1/CN2,
 with a footprint variant that omits the circle over the solder pad.
@@ -22,6 +25,12 @@ with a footprint variant that omits the circle over the solder pad.
 | CN5 | D+HOST | 57 | 126.99, 39.10 |
 | CN6 | GND | 58 | 129.53, 39.10 |
 | CN7 | GND | 59 | 132.07, 39.10 |
+
+## Inertial sensor
+
+U17 is the populated LSM6DSV16XTR between J21 and J22. It uses the existing
+3.3 V I²C bus at address `0x6A`. C40 and C41 provide local bypassing.
+[IMU circuit and layout review](review/imu/README.md).
 
 ## Reviewed corrections
 
