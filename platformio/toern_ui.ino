@@ -2716,7 +2716,8 @@ FLASHMEM void drawBPMScreen() {
   } else {
     bool isStable = getBPMStable();
     CRGB extColor = isStable ? CRGB(0, 255, 0) : CRGB(255, 0, 0);
-    drawBPMWithReservedSpace(SMP.bpm, extColor, 4);
+    extern float getExtDisplayBPM();
+    drawBPMWithReservedSpace(getExtDisplayBPM(), extColor, 4);
   }
 
   bool shouldBlink = false;

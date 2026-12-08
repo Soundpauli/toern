@@ -97,9 +97,24 @@ static uint8_t midiClockTicks = 0;
 static uint16_t midiClockTickCounter = 0;
 static bool midiStartOnClock = false;
 static bool midiFollowerLockNotified = false;
+static bool midiFollowerExitPending = false;
 
 bool getBPMStable() {
   return midiFollower.stable(micros());
+}
+
+float getExtDisplayBPM() {
+  return midiFollower.ready() ? midiFollower.displayBpm() : SMP.bpm;
+}
+
+FLASHMEM void printMidiDiagnostics() {
+  Serial.printf("{\"ok\":true,\"rx_overruns\":%lu,\"max_queue_age_us\":%lu,\"starts_received\":%lu,\"starts_handled\":%lu,\"continues_received\":%lu,\"continues_handled\":%lu,\"start_rx_us\":%lu,\"start_handled_us\":%lu,\"first_clock_us\":%lu,\"first_step_us\":%lu,\"transport_starts\":%lu}",
+      (unsigned long)toern_midi::rxOverruns, (unsigned long)toern_midi::maxQueueAgeUs,
+      (unsigned long)toern_midi::startsReceived, (unsigned long)toern_midi::startsHandled,
+      (unsigned long)toern_midi::continuesReceived, (unsigned long)toern_midi::continuesHandled,
+      (unsigned long)toern_midi::lastStartRxUs, (unsigned long)toern_midi::lastStartHandledUs,
+      (unsigned long)toern_midi::firstStartClockUs, (unsigned long)toern_midi::firstStartStepUs,
+      (unsigned long)toern_midi::transportStarts);
 }
 
 // Function to get current MIDI clock tick count (for arrow blinking)
@@ -109,6 +124,9 @@ uint16_t getMidiClockTicks() {
 }
 static uint8_t externalStepWithinPage = 0;  // Tracks external clock-derived step (1..maxX)
 static unsigned long transportStartDelayUntil = 0;
+bool midiTransportStartPending() {
+  return midiStartOnClock || transportStartDelayUntil || pendingStartOnBar;
+}
 static float midiClockSendBPM = 0.0f;
 static double midiClockIntervalUs = 0;
 static unsigned long midiNextClockMicros = 0;
@@ -829,10 +847,20 @@ void handleMidiClock() {
 }
 
 static void serviceMidiTransportStart() {
-  if (touchyEnabled) transportStartDelayUntil = 0;
+  if (touchyEnabled) {
+    cancelMidiTransportStart();
+    return;
+  }
   // Fire deferred transport start once the non-blocking delay has elapsed
   if (transportStartDelayUntil && (int32_t)(micros() - transportStartDelayUntil) >= 0) {
     transportStartDelayUntil = 0;
+    // Stop old callbacks before publishing the playing state. Otherwise a
+    // background PIT tick can race the explicit first playNote() below.
+    playTimer.end();
+    fillTimer.end();
+    pendingPauseAutoSave = false;
+    pendingPauseAudioCleanup = false;
+    pendingPauseUIUpdate = false;
     extern int patternMode;
     if (SMP_PATTERN_MODE && patternMode == 3) {
       // NEXT starts from the page visible when the delayed transport actually
@@ -841,22 +869,8 @@ static void serviceMidiTransportStart() {
       beat = (GLOB.page - 1) * maxX + 1;
       pendingPage = 0;
     }
-    isNowPlaying = true;
-    applyStereoChannelRouting();
-    playStartTime = millis();
-    pulseClockOnTransportStart();
-    if (SMP.bpm > 0) {
-      double currentPlayNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
-      playNoteInterval = currentPlayNoteInterval;
-      playTimer.end();
-      playNote();
-      playTimer.begin(playNote, currentPlayNoteInterval);
-      if (currentPlayNoteInterval >= 4) {
-        fillTimer.begin(playFillNote, currentPlayNoteInterval / 4);
-      }
-    } else {
-      playNote();
-    }
+    // Reset before the first step: resetting afterwards cancels fills that
+    // playNote() has just armed on that step.
     fillHasTriggered = false;
     fillRunning = false;
     resetTouchFills();
@@ -867,15 +881,41 @@ static void serviceMidiTransportStart() {
     fillActiveChannel = 0;
     fillActiveVelocity = 0;
     fillActiveRow = 0;
+    fillActiveMidiPitch = NOTE_MIDI_PITCH_NONE;
+    isNowPlaying = true;
+    applyStereoChannelRouting();
+    playStartTime = millis();
+    pulseClockOnTransportStart();
+    if (SMP.bpm > 0) {
+      double currentPlayNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
+      playNoteInterval = currentPlayNoteInterval;
+      toern_midi::firstStartStepUs = micros();
+      ++toern_midi::transportStarts;
+      playNote();
+      playTimer.begin(playNote, currentPlayNoteInterval);
+      if (currentPlayNoteInterval >= 4) {
+        fillTimer.begin(playFillNote, currentPlayNoteInterval / 4);
+      }
+    } else {
+      toern_midi::firstStartStepUs = micros();
+      ++toern_midi::transportStarts;
+      playNote();
+    }
   }
 }
 
 void checkMidi() {
+  // SD chunk yields may service input too; a callback must never reenter the
+  // library parser while an earlier message is still being dispatched.
+  static bool servicing = false;
+  if (servicing) return;
+  servicing = true;
   static uint32_t seenOverruns = 0;
   if (seenOverruns != toern_midi::rxOverruns) {
     seenOverruns = toern_midi::rxOverruns;
     midiFollower.reset();
     midiFollowerLockNotified = false;
+    midiFollowerExitPending = false;
   }
 
   // UART timestamps preserve clock timing while callbacks execute in loop().
@@ -884,6 +924,8 @@ void checkMidi() {
   uint8_t processedMessages = 0;
   while (processedMessages < MAX_MIDI_MESSAGES_PER_LOOP && MIDI.read()) {
     uint8_t miditype = MIDI.getType();
+    // A due start must not wait for the rest of a queued burst to drain.
+    serviceMidiTransportStart();
 
     if (miditype == midi::Clock) continue;
     if (miditype == midi::NoteOn) continue;  // handled by callback
@@ -935,12 +977,25 @@ void checkMidi() {
       configureMidiClockSend(SMP.bpm, micros());
     }
   }
+  servicing = false;
+}
+
+void serviceMidiTransportUi() {
+  // Only loop() may switch screens, never a clock callback or SD chunk yield.
+  if (!midiFollowerExitPending || midiTransportStartPending()) return;
+  midiFollowerExitPending = false;
+  if (currentMode == &bpmMode) {
+    extern bool menuEnteredFromSingleMode;
+    extern int currentMenuPage;
+    currentMenuPage = 3;
+    switchMode(menuEnteredFromSingleMode ? &singleMode : &draw);
+  }
 }
 
 constexpr uint8_t clocksPerStep = 24 / 4;
 
 void resetMidiClockState() { // MODIFIED to reset BPM averaging state for slave
-  
+  midiFollowerExitPending = false;
   extern int clockMode;
   if (clockMode == 1) {
     unsigned long now = micros();
@@ -1037,6 +1092,7 @@ void myClock(unsigned long now_captured) { // Renamed 'now' for clarity
   const bool firstClockAfterStart = midiStartOnClock;
   if (midiStartOnClock) {
     midiStartOnClock = false;
+    toern_midi::firstStartClockUs = now_captured;
     transportStartDelayUntil = now_captured + effectiveTransportRecvDelayMs() * 1000UL;
     if (!transportStartDelayUntil) transportStartDelayUntil = 1;
   }
@@ -1102,15 +1158,7 @@ void myClock(unsigned long now_captured) { // Renamed 'now' for clarity
   // Retain the existing auto-exit once per acquisition.
   if (midiFollower.stable(now_captured) && !midiFollowerLockNotified) {
     midiFollowerLockNotified = true;
-    extern Mode *currentMode;
-    extern Mode bpmMode;
-    if (currentMode == &bpmMode) {
-      extern Mode draw, singleMode;
-      extern bool menuEnteredFromSingleMode;
-      extern int currentMenuPage;
-      currentMenuPage = 3;
-      switchMode(menuEnteredFromSingleMode ? &singleMode : &draw);
-    }
+    midiFollowerExitPending = (currentMode == &bpmMode);
   }
 
   // Playback is driven by playTimer; external MIDI clock updates its interval.
@@ -1430,32 +1478,46 @@ void handleNoteOff(uint8_t midiChannel, uint8_t pitch, uint8_t velocity) {
     }
   }
 }
-void handleStart() {
+static void armExternalTransport(bool resetToStart) {
   if (touchyEnabled) return;
-  logMidiRxSimple("Start");
+  logMidiRxSimple(resetToStart ? "Start" : "Continue");
   // only act if we’re supposed to follow external transport
   if (!MIDI_TRANSPORT_RECEIVE) return;
 
+  pendingPauseAutoSave = false;
+  pendingPauseAudioCleanup = false;
+  pendingPauseUIUpdate = false;
+  toern_midi::firstStartClockUs = 0;
+  toern_midi::firstStartStepUs = 0;
   cancelMidiTransportStart();
   extern int clockMode;
-  markExternalOne(); // define "ONE" on incoming Play signal
 
-  //Serial.println("MIDI Start Received");
-
-  // 1) reset everything for beat 1
-  if (SMP_PATTERN_MODE) {
-    beat = (GLOB.edit - 1) * maxX + 1;  // Start from first beat of current page
-    GLOB.page = GLOB.edit;  // Keep the current page
-  } else {
+  if (resetToStart) {
+    markExternalOne(); // define "ONE" on incoming Start signal
+    // 1) reset everything for beat 1
+    if (SMP_PATTERN_MODE) {
+      beat = (GLOB.edit - 1) * maxX + 1;  // Start from first beat of current page
+      GLOB.page = GLOB.edit;  // Keep the current page
+    } else {
+      beat = 1;
+      GLOB.page = 1;
+    }
+  } else if (SMP_PATTERN_MODE) {
+    const unsigned int pageStart = (GLOB.edit - 1) * maxX + 1;
+    const unsigned int pageEnd = GLOB.edit * maxX;
+    if (GLOB.page != GLOB.edit || beat < pageStart || beat > pageEnd) {
+      beat = pageStart;
+      GLOB.page = GLOB.edit;
+    }
+  } else if (beat < 1) {
     beat = 1;
     GLOB.page = 1;
   }
   deleteActiveCopy();
 
   if (MIDI_CLOCK_SEND && MIDI_TRANSPORT_SEND) {
-    // If we're master and also listening to incoming start, re-broadcast start
-    // Send early for better sync
-    MIDI.sendRealTime(midi::Start);
+    // If we're master and also listening to incoming transport, re-broadcast early.
+    MIDI.sendRealTime(resetToStart ? midi::Start : midi::Continue);
   }
 
   if (clockMode != 1 && analogExtClock) {
@@ -1474,9 +1536,23 @@ void handleStart() {
   }
 
   // INT transport receive retains the configured start delay.
-
   unsigned long delayUs = effectiveTransportRecvDelayMs() * 1000UL;
   transportStartDelayUntil = micros() + delayUs;
+}
+
+void handleStart() {
+  ++toern_midi::startsHandled;
+  toern_midi::lastStartRxUs = toern_midi::parsedByteUs;
+  toern_midi::lastStartHandledUs = micros();
+  armExternalTransport(true);
+}
+
+void handleContinue() {
+  ++toern_midi::continuesHandled;
+  toern_midi::lastStartRxUs = toern_midi::parsedByteUs;
+  toern_midi::lastStartHandledUs = micros();
+  if (isNowPlaying) return;
+  armExternalTransport(false);
 }
 
 void armMasterTransportStartDelay() {

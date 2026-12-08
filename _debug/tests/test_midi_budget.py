@@ -5,7 +5,7 @@ import tempfile
 import sys
 source = Path('toern_midi.ino').read_text()
 a = source.index('  static const uint8_t MAX_MIDI_MESSAGES_PER_LOOP')
-b = source.index('  serviceMidiTransportStart();', a)
+b = source.index('\n  serviceMidiTransportStart();', a)
 loop = source[a:b]
 harness = r'''
 #include <cstdint>
@@ -28,6 +28,7 @@ void handleStop(){events.push_back(midi::Stop);}
 void applyExternalFastFilter(int){events.push_back(midi::PitchBend);}
 void handleSongPosition(int){events.push_back(midi::SongPosition);}
 void handleTimeCodeQuarterFrame(int){events.push_back(midi::TimeCodeQuarterFrame);}
+void serviceMidiTransportStart(){}
 void pump() { LOOP }
 int main(){
  MIDI.messages={midi::Clock,midi::NoteOn,midi::NoteOff,

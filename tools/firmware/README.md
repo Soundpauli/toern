@@ -58,7 +58,7 @@ This project is licensed under the [GPL-3.0](LICENSE). The copy in this reposito
 
 ## TŒRN standalone build
 
-This fork presents the current standard v3.04 firmware presets (capacitive and MODULR external touch) in the shared TŒRN tool design. Its page also runs directly from a static HTTP server. For an independent production deployment:
+This fork presents the current standard v3.05 firmware presets (capacitive and MODULR external touch) in the shared TŒRN tool design. Its page also runs directly from a static HTTP server. For an independent production deployment:
 
 ```bash
 npm ci
@@ -174,11 +174,12 @@ for new questions and their previous implied CTRL/subpattern selections kept.
 Applying a setup refreshes the physical CTRL encoder, page/mute mode and idle
 screensaver timer immediately, including when the device already shows DRAW.
 
-## Standard 3.04 release
+## Standard 3.05 release
 
-The active release files are `public/toern_firmware_3.04.ino.hex` (capacitive)
-and `public/toern_firmware_3.04_modulr.ino.hex` (external touch, fader 2 enabled).
-They are the current tested PlatformIO `teensy41` and `teensy41-modulr` images.
+The active release files are `public/toern_firmware_3.05.ino.hex` (capacitive)
+and `public/toern_firmware_3.05_modulr.ino.hex` (external touch, fader 2 enabled).
+They are the current tested PlatformIO `teensy41-no-usbhost` and
+`teensy41-modulr-no-usbhost` images (MCP off, Launchpad USB host off).
 Historical Beta files remain archived but are not selectable presets.
 `sync-firmware-version.mjs` verifies the versioned HEX files exist and generates
 `public/firmware-version.json` from the firmware's `VERSION` before each build.

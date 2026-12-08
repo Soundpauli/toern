@@ -7,12 +7,12 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 menu = (root / 'platformio/toern_menu.ino').read_text()
-def function(name):
-    match = re.search(r'^(?:FLASHMEM )?(?:static )?(?:inline )?[^\n]*\b' + name + r'\([^\n]*\) \{', menu, re.M)
-    start = match.start(); end = menu.index('{', start) + 1; depth = 1
+def function(name, source=menu):
+    match = re.search(r'^(?:FLASHMEM )?(?:static )?(?:inline )?[^\n]*\b' + name + r'\([^\n]*\) \{', source, re.M)
+    start = match.start(); end = source.index('{', start) + 1; depth = 1
     while depth:
-        depth += (menu[end] == '{') - (menu[end] == '}'); end += 1
-    return menu[start:end]
+        depth += (source[end] == '{') - (source[end] == '}'); end += 1
+    return source[start:end]
 fixture = subprocess.check_output(['node', '--input-type=module', '-e', "import {makeSettings,DEFAULT_ANSWERS} from './tools/firmware/setup-settings.js'; const b=new Uint8Array(60);b[13]=4;console.log(Array.from(makeSettings(DEFAULT_ANSWERS,b)).join(','));"], cwd=root, text=True).strip()
 code = r'''
 #include <cassert>
@@ -30,6 +30,12 @@ struct SerialMock {
  void printf(const char *format,...){char buffer[512];va_list args;va_start(args,format);vsnprintf(buffer,sizeof(buffer),format,args);va_end(args);output+=buffer;}
  void println(const char *line){output+=line;output+='\n';}
 } Serial;
+namespace toern_midi {
+ unsigned rxOverruns=2,maxQueueAgeUs=123,startsReceived=4,startsHandled=3;
+ unsigned continuesReceived=5,continuesHandled=4;
+ unsigned lastStartRxUs=1000,lastStartHandledUs=1005,firstStartClockUs=1010;
+ unsigned firstStartStepUs=1020,transportStarts=3;
+}
 struct Eeprom {
  uint8_t data[256]{};int writes=0;
  uint8_t read(int i){return data[i];}
@@ -68,6 +74,12 @@ std::string set(uint8_t *bytes){char cmd[160],hex[121];encodeHexBytes(bytes,60,h
 void error(const char *s){assert(Serial.output.find(std::string("\"error\":\"")+s+"\"")!=std::string::npos);}
 int main(){
  memcpy(EEPROM.data+43,validBlock,60);EEPROM.data[0]=77;EEPROM.data[201]=1;
+ isNowPlaying=true;request("MIDI");
+ assert(isNowPlaying&&EEPROM.writes==0&&!applied&&!reloaded);
+ assert(Serial.output.find("\"starts_received\":4")!=std::string::npos);
+ assert(Serial.output.find("\"continues_received\":5")!=std::string::npos);
+ assert(Serial.output.find("\"first_step_us\":1020")!=std::string::npos);
+ isNowPlaying=false;
  request("GET");assert(Serial.output.find("\"protocol\":1")!=std::string::npos&&EEPROM.writes==0);
  uint8_t desired[60];memcpy(desired,validBlock,60);desired[27]=0;desired[21]=3;
  isNowPlaying=true;request(set(desired));error("BUSY");assert(EEPROM.writes==0);
@@ -84,7 +96,7 @@ int main(){
  assert(Serial.output.find("\"backup\":true")!=std::string::npos&&GLOB.vol==60&&previewVol==20&&lineOutLevelSetting==30);
  backupWorks=false;request(set(validBlock));assert(Serial.output.find("\"backup\":false")!=std::string::npos);
 }
-'''.replace('HELPERS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','hexNibble','decodeHexBytes','encodeHexBytes'])).replace('FIXTURE',fixture)
+'''.replace('HELPERS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','hexNibble','decodeHexBytes','encodeHexBytes'])+'\n'+function('printMidiDiagnostics',(root/'platformio/toern_midi.ino').read_text())).replace('FIXTURE',fixture)
 with tempfile.TemporaryDirectory() as tmp:
     src, exe = Path(tmp)/'config.cpp',Path(tmp)/'config';src.write_text(code)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []

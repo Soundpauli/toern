@@ -14,7 +14,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.04"
+#define VERSION "v3.05"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -202,6 +202,9 @@ static const uint8_t noteConditionValues[NOTE_CONDITION_STEP_COUNT] PROGMEM = {
 extern unsigned int maxX;
 extern void handleMidiClock();
 extern void handleStart();
+extern void handleContinue();
+extern bool midiTransportStartPending();
+extern void serviceMidiTransportUi();
 #define NUM_LEDS (256 * LED_MODULES)  // 256 LEDs per matrix
 #define DATA_PIN 17                   // PIN FOR LEDS
 #define LED_STRIP_PIN 24              // Separate LED strip data: J11.5 pin 1
@@ -317,12 +320,20 @@ struct MidiSettings : public midi ::DefaultSettings {
 };
 
 toern_midi::TimestampedSerial midiInputSerial;
-MIDI_CREATE_CUSTOM_INSTANCE(toern_midi::TimestampedSerial, midiInputSerial, MIDI, MidiSettings);
+// MIDI_CREATE_CUSTOM_INSTANCE passes Settings only to SerialMIDI, leaving the
+// parser on DefaultSettings (one byte per read). An incomplete message then
+// makes checkMidi() return with subsequent transport still queued.
+using MidiTransport = midi::SerialMIDI<toern_midi::TimestampedSerial, MidiSettings>;
+MidiTransport midiTransport(midiInputSerial);
+midi::MidiInterface<MidiTransport, MidiSettings> MIDI(midiTransport);
+static_assert(!decltype(MIDI)::Settings::Use1ByteParsing,
+              "MIDI input must parse complete queued messages");
 static uint8_t midiTxExtra[128];
 static uint8_t midiRxExtra[512];
 
 #define EXTERNAL_ONE_ENCODER_INDEX 2  // Encoder(2) -> third hardware knob
 static bool externalOneBlinkActive = false;
+static bool externalOneBlinkRequested = false;
 static unsigned long externalOneBlinkUntil = 0;
 
 // Input monitoring toggle state: 0=off, 1=on (y==1 only), 2=all (always on)
@@ -5352,6 +5363,7 @@ FLASHMEM void setup() {
   MIDI.setHandleNoteOn(handleNoteOn);    // optional MIDI library hook
   MIDI.setHandleClock(handleMidiClock);  // dedicated callback for MIDI clock to reduce jitter
   MIDI.setHandleStart(handleStart);      // callback for Start so it fires immediately, not in loop()
+  MIDI.setHandleContinue(handleContinue); // callback for Continue (0xFB) resume
   resetMidiClockState();
 
   // Turn on audio input amplifier after setup is complete
@@ -7808,8 +7820,9 @@ void loop() {
 #if TOERN_REMOTE_CONTROL
   loopTiming.mark(ToernLoopTiming::Background,micros());
 #endif
-  updateExternalOneBlink();
   checkMidi();  // Process MIDI early in loop for lower latency
+  serviceMidiTransportUi();
+  updateExternalOneBlink();
   launchpadHostService();  // USB-host Launchpad mixer (isolated from TRS MIDI)
   serviceIdlePolySynthVoices();
   serviceSynthLfo();
@@ -7882,7 +7895,7 @@ void loop() {
     }
     pendingPauseSkipSave = false;
   } else if (pendingPauseAutoSave) {
-    if (isNowPlaying) {
+    if (isNowPlaying || midiTransportStartPending()) {
       pendingPauseAutoSave = false;
     } else if (sdIoAudioSettled() || pauseSdWaitMs > 2500) {
       pendingPauseAutoSave = false;
@@ -8526,8 +8539,8 @@ FLASHMEM void triggerExternalOneBlink() {
   if (MIDI_CLOCK_SEND) return;  // External clock only
   if (isNowPlaying) return;     // Only blink while waiting to start
 
-  Encoder[EXTERNAL_ONE_ENCODER_INDEX].writeRGBCode(0xFFFFFF);  // White blink
-  externalOneBlinkActive = true;
+  // F8/Start callbacks only request feedback; I2C must not hold up transport.
+  externalOneBlinkRequested = true;
 
   unsigned long beatDurationMs = 120;  // default short blink
   if (SMP.bpm > 0.0f) {
@@ -8538,6 +8551,15 @@ FLASHMEM void triggerExternalOneBlink() {
 }
 
 FLASHMEM void updateExternalOneBlink() {
+  extern bool midiTransportStartPending();
+  if (midiTransportStartPending()) return;
+  if (externalOneBlinkRequested) {
+    externalOneBlinkRequested = false;
+    if (!isNowPlaying && (int32_t)(externalOneBlinkUntil - millis()) > 0) {
+      Encoder[EXTERNAL_ONE_ENCODER_INDEX].writeRGBCode(0xFFFFFF);
+      externalOneBlinkActive = true;
+    }
+  }
   if (!externalOneBlinkActive) return;
   if ((long)(millis() - externalOneBlinkUntil) >= 0) {
     externalOneBlinkActive = false;

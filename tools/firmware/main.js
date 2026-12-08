@@ -7,12 +7,12 @@ import {
 } from './Teensy-Loader.js';
 
 const FIRMWARE_URLS = {
-  stable: new URL('./public/toern_firmware_3.04.ino.hex', import.meta.url).href,
-  'stable-modulr': new URL('./public/toern_firmware_3.04_modulr.ino.hex', import.meta.url).href
+  stable: new URL('./public/toern_firmware_3.05.ino.hex', import.meta.url).href,
+  'stable-modulr': new URL('./public/toern_firmware_3.05_modulr.ino.hex', import.meta.url).href
 };
 const FIRMWARE_NAMES = {
-  stable: 'toern_firmware_3.04.ino.hex',
-  'stable-modulr': 'toern_firmware_3.04_modulr.ino.hex'
+  stable: 'toern_firmware_3.05.ino.hex',
+  'stable-modulr': 'toern_firmware_3.05_modulr.ino.hex'
 };
 const FIRMWARE_VERSION_URL = new URL('./public/firmware-version.json', import.meta.url).href;
 
@@ -40,8 +40,8 @@ async function applyFirmwareVersionLabels() {
     console.warn('Firmware version label unavailable:', err);
     firmwareVersion = '';
   }
-  setLabelText('firmwareStableLabel', 'firmwareStable', `${firmwareVersion || 'v3.04'} · capacitive touch`);
-  setLabelText('firmwareModulrLabel', 'firmwareModulr', `${firmwareVersion || 'v3.04'} MODULR · external touch`);
+  setLabelText('firmwareStableLabel', 'firmwareStable', `${firmwareVersion || 'v3.05'} · capacitive touch`);
+  setLabelText('firmwareModulrLabel', 'firmwareModulr', `${firmwareVersion || 'v3.05'} MODULR · external touch`);
 }
 
 function firmwareDisplayName(selected, fileName) {

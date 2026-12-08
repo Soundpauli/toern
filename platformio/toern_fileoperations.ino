@@ -99,6 +99,7 @@ FLASHMEM void savePattern(bool autosave) {
   stopAutogen();
   extern void stopSdPreviewIfPlaying();
   extern void sdIoYield();
+  extern void sdIoYieldWithMidi();
   extern void sdIoBeginAudioSafe();
   extern void sdIoEndAudioSafe();
 
@@ -181,7 +182,7 @@ FLASHMEM void savePattern(bool autosave) {
         buf[bufLen++] = savedNotes[sdx][sdy].probability;
         buf[bufLen++] = savedNotes[sdx][sdy].condition;
         if ((++rowCount & 0x1Fu) == 0u) {
-          sdIoYield();
+          sdIoYieldWithMidi();
         }
       }
     }
@@ -231,7 +232,7 @@ FLASHMEM void savePattern(bool autosave) {
             wroteOk = patternWriteAll(saveFile, buf, pitchLen);
             pitchLen = 0;
             if(showProgress)storageTransferProgress((unsigned)(((uint64_t)(maxlen-1)*maxY*4u+2u+sizeof(SMP)+8u+(sdx-1)*maxY+sdy)*90u/visualTotal));
-            sdIoYield();
+            sdIoYieldWithMidi();
           }
         }
       }
@@ -280,7 +281,7 @@ FLASHMEM void savePattern(bool autosave) {
   extern bool preventPaintUnpaint;
   preventPaintUnpaint = false;
   
-  sdIoYield();
+  sdIoYieldWithMidi();
   sdIoEndAudioSafe();
 }
 

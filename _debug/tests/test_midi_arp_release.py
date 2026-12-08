@@ -39,6 +39,7 @@ int notes[15],fires[15]{},releases[15]{},lastVelocity[15]{};
 void stopSound(int pitch,int){if(notes[11]==pitch){notes[11]=-1;releases[11]++;}}
 void playSound(int pitch,int,int vel){notes[11]=pitch;fires[11]++;lastVelocity[11]=vel;}
 void stopSynthChannel(int ch){notes[ch]=-1;releases[ch]++;persistentNoteOn[ch]=false;}
+void samplePolyNoteOffAll(int ch){notes[ch]=-1;envelopes[ch]->noteOff();}
 void playSynthMidi(int ch,uint8_t pitch,int vel,bool){notes[ch]=pitch;fires[ch]++;lastVelocity[ch]=vel;}
 void playSynth(int ch,int pitch,int vel,bool){notes[ch]=pitch;fires[ch]++;lastVelocity[ch]=vel;}
 int arpSigned(int ch){return arp[ch];}bool arpUsesEighths(int ch){return arp[ch]<0;}

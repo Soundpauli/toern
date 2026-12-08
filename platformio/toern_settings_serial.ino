@@ -9,6 +9,14 @@ FLASHMEM static void settingsConfigError(const char *error) {
 
 FLASHMEM void handleSettingsConfigCommand(char *args) {
   static_assert(SETTINGS_EEPROM_BLOCK_LEN == toern_config::count, "Update USB settings schema when EEPROM changes");
+  if (!strcmp(args, "MIDI")) {
+    // Read-only telemetry works in standard builds, before any SD/EEPROM work.
+    extern void printMidiDiagnostics();
+    Serial.printf("CONFIG ");
+    printMidiDiagnostics();
+    Serial.println("");
+    return;
+  }
   if (!strcmp(args, "STOP")) {
     if (isRecording || fastRecordActive) { settingsConfigError("RECORDING"); return; }
     pause(true);

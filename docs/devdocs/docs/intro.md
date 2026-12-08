@@ -13,7 +13,7 @@ If you want to *use* the device (first beat, controls, sequencing), open the **[
 
 ## Source baseline
 
-Updated **4 December 2026** against local firmware **v3.04**. The canonical `teensy41` profile enables Launchpad USB host, disables MCP and uses light Treeverb (quality 0). Use `teensy41-mcp` for remote control with balanced Treeverb. The main panel is **32×16** (32 steps/page, eight pages); 16×16 is a retained legacy configuration, not the primary development example. [Build profiles](./contributing/build-setup) and [board explorer](./hardware/board-explorer) distinguish firmware configuration from fitted hardware.
+Updated **8 December 2026** against local firmware **v3.05**. The published flasher presets use `teensy41-no-usbhost` / `teensy41-modulr-no-usbhost` (Launchpad USB host off, MCP off, light Treeverb). The canonical `teensy41` profile still enables Launchpad USB host. Use `teensy41-mcp` for remote control with balanced Treeverb. The main panel is **32×16** (32 steps/page, eight pages); 16×16 is a retained legacy configuration, not the primary development example. [Build profiles](./contributing/build-setup) and [board explorer](./hardware/board-explorer) distinguish firmware configuration from fitted hardware.
 
 ## What you are looking at
 

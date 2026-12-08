@@ -761,6 +761,8 @@ FLASHMEM void flushChannelRouteSettings() {
 }
 
 FLASHMEM void serviceSettingsBackup() {
+  extern bool midiTransportStartPending();
+  if (midiTransportStartPending()) return;
   // Persist anything deferred while the sequencer was running.
   extern bool isNowPlaying;
   extern bool sdIoAudioSettled();

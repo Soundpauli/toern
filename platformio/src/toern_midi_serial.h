@@ -11,6 +11,13 @@ static DMAMEM ReceivedByte rxBytes[512];
 static volatile uint16_t rxHead = 0, rxTail = 0;
 static volatile uint32_t rxOverruns = 0;
 static uint32_t parsedByteUs = 0;
+// UART and parser counters are sampled by REMOTE PERF, never printed in the ISR.
+static volatile uint32_t startsReceived = 0;
+static volatile uint32_t continuesReceived = 0;
+static uint32_t startsHandled = 0, continuesHandled = 0;
+static uint32_t lastStartRxUs = 0, lastStartHandledUs = 0;
+static uint32_t firstStartClockUs = 0, firstStartStepUs = 0, maxQueueAgeUs = 0;
+static uint32_t transportStarts = 0;
 static void (*coreSerial8Handler)() = nullptr;
 
 static void receiveSerial8() {
@@ -18,6 +25,8 @@ static void receiveSerial8() {
   const uint32_t now = micros();
   while (Serial8.available()) {
     const uint8_t value = Serial8.read();
+    if (value == 0xFA) ++startsReceived;
+    else if (value == 0xFB) ++continuesReceived;
     const uint16_t next = (rxHead + 1u) & 511u;
     if (next == rxTail) { ++rxOverruns; continue; }
     rxBytes[rxHead] = { now, value };
@@ -43,6 +52,8 @@ class TimestampedSerial {
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     const ReceivedByte byte = rxBytes[rxTail];
     parsedByteUs = byte.us;
+    const uint32_t age = micros() - byte.us;
+    if (age > maxQueueAgeUs) maxQueueAgeUs = age;
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     rxTail = (rxTail + 1u) & 511u;
     return byte.value;

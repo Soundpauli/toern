@@ -34,12 +34,23 @@ require hardware diagnosis. Queue overflow resets tempo acquisition.
 
 MIDI EXT uses `ClockFollower` (`platformio/src/toern_midi_clock.h`). It acquires after six
 elapsed F8 intervals, then refines a rolling 24-interval estimate every six
-clocks. The first timestamp is an endpoint, not an interval. The estimate stays
-fractional; interval consistency determines the green acquisition indicator.
-The indicator expires after 500 ms without F8. Playback freewheels at its last
+clocks and switches to a 48-interval (2-beat) steady-state window with stronger
+damping once locked, while keeping fast 24-clock tracking for deliberate tempo
+changes (>0.5%). The first timestamp is an endpoint, not an interval. The
+estimate stays fractional; interval consistency determines the green acquisition
+indicator, and `displayBpm()` adds a small tenths hysteresis for the BPM menu
+readout. The indicator expires after 500 ms without F8. Playback freewheels at its last
 period if clock stops; after a gap over two seconds the next clock resets the
 estimator. Master clock availability is selected by `clockMode`, independently
 of MIDI SEND being CLCK, NOTE or BOTH.
+
+Once a period is known, intervals outside 0.25–1.75 times that period discard
+the acquisition window while retaining the last useful tempo. A short stopped
+clock must not be averaged into a much slower tempo. Cold acquisition also
+discards gaps over 93.75 ms; a gap over two seconds still fully resets the follower.
+Lock acquires below 0.5% interval-window error and releases above 1.5%, so modest
+timestamp jitter does not repeatedly toggle green. Neither lock nor acquisition
+gates transport start.
 
 Playback stays on `playTimer`. Updates synchronize `playNoteInterval` and the
 fill timer period, with bounded phase correction toward external sixteenth-note
@@ -48,6 +59,12 @@ boundaries plus the configured receive offset. Phase correction slews by up to
 phase correction is separate from the displayed tempo. Incoming MIDI Start
 arms playback for the first subsequent F8; Stop cancels armed/delayed starts
 and does not debounce external transport.
+
+Due starts are serviced between queued MIDI messages. Start cancels deferred
+pause cleanup/autosave; pending starts block new background settings/sample
+persistence. Sequencer/fill timers are stopped before publishing the playing
+state, and fills are initialized before the first note. Clock callbacks only
+request encoder blinks and BPM-screen exit; `loop()` performs the I2C/UI work.
 
 INT tempo editing uses encoder 4 for whole BPM and encoder 1 for tenths
 (0–9). The matrix displays one decimal place on a single row (for example `120.3`), with the clock arrow below. Encoder 2
@@ -82,6 +99,23 @@ Clock math and ISR interplay are easy to break. Prefer small, well-tested change
 The USB build exposes MIDI, Audio and Serial interfaces, but musical note/clock/transport parsing and sending use **Serial8/TRS**. No musical `usbMIDI` read/send path is implemented. USB audio output is separately connected to the two output mixers; see [Audio graph](../audio/graph).
 
 `checkMidi()` stops reading after sixteen non-callback messages per loop. Clock and Note On run through callbacks and do not consume that count. Unread messages remain queued for the next call instead of being discarded. This bounds ordinary message work; it does not guarantee that the hardware UART buffer cannot overflow under excessive input.
+
+The MIDI parser is explicitly instantiated with `MidiSettings`; the library's
+`MIDI_CREATE_CUSTOM_INSTANCE` macro applies settings only to its serial adapter.
+Leaving the parser on its default one-byte mode makes an incomplete message end
+the input pump even when subsequent bytes and transport are already queued.
+Pattern saves and SP0 sample copies service MIDI between write chunks through
+`sdIoYieldWithMidi()`, with a parser reentry guard. Loaders retain ordinary audio
+yields so playback cannot start on partially replaced pattern/sample buffers.
+
+`CONFIG MIDI` returns read-only diagnostics in every build, without stopping
+playback or touching EEPROM/SD. `REMOTE PERF` also includes a `midi` object with receive overruns,
+maximum queue age, received/handled Start and Continue counts, last Start/Continue receive/handler
+timestamps, first following clock/step timestamps, and deferred transport-start
+count. Values are microseconds/counters, not per-clock Serial logging. Receive
+time is UART ISR service time. Incoming Start (`FA`) resets to beat 1 and arms on
+the next F8; Continue (`FB`) resumes from the current position on the next F8 when
+stopped (ignored if already playing). Song Position (`F2`) is parsed but not applied.
 
 MIDI → **TRIG** selects the voice that pulses J27. J27 emits only for sequencer/fill hits while playing; paint, grid audition, sample previews and live MIDI do not emit pulses. Sampler callers explicitly opt in, and the shared pulse function rejects stopped transport. J27 emits a positive pulse (idle LOW), independently of J25 clock polarity; its width follows MIDI → PQ-O. Clock and sidechain pulse expiry share one PIT timer with independent deadlines, leaving the other three channels for sequencer, fills and MIDI clock. It is a digital trigger output, not onboard sidechain compression. MIDI → **FOLD** folds incoming pitch into the visible grid; **OVWR** chooses whether incoming MIDI may overwrite occupied cells; voice-select **SEL** follows the selected voice.
 

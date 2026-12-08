@@ -282,6 +282,14 @@ void sdIoYield() {
   }
 }
 
+void sdIoYieldWithMidi() {
+  // Only immutable-data save/copy paths opt in. Loaders must not start the
+  // sequencer while its pattern or sample buffers are being replaced.
+  extern void checkMidi();
+  checkMidi();
+  sdIoYield();
+}
+
 bool isChannelSampleReloadBusy(unsigned int ch) {
   if (ch >= maxFiles) return false;
   return channelSampleReloadBusy[ch];
@@ -1407,6 +1415,8 @@ void requestDeferredSampleLoadAutosave() {
 
 FLASHMEM void servicePendingSamplePersist() {
   if (isNowPlaying) return;
+  extern bool midiTransportStartPending();
+  if (midiTransportStartPending()) return;
   extern bool sdIoAudioSettled();
   if (!sdIoAudioSettled()) return;
   if (g_pendingSp0CopyMask) {
@@ -1499,7 +1509,7 @@ FLASHMEM void copySampleToSamplepack0(unsigned int channel, bool showLoadProgres
   for (uint32_t offset = 0; offset < dataSize; offset += CHUNK_SIZE) {
     size_t chunkSize = min(CHUNK_SIZE, (size_t)(dataSize - offset));
     outFile.write(dataPtr + offset, chunkSize);
-    sdIoYield();
+    sdIoYieldWithMidi();
     if (showLoadProgress && dataSize > 0) {
       uint32_t done = offset + (uint32_t)chunkSize;
       if (done > dataSize) done = dataSize;
