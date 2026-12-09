@@ -3707,6 +3707,10 @@ FLASHMEM void startNew() {
   EEPROM.write(EEPROM_DATA_START + 23, 0);    // stereoChannel
   EEPROM.write(EEPROM_DATA_START + 24, 2);    // midiSendMode (BOTH)
   EEPROM.write(EEPROM_DATA_START + 25, 0);    // ledStripEnabled (OFF)
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT,6);
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+1,0);
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+2,1);
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
   EEPROM.write(EEPROM_DATA_START + 26, 64);   // ledBrightness
   EEPROM.write(EEPROM_DATA_START + 27, 1);    // spkrEnabled (ON)
   EEPROM.write(EEPROM_DATA_START + 55, 0xA5); // SPKR polarity migrate done

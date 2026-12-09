@@ -10,31 +10,39 @@
 // LED_STRIP_PIN is defined once in toern.ino (24 / J11.5-1).
 #define LED_STRIP_DEFAULT_LENGTH 256
 #define LED_STRIP_MAX_LENGTH 256
-#define MAX_RIPPLES 16
-#define RIPPLE_DECAY_RATE 0.92f
+#define MAX_RIPPLES 256  // One new wave per frame can traverse all 256 LEDs.
+#define LED_STRIP_DEFAULT_PULSE_LENGTH 6
+#define RIPPLE_FADE_START 0.90f
+#define LED_STRIP_FRAME_MS 33
 #define RIPPLE_SPEED 1.5f  // Fixed speed - LEDs per frame
 #define AUDIO_SENSITIVITY 0.3f
 #define AUDIO_MIN_THRESHOLD 0.01f
 
 // Separate LED array for the strip (on PIN 24 / J11.5-1)
 DMAMEM CRGB stripLeds[LED_STRIP_MAX_LENGTH];
+static DMAMEM uint16_t stripMixWeights[LED_STRIP_MAX_LENGTH];
 
 // LED strip state
 static int ledStripLength = LED_STRIP_DEFAULT_LENGTH;
 static bool ledStripEnabled = true;
+static uint8_t ledStripPulseLength = LED_STRIP_DEFAULT_PULSE_LENGTH;
+static uint8_t ledStripGap = 0;
+static bool ledStripMixEnabled = true;
+static bool ledStripWholePulse = false;
+static bool ledStripHasPulseTime = false;
+static unsigned long ledStripLastPulseTime = 0;
 
 // Ripple structure
 struct Ripple {
   bool active;
   float position;      // Position along strip (0.0 to stripLength)
-  float intensity;    // Current intensity (0.0 to 1.0)
   uint8_t channels[4]; // Up to 4 channels that triggered this ripple (for color blending)
   uint8_t channelCount; // Number of active channels in this ripple
   float speed;        // Speed of ripple expansion
   unsigned long startTime;
 };
 
-static Ripple ripples[MAX_RIPPLES];
+static DMAMEM Ripple ripples[MAX_RIPPLES];
 static float audioLevel = 0.0f;
 static float smoothedAudioLevel = 0.0f;
 
@@ -56,7 +64,6 @@ void initLedStrip() {
   // Clear all ripples
   for (int i = 0; i < MAX_RIPPLES; i++) {
     ripples[i].active = false;
-    ripples[i].intensity = 0.0f;
     ripples[i].channelCount = 0;
   }
   
@@ -65,6 +72,7 @@ void initLedStrip() {
     stripLeds[i] = CRGB::Black;
   }
   
+  ledStripHasPulseTime = false;
   audioLevel = 0.0f;
   smoothedAudioLevel = 0.0f;
 }
@@ -73,6 +81,9 @@ void initLedStrip() {
 void setLedStripEnabled(bool enabled) {
   ledStripEnabled = enabled;
   if (!enabled) {
+    ledStripHasPulseTime = false;
+    // Do not replay old ripples when LGHT is enabled again.
+    for (int i = 0; i < MAX_RIPPLES; i++) ripples[i].active = false;
     // Clear strip when disabled
     for (int i = 0; i < ledStripLength; i++) {
       stripLeds[i] = CRGB::Black;
@@ -85,19 +96,56 @@ bool getLedStripEnabled() {
   return ledStripEnabled;
 }
 
+// Length is the total pulse footprint in LEDs; zero switches LGHT off.
+uint8_t getLedStripPulseLength() { return ledStripPulseLength; }
+uint8_t getLedStripGap() { return ledStripGap; }
+bool getLedStripMixEnabled() { return ledStripMixEnabled; }
+bool getLedStripWholePulse() { return ledStripWholePulse; }
+uint16_t getLedStripFadeTimeMs() { return (uint16_t)ledStripPulseLength * LED_STRIP_FRAME_MS; }
+void setLedStripWholePulse(bool enabled) {
+  if (enabled == ledStripWholePulse) return;
+  ledStripWholePulse = enabled;
+  ledStripHasPulseTime = false;
+  for (int i=0;i<MAX_RIPPLES;++i) ripples[i].active=false;
+  for (int j=0;j<ledStripLength;++j) stripLeds[j]=CRGB::Black;
+}
+void setLedStripPulseLength(uint8_t length) {
+  if (!length) { setLedStripEnabled(false); return; }
+  ledStripPulseLength = min(length, (uint8_t)32);
+  setLedStripEnabled(true);
+}
+void setLedStripGap(uint8_t gap) { ledStripGap = min(gap, (uint8_t)64); }
+void setLedStripMixEnabled(bool enabled) { ledStripMixEnabled = enabled; }
+
+// Match the actual col[15] palette; black/unassigned channels stay dark.
+static bool ledStripChannelHasColor(uint8_t channel) {
+  return channel > 0 && channel < 15 &&
+    (col[channel].r != 0 || col[channel].g != 0 || col[channel].b != 0);
+}
+
+// Mix along the colour wheel instead of clipping summed RGB channels to white.
+static CRGB ledStripMixColor(CRGB first, CRGB second, uint8_t secondWeight) {
+  if (first.r == second.r && first.g == second.g && first.b == second.b) return first;
+  CHSV a = rgb2hsv_approximate(first);
+  CHSV b = rgb2hsv_approximate(second);
+  CHSV mixed = blend(a, b, secondWeight, SHORTEST_HUES);
+  mixed.val = max(a.val, b.val); // A dim wave edge must not dim a bright centre.
+  return CRGB(mixed);
+}
+
 // Trigger a ripple from a specific channel
 // If a ripple was just created (within RIPPLE_MERGE_WINDOW_MS), add this channel to it instead
 #define RIPPLE_MERGE_WINDOW_MS 50  // Merge channels triggered within 50ms
 
 void triggerLedStripRipple(uint8_t channel) {
   if (!ledStripEnabled || !isNowPlaying) return;
-  if (channel == 0 || channel > 16) return;  // Invalid channel
+  if (!ledStripChannelHasColor(channel)) return;
   
   // Check if there's a recent ripple we can add this channel to (for simultaneous triggers)
   unsigned long now = millis();
   int mergeSlot = -1;
   for (int i = 0; i < MAX_RIPPLES; i++) {
-    if (ripples[i].active && 
+    if (ledStripMixEnabled && ripples[i].active &&
         (now - ripples[i].startTime) < RIPPLE_MERGE_WINDOW_MS &&
         ripples[i].position < 5.0f &&  // Only merge if ripple is still near the start
         ripples[i].channelCount < 4) {  // Max 4 channels per ripple
@@ -120,11 +168,18 @@ void triggerLedStripRipple(uint8_t channel) {
     // Add channel to existing ripple
     ripples[mergeSlot].channels[ripples[mergeSlot].channelCount] = channel;
     ripples[mergeSlot].channelCount++;
-    // Boost intensity slightly when multiple channels merge
-    ripples[mergeSlot].intensity = min(1.0f, ripples[mergeSlot].intensity + 0.1f);
     return;
   }
   
+  // GAP is clear space between pulse edges; zero never suppresses a retrigger.
+  if (ledStripWholePulse && ledStripGap && ledStripHasPulseTime &&
+      now-ledStripLastPulseTime < (unsigned long)(ledStripPulseLength+ledStripGap)*LED_STRIP_FRAME_MS) return;
+  if (!ledStripWholePulse && ledStripGap) {
+    for (int i = 0; i < MAX_RIPPLES; i++) {
+      if (ripples[i].active && ripples[i].position < ledStripPulseLength + ledStripGap) return;
+    }
+  }
+
   // Find an available ripple slot for a new ripple
   int slot = -1;
   for (int i = 0; i < MAX_RIPPLES; i++) {
@@ -134,26 +189,24 @@ void triggerLedStripRipple(uint8_t channel) {
     }
   }
   
-  // If all slots are full, reuse the oldest one
+  // Never block a new trigger while earlier waves are travelling. In an
+  // extreme burst, recycle the furthest-travelled wave instead of waiting.
   if (slot == -1) {
-    unsigned long oldestTime = ripples[0].startTime;
     slot = 0;
     for (int i = 1; i < MAX_RIPPLES; i++) {
-      if (ripples[i].startTime < oldestTime) {
-        oldestTime = ripples[i].startTime;
-        slot = i;
-      }
+      if (ripples[i].position > ripples[slot].position) slot = i;
     }
   }
-  
+
   // Initialize new ripple with fixed speed
   ripples[slot].active = true;
   ripples[slot].position = 0.0f;  // Start at beginning of strip
-  ripples[slot].intensity = 1.0f;
   ripples[slot].channels[0] = channel;
   ripples[slot].channelCount = 1;
-  ripples[slot].speed = RIPPLE_SPEED;  // Fixed speed for smooth travel
-  ripples[slot].startTime = millis();
+  ripples[slot].speed = min(RIPPLE_SPEED, (float)ledStripPulseLength);  // Fixed speed for smooth travel
+  ripples[slot].startTime = now;
+  ledStripLastPulseTime = now;
+  ledStripHasPulseTime = true;
 }
 
 // Update LED strip visualization (call from main loop)
@@ -171,6 +224,8 @@ void updateLedStrip() {
       for (int i = 0; i < ledStripLength; i++) {
         stripLeds[i] = CRGB::Black;
       }
+      ledStripHasPulseTime = false;
+      for (int i = 0; i < MAX_RIPPLES; i++) ripples[i].active = false;
     }
     lastLedStripEnabled = ledStripEnabled;
     lastIsNowPlaying = isNowPlaying;
@@ -184,7 +239,7 @@ void updateLedStrip() {
   
   // Strip effects update at 30 FPS, independently of the matrix refresh rate.
   static unsigned long lastUpdateTime = 0;
-  const unsigned long UPDATE_INTERVAL_MS = 33;  // 30 FPS
+  const unsigned long UPDATE_INTERVAL_MS = LED_STRIP_FRAME_MS;  // 30 FPS
   unsigned long now = millis();
   if (now - lastUpdateTime < UPDATE_INTERVAL_MS) {
     return;  // Skip update if not enough time has passed
@@ -214,8 +269,8 @@ void updateLedStrip() {
     }
   }
   
-  // If no active ripples and no significant audio, skip rendering (but still update audio)
-  if (!hasActiveRipples && smoothedAudioLevel < AUDIO_MIN_THRESHOLD) {
+  // Audio may brighten active waves, but never lights idle pixels white.
+  if (!hasActiveRipples) {
     // Clear strip if there's nothing to show
     for (int i = 0; i < ledStripLength; i++) {
       stripLeds[i] = CRGB::Black;
@@ -226,66 +281,40 @@ void updateLedStrip() {
   // Clear strip first (only when we're actually rendering)
   for (int i = 0; i < ledStripLength; i++) {
     stripLeds[i] = CRGB::Black;
+    stripMixWeights[i] = 0;
   }
   
   // Update and render ripples
   for (int i = 0; i < MAX_RIPPLES; i++) {
     if (!ripples[i].active) continue;
     
-    // Update ripple position with fixed speed
-    ripples[i].position += ripples[i].speed;
-    
-    // Decay intensity
-    ripples[i].intensity *= RIPPLE_DECAY_RATE;
-    
-    // Check if ripple has passed the end or faded out
-    if (ripples[i].position >= ledStripLength || ripples[i].intensity < 0.01f) {
+    // Let the complete wave pass the final pixel before retiring it.
+    if (ripples[i].position >= (ledStripWholePulse ? (float)ledStripPulseLength : ledStripLength + ledStripPulseLength * 0.5f)) {
       ripples[i].active = false;
-      ripples[i].channelCount = 0; // Clear channels
+      ripples[i].channelCount = 0;
       continue;
     }
-    
+
     // Get blended color from all channels in this ripple
     CRGB baseColor = CRGB::Black;
     uint8_t activeChannelCount = 0;
     
     for (int c = 0; c < ripples[i].channelCount; c++) {
       uint8_t ch = ripples[i].channels[c];
-      if (ch > 0 && ch <= 16) {
+      if (ledStripChannelHasColor(ch)) {
         CRGB channelColor = col[ch];
-        
-        // Handle channels that are intentionally black (9, 10, 12 are unused)
-        if (channelColor.r == 0 && channelColor.g == 0 && channelColor.b == 0) {
-          if (ch == 9 || ch == 10 || ch == 12) {
-            // Unused channels: use dim white so ripple is visible
-            channelColor = CRGB(30, 30, 30);
-          } else {
-            // Unexpected black channel: use channel-based hue for visibility
-            uint8_t hue = (ch * 16) % 255;
-            channelColor = CHSV(hue, 255, 255);
-          }
-        }
-        
-        // Blend colors together (additive blending for multiple channels)
-        baseColor.r = min(255, baseColor.r + channelColor.r);
-        baseColor.g = min(255, baseColor.g + channelColor.g);
-        baseColor.b = min(255, baseColor.b + channelColor.b);
+
+        baseColor = activeChannelCount == 0 || !ledStripMixEnabled ? channelColor :
+          ledStripMixColor(baseColor, channelColor, 255 / (activeChannelCount + 1));
         activeChannelCount++;
       }
     }
     
-    // If no valid channels, use white fallback
     if (activeChannelCount == 0) {
-      baseColor = CRGB::White;
-    } 
-    // Removed normalization to maximize brightness (additive mixing is already clamped to 255 above)
-    /* else if (activeChannelCount > 1) {
-      // Normalize when multiple channels to prevent over-brightness
-      baseColor.r = baseColor.r / activeChannelCount;
-      baseColor.g = baseColor.g / activeChannelCount;
-      baseColor.b = baseColor.b / activeChannelCount;
-    } */
-    
+      ripples[i].active = false;
+      continue;
+    }
+
     // Apply audio reactivity to intensity
     float audioBoost = 1.0f;
     if (smoothedAudioLevel > AUDIO_MIN_THRESHOLD) {
@@ -293,44 +322,53 @@ void updateLedStrip() {
       audioBoost = constrain(audioBoost, 1.0f, 2.0f);
     }
     
-    // Calculate effective intensity with audio boost
-    float effectiveIntensity = ripples[i].intensity * audioBoost;
-    effectiveIntensity = constrain(effectiveIntensity, 0.0f, 1.0f);
-    
     // Render ripple as expanding wave
-    float width = ripples[i].intensity * 8.0f;  // Ripple width
+    const float width = ledStripPulseLength * 0.5f;
+    const float speed = min(RIPPLE_SPEED, (float)ledStripPulseLength);
+    const float coreWidth = min(speed * 0.5f, width);
+    const float fadeStart = ledStripLength * RIPPLE_FADE_START;
     
     for (int j = 0; j < ledStripLength; j++) {
       float dist = abs((float)j - ripples[i].position);
       
-      if (dist < width) {
+      if (ledStripWholePulse || dist < width) {
         // Calculate brightness based on distance from center
-        float brightness = 1.0f - (dist / width);
+        // A flat peak covers the 1.5-pixel frame step, so no LED is
+        // skipped between frames. Fade by strip position, not ripple age.
+        float brightness = ledStripWholePulse ?
+          1.0f - ripples[i].position / ledStripPulseLength :
+          (dist <= coreWidth ? 1.0f : 1.0f - (dist - coreWidth) / (width - coreWidth));
         brightness = brightness * brightness;  // Square for smoother falloff
-        brightness *= effectiveIntensity;
+        brightness = constrain(brightness * audioBoost, 0.0f, 1.0f);
+        if (!ledStripWholePulse && j > fadeStart) {
+          // Keep the final LED nonzero; the wave itself fades as it exits.
+          brightness *= (ledStripLength - j) / (ledStripLength - fadeStart);
+        }
         
         // Apply to LED
         if (j < ledStripLength) {
           CRGB pixelColor = baseColor;
           pixelColor.nscale8((uint8_t)(brightness * 255.0f));
           
-          // Blend with existing color (for multiple ripples)
-          stripLeds[j] += pixelColor;
+          // Weight overlapping hues by their wave brightness, never by RGB addition.
+          const uint16_t weight = (uint8_t)(brightness * 255.0f);
+          if (weight != 0) {
+            const uint16_t total = stripMixWeights[j] + weight;
+            if (ledStripMixEnabled) {
+              stripLeds[j] = stripMixWeights[j] == 0 ? pixelColor :
+                ledStripMixColor(stripLeds[j], pixelColor, (uint32_t)weight * 255 / total);
+              stripMixWeights[j] = total;
+            } else if (weight >= stripMixWeights[j]) {
+              // MIX OFF: the strongest pulse keeps its unblended voice colour.
+              stripLeds[j] = pixelColor;
+              stripMixWeights[j] = weight;
+            }
+          }
         }
       }
     }
-  }
-  
-  // Apply overall audio level as background glow
-  if (smoothedAudioLevel > AUDIO_MIN_THRESHOLD) {
-    float glowIntensity = smoothedAudioLevel * 0.1f;  // Subtle background glow
-    for (int i = 0; i < ledStripLength; i++) {
-      // Add subtle white glow based on audio
-      CRGB glow = CRGB((uint8_t)(glowIntensity * 50.0f), 
-                       (uint8_t)(glowIntensity * 50.0f), 
-                       (uint8_t)(glowIntensity * 50.0f));
-      stripLeds[i] += glow;
-    }
+    // Render position zero on the first frame; advance only after drawing.
+    ripples[i].position += ledStripWholePulse ? 1.0f : speed;
   }
   
   // Strip LEDs will be shown by FastLEDshow() in main loop
@@ -340,7 +378,7 @@ void updateLedStrip() {
 // Hook into note triggers (call from playNote or triggerGridNote)
 // Note: This is called even when channels are muted, so ripples will show regardless of mute state
 void onNoteTriggered(uint8_t channel) {
-  if (ledStripEnabled && isNowPlaying && channel > 0 && channel <= 16) {
+  if (ledStripEnabled && isNowPlaying && ledStripChannelHasColor(channel)) {
     triggerLedStripRipple(channel);
   }
 }

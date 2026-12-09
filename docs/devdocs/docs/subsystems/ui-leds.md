@@ -100,3 +100,11 @@ per edge to avoid reordered/bunched steps. Stop, source/polarity/rate changes an
 PQ-I OFF clear the queue. Timer exhaustion drops queued work rather than replaying
 it later. Negative offsets retain the existing opposite-path convention; the
 firmware cannot emit events ahead of an unknown external edge.
+
+## LGHT strip controls
+
+ETC → ADV → LGHT controls the separate 256-LED strip on J11.5-1. Encoder 1 sets the total pulse length (1–32 LEDs); 0 switches LGHT off. Encoder 2 sets the minimum clear gap between pulses (0–64 LEDs). Gap 0 allows immediate retriggers while earlier pulses travel. A positive gap ignores triggers too close to the latest pulse; simultaneous voices may share a pulse when MIX is on. Encoder 3 turns hue mixing ON/OFF; pressing encoder 3 also toggles MIX. With mixing off, overlapping pixels retain the strongest pulse’s original voice colour.
+
+The default pulse length is 6 LEDs, gap 0, MIX ON. Full colour lasts through the first 90% of the strip, with a fade across the final 10%. On a 16×16 display, the last-adjusted control gets the value/title area; a 32×16 display shows all three values. Encoder 4 retains menu navigation. Settings persist to EEPROM and the SD settings backup; writes wait until audio is idle. Existing LGHT ON/OFF preferences survive the update.
+
+Press encoder 1 in LGHT to toggle travelling ripples / whole-strip pulses. In whole-strip mode, every LED pulses together in the triggering voice’s current colour and fades smoothly to black. Encoder 1 adjusts fade time (33–1056 ms, 0 = OFF); encoder 2 adjusts the additional gap in 33 ms steps. The display shows milliseconds. MIX ON combines same-beat voices and overlapping pulses by hue; MIX OFF retains individual voice colours. Mode is saved with the LGHT settings.

@@ -497,6 +497,9 @@ static const uint16_t SETTINGS_EEPROM_BLOCK_LEN = 60; // [59]=PQ-I OFF/polarity;
 static const uint16_t EEPROM_SAMPLEPACK_ADDR = 0;
 static const uint16_t EEPROM_SP0_STATE_ADDR = 200;
 static const uint8_t EEPROM_SP0_STATE_COUNT = 8;
+static bool ledStripSettingsPending = false;
+static uint8_t restoredLedStripSettings[3] = {6, 0, 1};
+static uint8_t ledStripMenuFocus = 0;
 static bool settingsBackupDirty = false;
 static uint32_t settingsBackupDirtyMs = 0;
 static const uint32_t SETTINGS_BACKUP_DEBOUNCE_MS = 1500;
@@ -607,6 +610,21 @@ void markSettingsBackupDirty() {
   settingsBackupDirtyMs = millis();
 }
 
+static bool validLedStripSettings(const uint8_t *bytes) {
+  return bytes[0] >= 1 && bytes[0] <= 32 && bytes[1] <= 64 && bytes[2] <= 3;
+}
+void saveLedStripSettings() {
+  ledStripSettingsPending = true;
+  markSettingsBackupDirty();
+}
+FLASHMEM void flushLedStripSettings() {
+  if (!ledStripSettingsPending) return;
+  const uint8_t bytes[] = {getLedStripPulseLength(), getLedStripGap(), (uint8_t)((getLedStripMixEnabled()?1:0)|(getLedStripWholePulse()?2:0))};
+  for (unsigned i=0;i<3;++i) EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,bytes[i]);
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
+  ledStripSettingsPending = false;
+}
+
 FLASHMEM static bool writeSettingsBackupToSD() {
   extern void stopSdPreviewIfPlaying();
   stopSdPreviewIfPlaying();
@@ -653,6 +671,11 @@ FLASHMEM static bool writeSettingsBackupToSD() {
   char routeHex[9];encodeHexBytes(routeBytes,4,routeHex,sizeof(routeHex));
   f.print("ROUTE=");f.println(routeHex);
   f.print("RCRC=");f.println(crc32_compute(routeBytes,4),HEX);
+  uint8_t lightBytes[3];
+  for(unsigned i=0;i<3;++i)lightBytes[i]=EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+i);
+  char lightHex[7];encodeHexBytes(lightBytes,3,lightHex,sizeof(lightHex));
+  f.print("LGHT=");f.println(lightHex);
+  f.print("LCRC=");f.println(crc32_compute(lightBytes,3),HEX);
   f.close();
 
   if (SD.exists(SETTINGS_BACKUP_PATH)) SD.remove(SETTINGS_BACKUP_PATH);
@@ -751,6 +774,14 @@ FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uin
       outRoutes=0;for(unsigned i=0;i<4;++i)outRoutes|=uint32_t(bytes[i])<<(8*i);
     }
   }
+  restoredLedStripSettings[0]=6;restoredLedStripSettings[1]=0;restoredLedStripSettings[2]=1;
+  if(readLine(f,line,sizeof(g_settingsBackupReadLine))&&strncmp(line,"LGHT=",5)==0&&strlen(line+5)==6){
+    uint8_t bytes[3];
+    if(decodeHexBytes(line+5,bytes,3)&&readLine(f,line,sizeof(g_settingsBackupReadLine))&&strncmp(line,"LCRC=",5)==0&&
+        crc32_compute(bytes,3)==(uint32_t)strtoul(line+5,nullptr,16)&&validLedStripSettings(bytes)){
+      memcpy(restoredLedStripSettings,bytes,3);
+    }
+  }
   f.close();
   return true;
 }
@@ -774,6 +805,7 @@ FLASHMEM void serviceSettingsBackup() {
   extern uint8_t mixGainMaster;
   if (audioQuiet) {
     flushChannelRouteSettings();
+    flushLedStripSettings();
     if (g_pendingKitEeprom) {
       g_pendingKitEeprom = false;
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, samplePackID);
@@ -814,7 +846,8 @@ FLASHMEM void serviceSettingsBackup() {
 FLASHMEM void flushSettingsBackupNow() {
   if (!settingsBackupDirty) return;
   extern bool isNowPlaying;
-  if (isNowPlaying) return;
+  if (isNowPlaying || fastRecordActive || isRecording || !sdIoAudioSettled()) return;
+  flushLedStripSettings();
   if (writeSettingsBackupToSD()) {
     settingsBackupDirty = false;
   }
@@ -866,6 +899,8 @@ FLASHMEM void loadMenuFromEEPROM() {
       }
       EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC);
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, restoredPack);
+      for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,restoredLedStripSettings[i]);
+      EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
       for(unsigned i=0;i<4;++i)EEPROM.write(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(restoredRoutes>>(8*i))&255);
       for (uint16_t i = 0; i < SETTINGS_EEPROM_BLOCK_LEN; i++) {
         EEPROM.write(EEPROM_DATA_START + i, restoredBlock[i]);
@@ -913,6 +948,10 @@ FLASHMEM void loadMenuFromEEPROM() {
       EEPROM.write(EEPROM_DATA_START + 23, 0);   // stereoChannel default (OFF)
       EEPROM.write(EEPROM_DATA_START + 24, 2);   // midiSendMode default (2 = BOTH)
       EEPROM.write(EEPROM_DATA_START + 25, 0);   // ledStripEnabled default (0 = OFF)
+      EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT,6);
+      EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+1,0);
+      EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+2,1);
+      EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
       EEPROM.write(EEPROM_DATA_START + 26, 64);  // ledBrightness default (64, range 3-255)
       EEPROM.write(EEPROM_DATA_START + 27, 1);   // spkrEnabled default (1 = ON)
       EEPROM.write(EEPROM_DATA_START + 55, 0xA5); // SPKR polarity migrate done
@@ -1208,6 +1247,15 @@ FLASHMEM void loadMenuFromEEPROM() {
     ledStripEnabled = false;
     saveSingleModeToEEPROM(25, 0);
   }
+  uint8_t lightBytes[3];
+  for(unsigned i=0;i<3;++i)lightBytes[i]=EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+i);
+  if(EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+3)!=0xA5 || !validLedStripSettings(lightBytes)){
+    lightBytes[0]=6;lightBytes[1]=0;lightBytes[2]=1;saveLedStripSettings();
+  }
+  setLedStripPulseLength(lightBytes[0]);
+  setLedStripGap(lightBytes[1]);
+  setLedStripMixEnabled((lightBytes[2]&1)!=0);
+  setLedStripWholePulse((lightBytes[2]&2)!=0);
   setLedStripEnabled(ledStripEnabled);
 
   // Load spkrEnabled from EEPROM (stored at EEPROM_DATA_START + 27).
@@ -2271,9 +2319,14 @@ FLASHMEM void showEtcMenu() {
         light(x3, 1, indicatorColor);
         if (isWide) light(x4, 1, indicatorColor);
       }
+      if(mainSetting==40){
+        const CRGB colours[]={getLedStripEnabled()?UI_GREEN:UI_RED,UI_YELLOW,getLedStripMixEnabled()?UI_CYAN:UI_RED};
+        for(int i=0;i<3;++i)setEtcRGB(i,(uint32_t)colours[i].r<<16|(uint32_t)colours[i].g<<8|colours[i].b);
+      }else{
       setEtcRGB(0, 0x000000);
       setEtcRGB(1, 0x000000);
       setEtcRGB(2, etcValuePage ? ((uint32_t)indicatorColor.r << 16 | (uint32_t)indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
+      }
       setEtcRGB(3, (uint32_t)indicatorColor.r << 16 | (uint32_t)indicatorColor.g << 8 | indicatorColor.b);
     }
 
@@ -2689,17 +2742,43 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
       
-    case 40: // LGHT - LED Strip toggle (OFF/ON) - encoder 3
-      {
-        extern bool getLedStripEnabled();
-        const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("LGHT", 2, 10, tc);
-        bool enabled = getLedStripEnabled();
-        drawMenuValue(enabled ? "ON" : "OFF", 2, 3, enabled ? UI_GREEN : UI_RED);
-        drawMenuIndicator('L', enabled ? 'G' : 'R', 3);
+    case 40: { // LGHT: E1 length/off, E2 clear gap, E3 hue mix.
+      const bool enabled=getLedStripEnabled(),mix=getLedStripMixEnabled();
+      const CRGB tc=currentMenuParentTextColor();
+      char value[5];
+      const char *names[]={"LEN","GAP","MIX"};
+      if(getLedStripWholePulse()){
+        const uint8_t focus=ledStripMenuFocus==3?0:ledStripMenuFocus;
+        drawMenuText(focus==0?"TIME":focus==1?"GAP":"MIX",2,10,tc);
+        if(focus==2)snprintf(value,sizeof(value),"%s",mix?"ON":"OFF");
+        else if(focus==0&&!enabled)snprintf(value,sizeof(value),"OFF");
+        else snprintf(value,sizeof(value),"%u",focus==0?getLedStripFadeTimeMs():(unsigned)getLedStripGap()*33);
+        drawMenuValue(value,2,3,enabled?UI_GREEN:UI_RED);
+        if(maxX>=24){
+          drawMenuText("PULS",18,10,tc);
+          if(focus!=2&&enabled)drawMenuText("MS",24,3,UI_YELLOW);
+        }
+      }else if(maxX>=24){
+        drawMenuText(getLedStripWholePulse()?"PULS":"LGHT",2,10,tc);
+        drawMenuText(ledStripMenuFocus<3?names[ledStripMenuFocus]:"MOD",20,10,tc);
+        snprintf(value,sizeof(value),"%u",enabled?getLedStripPulseLength():0);
+        drawMenuValue(value,2,3,enabled?UI_GREEN:UI_RED);
+        snprintf(value,sizeof(value),"%u",getLedStripGap());drawMenuValue(value,12,3,UI_YELLOW);
+        drawMenuValue(mix?"ON":"OFF",21,3,mix?UI_CYAN:UI_RED);
+      }else{
+        drawMenuText(ledStripMenuFocus<3?names[ledStripMenuFocus]:"MODE",2,10,tc);
+        if(ledStripMenuFocus==3)snprintf(value,sizeof(value),"%s",getLedStripWholePulse()?"PULS":"RIPL");
+        else if(ledStripMenuFocus==2)snprintf(value,sizeof(value),"%s",mix?"ON":"OFF");
+        else if(ledStripMenuFocus==0&&!enabled)snprintf(value,sizeof(value),"OFF");
+        else snprintf(value,sizeof(value),"%u",ledStripMenuFocus==0?getLedStripPulseLength():getLedStripGap());
+        drawMenuValue(value,2,3,UI_GREEN);
       }
+      drawMenuIndicator('L',enabled?'G':'R',1,false,false);
+      drawMenuIndicator('L','Y',2,false,false);
+      drawMenuIndicator('L',mix?'N':'R',3,false,false);
       break;
-      
+    }
+
     case 41: // COLR - Color scheme selection (0=default, 1, 2, 3=custom) - encoder 3
       {
         const CRGB tc = currentMenuParentTextColor();
@@ -3336,6 +3415,11 @@ void cycleFireMenuFocus() {
   menuRequestFullRedraw();
 }
 
+void toggleLedStripModeFromMenu() {
+  setLedStripWholePulse(!getLedStripWholePulse());
+  ledStripMenuFocus=3;saveLedStripSettings();menuRequestFullRedraw();
+}
+
 FLASHMEM bool handleAdditionalFeatureControls(int setting) {
   static bool aiMenuFirstEnter = true;
   static bool menuFirstEnter = true;
@@ -3373,7 +3457,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       Encoder[1].writeCounter((int32_t)0);
       currentMode->pos[1] = 0;
     }
-    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36) {
+    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36 || lastSetting == 40) {
       extern uint8_t fireFocus;
       if (lastSetting == 55) fireFocus = 0;
       Encoder[0].writeMin((int32_t)1);
@@ -3888,29 +3972,29 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 40: { // LGHT - LED Strip (OFF/ON) via encoder 2 rotation
-      static int lastLghtEnc = -1;
-      extern bool getLedStripEnabled();
-      extern void setLedStripEnabled(bool);
-      int encVal = getLedStripEnabled() ? 1 : 0;
-      if (menuFirstEnter) {
-        Encoder[2].writeCounter((int32_t)encVal);
-        Encoder[2].writeMax((int32_t)1);
-        Encoder[2].writeMin((int32_t)0);
-        currentMode->pos[2] = encVal;
-        lastLghtEnc = encVal;
-        menuFirstEnter = false;
+    case 40: { // LGHT settings on physical encoders 1, 2 and 3.
+      static int previous[3]={-1,-1,-1};
+      if(menuFirstEnter){
+        const int values[]={getLedStripEnabled()?getLedStripPulseLength():0,getLedStripGap(),getLedStripMixEnabled()?1:0};
+        const int maxima[]={32,64,1};
+        for(int i=0;i<3;++i){
+          Encoder[i].writeMin((int32_t)0);Encoder[i].writeMax((int32_t)maxima[i]);
+          Encoder[i].writeCounter((int32_t)values[i]);currentMode->pos[i]=values[i];previous[i]=values[i];
+        }
+        ledStripMenuFocus=0;menuFirstEnter=false;
       }
-      if (currentMode->pos[2] != lastLghtEnc) {
-        setLedStripEnabled(currentMode->pos[2] == 1);
-        encVal = getLedStripEnabled() ? 1 : 0;
-        Encoder[2].writeCounter((int32_t)encVal);
-        currentMode->pos[2] = encVal;
-        lastLghtEnc = encVal;
-        saveSingleModeToEEPROM(25, (int8_t)(encVal ? 1 : 0));
-        menuRequestFullRedraw();
-        redrawMain(setting);
+      bool changed=false;
+      for(int i=0;i<3;++i){
+        const int maximum=i==0?32:i==1?64:1;
+        int value=constrain((int)currentMode->pos[i],0,maximum);
+        if(value==previous[i])continue;
+        if(i==0){setLedStripPulseLength((uint8_t)value);saveSingleModeToEEPROM(25,value?1:0);}
+        else if(i==1)setLedStripGap((uint8_t)value);
+        else setLedStripMixEnabled(value!=0);
+        previous[i]=value;currentMode->pos[i]=value;Encoder[i].writeCounter((int32_t)value);
+        ledStripMenuFocus=i;changed=true;
       }
+      if(changed){saveLedStripSettings();menuRequestFullRedraw();redrawMain(setting);}
       break;
     }
 
@@ -5747,14 +5831,10 @@ FLASHMEM void switchMenu(int menuPosition){
       }
 
       case 40: {
-        // Toggle LED strip: OFF <-> ON
-        extern bool getLedStripEnabled();
-        extern void setLedStripEnabled(bool enabled);
-        bool currentState = getLedStripEnabled();
-        bool newState = !currentState;
-        setLedStripEnabled(newState);
-        saveSingleModeToEEPROM(25, (int8_t)(newState ? 1 : 0));
-        menuRequestFullRedraw();  // Force ETC submenu to redraw with new state
+        // Encoder 3 press also toggles MIX, never switches LGHT off.
+        const bool mix=!getLedStripMixEnabled();setLedStripMixEnabled(mix);
+        currentMode->pos[2]=mix?1:0;Encoder[2].writeCounter((int32_t)(mix?1:0));
+        ledStripMenuFocus=2;saveLedStripSettings();menuRequestFullRedraw();
         break;
       }
 

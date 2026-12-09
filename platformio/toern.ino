@@ -1944,6 +1944,7 @@ AudioMixer4 *waveformmixers[15] = { nullptr, nullptr, nullptr, nullptr, nullptr,
 // 3 = CH (per-voice physical L/R/Both routing, including synths)
 int8_t stereoChannel = 0;
 uint32_t channelOutputRoutes=0xffffffffu;
+static constexpr unsigned EEPROM_LGHT=66; // 66..68 length/gap/mix, 69 validation marker.
 static constexpr unsigned EEPROM_CHANNEL_ROUTES=62; // 60/61 are audio migration/drive.
 static uint8_t channelRouteSelection=0;
 void applyChannelOutputGains();
@@ -3227,6 +3228,11 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
 
   if (currentMode == &menu && match_buttons(currentButtonStates, 1, 0, 0, 0)) {
     extern int getCurrentMenuMainSetting();
+    extern bool inEtcSubmenu;
+    if (inEtcSubmenu && getCurrentMenuMainSetting() == 40) {
+      toggleLedStripModeFromMenu();
+      return;
+    }
     if (getCurrentMenuMainSetting() == 47) {
       extern void toggleSelectedMuteMaskChannel();
       toggleSelectedMuteMaskChannel();
