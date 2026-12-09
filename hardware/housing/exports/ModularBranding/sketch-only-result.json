@@ -1,0 +1,17 @@
+{
+  "complete": true,
+  "housing_occurrences": 0,
+  "housing_bodies": 0,
+  "cover_bounds_mm": [
+    186.49999618530273,
+    0.0,
+    358.49998474121094,
+    86.00000381469727
+  ],
+  "gap_mm": 4,
+  "editable_original_font_labels": 6,
+  "pcb_files": [
+    "/Users/jank/git/toern/hardware/PCB/toern_revJ/toern_pcb_3d.f3d",
+    "/Users/jank/git/toern/hardware/PCB/toern_revJ/toern_pcb_3d.step"
+  ]
+}

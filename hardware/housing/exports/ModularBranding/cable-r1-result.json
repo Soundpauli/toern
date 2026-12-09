@@ -1,0 +1,21 @@
+{
+  "complete": true,
+  "centre_mm": [
+    18.25,
+    115.4
+  ],
+  "size_mm": [
+    15,
+    9
+  ],
+  "radius_mm": 1,
+  "bounds_mm": [
+    10.75,
+    110.9,
+    25.75,
+    119.9
+  ],
+  "native_cut_segments": 13,
+  "merged_with_clamp": true,
+  "sketch_only": true
+}

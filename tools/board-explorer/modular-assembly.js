@@ -4,7 +4,7 @@ import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, mak
 import { addModularWiring } from './modular-wiring.js?v=usb-large-panel-icons-20261208';
 
 // CAD panel XY becomes viewer X/-Z, with the front facing +Y.
-export function addModularAssembly({scene, housingData:data, byRef, objects, boxes, pickMeshes, boardPoint}){
+export function addModularAssembly({scene, housingData:data, byRef, objects, boxes, pickMeshes, boardPoint, branding}){
  const group=new THREE.Group();group.name='Modular 36 HP';scene.add(group);
  const matrixGroup=new THREE.Group();matrixGroup.name='Modular LED matrix';scene.add(matrixGroup);
  const parts=[],stack=data.viewerStack;
@@ -45,6 +45,19 @@ export function addModularAssembly({scene, housingData:data, byRef, objects, box
   const fill=new THREE.Mesh(geometry,engravingMaterial);fill.position.copy(position(0,0,.012));group.add(fill);
  }
  const front=plate(data.front,data.cover.slice(0,2),stack.coverBottom,stack.coverThickness,[coverMaterial,plexiCutEdgeMaterial]);group.add(front);
+ // Native filled warft_labs wordmark and logo, 90° clockwise in panel XY.
+ // The exposed frontplate strip is left of the cover (which starts at X=5.25 mm).
+ if(branding&&!data.frontplateBranding){
+  const scale=.62,brandingTop=data.cover[1]+Math.max(...data.front.outer.map(p=>p[1]));
+  const brandingLeft=(data.cover[0]-branding.height*scale)/2;
+  const transform=([x,y])=>new THREE.Vector2(brandingLeft+y*scale,brandingTop-x*scale);
+  for(const region of branding.regions){
+   const shape=new THREE.Shape(region.outer.map(transform));
+   for(const hole of region.holes)shape.holes.push(new THREE.Path(hole.map(transform)));
+   const geometry=new THREE.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);
+   const mark=new THREE.Mesh(geometry,engravingMaterial);mark.position.copy(position(0,0,.025));group.add(mark);
+  }
+ }
  register('MOD.FRONT','Modular matrix cover','172 × 86 × 3.2 mm PLEXIGLAS LED Black & White II 9H04 SC, with the same satin finish and diffused LED transmission as the desktop 32×16 housing. LED emitters sit 0.29 mm behind its inner face.',front,'172 × 86 × 3.2 mm · 9H04 SC');
  const posts=new THREE.Group();group.add(posts);
  for(const [x,y,diameter] of data.mounts){

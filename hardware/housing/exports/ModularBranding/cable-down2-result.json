@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "centre_mm": [
+    18.25,
+    114.5
+  ],
+  "size_mm": [
+    15,
+    9
+  ],
+  "bounds_mm": [
+    10.75,
+    110,
+    25.75,
+    119
+  ],
+  "mounting_slot_preserved": true,
+  "sketch_only": true
+}

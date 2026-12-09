@@ -1,0 +1,149 @@
+{
+  "started": "2026-12-09 10:32:42",
+  "phases": [
+    "Backed up the complete active housing document",
+    "Resumed completed native panel, engraving, stack and connector references",
+    "Imported current revJ PCB and verified all five panel mounting centres against native STEP holes",
+    "Rechecked saved native sketch glyph positions against current panel specification",
+    "Verified native text fonts/positions and complete current manufacturing sketch geometry"
+  ],
+  "document": "toern_final_v3_v118",
+  "base_holes": 27,
+  "cover_holes": 4,
+  "base_area_mm2": 21840.410444423364,
+  "pcb_mount_max_error_mm": 2.842170943040401e-14,
+  "usb_ports": [
+    {
+      "ref": "USB.MOD.PORT",
+      "center_mm": [
+        136.5,
+        27.5
+      ],
+      "pcb_header": "J34",
+      "role": "host"
+    },
+    {
+      "ref": "USB.MOD.POWER",
+      "center_mm": [
+        136.5,
+        13.5
+      ],
+      "pcb_header": "J35",
+      "role": "power \u00b7 J33 host branch"
+    }
+  ],
+  "branding": {
+    "source": "native COMMON_3 outlines",
+    "rotation_cw_degrees": 90,
+    "scale": 0.62,
+    "bounds_mm": [
+      1.13669,
+      105.756,
+      4.11331,
+      122
+    ],
+    "frontplate_edge_clearance_mm": 1.13669,
+    "matrix_cover_edge_clearance_mm": 1.13669
+  },
+  "stack_mm": {
+    "base_z": [
+      -2,
+      0
+    ],
+    "LED_reference_z": [
+      0.4,
+      1.71
+    ],
+    "front_cover_z": [
+      2,
+      5.2
+    ],
+    "pcb_underside_z": -12,
+    "pcb_standoff_length_mm": 10,
+    "matrix_cover_material": "PLEXIGLAS LED Black & White II 9H04 SC",
+    "thicknesses_are_visualisation_only": false
+  },
+  "native_text_checks": [
+    {
+      "text": "PHONES",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        75.13999912142754,
+        26.939999967813492,
+        90.86000087857246,
+        30.060000032186508
+      ]
+    },
+    {
+      "text": "LINE-OUT",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        91.76857164502144,
+        26.939999967813492,
+        110.23142835497856,
+        30.060000032186508
+      ]
+    },
+    {
+      "text": "LINE-IN",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        112.0057144165039,
+        26.999999940395355,
+        125.9942855834961,
+        30.000000059604645
+      ]
+    },
+    {
+      "text": "MIDI A",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        29.82857084274292,
+        18.999999940395355,
+        42.17142915725708,
+        22.000000059604645
+      ]
+    },
+    {
+      "text": "CLCK",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        43.85285699367523,
+        18.939999967813492,
+        54.14714300632477,
+        22.060000032186508
+      ]
+    },
+    {
+      "text": "SC",
+      "font": "Space Grotesk",
+      "bounds_mm": [
+        59.48428523540497,
+        18.939999967813492,
+        64.51571476459503,
+        22.060000032186508
+      ]
+    }
+  ],
+  "filled_regions": 56,
+  "pcb_source_sha256": "9b4907cdfc3189130c5a7e2dd8c69f78d4579a5372238006028f0aae022f73de",
+  "root_visibility": [
+    {
+      "name": "PCB_REVH_REFERENCE",
+      "on": false,
+      "visible": false
+    },
+    {
+      "name": "MODULAR_STACK_REFERENCE",
+      "on": false,
+      "visible": false
+    },
+    {
+      "name": "MODULAR_CURRENT_20261209",
+      "on": true,
+      "visible": true
+    }
+  ],
+  "local_archive": "32_16/toern_default.f3d",
+  "complete": true
+}

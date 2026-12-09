@@ -22,19 +22,19 @@ PCB is rotated 180 degrees about its long X axis; all five baseplate mounting ho
 Five 2.2 mm M2 panel holes (tight fit on panel; 2.5 mm clearance drills on revJ PCB) match toern_revJ.kicad_pcb (MountingHole4 updated to 24.42, 66.68 mm).
 See reference/PCB_MOUNTING_HOLES.csv. Use these updated coordinates, not the previous unflipped pattern.
 The five PCB screw heads lie beneath the LED: use flush-head mounting or provide an LED spacer gap.
-Rear standoffs are illustrated as 4 mm OD / 2.2 mm ID and 19.205 mm long. Length remains a visualization reference.
-With this spacing, modeled components extend about 35.95 mm behind the panel's front face.
-Available component models only: ten obsolete/custom model references were missing when generating the STEP.
+Rear standoffs: 4 mm OD / 2.2 mm ID, 10 mm long. PCB underside at z=-12 mm.
+Current revJ PCB is exported separately under hardware/PCB/toern_revJ/toern_pcb_3d.f3d and .step.
 Actual rear component clearances, rail clearances, sheet thicknesses, spacer heights and screw lengths must be checked.
-Illustrative stack: base 2 mm, LED 8 mm, front sheet 2 mm. LED is ABOVE the base and BELOW the front sheet.
+Stack: base z=-2..0 mm; LED z=0.4..1.71 mm; front cover z=2..5.2 mm.
+Cover material: 3.2 mm PLEXIGLAS LED Black & White II 9H04 SC.
 
 Clearance guides are separate in reference/modular_clearances.dxf; excluded from the two laser DXFs.
 
 LED MATRIX CABLE PASSAGE
-Rounded 15 x 9 mm cable slot at center (18.25, 116.5) mm, moved 1.5 mm up from the previous center with X unchanged.
-Cable-slot bounds x=10.75..25.75, y=112.0..121.0 mm; end radius 4.5 mm.
-It intentionally joins the upper-left base clamp slot. SCHNITT contains their single union perimeter, not crossing cuts.
-The front clamping sheet remains unchanged. The cable slot extends 0.5 mm above its top edge.
+Rounded rectangular 15 x 9 mm cable passage at center (18.25, 115.4) mm; R1 corners.
+Bounds x=10.75..25.75, y=110.9..119.9 mm.
+Cable passage and unchanged upper-left clamp slot share one clean union cut contour.
+The front clamping sheet remains unchanged.
 
 LABEL ALIGNMENT
 Centres are measured from actual glyph bounds, not text-frame anchors. MIDI A=(36,20.5), CLCK=(49,20.5), SC=(62,20.5) mm.
@@ -43,8 +43,6 @@ PHONES=(83,28.5), LINE-OUT=(101,28.5), LINE-IN=(119,28.5) mm. Original glyph siz
 
 CONNECTOR FIT AUDIT: six PJ392A M8 mounting holes diameter 8.5 mm; three audio holes diameter 12.5 mm. DIN B0CPS3NHKH body diameter 23.6 mm uses diameter 24 mm cutout and two diameter 3.2 mm screw holes at the unchanged 24 x 19 mm diagonal spacing. USB-C uses two 13.6 × 6.3 mm rounded rectangular latch cutouts (R1.3). Audio supplier dimensions are approximate: verify physical parts before fabrication. Sixth lower SC jack is an unassigned spare.
 
-Matrix cable slot moved another 0.5 mm downward: centre (18.25, 116.5) mm; size 15 x 9 mm; bounds x=10.75–25.75, y=112.0–121.0 mm. Upper-left clamp position unchanged; contour remains their clean union.
-
 DIN edge notch: 4 mm high x 4 mm deep, opening through the RIGHT panel edge at X=182.5 mm, centred at Y=20.5 mm to match DIN.MOD. Bounds X=178.5–182.5 mm, Y=18.5–22.5 mm; R2 rounded inner end. The former bottom notch is closed.
 
 
@@ -52,13 +50,13 @@ DUAL LATCH-MOUNT USB-C
 Two CN-025-4P-XY sockets at centres (136.5,27.5) and (136.5,13.5) mm. Their group is centred vertically at y=20.5 mm alongside DIN.MOD. Each opening is 13.6 × 6.3 mm with four R1.3 corners, following the provided supplier drawing. Bezels are 16.7 × 10.3 mm, rear bodies 12 × 5.3 mm, 14 mm deep; latch panel thickness is 2 mm. The prior round M11 opening and USB-HOST engraving are removed.
 Upper socket: host → J34 pins 1/2/3/4. Lower: POWER → J35 pins 1/2/3/4 (5V-HOST/D−/D+/GND), on the J33 host branch. Pigtail colors: red/white/blue/black. Viewer harness only; PCB copper unchanged.
 Drawing: https://m.media-amazon.com/images/I/51RVA61c5iL._SL1000_.jpg
-DXFs, panel specification and viewer are current. The older native F3D has not been regenerated for this USB change; do not overwrite these DXFs with its previous round-port layout.
+Native Fusion contains cutting sketches only, synchronized with the current DXFs.
+Frontplate and matrix cover are side by side with a 4 mm gap; no 3D components.
+The complete archive is ../32_16/toern_default.f3d.
 
 
-USB markings: small HOST + home icon beside the upper J34 port; POWER + lightning icon beside the lower J35 port. Markings sit at 4:30 relative to each port, at (143,21) and (143,7) mm, with 1 mm text cap height. Geometry uses the Space Grotesk Bold font outlines and filled icon contours. J35 remains a host-branch connector; the requested POWER label does not change it into J4's device/power interface. Native F3D is unchanged.
+USB MARKINGS
+Icons only on the frontplate, beside each bezel at the lower-right angle: home above, lightning below. No HOST/POWER text or component markings.
 
-
-USB markings are icons only: home on the upper J34 socket and lightning on the lower J35 socket. Each is 0.9 mm high, on the bezel’s lower-right corner, with no text. These are component bezel markings in the viewer; the panel DXFs have no HOST/POWER engraving beneath the sockets.
-
-
-USB markings are icons only on the front plate: a 2.2 mm home icon beside the upper J34 port and a 2.2 mm lightning icon beside the lower J35 port. Each sits beyond the bezel at the same lower-right angle, offset +7.9/−4.655 mm from its port centre. These are panel engravings, with no text or markings on the components.
+WARFT_LABS BRANDING
+Native filled logo and wordmark, rotated 90 degrees clockwise, on the exposed frontplate strip left of the matrix cover. Bounds x=1.13669..4.11331 mm, y=105.756..122 mm; top aligned with the cover and centered in the 5.25 mm strip.
