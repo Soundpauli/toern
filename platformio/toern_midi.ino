@@ -29,7 +29,7 @@ unsigned long effectiveTransportRecvDelayMs() {
 struct GlobalVars;
 extern struct GlobalVars GLOB;
 void triggerExternalOneBlink();
-extern IntervalTimer midiClockTimer;
+// MIDI clock TX now runs on dedicated GPT2 (24 MHz crystal) instead of shared PIT.
 void handleNoteOff(uint8_t midiChannel, uint8_t pitch, uint8_t velocity);
 void stopSynthChannel(int ch);
 bool isChildVoiceDisabled(int channel);
@@ -123,9 +123,12 @@ uint16_t getMidiClockTicks() {
   return midiClockTickCounter;
 }
 static uint8_t externalStepWithinPage = 0;  // Tracks external clock-derived step (1..maxX)
-static unsigned long transportStartDelayUntil = 0;
+static volatile unsigned long transportStartDelayUntil = 0;
+static volatile bool pendingMidiStartAfterTick = false;
+static volatile bool pendingMasterStartOnNextClock = false;
 bool midiTransportStartPending() {
-  return midiStartOnClock || transportStartDelayUntil || pendingStartOnBar;
+  return midiStartOnClock || transportStartDelayUntil || pendingStartOnBar
+      || pendingMidiStartAfterTick || pendingMasterStartOnNextClock;
 }
 static float midiClockSendBPM = 0.0f;
 static double midiClockIntervalUs = 0;
@@ -794,40 +797,105 @@ void loadPulseClockFromEEPROM() {
   if (on) setPulseClockEnabled(true);
 }
 
-// Master clock callback. UART, I2S DMA and audio may preempt this shared PIT ISR.
-// Serial8.write can wait if its ring is full; attached buffers cover note bursts.
-void midiClockTick() {
+// Master clock callback running from dedicated 24 MHz hardware timer GPT2
+// (FASTRUN in ITCM, IRQ_GPT2 priority 0: zero flash-cache miss or IRQ preemption jitter).
+FASTRUN void midiClockTick() {
+  toern_midi::setMasterClockGuard(MIDI_CLOCK_SEND && currentMode != &backingTrackMode);
   if (currentMode == &backingTrackMode) return;
+
+  // Send 0xF8 FIRST with minimum possible latency from the hardware timer edge.
+  if (MIDI_CLOCK_SEND) {
+#ifdef IMXRT_GPT2
+    if (GPT2_OCR1 > 8000u && toern_midi::startHardwareClockPulse()) {
+      GPT2_OCR2 = 3072u;  // 128.000 us exact (Start + 3 zero bits of 0xF8)
+      GPT2_OCR3 = 7680u;  // 320.000 us exact (end of Stop bit)
+      GPT2_SR = GPT_SR_OF2 | GPT_SR_OF3;
+      GPT2_IR |= GPT_IR_OF2IE | GPT_IR_OF3IE;
+      if (pendingMasterStartOnNextClock) {
+        pendingMasterStartOnNextClock = false;
+        unsigned long due = micros() + effectiveTransportSendDelayMs() * 1000UL;
+        transportStartDelayUntil = due ? due : 1u;
+      }
+    } else
+#endif
+    {
+      toern_midi::sendRealtimeByte(0xF8);
+      if (pendingMasterStartOnNextClock) {
+        pendingMasterStartOnNextClock = false;
+        unsigned long due = micros() + effectiveTransportSendDelayMs() * 1000UL;
+        transportStartDelayUntil = due ? due : 1u;
+      } else if (pendingMidiStartAfterTick) {
+        pendingMidiStartAfterTick = false;
+        toern_midi::sendRealtimeByte(0xFA);
+        pendingMasterStartOnNextClock = true;
+      }
+    }
+  }
+
   // Analog pulse out from master 24-PPQN timer (INT only — EXT follows myClock)
   extern int clockMode;
   if (pulseClockEnabled && clockMode == 1) {
     pulseClockMidiTick();
   }
+}
 
-  // Always send clock if in master mode - timer never stops, even during pause/stop
-  if (MIDI_CLOCK_SEND) {
-    // Write MIDI clock byte (0xF8) directly to Serial8 hardware
-    // Real TX storage is attached in setup(). If it still fills, UART + I2S
-    // DMA + audio update may preempt PIT while write() waits for space.
-    Serial8.write(0xF8);  // MIDI Clock message (realtime message, single byte)
-    // Never skip clock pulses - missing a pulse would cause drift
+#ifdef IMXRT_GPT2
+FASTRUN static void midiClockGpt2Isr() {
+  const uint32_t sr = GPT2_SR;
+  if (sr & GPT_SR_OF1) {
+    GPT2_SR = GPT_SR_OF1;
+    __asm__ volatile("dsb" ::: "memory");
+    midiClockTick();
+  }
+  if (sr & GPT_SR_OF2) {
+    GPT2_SR = GPT_SR_OF2;
+    GPT2_IR &= ~GPT_IR_OF2IE;
+    __asm__ volatile("dsb" ::: "memory");
+    toern_midi::finishHardwareClockLow();
+  }
+  if (sr & GPT_SR_OF3) {
+    GPT2_SR = GPT_SR_OF3;
+    GPT2_IR &= ~GPT_IR_OF3IE;
+    __asm__ volatile("dsb" ::: "memory");
+    toern_midi::finishHardwareClockByte();
+    if (pendingMidiStartAfterTick) {
+      pendingMidiStartAfterTick = false;
+      toern_midi::sendRealtimeByte(0xFA);
+      pendingMasterStartOnNextClock = true;
+    }
   }
 }
+#endif
 
 static inline void configureMidiClockSend(float bpm, unsigned long nowMicros) {
   if (!isfinite(bpm)) return;
   bpm = constrain(bpm, 1.0f, (float)BPM_MAX);
-  // IntervalTimer accepts fractional microseconds (quantized to PIT ticks).
   midiClockIntervalUs = 60000000.0 / ((double)bpm * 24.0);
   midiClockSendBPM = bpm;
   midiNextClockMicros = nowMicros;
-  
-  // Configure dedicated IntervalTimer for MIDI clock output (separate from MIDI input/output)
-  // All IntervalTimers share PIT: priority 0 here also elevated playNote/fill
-  // above I2S DMA and audio. Audio deadlines take precedence over clock jitter.
-  midiClockTimer.priority(toern_audio::kTimerPriority);
-  midiClockTimer.begin(midiClockTick, midiClockIntervalUs);
-  
+
+#ifdef IMXRT_GPT2
+  // PERCLK = 24 MHz crystal (CCM_CSCMR1_PERCLK_CLK_SEL) -> 60,000,000 / bpm ticks per 24-PPQN clock.
+  uint32_t ticks = (uint32_t)llround(60000000.0 / (double)bpm);
+  if (ticks < 24u) ticks = 24u;
+
+  CCM_CCGR0 |= CCM_CCGR0_GPT2_BUS(CCM_CCGR_ON) | CCM_CCGR0_GPT2_SERIAL(CCM_CCGR_ON);
+  NVIC_DISABLE_IRQ(IRQ_GPT2);
+  toern_midi::abortHardwareClockPulse();
+  GPT2_CR = 0;
+  GPT2_IR = 0;
+  GPT2_CR = GPT_CR_SWR;
+  while (GPT2_CR & GPT_CR_SWR) {}
+  GPT2_CR = GPT_CR_CLKSRC(1) | GPT_CR_ENMOD;
+  GPT2_PR = 0;
+  GPT2_OCR1 = ticks - 1u;
+  GPT2_SR = 0x3Fu;
+  GPT2_IR = GPT_IR_OF1IE;
+  attachInterruptVector(IRQ_GPT2, midiClockGpt2Isr);
+  NVIC_SET_PRIORITY(IRQ_GPT2, 0);
+  NVIC_ENABLE_IRQ(IRQ_GPT2);
+  GPT2_CR |= GPT_CR_EN;
+#endif
 }
 
 // Public function to update MIDI clock with exact BPM value (for use from updateBPM)
@@ -1034,32 +1102,40 @@ void resetMidiClockState() { // MODIFIED to reset BPM averaging state for slave
   analogClockSyncListen();
 }
 
-// Transport-start variant: ALWAYS re-phases the MIDI clock timer and sends
-// Start + first Clock back-to-back so the slave's beat-1 is phase-aligned.
-// Without re-phasing, the first Clock after Start has a random offset
-// (0 to one full clock period) that scales with BPM, making any fixed-ms
-// SNC compensation inconsistent across tempos.
+// Transport-start: NEVER reset the running 24-PPQN clock phase (re-phasing
+// mid-cycle creates a short/long 0xF8 interval that pulls slave BPM readouts).
+// Instead send 0xFA with >=1 ms clearance before the next on-grid 0xF8 and start
+// our own sequencer in lockstep with that exact beat-1 0xF8 tick.
 void resetMidiClockForTransportStart() {
-
   if (!MIDI_CLOCK_SEND) return;
 
   unsigned long now = micros();
-  // Force re-phase regardless of whether BPM changed.
-  configureMidiClockSend(SMP.bpm, now);
+  if (midiClockIntervalUs == 0 || fabsf(SMP.bpm - midiClockSendBPM) > 0.0001f) {
+    configureMidiClockSend(SMP.bpm, now);
+  }
   lastClockSent = now;
 
-  if (SMP.bpm > 0.0f) {
-    double currentPlayNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
-    playTimer.begin(playNote, currentPlayNoteInterval);
-  } else {
-    playTimer.end();
-  }
-
-  // Send Start + first Clock back-to-back via direct serial writes.
-  // Per MIDI spec the slave begins playback on the first Clock after Start.
   if (MIDI_TRANSPORT_SEND) {
-    Serial8.write(0xFA);  // MIDI Start
-    Serial8.write(0xF8);  // First MIDI Clock — slave's beat-1 fires here
+#ifdef IMXRT_GPT2
+    uint32_t primask;
+    __asm__ volatile("mrs %0, primask" : "=r"(primask) :: "memory");
+    __disable_irq();
+    const uint32_t ocr = GPT2_OCR1;
+    const uint32_t cnt = GPT2_CNT;
+    const uint32_t rem = (ocr > cnt) ? (ocr - cnt) : 0u;
+    if (rem >= 24000u) {  // >= 1 ms before next 0xF8: 0xFA (0.32 ms) clears cleanly
+      toern_midi::sendRealtimeByte(0xFA);
+      pendingMidiStartAfterTick = false;
+      pendingMasterStartOnNextClock = true;
+    } else {
+      pendingMasterStartOnNextClock = false;
+      pendingMidiStartAfterTick = true;
+    }
+    if (!primask) __enable_irq();
+#else
+    toern_midi::sendRealtimeByte(0xFA);
+    pendingMasterStartOnNextClock = true;
+#endif
   }
 }
 
@@ -1210,6 +1286,8 @@ void MidiReleaseSequencerNotes() {
 void cancelMidiTransportStart() {
   cancelAnalogSync();
   midiStartOnClock = false;
+  pendingMidiStartAfterTick = false;
+  pendingMasterStartOnNextClock = false;
   transportStartDelayUntil = 0;
   pendingStartOnBar = false;
 }

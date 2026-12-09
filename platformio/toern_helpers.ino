@@ -3834,7 +3834,7 @@ FLASHMEM void startNew() {
   playNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
   playTimer.update(playNoteInterval);
   fillTimer.update(playNoteInterval / 4.0);
-  bpmMode.pos[2] = (clockMode == 1) ? 1 : 0;
+  bpmMode.pos[2] = getBpmClockPos();
   
   // 9. RESET WAVE FILE IDS to defaults
   for (int i = 1; i < maxFiles; i++) {

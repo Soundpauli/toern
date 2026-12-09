@@ -988,7 +988,7 @@ FLASHMEM void drawBatteryWarning() {
   
 }
 
-void drawStatus() {
+FLASHMEM void drawStatus() {
   // Cache encoder RGB and only write when changed to avoid heavy I2C redraws (esp. encoder 1 in single mode)
   static uint32_t lastEncoderRGB[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
   static Mode* lastDrawStatusMode = nullptr;
@@ -1983,7 +1983,7 @@ FLASHMEM static void fireDraw(int playX) {
   if (!any) firePoolActive = false;
 }
 
-void drawTimer() {
+FLASHMEM void drawTimer() {
   const bool performance=autogenViewingPerformance();
   ToernNoteScope<decltype(note)> displayScope(note,performance?autogenPlaybackGrid():note);
  
@@ -2628,10 +2628,10 @@ void drawLoadingBar(int minval, int maxval, int currentval, CRGB color, CRGB fon
 // x, y: position to draw the arrow (tip position)
 // blink: if true, dim the arrow (for clock-synced blinking in EXT mode)
 FLASHMEM void drawMidiArrow(bool direction, int x, int y, bool blink = false) {
-  CRGB color = direction ? CRGB(0, 255, 0) : CRGB(255, 0, 0); // Green for INT, Red for MIDI EXT
+  CRGB color = direction ? CRGB(0, 255, 0) : CRGB(255, 0, 0); // Green for MASTER, Red for SLV:CLCK
   if (!direction) {
     extern bool getAnalogExtClock();
-    if (getAnalogExtClock()) color = CRGB(255, 165, 0);  // Orange: analog PPQN in
+    if (getAnalogExtClock()) color = CRGB(255, 255, 0);  // Yellow: SLV:PPQN
   }
   
   // Dim the color if blinking (reduce brightness to 30% for visible blink effect)
@@ -2675,49 +2675,114 @@ FLASHMEM void drawBPMWithReservedSpace(float bpm, CRGB color, int topY) {
 FLASHMEM void drawBPMScreen() {
 
   FastLEDclear();
-  // Volume bars and indicators removed - volume controls now in VOL menu
-  if (drawBaseColorMode) {
-    drawBrightness();
-  }
-  
-  // Indicators for BPM screen (requested):
-  // - Encoder 2: white
-  // - Encoder 3: green
-  // - Encoder 4: turquoise
-  // Matrix only — rings cached below (setBPM calls this every loop).
+
+  // Indicators for BPM screen (matrix only — rings cached below):
+  // - Encoder 1: violet (tenths)
+  // - Encoder 2: unused (brightness moved to menu > SETT > LEDS)
+  // - Encoder 3: green (MASTER), red (SLV:CLCK), yellow (SLV:PPQN)
+  // - Encoder 4: turquoise (whole BPM)
   drawIndicator('L', 'V', 1, false, false);
-  drawIndicator('L', 'W', 2, false, false);
-  drawIndicator('L', 'G', 3, false, false);
   drawIndicator('L', 'N', 4, false, false);
-  
-  // Draw MIDI INT/EXT arrow indicator using encoder[2] position
+
   extern Mode *currentMode;
   extern Mode bpmMode;
   extern int clockMode;
-  bool isInt = false;
-  if (currentMode == &bpmMode) {
-    // Get clockMode from encoder[2] position (0=EXT, 1=INT)
-    isInt = (currentMode->pos[2] == 1);
-  } else {
-    // Fallback: use clockMode directly if not in BPM mode
-    isInt = (clockMode == 1);
-  }
-  
-  // Draw BPM number starting at x=3 (left-aligned with reserved space)
-  // In EXT mode: GREEN if stable, RED if not yet stable
-  // In INT mode: CYAN
-  extern bool getBPMStable();
   extern bool getAnalogExtClock();
-  const bool analogExt = !isInt && getAnalogExtClock();
+  int modePos = 0;  // 0=MASTER, 1=SLV:CLCK, 2=SLV:PPQN
+  if (currentMode == &bpmMode) {
+    modePos = constrain((int)currentMode->pos[2], 0, 2);
+  } else {
+    modePos = (clockMode == 1) ? 0 : (getAnalogExtClock() ? 2 : 1);
+  }
+  const bool isInt = (modePos == 0);
+  const bool analogExt = (modePos == 2);
+
+  // Draw BPM number on lower half (rows 4..8)
+  extern bool getBPMStable();
   if (isInt) {
     drawBPMWithReservedSpace(SMP.bpm, UI_CYAN, 4);
   } else if (analogExt) {
-    drawBPMWithReservedSpace(SMP.bpm, CRGB(255, 165, 0), 4);
+    drawBPMWithReservedSpace(SMP.bpm, CRGB(255, 255, 0), 4);
   } else {
     bool isStable = getBPMStable();
     CRGB extColor = isStable ? CRGB(0, 255, 0) : CRGB(255, 0, 0);
     extern float getExtDisplayBPM();
     drawBPMWithReservedSpace(getExtDisplayBPM(), extColor, 4);
+  }
+
+  // Top row (rows 11..15): mode label + >/< arrow on the right
+  const char *modeLabel = isInt ? "MASTER:MIDI" : (analogExt ? "SLAVE:PPQN" : "SLAVE:MIDI");
+  const CRGB modeColor = isInt ? CRGB(0, 255, 0) : (analogExt ? CRGB(255, 255, 0) : CRGB(255, 0, 0));
+  {
+    const int clipMinX = 1;
+    const int clipMaxX = max(1, (int)maxX - 4);
+    const int viewWidth = clipMaxX - clipMinX + 1;
+
+    int textWidth = 0;
+    for (const char *p = modeLabel; *p; ++p) {
+      if (*p >= 32 && *p <= 126) textWidth += alphabet[*p - 32][0] + 1;
+    }
+    if (textWidth > 0) textWidth -= 1;
+
+    static int lastLabelMode = -1;
+    static int scrollOffset = 0;
+    static int scrollDir = 1;
+    static unsigned long nextScrollMs = 0;
+    const unsigned long now = millis();
+    if (modePos != lastLabelMode) {
+      lastLabelMode = modePos;
+      scrollOffset = 0;
+      scrollDir = 1;
+      nextScrollMs = now + 450;
+    }
+
+    int startX = clipMinX;
+    if (textWidth > viewWidth) {
+      const int offsetMax = textWidth - viewWidth;
+      if (scrollOffset > offsetMax) scrollOffset = offsetMax;
+      if (now >= nextScrollMs) {
+        if (scrollDir > 0) {
+          if (++scrollOffset >= offsetMax) {
+            scrollOffset = offsetMax;
+            scrollDir = -1;
+            nextScrollMs = now + 500;
+          } else {
+            nextScrollMs = now + 55;
+          }
+        } else {
+          if (--scrollOffset <= 0) {
+            scrollOffset = 0;
+            scrollDir = 1;
+            nextScrollMs = now + 500;
+          } else {
+            nextScrollMs = now + 55;
+          }
+        }
+      }
+      startX = clipMinX - scrollOffset;
+    } else {
+      scrollOffset = 0;
+      scrollDir = 1;
+    }
+
+    int xOff = startX;
+    for (const char *p = modeLabel; *p; ++p) {
+      const char c = *p;
+      if (c < 32 || c > 126) continue;
+      const uint8_t idx = (uint8_t)(c - 32);
+      const uint8_t w = alphabet[idx][0];
+      for (int col = 0; col < w; ++col) {
+        const int px = xOff + col;
+        if (px < clipMinX || px > clipMaxX) continue;
+        const uint8_t columnData = alphabet[idx][col + 1];
+        for (int row = 0; row < 5; ++row) {
+          if (columnData & (1 << (4 - row))) {
+            light(px, 11 + row, modeColor);
+          }
+        }
+      }
+      xOff += w + 1;
+    }
   }
 
   bool shouldBlink = false;
@@ -2731,12 +2796,11 @@ FLASHMEM void drawBPMScreen() {
       shouldBlink = ((clockTicks % 12) < 6);
     }
   }
-  drawMidiArrow(isInt, maxX - 1, 12, shouldBlink);
-  
-  // Add indicator to encoder[2]: L size, color matching arrow, encoder 3
+  drawMidiArrow(isInt, maxX - 1, 13, shouldBlink);
+
+  // Add indicator to encoder[2]: L size, color matching mode (G/R/Y), encoder 3
   if (currentMode == &bpmMode) {
-    // Green INT, red MIDI-in, orange analog PPQN-in
-    char arrowColor = isInt ? 'G' : (analogExt ? 'O' : 'R');
+    char arrowColor = isInt ? 'G' : (analogExt ? 'Y' : 'R');
     drawIndicator('L', arrowColor, 3, false, false);
 
     static uint32_t lastBpmRGB[4] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
@@ -2746,15 +2810,13 @@ FLASHMEM void drawBPMScreen() {
       lastBpmRGB[enc] = rgb;
       Encoder[enc].writeRGBCode(rgb);
     };
-    CRGB w = getIndicatorColor('W');
     CRGB n = getIndicatorColor('N');
     CRGB arrow = getIndicatorColor(arrowColor);
-    CRGB wM = normalizeToMaxBrightness(w);
     CRGB nM = normalizeToMaxBrightness(n);
     CRGB vM = normalizeToMaxBrightness(getIndicatorColor('V'));
     CRGB aM = normalizeToMaxBrightness(arrow);
     setBpmRGB(0, (uint32_t)vM.r << 16 | (uint32_t)vM.g << 8 | vM.b);
-    setBpmRGB(1, (uint32_t)wM.r << 16 | (uint32_t)wM.g << 8 | wM.b);
+    setBpmRGB(1, 0x000000);
     setBpmRGB(2, (uint32_t)aM.r << 16 | (uint32_t)aM.g << 8 | aM.b);
     setBpmRGB(3, (uint32_t)nM.r << 16 | (uint32_t)nM.g << 8 | nM.b);
   }

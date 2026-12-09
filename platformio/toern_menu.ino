@@ -6,7 +6,7 @@ extern void setAutogenAssignment(unsigned,unsigned);
 extern const char *autogenAssignmentLabel(unsigned);
 // Menu page system - completely independent from maxPages
 #define MENU_PAGES_COUNT 10
-#define LOOK_PAGES_COUNT 6
+#define LOOK_PAGES_COUNT 7
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
@@ -125,7 +125,8 @@ MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"DRAW", 38, false, nullptr},
   {"MUTE", 47, false, nullptr},
   {"SWAP", 67, false, nullptr},
-  {"SUBP", 68, false, nullptr}
+  {"SUBP", 68, false, nullptr},
+  {"LEDS", 71, false, nullptr}
 };
 
 static inline uint16_t pongSpeedToInterval(int speed) {
@@ -1750,7 +1751,7 @@ FLASHMEM void showLookMenu() {
   const bool playValuePage = (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
       mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
       mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 47 ||
-      mainSetting == 54 || mainSetting == 68);
+      mainSetting == 54 || mainSetting == 68 || mainSetting == 71);
   Encoder[0].writeRGBCode(0x000000);
   Encoder[1].writeRGBCode(0x000000);
   Encoder[2].writeRGBCode(playValuePage ? (indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
@@ -2969,6 +2970,30 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawMenuText("SUBP", 2, 10, currentMenuParentTextColor());
       drawMenuValue(subpatternsEnabled ? "ON" : "OFF", 2, 3, subpatternsEnabled ? UI_GREEN : UI_RED);
       drawMenuIndicator('L', subpatternsEnabled ? 'G' : 'R', 3);
+      break;
+    }
+
+    case 71: { // LEDS - Matrix LED brightness (3..255, default 64)
+      extern uint8_t ledBrightness;
+      const bool atDefault = (ledBrightness == 64);
+      drawMenuText("LEDS", 2, 10, currentMenuParentTextColor());
+      char valText[8];
+      snprintf(valText, sizeof(valText), "%u", (unsigned)ledBrightness);
+      drawMenuValue(valText, 2, 3, atDefault ? UI_YELLOW : UI_WHITE);
+      unsigned int numLEDs = ((ledBrightness - 3u) * 16u) / (255u - 3u) + 1u;
+      numLEDs = constrain(numLEDs, 1u, 16u);
+      for (unsigned int x = 1; x <= 16u; ++x) {
+        if (x <= numLEDs) {
+          CRGB c = atDefault ? UI_YELLOW : CRGB(16 * x, 16 * x, 16 * x);
+          light(x, 9, c);
+        } else {
+          light(x, 9, CRGB(0, 0, 0));
+        }
+      }
+      const char ind = atDefault ? 'Y' : 'W';
+      drawMenuIndicator('L', ind, 3);
+      CRGB rgb = normalizeToMaxBrightness(getIndicatorColor(ind));
+      Encoder[2].writeRGBCode((uint32_t)rgb.r << 16 | (uint32_t)rgb.g << 8 | rgb.b);
       break;
     }
 
@@ -4508,6 +4533,32 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         currentMode->pos[2] = encVal;
         lastSubpEnc = encVal;
         saveSingleModeToEEPROM(18, (int8_t)encVal);
+        redrawMain(setting);
+      }
+      break;
+    }
+
+    case 71: { // LEDS - Matrix LED brightness (3..255) via encoder 2 rotation
+      extern uint8_t ledBrightness;
+      static int lastBrightEnc = -1;
+      int curPos = constrain((int)ledBrightness - 3, 0, 252);
+      if (menuFirstEnter) {
+        Encoder[2].writeMin((int32_t)0);
+        Encoder[2].writeMax((int32_t)252);
+        Encoder[2].writeCounter((int32_t)curPos);
+        currentMode->pos[2] = curPos;
+        lastBrightEnc = curPos;
+        menuFirstEnter = false;
+      }
+      if ((int)currentMode->pos[2] != lastBrightEnc) {
+        int newPos = constrain((int)currentMode->pos[2], 0, 252);
+        uint8_t newBrightness = (uint8_t)constrain(newPos + 3, 3, 255);
+        ledBrightness = newBrightness;
+        Encoder[2].writeCounter((int32_t)newPos);
+        currentMode->pos[2] = newPos;
+        lastBrightEnc = newPos;
+        saveSingleModeToEEPROM(26, (int8_t)ledBrightness);
+        menuRequestFullRedraw();
         redrawMain(setting);
       }
       break;

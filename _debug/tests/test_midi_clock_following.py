@@ -293,6 +293,7 @@ bool pendingPauseAutoSave=true,pendingPauseAudioCleanup=true,pendingPauseUIUpdat
 bool MIDI_CLOCK_SEND=false,MIDI_TRANSPORT_RECEIVE=true,MIDI_TRANSPORT_SEND=false;
 bool SMP_PATTERN_MODE=false,analogExtClock=false,pulseClockEnabled=false;
 bool midiStartOnClock=false,midiFollowerLockNotified=false,midiFollowerExitPending=false,menuEnteredFromSingleMode=false;
+bool pendingMidiStartAfterTick=false,pendingMasterStartOnNextClock=false;
 bool fillHasTriggered=false,fillRunning=false;
 int patternMode=0,pendingPage=0,currentMenuPage=0,clockMode=0;
 unsigned beat=1,maxX=16,pulseCount=0,playStartTime=0;

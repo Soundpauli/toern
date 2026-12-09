@@ -643,7 +643,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   playNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
   playTimer.update(playNoteInterval);
   fillTimer.update(playNoteInterval / 4.0);
-  bpmMode.pos[2] = (clockMode == 1) ? 1 : 0;
+  bpmMode.pos[2] = getBpmClockPos();
 
   // Reset paint/unpaint prevention flag after loadPattern operation
   extern bool preventPaintUnpaint;

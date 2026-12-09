@@ -1033,7 +1033,6 @@ uint16_t quantizedMidiRecordBeat() {
 uint16_t loopCount = 0;
 unsigned int samplePackID, fileID = 1;
 IntervalTimer playTimer;
-IntervalTimer midiClockTimer;
 IntervalTimer fillTimer;  // Timer for fill triggers (runs at 4x beat rate)
 //IntervalTimer midiTimer;
 
@@ -1153,7 +1152,7 @@ struct Mode {
 
 Mode draw = { "DRAW", { 1, 1, 0, 1 }, { maxY, maxPages, maxfilterResolution, maxlen - 1 }, { 1, maxY, maxfilterResolution, 1 }, { 0x110011, 0x000000, 0x00FF00, 0x110011 } };
 Mode singleMode = { "SINGLE", { 1, 1, 0, 1 }, { maxY, maxPages, maxfilterResolution, maxlen - 1 }, { 1, 2, maxfilterResolution, 1 }, { 0x000000, 0x000000, 0x00FF00, 0x000000 } };
-Mode bpmMode = { "BPM", { 0, 0, 0, BPM_MIN }, { 9, 252, 1, BPM_MAX }, { 0, 0, 0, 100 }, { 0x9400D3, 0x000000, 0xFF4400, 0x00FFFF } };  // BPM only - volume controls removed, encoder[2] for INT/EXT, encoder[1] for brightness (0-252 = 3-255)
+Mode bpmMode = { "BPM", { 0, 0, 0, BPM_MIN }, { 9, 0, 2, BPM_MAX }, { 0, 0, 0, 100 }, { 0x9400D3, 0x000000, 0x00FF00, 0x00FFFF } };  // BPM: enc[0]=tenths, enc[1]=unused (brightness in SETT>LEDS), enc[2]=0 MASTER / 1 SLV:CLCK / 2 SLV:PPQN, enc[3]=whole BPM
 //filtermode has 4 entries
 Mode filterMode = { "FILTERMODE", { 0, 0, 0, 0 }, { maxfilterResolution, maxfilterResolution, maxfilterResolution, maxfilterResolution }, { 0, 0, 0, 0 }, { 0x00FFFF, 0xFF00FF, 0xFFFF00, 0x00FF00 } };
 Mode noteShift = { "NOTE_SHIFT", { 7, 7, 0, 7 }, { 9, 9, maxfilterResolution, 9 }, { 8, 8, maxfilterResolution, 8 }, { 0xFFFF00, 0xFFFF00, 0x000000, 0xFFFFFF } };
@@ -2500,7 +2499,7 @@ FLASHMEM void switchMode(Mode *newMode) {
   }
 
   /// OLD ACTIONS
-  if (currentMode == &set_Wav || currentMode == &filterMode || currentMode == &recordMode) {
+  if (currentMode == &set_Wav || currentMode == &filterMode || currentMode == &recordMode || currentMode == &bpmMode) {
     //RESET left encoder
     Encoder[0].begin(
       i2cEncoderLibV2::INT_DATA | i2cEncoderLibV2::WRAP_DISABLE
@@ -2758,26 +2757,26 @@ FLASHMEM void switchMode(Mode *newMode) {
     }
 
     if (currentMode == &bpmMode) {
+      Encoder[0].begin(
+        i2cEncoderLibV2::INT_DATA | i2cEncoderLibV2::WRAP_DISABLE
+        | i2cEncoderLibV2::DIRE_RIGHT | i2cEncoderLibV2::IPUP_ENABLE
+        | i2cEncoderLibV2::RMOD_X1 | i2cEncoderLibV2::RGB_ENCODER);
       syncBpmEncoderPositions();
+      Encoder[0].writeMin((int32_t)0);
+      Encoder[0].writeMax((int32_t)9);
       Encoder[0].writeCounter((int32_t)currentMode->pos[0]);
       Encoder[3].writeCounter((int32_t)currentMode->pos[3]);
-      // Encoder 1 edits hundredths; encoder 4 edits whole BPM.
-      Encoder[0].writeRGBCode(0x00FFFF);
+      // Encoder 1 edits tenths; encoder 2 unused (brightness moved to SETT>LEDS); encoder 4 edits whole BPM.
       Encoder[1].writeRGBCode(0x000000);
-
-      // Set encoder 1 position to match current brightness
-      // ledBrightness = pos[1] + 3, so pos[1] = ledBrightness - 3
-      // Range: pos[1] from 0 to 252 gives ledBrightness from 3 to 255
-      unsigned int brightnessPos = (ledBrightness >= 3) ? (ledBrightness - 3) : 0;
-      brightnessPos = constrain(brightnessPos, 0, 252);  // Valid range for BPM mode (3-255 brightness)
-      currentMode->pos[1] = brightnessPos;
-      Encoder[1].writeCounter((int32_t)brightnessPos);
-      Encoder[1].writeMax((int32_t)252);
       Encoder[1].writeMin((int32_t)0);
+      Encoder[1].writeMax((int32_t)0);
+      Encoder[1].writeCounter((int32_t)0);
+      currentMode->pos[1] = 0;
 
-      // Set encoder 2 position to match current clockMode (1=INT -> 1, -1=EXT -> 0)
-      extern int clockMode;
-      currentMode->pos[2] = (clockMode == 1) ? 1 : 0;
+      // Encoder 3 selects clock mode: 0=MASTER, 1=SLV:CLCK, 2=SLV:PPQN
+      currentMode->pos[2] = getBpmClockPos();
+      Encoder[2].writeMin((int32_t)0);
+      Encoder[2].writeMax((int32_t)2);
       Encoder[2].writeCounter((int32_t)currentMode->pos[2]);
     }
 
@@ -3367,7 +3366,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     const bool encoder2ValuePage = (mainSetting == 11 || mainSetting == 4 || mainSetting == 12 ||
         (inLookSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
         mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
-        mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 68)) ||
+        mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 68 || mainSetting == 71)) ||
         (inMidiSubmenu && (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 || mainSetting == 44 || mainSetting == 45 || mainSetting == 50 || mainSetting == 51 || mainSetting == 58 || mainSetting == 59 || mainSetting == 60)) ||
         (inVolSubmenu && (mainSetting == 43 || mainSetting == 46 || mainSetting == 53)) ||
         (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 55)));
@@ -3703,6 +3702,16 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       toggleMixGainEnc3Target();
       return;
     }
+    extern bool inLookSubmenu;
+    if (inLookSubmenu && mainSetting == 71) {
+      ledBrightness = 64;
+      saveSingleModeToEEPROM(26, (int8_t)ledBrightness);
+      currentMode->pos[2] = 61;
+      Encoder[2].writeCounter((int32_t)61);
+      extern void menuRequestFullRedraw();
+      menuRequestFullRedraw();
+      return;
+    }
     extern bool inEtcSubmenu;
     if (inEtcSubmenu && mainSetting == 55) {
       extern void cycleFireMenuFocus();
@@ -3729,30 +3738,11 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
   }
 
   if (currentMode == &bpmMode && match_buttons(currentButtonStates, 0, 0, 1, 0)) {  // encoder 3 click
-    // EXT source: red < = MIDI clock in, orange < = analog CLK-IN (J26).
-    extern void toggleAnalogExtClock();
-    extern void resetMidiClockState();
-    extern void drawBPMScreen();
-    toggleAnalogExtClock();
-    if (clockMode == 1) {
-      clockMode = 0;
-      currentMode->pos[2] = 0;
-      Encoder[2].writeCounter((int32_t)0);
-      extern void saveSingleModeToEEPROM(int index, int8_t value);
-      saveSingleModeToEEPROM(1, clockMode);
-      extern bool MIDI_CLOCK_SEND;
-      extern bool MIDI_NOTE_SEND;
-      extern int midiSendMode;
-      MIDI_CLOCK_SEND = false;
-      MIDI_NOTE_SEND = (midiSendMode != 0);
-    }
-    resetMidiClockState();
-    drawBPMScreen();
+    // Cycle 0=MASTER -> 1=SLV:CLCK -> 2=SLV:PPQN -> 0=MASTER
+    int nextPos = (getBpmClockPos() + 1) % 3;
+    currentMode->pos[2] = nextPos;
+    Encoder[2].writeCounter((int32_t)nextPos);
     return;
-  }
-
-  if (currentMode == &bpmMode && match_buttons(currentButtonStates, 0, 1, 0, 0)) {  // "0100"
-    drawBaseColorMode = !drawBaseColorMode;                                            // Toggle drawBASE color mode
   }
 
   if (currentMode == &bpmMode && match_buttons(currentButtonStates, 1, 0, 0, 0)) {  // "1000"
@@ -7206,7 +7196,7 @@ void checkPendingSampleNotes() {
   }
 }
 
-void showDoRecord() {
+FLASHMEM void showDoRecord() {
   // State machine: NORMAL -> RECORDING -> NORMAL -> PLAYBACK -> NORMAL
   enum RecordState { STATE_NORMAL,
                      STATE_RECORDING,
@@ -7687,18 +7677,6 @@ void checkSerialColors() {
 
           // Save brightness to EEPROM (stored at EEPROM_DATA_START + 26)
           saveSingleModeToEEPROM(26, (int8_t)ledBrightness);
-
-          // Update encoder position if in BPM mode
-          extern Mode *currentMode;
-          extern Mode bpmMode;
-          if (currentMode == &bpmMode) {
-            // Update encoder[1] position to match new brightness
-            // ledBrightness = pos[1] + 3, so pos[1] = ledBrightness - 3
-            unsigned int brightnessPos = (brightness >= 3) ? (brightness - 3) : 0;
-            brightnessPos = constrain(brightnessPos, 0, 252);
-            currentMode->pos[1] = brightnessPos;
-            Encoder[1].writeCounter((int32_t)brightnessPos);
-          }
 
           // Request menu redraw if in menu mode
           extern void menuRequestFullRedraw();
@@ -9008,12 +8986,16 @@ void play(bool fromStart) {
 
     Encoder[2].writeRGBCode(0xFFFF00);
     if (clockMode == 1) {
-      // Master mode: defer play until effective send-side delay elapses (SNC1 + cross from negative SNC2).
+      // Master mode: when sending MIDI clock + transport, lock beat-1 to the
+      // next on-grid 0xF8 tick without disturbing GPT2 phase.
       extern unsigned long effectiveTransportSendDelayMs();
       extern void armMasterTransportStartDelay();
       extern void resetMidiClockForTransportStart();
-      resetMidiClockForTransportStart();
-      if (effectiveTransportSendDelayMs() == 0) {
+      if (MIDI_CLOCK_SEND && MIDI_TRANSPORT_SEND) {
+        resetMidiClockForTransportStart();
+        isNowPlaying = false;
+        applyStereoChannelRouting();
+      } else if (effectiveTransportSendDelayMs() == 0) {
         isNowPlaying = true;
         applyStereoChannelRouting();
         playStartTime = millis();
@@ -9063,9 +9045,9 @@ void play(bool fromStart) {
 void pause(bool skipSave) {
   stopAutogen();
   cancelMidiTransportStart();
-  // Send MIDI Stop FIRST (before any other operations) to advance it by ~5ms
+  // Send MIDI Stop FIRST via priority realtime TX
   if (MIDI_CLOCK_SEND && MIDI_TRANSPORT_SEND) {
-    MIDI.sendRealTime(midi::Stop);  // Send as early as possible for better sync
+    toern_midi::sendRealtimeByte(0xFC);
   }
   MidiReleaseSequencerNotes();
   clearLiveRecordSkip();
@@ -11003,22 +10985,7 @@ FLASHMEM void updatePreviewVolume() {
   applyStereoChannelRouting();
 }
 
-void updateBrightness() {
-  // Only apply encoder pos[1] when we're actually in BPM mode.
-  // In other modes (draw, set_SamplePack, loadSaveTrack, etc.) pos[1] means something
-  // else (edit page, pack index, etc.) - using it would corrupt brightness/EEPROM.
-  if (currentMode != &bpmMode) return;
-
-  // New formula: ledBrightness = pos[1] + 3
-  // Range: pos[1] from 0 to 252 gives ledBrightness from 3 to 255
-  uint8_t newBrightness = constrain(currentMode->pos[1] + 3, 3, 255);
-  if (newBrightness != ledBrightness) {
-    ledBrightness = newBrightness;
-    // Save brightness to EEPROM (stored at EEPROM_DATA_START + 26)
-    saveSingleModeToEEPROM(26, (int8_t)ledBrightness);
-  }
-  // FastLED.setBrightness(ledBrightness); // Disabled: global brightness stays at 255, matrix is dimmed in software
-}
+// Brightness is now controlled in menu > SETT > LEDS (setting 71).
 
 FLASHMEM void switchSubPattern() {
   FastLEDclear();
@@ -11150,6 +11117,14 @@ void syncBpmEncoderPositions() {
   bpmMode.pos[0] = tenths % 10u;
 }
 
+// BPM 3rd encoder (Encoder[2]) mapping: 0=MASTER, 1=SLV:CLCK, 2=SLV:PPQN
+int getBpmClockPos() {
+  extern int clockMode;
+  extern bool getAnalogExtClock();
+  if (clockMode == 1) return 0;
+  return getAnalogExtClock() ? 2 : 1;
+}
+
 FLASHMEM void updateBPM() {
   extern int clockMode;
   if (clockMode == 1) {  // INT mode: allow BPM adjustment (don't use MIDI_CLOCK_SEND which depends on midiSendMode)
@@ -11177,49 +11152,40 @@ FLASHMEM void updateBPM() {
 }
 
 FLASHMEM void setBPM() {
-  //showExit(0);
-  drawBPMScreen();  // Assumed to exist
+  drawBPMScreen();
 
-  // Track previous encoder positions to only update when they change
-  static unsigned int lastPos1 = 0;
+  // Track previous encoder[2] position (0=MASTER, 1=SLV:CLCK, 2=SLV:PPQN)
   static int lastPos2 = -1;
   static Mode *lastMode = nullptr;
 
   extern int clockMode;
+  extern void setAnalogExtClock(bool analog);
 
   // Reset tracking when switching to BPM mode
   if (lastMode != currentMode) {
-    lastPos1 = 0;
     lastPos2 = -1;
     lastMode = currentMode;
   }
 
-  // Initialize encoder[2] if not set or if clockMode changed externally
+  // Initialize encoder[2] if not set
   if (lastPos2 == -1) {
-    // Initialize encoder[2] based on current clockMode (1=INT, -1=EXT -> 0=EXT, 1=INT)
-    currentMode->pos[2] = (clockMode == 1) ? 1 : 0;
-    Encoder[2].writeCounter((int32_t)currentMode->pos[2]);
-    lastPos2 = currentMode->pos[2];
-    lastPos1 = currentMode->pos[1];
+    int pos2 = getBpmClockPos();
+    currentMode->pos[2] = pos2;
+    Encoder[2].writeCounter((int32_t)pos2);
+    lastPos2 = pos2;
   }
 
-  // Handle encoder 1 (brightness)
-  if (currentMode->pos[1] != lastPos1) {
-    updateBrightness();
-    lastPos1 = currentMode->pos[1];
-  }
-
-  // Handle encoder 2 (MIDI INT/EXT)
-  if (currentMode->pos[2] != lastPos2) {
-    // Constrain to 0 or 1 (toggle between EXT and INT)
-    int newPos2 = constrain(currentMode->pos[2], 0, 1);
-    if (newPos2 != currentMode->pos[2]) {
+  // Handle encoder 3 (0=MASTER, 1=SLV:CLCK, 2=SLV:PPQN)
+  if ((int)currentMode->pos[2] != lastPos2) {
+    int newPos2 = constrain((int)currentMode->pos[2], 0, 2);
+    if (newPos2 != (int)currentMode->pos[2]) {
       currentMode->pos[2] = newPos2;
       Encoder[2].writeCounter((int32_t)newPos2);
     }
 
-    // Use the EEPROM representation consistently: 0=EXT, 1=INT.
-    clockMode = (newPos2 == 1) ? 1 : 0;
+    clockMode = (newPos2 == 0) ? 1 : 0;
+    if (newPos2 == 1) setAnalogExtClock(false);
+    else if (newPos2 == 2) setAnalogExtClock(true);
 
     if (clockMode == 1) {
       syncBpmEncoderPositions();
@@ -11227,7 +11193,7 @@ FLASHMEM void setBPM() {
       Encoder[3].writeCounter((int32_t)currentMode->pos[3]);
     }
 
-    // Save to EEPROM
+    // Save clockMode to EEPROM
     extern void saveSingleModeToEEPROM(int index, int8_t value);
     saveSingleModeToEEPROM(1, clockMode);
 
@@ -11236,15 +11202,12 @@ FLASHMEM void setBPM() {
     extern bool MIDI_NOTE_SEND;
     extern int midiSendMode;
     if (midiSendMode == 0) {
-      // CLCK only: clock enabled if clockMode allows
       MIDI_CLOCK_SEND = (clockMode == 1);
       MIDI_NOTE_SEND = false;
     } else if (midiSendMode == 1) {
-      // NOTE only: clock disabled
       MIDI_CLOCK_SEND = false;
       MIDI_NOTE_SEND = true;
     } else {
-      // BOTH: clock enabled if clockMode allows
       MIDI_CLOCK_SEND = (clockMode == 1);
       MIDI_NOTE_SEND = true;
     }
@@ -11253,9 +11216,7 @@ FLASHMEM void setBPM() {
     extern void resetMidiClockState();
     resetMidiClockState();
 
-    // Redraw to show arrow
     drawBPMScreen();
-
     lastPos2 = newPos2;
   }
 
