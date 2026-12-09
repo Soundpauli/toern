@@ -44,13 +44,22 @@ period if clock stops; after a gap over two seconds the next clock resets the
 estimator. Master clock availability is selected by `clockMode`, independently
 of MIDI SEND being CLCK, NOTE or BOTH.
 
-Once a period is known, intervals outside 0.25–1.75 times that period discard
-the acquisition window while retaining the last useful tempo. A short stopped
-clock must not be averaged into a much slower tempo. Cold acquisition also
-discards gaps over 93.75 ms; a gap over two seconds still fully resets the follower.
-Lock acquires below 0.5% interval-window error and releases above 1.5%, so modest
-timestamp jitter does not repeatedly toggle green. Neither lock nor acquisition
-gates transport start.
+Once a period is known, incoming `Start` (`FA`), `Continue` (`FB`) and `Stop`
+(`FC`) call `onTransportBoundary()`: the follower discards the cross-boundary
+interval and skips three settling clocks while keeping the locked period, timer
+step and display readout intact, so a mid-cycle clock phase reset on Play cannot
+yank used or shown BPM. Intervals outside 0.25–1.75 times that period discard
+the acquisition window while retaining the last useful tempo. While reacquiring
+after Start/Stop, those outliers are skipped instead of averaged, so a fat first
+post-Start pulse cannot yank the readout; several repeated mismatches free the
+window so a real post-Stop tempo change can still lock. Same-ISR FIFO batches
+(gap under 2 ms) are ignored without wiping state. After a retained-tempo gap,
+the follower waits for a full 24-clock window before committing a new period and
+keeps the previous display tenths unless that window disagrees. Cold acquisition
+still commits after six intervals; a gap over two seconds still fully resets the
+follower. Lock acquires below 0.5% interval-window error and releases above 1.5%,
+so modest timestamp jitter does not repeatedly toggle green. Neither lock nor
+acquisition gates transport start.
 
 Playback stays on `playTimer`. Updates synchronize `playNoteInterval` and the
 fill timer period, with bounded phase correction toward external sixteenth-note

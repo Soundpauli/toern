@@ -1215,6 +1215,7 @@ void cancelMidiTransportStart() {
 }
 
 void handleStop() {
+  midiFollower.onTransportBoundary();
   if (!MIDI_TRANSPORT_RECEIVE) return;
   cancelMidiTransportStart();
   // External Stop must also work immediately after Start, without debounce.
@@ -1544,6 +1545,7 @@ void handleStart() {
   ++toern_midi::startsHandled;
   toern_midi::lastStartRxUs = toern_midi::parsedByteUs;
   toern_midi::lastStartHandledUs = micros();
+  midiFollower.onTransportBoundary();
   armExternalTransport(true);
 }
 
@@ -1551,6 +1553,7 @@ void handleContinue() {
   ++toern_midi::continuesHandled;
   toern_midi::lastStartRxUs = toern_midi::parsedByteUs;
   toern_midi::lastStartHandledUs = micros();
+  midiFollower.onTransportBoundary();
   if (isNowPlaying) return;
   armExternalTransport(false);
 }

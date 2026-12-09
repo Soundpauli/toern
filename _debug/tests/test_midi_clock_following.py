@@ -115,6 +115,51 @@ int main() {
   assert(resumed.stable(restart+uint32_t(std::round(48*pulse))));
   assert(std::fabs(resumed.bpm()-130)<0.002);
  }
+ // Pressing Play often stretches the first post-Start interval. That must not
+ // yank the displayed BPM for a beat while the follower is reacquiring.
+ {
+  ClockFollower play;
+  double t=1000000, pulse=60000000.0/(120.0*24.0);
+  for(int i=0;i<=200;++i){play.tick(uint32_t(std::round(t)));t+=pulse;}
+  const float locked=play.displayBpm();
+  t+=500000; play.tick(uint32_t(std::round(t)));
+  for(int i=1;i<=96;++i){
+   t+=(i==1?pulse*2.5:pulse);
+   play.tick(uint32_t(std::round(t)));
+   assert(play.displayBpm()==locked);
+  }
+  assert(std::fabs(play.bpm()-120.0)<0.05);
+ }
+ // Continuous idle clock + Play phase reset (e.g. 9ms gap across 0xFA plus
+ // startup jitter on the next pulse) must not perturb used or shown BPM.
+ for (double phaseGap : {4000.0, 9000.0, 15000.0, 30000.0}) {
+  ClockFollower continuous;
+  double t=1000000, pulse=60000000.0/(120.0*24.0);
+  for(int i=0;i<=200;++i){continuous.tick(uint32_t(std::round(t)));t+=pulse;}
+  const float lockedDisplay=continuous.displayBpm();
+  const float lockedBpm=continuous.bpm();
+  continuous.onTransportBoundary();
+  t += phaseGap; // mid-cycle phase reset on 0xFA
+  continuous.tick(uint32_t(std::round(t)));
+  t += pulse * 1.3; // startup jitter on first post-Start interval
+  continuous.tick(uint32_t(std::round(t)));
+  for(int i=0;i<60;++i){
+   t+=pulse;
+   continuous.tick(uint32_t(std::round(t)));
+   assert(continuous.displayBpm()==lockedDisplay);
+   assert(std::fabs(continuous.bpm()-lockedBpm)<0.01);
+  }
+ }
+ // Same-ISR FIFO batches (gap 0) must be ignored without wiping tempo.
+ {
+  ClockFollower batch;
+  double t=1000000, pulse=60000000.0/(120.0*24.0);
+  for(int i=0;i<=200;++i){batch.tick(uint32_t(std::round(t)));t+=pulse;}
+  const float locked=batch.displayBpm();
+  const uint32_t same=uint32_t(std::round(t));
+  assert(!batch.tick(same)); assert(!batch.tick(same));
+  for(int i=0;i<48;++i){t+=pulse;batch.tick(uint32_t(std::round(t)));assert(batch.displayBpm()==locked);}
+ }
  // Lock hysteresis ignores an isolated 4ms receive timestamp disturbance.
  ClockFollower locked;
  const double pulse130=60000000.0/(130*24);
