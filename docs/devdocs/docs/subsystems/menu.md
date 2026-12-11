@@ -29,14 +29,15 @@ MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; 
 - **VOLUME:** MAIN, GAIN, LINE-OUT, DRIVE, PREVIEW, SPEAKER. DRIVE is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETTINGS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **SETTINGS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness and displays only its numeric value, without a brightness bar. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **REC:** INPUT, MIC, HP-FILT, LINE-IN, TRIGGER, CLEAR.
-- **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDECH-CH, OVERWRITE. The SYNC page title shows SYNC > for send timing and SYNC < for receive timing.
+- **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDE-CH, REPLACE. Encoder 2 edits the green/red SYNC timing value and holds for play/pause; encoder 3 selects the yellow >/< direction in the first-row SYNC title. Each indicator matches its control.
 - **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILD. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
 - **ETC:** INFO, WEB, BATTERY, RAM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
 - **SETTINGS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter.
-- **VOLUME → PREVIEW:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETTINGS → PREVIEW leaf is removed.
+- **SETTINGS → SWAP:** press encoder 1 (green) to apply the selected channel/octave exchange. Encoders 2/3 select the voices; hold-turn edits octave shifts. Encoder 4 and its indicator are blue and retain menu navigation; its press does not apply the swap.
+- **VOLUME → PREVIEW:** encoder 3 selects ON / PRSS / SYNC and carries its state indicator. Preview volume remains on VOLUME → MAIN, encoder 2 (0–100; default 70). The former SETTINGS → PREVIEW leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
 
@@ -50,7 +51,7 @@ The file list and the EEPROM offset table are in [Firmware edits](../contributin
 
 ## Current labels
 
-Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **CHANNEL**, **FOLD**, **OVERWRITE** and **SIDECH-CH** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIGGER is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
+Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **CHANNEL**, **FOLD**, **REPLACE** and **SIDE-CH** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIGGER is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
 
 A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATTERN slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
 

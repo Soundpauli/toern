@@ -3119,6 +3119,12 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     return;  // Prevent other button actions from being processed
   }
 
+  // SWAP: encoder 1 applies; encoder 4 keeps navigation and never applies.
+  if (currentMode == &menu && getCurrentMenuMainSetting() == 67) {
+    if (match_buttons(currentButtonStates, 1, 0, 0, 0)) { switchMenu(67); return; }
+    if (match_buttons(currentButtonStates, 0, 0, 0, 1)) return;
+  }
+
   if (currentMode == &menu && match_buttons(currentButtonStates, 1, 0, 0, 0)) {
     extern int getCurrentMenuMainSetting();
     extern bool inEtcSubmenu;
@@ -3569,7 +3575,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
   }
 
   // SNC1/SNC2: encoder 2 long press = play/pause (like filter mode)
-  if (currentMode == &menu && match_buttons(currentButtonStates, 0, 0, 2, 0) && was_buttons_0000(oldButtons)) {
+  if (currentMode == &menu && match_buttons(currentButtonStates, 0, 2, 0, 0) && was_buttons_0000(oldButtons)) {
     extern bool inMidiSubmenu;
     extern int getCurrentMenuMainSetting();
     if (inMidiSubmenu && getCurrentMenuMainSetting() == 45) {

@@ -143,8 +143,8 @@ MenuPage midiPages[MIDI_PAGES_COUNT] = {
   {"SYNC", 45, false, nullptr},         // Transport delay: SNC1/SNC2 −127..+127 ms (+ = this path, − = other path)
   {"PPQN-IN", 59, false, nullptr},         // CLK-IN: enc1 hold-off, enc3 OFF/rate + click polarity
   {"PPQN-OUT", 50, false, nullptr},         // CLK-OUT: enc1 width, enc2 STOP/CONT, enc3 OFF/rate + click polarity
-  {"SIDECH-CH", 58, false, nullptr},         // Sidechain out: which voice pulses J27
-  {"OVERWRITE", 60, false, nullptr},         // MIDI grid write: overwrite occupied cells
+  {"SIDE-CH", 58, false, nullptr},         // Sidechain out: which voice pulses J27
+  {"REPLACE", 60, false, nullptr},         // MIDI grid write: overwrite occupied cells
 };
 
 // VOL submenu pages
@@ -1892,8 +1892,8 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
         Encoder[1].writeRGBCode(getPulseClockStopWithPlay() ? 0xFF0000 : 0x00FF00);
         Encoder[2].writeRGBCode(getPulseClockPolarityPositive() ? 0x00FF00 : 0xFF0000);
       } else if (mainSetting == 45) {
-        Encoder[1].writeRGBCode(0xFFFF00);
-        Encoder[2].writeRGBCode(0xFFFFFF);
+        Encoder[1].writeRGBCode(0x000000);
+        Encoder[2].writeRGBCode(0xFFFF00);
       } else if (mainSetting == 59) {
         extern bool getAnalogInPolarityPositive();
         Encoder[0].writeRGBCode(0xFFFFFF);
@@ -2244,7 +2244,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
 
     case 60: { // WRTE - MIDI overwrite occupied grid cells
         extern bool MIDI_WRITE_OVERWRITE;
-        drawMenuText("OVERWRITE", 2, 10, currentMenuParentTextColor());
+        drawMenuText("REPLACE", 2, 10, currentMenuParentTextColor());
         drawMenuValue(MIDI_WRITE_OVERWRITE ? "ON" : "OFF", 2, 3, MIDI_WRITE_OVERWRITE ? UI_GREEN : UI_RED);
         drawMenuIndicator('L', MIDI_WRITE_OVERWRITE ? 'G' : 'R', 3);
       }
@@ -2264,8 +2264,9 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         extern int8_t transportSendDelayMs;
         extern int8_t transportRcveDelayMs;
         const CRGB tc = currentMenuParentTextColor();
-        int syncEdit = (currentMode->pos[1] == 0) ? 0 : 1;
-        drawMenuText(syncEdit == 0 ? "SYNC >" : "SYNC <", 2, 10, tc);
+        int syncEdit = (currentMode->pos[2] == 0) ? 0 : 1;
+        drawMenuText("SYNC", 2, 10, tc);
+        drawMenuText(syncEdit == 0 ? ">" : "<", 3+textPixelWidth_3x5("SYNC "), 10, UI_YELLOW);
         int val = (syncEdit == 0) ? (int)transportSendDelayMs : (int)transportRcveDelayMs;
         char buf[10];
         extern bool getAnalogExtClock();
@@ -2275,8 +2276,8 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         if (active) snprintf(buf, sizeof(buf), "%d", val);
         else snprintf(buf, sizeof(buf), "0");
         drawMenuValue(buf, 2, 3, active ? (syncEdit == 0 ? UI_GREEN : UI_RED) : UI_RED);
-        drawMenuIndicator('L', 'Y', 2);
-        drawMenuIndicator('L', 'W', 3);
+        drawMenuIndicator('L', active && syncEdit == 0 ? 'G' : 'R', 2);
+        drawMenuIndicator('L', 'Y', 3);
       }
       break;
 
@@ -2314,7 +2315,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       extern uint8_t getSidechainVoice();
       extern CRGB col[];
       const uint8_t ch = getSidechainVoice();
-      drawMenuText("SIDECH-CH", 2, 10, currentMenuParentTextColor());
+      drawMenuText("SIDE-CH", 2, 10, currentMenuParentTextColor());
       if (!ch) {
         drawMenuValue("OFF", 2, 3, UI_RED);
         drawMenuIndicator('L', 'R', 3);
@@ -2597,7 +2598,8 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       else { light(8, 4, UI_WHITE); light(9, 4, UI_WHITE); }
       drawLargeIndicatorCustom(col[from], 2);
       drawLargeIndicatorCustom(col[to], 3);
-      drawMenuIndicator('L', from == to ? 'R' : 'G', 4);
+      drawMenuIndicator('L', 'G', 1);
+      drawMenuIndicator('L', 'X', 4);
       break;
     }
     case 61: { // MODE inherits the former SONG main-menu identity.
@@ -2635,16 +2637,6 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       char valText[8];
       snprintf(valText, sizeof(valText), "%u", (unsigned)ledBrightness);
       drawMenuValue(valText, 2, 3, atDefault ? UI_YELLOW : UI_WHITE);
-      unsigned int numLEDs = ((ledBrightness - 3u) * 16u) / (255u - 3u) + 1u;
-      numLEDs = constrain(numLEDs, 1u, 16u);
-      for (unsigned int x = 1; x <= 16u; ++x) {
-        if (x <= numLEDs) {
-          CRGB c = atDefault ? UI_YELLOW : CRGB(16 * x, 16 * x, 16 * x);
-          light(x, 9, c);
-        } else {
-          light(x, 9, CRGB(0, 0, 0));
-        }
-      }
       const char ind = atDefault ? 'Y' : 'W';
       drawMenuIndicator('L', ind, 3);
       CRGB rgb = normalizeToMaxBrightness(getIndicatorColor(ind));
@@ -2737,7 +2729,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
     
-    case 29: { // PREV: encoder 2 selects the audition policy. Level is on MAIN.
+    case 29: { // PREV: encoder 3 selects the audition policy. Level is on MAIN.
       const char* trigger = previewTriggerMode == PREVIEW_MODE_PRESS ? "PRSS" :
           (previewTriggerMode == PREVIEW_MODE_SYNC ? "SYNC" : "ON");
       const char code = previewTriggerMode == PREVIEW_MODE_PRESS ? 'R' :
@@ -2746,8 +2738,8 @@ FLASHMEM void drawMainSettingStatus(int setting) {
           (previewTriggerMode == PREVIEW_MODE_SYNC ? UI_YELLOW : UI_GREEN);
       drawMenuText("PREVIEW", 2, 10, currentMenuParentTextColor());
       drawMenuText(trigger, 2, 3, valueColor);
-      drawMenuIndicator('L', code, 2);
-      Encoder[1].writeRGBCode(CRGBToUint32(valueColor));
+      drawMenuIndicator('L', code, 3);
+      Encoder[2].writeRGBCode(CRGBToUint32(valueColor));
       break;
     }
 
@@ -3295,40 +3287,40 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
     case 45: { // SYNC - SNC1/SNC2 −127..+127 ms (encoder raw 0..254 = value + 127; Mode.pos is unsigned)
       extern int8_t transportSendDelayMs;
       extern int8_t transportRcveDelayMs;
-      static int lastSyncEnc1 = -1;
-      static int lastSyncEnc2 = -1;
-      int syncEdit = (currentMode->pos[1] == 0) ? 0 : 1;
+      static int lastSyncDirection = -1;
+      static int lastSyncValue = -1;
+      int syncEdit = (currentMode->pos[2] == 0) ? 0 : 1;
       int syncSigned = (syncEdit == 0) ? (int)transportSendDelayMs : (int)transportRcveDelayMs;
       int syncRaw = syncSigned + 127;
       syncRaw = constrain(syncRaw, 0, 254);
       if (menuFirstEnter) {
-        Encoder[1].writeCounter((int32_t)syncEdit);
-        Encoder[1].writeMax((int32_t)1);
-        Encoder[1].writeMin((int32_t)0);
-        Encoder[2].writeCounter((int32_t)syncRaw);
-        Encoder[2].writeMax((int32_t)254);
+        Encoder[2].writeCounter((int32_t)syncEdit);
+        Encoder[2].writeMax((int32_t)1);
         Encoder[2].writeMin((int32_t)0);
-        currentMode->pos[1] = syncEdit;
-        currentMode->pos[2] = syncRaw;
-        lastSyncEnc1 = syncEdit;
-        lastSyncEnc2 = syncRaw;
+        Encoder[1].writeCounter((int32_t)syncRaw);
+        Encoder[1].writeMax((int32_t)254);
+        Encoder[1].writeMin((int32_t)0);
+        currentMode->pos[2] = syncEdit;
+        currentMode->pos[1] = syncRaw;
+        lastSyncDirection = syncEdit;
+        lastSyncValue = syncRaw;
         menuFirstEnter = false;
       }
-      syncEdit = (int)currentMode->pos[1];
-      syncRaw = constrain((int)currentMode->pos[2], 0, 254);
+      syncEdit = (int)currentMode->pos[2];
+      syncRaw = constrain((int)currentMode->pos[1], 0, 254);
       syncSigned = syncRaw - 127;
-      if (currentMode->pos[1] != lastSyncEnc1) {
-        lastSyncEnc1 = syncEdit;
+      if (currentMode->pos[2] != lastSyncDirection) {
+        lastSyncDirection = syncEdit;
         syncSigned = (syncEdit == 0) ? (int)transportSendDelayMs : (int)transportRcveDelayMs;
         syncRaw = constrain(syncSigned + 127, 0, 254);
-        Encoder[2].writeCounter((int32_t)syncRaw);
-        currentMode->pos[2] = syncRaw;
-        lastSyncEnc2 = syncRaw;
+        Encoder[1].writeCounter((int32_t)syncRaw);
+        currentMode->pos[1] = syncRaw;
+        lastSyncValue = syncRaw;
         redrawMain(setting);
       }
-      if ((int)currentMode->pos[2] != lastSyncEnc2) {
-        lastSyncEnc2 = syncRaw;
-        currentMode->pos[2] = syncRaw;
+      if ((int)currentMode->pos[1] != lastSyncValue) {
+        lastSyncValue = syncRaw;
+        currentMode->pos[1] = syncRaw;
         if (syncEdit == 0) {
           transportSendDelayMs = (int8_t)constrain(syncSigned, -127, 127);
           saveTransportDelayToEEPROM(29, transportSendDelayMs);
@@ -4265,24 +4257,26 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
     
-    case 29: { // PREV - audition policy on encoder 2. Level is on MAIN.
+    case 29: { // PREV - audition policy on encoder 3. Level is on MAIN.
       static int lastPreviewTrigger = -1;
       
       if (prevMenuFirstEnter) {
         previewModeLabelVisible = false;
+        Encoder[1].writeMin((int32_t)0);Encoder[1].writeMax((int32_t)0);
+        Encoder[1].writeCounter((int32_t)0);currentMode->pos[1]=0;
         const int trigger = constrain(previewTriggerMode, 0, 2);
-        Encoder[1].writeMin((int32_t)0);
-        Encoder[1].writeMax((int32_t)2);
-        Encoder[1].writeCounter((int32_t)trigger);
-        currentMode->pos[1] = trigger;
+        Encoder[2].writeMin((int32_t)0);
+        Encoder[2].writeMax((int32_t)2);
+        Encoder[2].writeCounter((int32_t)trigger);
+        currentMode->pos[2] = trigger;
         lastPreviewTrigger = trigger;
         prevMenuFirstEnter = false;
       }
       
-      if ((int)currentMode->pos[1] != lastPreviewTrigger) {
-        previewTriggerMode = constrain((int)currentMode->pos[1], 0, 2);
+      if ((int)currentMode->pos[2] != lastPreviewTrigger) {
+        previewTriggerMode = constrain((int)currentMode->pos[2], 0, 2);
         lastPreviewTrigger = previewTriggerMode;
-        currentMode->pos[1] = previewTriggerMode;
+        currentMode->pos[2] = previewTriggerMode;
         saveSingleModeToEEPROM(20, (int8_t)previewTriggerMode);
         redrawMain(setting);
       }
