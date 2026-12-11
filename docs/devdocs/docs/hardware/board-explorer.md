@@ -17,7 +17,7 @@ The [standalone revJ explorer](https://inside.toern.live/) connects the board mo
 | Concern | Select in explorer | Source to inspect alongside it |
 | --- | --- | --- |
 | Serial, flashing, USB audio | [J4 device/power](https://inside.toern.live/#J4) | `toern_sd_serial.ino`, `toern_settings_serial.ino`, `audioinit.h` |
-| Launchpad host | [J33 host](https://inside.toern.live/#J33) | `src/toern_launchpad.cpp`, `platformio.ini`; CN3–CN7 host contacts in revJ README |
+| Launchpad host | [J33 host](https://inside.toern.live/#J33) | `apps/launchpad/toern_launchpad.cpp`, `platformio.ini`; CN3–CN7 host contacts in revJ README |
 | Headphone / line / input | [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [J6](https://inside.toern.live/#J6), [U3 codec](https://inside.toern.live/#U3) | `applyStereoChannelRouting()`, `toern_sample.ino`, `audioinit.h` |
 | Card / file jobs | [J8](https://inside.toern.live/#J8) | `toern_fileoperations.ino`, `src/toern_pattern_io.h`, `src/toern_kit_writer.h` |
 | Clock / trigger | [J25 out](https://inside.toern.live/#J25), [J26 in](https://inside.toern.live/#J26), [J27 sidechain](https://inside.toern.live/#J27) | `toern_midi.ino`, [clock documentation](../subsystems/midi-clock) |

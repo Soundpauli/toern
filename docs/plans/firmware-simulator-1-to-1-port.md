@@ -61,7 +61,7 @@ The SIM executes a separate JavaScript model, not firmware C++. Its core is appr
 | `src/toern_kit_*.h`, sample/file helpers | `library.js`, KIT operations in `device.js` | Writable card, source metadata, PCM save and cancellation |
 | `toern_helpers.ino`, `src/toern_autogen*.h` | `random.js`, `autogen.js`, `genres.js` | Algorithms, RNG, arithmetic and lifecycle must be differentially checked |
 | `toern_sd_serial.ino`, `toern_settings_serial.ino` | `sdSerial.js` and browser UI | A client talking to hardware is not an emulated firmware server |
-| `src/toern_launchpad.cpp` | `launchpad.js`, device mixer/grid API | Profiles, event ownership and feedback |
+| `apps/launchpad/toern_launchpad.cpp` | `launchpad.js`, device mixer/grid API | Profiles, event ownership and feedback |
 | `toern_remote*.ino`, `src/toern_remote_input.h` | No equivalent firmware remote server established by this audit | MCP-profile API and observability need an adapter |
 | `src/effect_treeverb.*`, `src/effect_delay_ext.*`, `src/toern_mix_limiter.h`, `src/toern_legacy_filter.h` | Web Audio nodes in `engine.js` | DSP implementation and graph differ |
 | `src/toern_i2c_health.h`, `toern_i2c.cpp`, `src/toern_psram_mpu.cpp` | No physical hardware equivalent | Simulated device state/failure interfaces; no fabricated live metrics |
@@ -170,7 +170,7 @@ Acceptance: identical timestamped note/control traces over long simulated runs, 
 
 SIM has Web MIDI input/arp routing and Launchpad support. The inspected device MIDI path does not generate a firmware-equivalent outgoing MIDI Clock stream; PQ-I/PQ-O and sidechain outputs are modeled indicators rather than complete hardware I/O. DIN, USB device and USB host are distinct firmware routes, not one browser input list.
 
-Plan: port note/clock/transport output, routing/filtering, CC/pitch handling where firmware supports it, input ownership, velocity-zero note-off, all-notes-off and arp state. Add virtual ports and GPIO pulse traces with optional real bridges. Compare Launchpad messages, programmer-mode selection, LED feedback, mixer/grid ownership and hotplug behavior to `src/toern_launchpad.cpp`.
+Plan: port note/clock/transport output, routing/filtering, CC/pitch handling where firmware supports it, input ownership, velocity-zero note-off, all-notes-off and arp state. Add virtual ports and GPIO pulse traces with optional real bridges. Compare Launchpad messages, programmer-mode selection, LED feedback, mixer/grid ownership and hotplug behavior to `apps/launchpad/toern_launchpad.cpp`.
 
 Acceptance: exact byte/event streams on each logical interface, including start/stop order, disabled routes, loop prevention, disconnect/reconnect and conflict between controllers. No physical MIDI device is required to run the core regression suite.
 

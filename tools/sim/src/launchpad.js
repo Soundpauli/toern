@@ -14,7 +14,7 @@
  *   CC 98       → User → play / pause
  *   Session ON  → 8×8 note grid (paint/unpaint); OFF → mixer
  *
- * Hardware: same map via Teensy USB-host in platformio/src/toern_launchpad.cpp.
+ * Hardware: same map via Teensy USB-host in platformio/apps/launchpad/toern_launchpad.cpp.
  */
 
 const VOL_LEVELS = [4, 8, 11, 14, 16];
