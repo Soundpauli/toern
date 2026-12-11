@@ -40,7 +40,7 @@ All app enable switches and app-owned controls participate in SAVE/LOAD/RSTR/DFL
 | AGENT | Scale, density, motion, role assignments and enabled/armed state |
 | MP3-PLAY | Folder, selected filename, loop, auto-next, elapsed/remaining clock |
 | SONG | Selected pattern/cursor; SONG enablement is the shared P-MODE setting |
-| TOUCHYCAT | Enabled home app, last voice, five pad velocities and borrowed level restoration |
+| KITTY | Enabled home app, last voice, five pad velocities and borrowed level restoration |
 
 Playback is stopped on reboot and preset load. An enabled AGENT is armed for the
 next Play; MP3-PLAY restores selection without autoplay. Runtime notes, held pads,

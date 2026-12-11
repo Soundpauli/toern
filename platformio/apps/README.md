@@ -15,7 +15,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [MP3-PLAY](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
 | [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
 | [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
-| [TOUCHYCAT](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
+| [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
 | [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
 | [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
 | [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` |

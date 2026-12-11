@@ -58,7 +58,7 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | --- | --- |
 | [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available |
 | [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
-| [TOUCHYCAT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
+| [KITTY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
 | [MP3-PLAY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
 | [SONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/song/README.md) | A song-arrangement editor with its own UI and transport controls |
 | [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |

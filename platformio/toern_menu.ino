@@ -2957,6 +2957,8 @@ FLASHMEM void drawAdditionalFeatures(int setting) {
       } else {
         modeText = "RVRB";
       }
+      // PATTERN extends past the value helper's 16-pixel clear area.
+      clearTextArea(1, 3, (int)maxX);
       drawMenuValue(modeText, 2, 3, UI_ORANGE);
       break;
     }
@@ -4165,7 +4167,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         resetMenuOption = constrain((int)currentMode->pos[2], 0, 7);
         currentMode->pos[2] = (unsigned int)resetMenuOption;
         Encoder[2].writeCounter((int32_t)resetMenuOption);
-        // Option label is in drawAdditionalFeatures (drawMenuValue clears the row).
+        // drawAdditionalFeatures clears the full row before drawing the option.
         redrawAdd(setting);
         lastResetOption = resetMenuOption;
       }

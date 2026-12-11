@@ -1,4 +1,4 @@
-# TOUCHYCAT — Five-pad live instrument
+# KITTY — Five-pad live instrument
 
 Touchy turns touch pads 1–5 into live triggers for sample voices 1–5. It owns the
 pad mapping, last-played-voice parameter controls, recording gestures and animated

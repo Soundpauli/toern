@@ -8,7 +8,7 @@ static void setTouchyEnabled(bool enabled);
 #if TOERN_APP_TCHY
 #include "touchy_display.ino.h"
 static bool touchyEnabled=false;
-Mode touchyMode = { "TOUCHYCAT", { 0, 1, 0, 0 }, { 48, 127, 32, 32 }, { 24, 100, 0, 0 }, { 0x7F2020, 0x7F5510, 0x207F40, 0x20407F } };
+Mode touchyMode = { "KITTY", { 0, 1, 0, 0 }, { 48, 127, 32, 32 }, { 24, 100, 0, 0 }, { 0x7F2020, 0x7F5510, 0x207F40, 0x20407F } };
 static const CRGB touchyPadColors[5] = {
   CRGB(255, 64, 64), CRGB(255, 170, 32), CRGB(64, 255, 128),
   CRGB(64, 128, 255), CRGB(220, 64, 255)
@@ -146,7 +146,7 @@ static bool touchyAllowFastRecHold(int enc) {
 
 ToernApp touchyApp = {
   "TCHY",
-  "TOUCHYCAT",
+  "KITTY",
   CRGB(255, 110, 180),
   &touchyMode,
   APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
