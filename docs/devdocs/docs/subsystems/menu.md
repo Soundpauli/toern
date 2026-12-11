@@ -29,11 +29,11 @@ MODE, ETC and ETC → ADV share `inEtcSubmenu` and `currentEtcPage`; `currentSys
 - **VOL:** MAIN, GAIN, LOUT, DRV, PREV, SPKR. DRV is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETT:** VIEW, CTRL, DRAW, MUTE, SWAP, SUBP. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **SETT:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
-- **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, and PONG in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
+- **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
 - **ETC:** INFO, SD, BATT, ADV, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
-- **ETC → ADV:** CRSR, LEDS, RAM, LGHT, COLR, EYES, FIRE, 2-CH, USBP, HFC. Press encoder 4 on ADV to enter.
+- **ETC → ADV:** MATRIX, RAM, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADV to enter.
 - **VOL → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETT → PREV leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
@@ -245,12 +245,15 @@ refresh for a source edit or section transition. Drum/form timing stays active.
 Plain FN view taps perform no encoder-counter writes or subpattern-release
 rewinds; they update only view state and redraw flags.
 
-### SETT → MUTE
+### ETC → ADV → MUTES and SETT → MUTE
 
-Encoder 1 (index 0) selects CH1–CH16 in the custom mute-group mask. Click the
-same encoder to toggle the displayed green ON/red MUTE membership. Channel
-selection runs in the reverse encoder direction. The dots on row 9 show the
-complete group while selecting channels and are hidden on the INST/NEXT view. Encoder 3 (index 2) selects the global mute behavior:
+Under **ETC → ADV → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
+the custom mute-group mask. Click it to toggle the green ON/red MUTE membership.
+Channel selection runs in the reverse encoder direction; row-9 dots show the
+complete group. Encoder 3 is inactive on this page. The mask retains its existing
+EEPROM mapping and CH16-to-internal-bit-0 convention.
+
+Under **SETT → MUTE**, encoder 3 independently selects global mute timing:
 **INST** cuts the currently sounding voice; **NEXT** blocks new notes while
 letting current samples and envelopes finish. Individual, solo and full-mute
 operations use the same behavior, including manual AGEN mutes. Normal note-off

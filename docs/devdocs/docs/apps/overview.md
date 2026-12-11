@@ -44,7 +44,7 @@ Apps are C++ modules compiled into the Teensy firmware. Adding an app requires r
 
 - The registry holds at most 16 apps. Use a unique short ID and stable, static objects. ID uniqueness is an author responsibility.
 - There is no generic app callback for incoming MIDI notes, CC, clock, USB packets, or SD completion. A controller/backend may implement its own polling or driver, with shared-resource coordination. Do not independently drain the firmware's MIDI input stream.
-- There are no public app wrappers for arbitrary project/sample loading by path, preset management, synth-envelope configuration, tempo changes, app preferences, network requests, or persistent app settings. Use the existing screen services where appropriate; a new reusable capability should get an explicit framework API.
+- There are no public app wrappers for arbitrary project/sample loading by path, preset management, synth-envelope configuration, tempo changes, network requests, or a namespaced app-preferences store. Existing assigned settings bytes have a [read/write API](./api-reference#app-preferences-in-existing-settings); do not reuse another component’s offsets. Use the existing screen services where appropriate; a new reusable capability should get an explicit framework API.
 - `appSetVoiceFilter` is a low-level stored-parameter operation, not a typed synth/effect API. Its index/value bounds are the caller's responsibility; see [filter constraints](./api-reference#voices-and-parameters).
 - Framework calls use shared state and are not generally reentrant. Playback-timer callbacks must remain bounded. SD access, allocation, I²C, rendering, and LED flushing belong outside timer/audio callbacks.
 - RAM, ITCM, audio blocks, SD bandwidth, and USB-host support depend on the build. Do not assume a provider slot or large workspace is free just because an app registers successfully.
@@ -64,7 +64,8 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [LPAD](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
 | [IMG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
+| [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md) | A playback visualizer with persisted settings, particle physics and playhead drawing callbacks |
 
-All eight UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return. App entries show a name and a single navigation indicator. MODE contains only FLOW, PMOD, LOOP, VMOD, and CHLD.
+All nine UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return. App entries show a name and a single navigation indicator. MODE contains only FLOW, PMOD, LOOP, VMOD, and CHLD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).

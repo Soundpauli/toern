@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef TOERN_APP_FIRE
+#define TOERN_APP_FIRE 1
+#endif
+
 #ifndef TOERN_APP_IMG
 #define TOERN_APP_IMG 1
 #endif

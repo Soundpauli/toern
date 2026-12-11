@@ -540,12 +540,6 @@ bool voiceMode = false;          // VMOD: each channel loops its own pages
 bool imageMode = false;          // IMG: black matrix; paint cycles voice/color from voice1
 int imgBrushChannel = 1;         // IMG: selected brush voice/color (1–8); touch1 cycles
 uint8_t eyesMode = 1;            // ETC EYES: 0=OFF, 1=1min, 2=5min, 3=15min idle before screensaver
-uint8_t fireVoice = 0;           // ETC FIRE: 0 off, 15 all voices, else 1–8 / 11 / 13 / 14
-uint8_t fireLevel = 8;           // ETC FIRE: encoder 2 particle count, 1–25
-uint8_t fireSize = 1;            // ETC FIRE: encoder 1 particle size, 1–4
-uint8_t fireGravity = 0;         // ETC FIRE: 0 drifts sideways, 8 pulls hard toward playhead
-uint8_t fireColor = 8;           // ETC FIRE: 0 white, 8 full voice colour
-uint8_t fireFocus = 0;           // encoder 3 edits 0 voice, 1 gravity, 2 colour
 uint8_t voicePageLen[16] = {0};  // highest page that contains this channel (0 = empty)
 uint16_t voicePageMask[16] = {0};
 uint16_t voiceRowMask[16] = {0}; // bit (row-1) if this channel has any note on that row
@@ -3249,10 +3243,10 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     const bool encoder2ValuePage = (mainSetting == 11 || mainSetting == 4 || mainSetting == 12 ||
         (inLookSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
         mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
-        mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 68 || mainSetting == 71)) ||
+        mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 74 || mainSetting == 68 || mainSetting == 71)) ||
         (inMidiSubmenu && (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 || mainSetting == 44 || mainSetting == 45 || mainSetting == 50 || mainSetting == 51 || mainSetting == 58 || mainSetting == 59 || mainSetting == 60)) ||
         (inVolSubmenu && (mainSetting == 43 || mainSetting == 46 || mainSetting == 53)) ||
-        (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 55 || mainSetting == 72)));
+        (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 72)));
     if (!encoder2ValuePage) {
       switchMenu(mainSetting);
     }
@@ -3570,11 +3564,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       switchMenu(mainSetting);
       return;
     }
-    if (inEtcSubmenu && mainSetting == 55) {
-      extern void cycleFireMenuFocus();
-      cycleFireMenuFocus();
-      return;
-    }
+
   }
 
   // SNC1/SNC2: encoder 2 long press = play/pause (like filter mode)

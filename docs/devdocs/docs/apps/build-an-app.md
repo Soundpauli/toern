@@ -113,7 +113,7 @@ pio run -d platformio -e teensy41-base
 pio run -d platformio -e teensy41-base -t upload
 ```
 
-Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all eight, `teensy41-base` disables all eight, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, and `-pong` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
+Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all nine, `teensy41-base` disables all nine, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, `-pong`, and `-fire` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
 
 To make a reusable custom profile, extend `env:teensy41-base`, inherit its `build_flags`, and add `-D TOERN_APP_MYPAD=0` or `=1` as needed. Guard the entire implementation, including its registration and companion compilation units, so disabling the app removes its code and state. No app-specific UI code needs to be added to the framework.
 
@@ -146,8 +146,10 @@ All callbacks are optional; use `nullptr` for unused fields. Ordinary app callba
 | `void onBackgroundLoop()` | Service tick for registered apps with `BACKGROUND_SERVICE`, even when their screen is inactive, whenever the host reaches background dispatch |
 | `void onEditorLoop()` | Optional shared-editor extension tick. Check whether the intended editor is active; reset/suspend app-owned overlay state outside it. Skipped by exclusive-loop apps |
 | `void onEditorDraw()` | Optional overlay renderer inside a shared DRAW/SINGLE frame; write pixels without clearing/flushing the whole frame. PONG uses these two callbacks for its app-owned engine |
+| `void onPlayheadDraw(unsigned column, unsigned page, const ToernPlayheadHit *hits, uint8_t count)` | Draw-time notification of visible, audible playhead hits. Borrowed hit array, valid only during the callback; column/page zero signals a hidden playhead. FIRE owns its filtering, fresh-column detection and particle rendering |
+| `void onSettingsLoaded()` | Reload app-owned preferences after boot or shared settings/preset restore. It can run before hardware initialization: read/update settings state without drawing or accessing hardware |
 
-The two editor callbacks are trailing fields defaulted to `nullptr`, so the minimal descriptor above can omit them. They do not require a separate controller-provider slot or a visible foreground app screen.
+The four editor/settings callbacks are trailing fields defaulted to `nullptr`, so the minimal descriptor above can omit them. They do not require a separate controller-provider slot or a visible foreground app screen.
 
 Default launch enables a `STAY_HOME` app, disables a different home app as needed, and switches modes. Entering sample/filter screens calls `onExit`; a home app can remain enabled until it returns or is explicitly disabled. Separate foreground cleanup from permanent shutdown when using child screens. Default mode transitions can stop an active performance when entering another app unless that app has `KEEP_PERFORMANCE`.
 

@@ -29,6 +29,7 @@ void subpatternRememberPageMute(unsigned,int,bool){}
 #define constrain(v,a,b) std::clamp((v),(a),(b))
 using std::min;
 constexpr int maxY=16,maxPages=2,maxlen=1,EEPROM_DATA_START=43;
+unsigned maxX=32;
 bool muteNext=false,childLockEnabled=false,SMP_PATTERN_MODE=false,menuFirstEnter=true,muteMenuTimingFocus=false;
 int patternMode=-1,drawMode=0;
 struct {unsigned edit=1,page=1;} GLOB;
@@ -45,8 +46,8 @@ struct CRGB {int r=0,g=0,b=0;};
 const CRGB UI_WHITE{255,255,255},UI_GREEN{0,255,0},UI_RED{255,0,0};
 int dots=0;CRGB valueColor;
 CRGB currentMenuParentTextColor(){return {};}
-std::string title,value;
-void drawMenuText(const char *s,int,int,CRGB){title=s;}
+std::string title,value,channel;
+void drawMenuText(const char *s,int,int y,CRGB){if(y==10)title=s;else channel=s;}
 void drawMenuValue(const char *s,int,int,CRGB c){value=s;valueColor=c;}
 void drawMenuIndicator(char,char,int){}void light(int,int y,CRGB c){if(y==9&&(c.r||c.g||c.b))++dots;}
 bool sounding[16]={};unsigned cuts[16]={},triggers=0;int pressedKeyCount[16]={};
@@ -70,18 +71,21 @@ PARTS
 void load(){LOADER}
 void control(){int setting=47;switch(setting){case 47:{CONTROLS}}}
 void render(){switch(47){case 47:{RENDER}}}
+void controlTiming(){int setting=74;switch(setting){case 74:{TIMING_CONTROL}}}
+void renderTiming(){switch(74){case 74:{TIME_SCREEN}}}
 int main(){
  for(int stored=0;stored<4;++stored){EEPROM.data[64]=stored;load();assert(drawMode==(stored&1)&&muteNext==bool(stored&2));}
  EEPROM.data[64]=255;load();assert(drawMode==0&&!muteNext&&EEPROM.data[64]==0);
- control();render();assert(title=="CH1"&&value=="ON");
- assert(Encoder[0].low==1&&Encoder[0].high==16&&Encoder[1].high==0&&Encoder[2].high==1);
+ control();render();assert(title=="MUTES"&&channel=="CH1"&&value=="ON");
+ assert(Encoder[0].low==1&&Encoder[0].high==16&&Encoder[1].high==0&&Encoder[2].high==0);
  assert(currentMode->pos[0]==16);
- currentMode->pos[0]=15;control();render();assert(title=="CH2");
+ currentMode->pos[0]=15;control();render();assert(title=="MUTES"&&channel=="CH2");
  currentMode->pos[0]=1;control();toggleSelectedMuteMaskChannel();render();
- assert(title=="CH16"&&value=="ON"&&(drawRFullMuteCustomUnmuteMask&1));
- const unsigned mask=drawRFullMuteCustomUnmuteMask;drawMode=1;currentMode->pos[2]=1;control();dots=0;render();assert(dots==0);
+ assert(title=="MUTES"&&channel=="CH16"&&value=="ON"&&(drawRFullMuteCustomUnmuteMask&1));
+ const unsigned mask=drawRFullMuteCustomUnmuteMask;drawMode=1;menuFirstEnter=true;controlTiming();currentMode->pos[2]=1;controlTiming();dots=0;renderTiming();assert(dots==0);
  assert(title=="MUTE"&&value=="NEXT"&&drawRFullMuteCustomUnmuteMask==mask&&EEPROM.data[64]==3);
- toggleSelectedMuteMaskChannel();render();assert(title=="CH16"&&value=="MUTE"&&muteNext&&valueColor.r==255&&valueColor.g==0);
+ menuFirstEnter=true;control();toggleSelectedMuteMaskChannel();render();assert(title=="MUTES"&&channel=="CH16"&&value=="MUTE"&&muteNext&&valueColor.r==255&&valueColor.g==0);
+ maxX=16;render();assert(title=="CH16"&&value=="MUTE");maxX=32;
  for(bool next:{false,true})for(int ch:{1,8,11,13,14}){
   muteNext=next;SMP_PATTERN_MODE=false;globalMutes[ch]=false;sounding[ch]=true;cuts[ch]=0;
   note[1][1].channel=ch;setMuteState(ch,true);
@@ -103,10 +107,10 @@ int main(){
   assert(!getMuteState(1)&&getMuteState(8));
  }
 }
-'''.replace('PARTS',parts).replace('LOADER',loader).replace('CONTROLS',case('FLASHMEM bool handleAdditionalFeatureControls(',47)).replace('RENDER',case('FLASHMEM void drawMainSettingStatus(',47))
+'''.replace('PARTS',parts).replace('LOADER',loader).replace('CONTROLS',case('FLASHMEM bool handleAdditionalFeatureControls(',47)).replace('RENDER',case('FLASHMEM void drawMainSettingStatus(',47)).replace('TIMING_CONTROL',case('FLASHMEM bool handleAdditionalFeatureControls(',74)).replace('TIME_SCREEN',case('FLASHMEM void drawMainSettingStatus(',74))
 with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp);(p/'test.cpp').write_text(code)
  flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
  subprocess.run(['c++','-std=c++17',*flags,str(p/'test.cpp'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)
-print('PASS: MUTE selection/click, INST/NEXT persistence and legacy defaults; sample/synth tails, new-note gating, edit/play page separation, full/custom mutes.')
+print('PASS: ADV MUTES selection/click, separate SETT MUTE INST/NEXT persistence and legacy defaults; sample/synth tails, new-note gating, edit/play page separation, full/custom mutes.')

@@ -19,6 +19,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [LPAD](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
 | [IMG](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
 | [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` |
+| [FIRE](fire/README.md) | Full settings screen and persisted controls in `toern_app_fire.ino` / `fire_display.ino.h`; particles in `fire_engine.ino.h` | `teensy41-app-fire` |
 
 For example, build the framework plus AGEN only:
 
@@ -66,12 +67,13 @@ Do not add private `extern` declarations or app-specific branches to core files.
 
 ## Validation
 
-Build the full firmware, base and all eight app profiles, then run:
+Build the full firmware, base and all nine app profiles, then run:
 
 ```sh
 python3 _debug/tests/test_app_builds.py
 python3 _debug/tests/test_app_performance.py
 python3 _debug/tests/test_apps_navigation.py
+python3 _debug/tests/test_fire_app.py
 python3 _debug/tests/test_autogen.py
 python3 _debug/tests/test_autogen_menu.py
 python3 _debug/tests/test_backing_track.py

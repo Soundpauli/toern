@@ -13,6 +13,13 @@ root_pages = menu.split('MenuPage menuPages[MENU_PAGES_COUNT] = {', 1)[1].split(
 assert re.findall(r'\{"([A-Z]+)"', root_pages).count('APPS') == 1
 assert not any(f'{{"{name}"' in root_pages for name in ['AUTO','AGEN','SONG','BACK','TCHY','IMG','PONG','LPAD'])
 assert '"OPEN"' not in menu
+look = menu.split('MenuPage lookPages',1)[1].split('};',1)[0]
+advanced = menu.split('MenuPage advancedPages',1)[1].split('};',1)[0]
+assert '{"CRSR", 32' in look and '{"CRSR"' not in advanced
+assert '{"MUTE", 74' in look and '{"MUTES", 47' in advanced
+assert '{"MATRIX", 23' in advanced and '{"LEDS", 23' not in advanced
+assert '{"FIRE"' not in advanced
+
 
 host = (root / 'platformio/toern_apps.ino').read_text().split('// Beginner-Friendly App API Wrappers', 1)[0]
 auto = (root / 'platformio/apps/auto/toern_app_auto.ino').read_text().replace('#include "auto_engine.ino.h"', '')

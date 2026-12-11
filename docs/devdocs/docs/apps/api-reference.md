@@ -189,3 +189,22 @@ Include the Teensy Audio headers for concrete stream classes; `toern_app_api.h` 
 | `void appDisconnectStereoOutput(AudioStream &source)` | Release connections only if this source owns them |
 
 The source must expose channels 0 and 1 and outlive its connections. Release the reservation before destroying the source and when the app permanently exits. The framework provides four connections to its existing output mixers, not a decoder, resampler, audio-block allocation policy, or file browser. Use `APP_FLAG_MUTE_MAIN_BUS` when the normal sequencer bus must be silent. `appPrepareStandaloneAudio` does not reserve output, create a stream, grant exclusive SD access, or automatically restore previous playback on exit. [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) demonstrates the full lifecycle.
+
+## App preferences in existing settings
+
+These functions access the existing 60-byte settings block, not a new allocation
+or namespaced key/value store. Use only offsets assigned to your component;
+FIRE retains offsets 43–47 for voice, count, size, gravity and color. The current
+allocation is defined in `toern_menu.ino`; do not overwrite another setting.
+
+| Signature | Behavior |
+| --- | --- |
+| `uint8_t appReadSettingsByte(unsigned offset)` | Read allocated offset `0..59`, including a queued write while playing; return zero outside the block |
+| `void appWriteSettingsByte(unsigned offset, uint8_t value)` | Save an allocated byte through the existing deferred-EEPROM/settings-backup path. Out-of-range offsets do nothing. Live app state must update immediately; durable EEPROM writes wait until playback permits them |
+
+Use `onSettingsLoaded` to re-read app preferences after boot/preset restore.
+`ToernPlayheadHit` contains three `uint8_t` fields: `column`, `row`, `voice`.
+Its callback runs in UI context for notes already filtered by the shared editor’s
+mute, view and visibility rules. It is not a MIDI or audio interrupt callback;
+do not retain its hit-array pointer. See [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md)
+for preference validation and playhead visualization.

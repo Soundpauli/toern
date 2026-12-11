@@ -50,6 +50,10 @@ enum ToernAppFlags : uint16_t {
   APP_FLAG_KEEP_PERFORMANCE    = 1u << 8
 };
 
+struct ToernPlayheadHit {
+  uint8_t column, row, voice;
+};
+
 struct ToernApp {
   const char *id;         // Short 4-char identifier, e.g. "TCHY", "BACK", "DRUM"
   const char *menuLabel;  // 4-char label shown in APPS menu
@@ -72,6 +76,8 @@ struct ToernApp {
   // Optional shared-editor overlays. Apps own their state, drawing and policy.
   void (*onEditorLoop)() = nullptr;                      // Loop tick; check editor context, reset when inactive
   void (*onEditorDraw)() = nullptr;                      // Draw overlay into the editor frame; do not flush
+  void (*onPlayheadDraw)(unsigned column, unsigned page, const ToernPlayheadHit *hits, uint8_t count) = nullptr;
+  void (*onSettingsLoaded)() = nullptr;                  // Reload app-owned preferences after boot/preset restore
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -205,6 +211,8 @@ int appVoicePitchRow(int voice);
 void appTriggerGridNote(unsigned step, unsigned row, bool allowMuted = false);
 bool appImageModeEnabled();
 void appSetImageMode(bool enabled);
+uint8_t appReadSettingsByte(unsigned offset);            // Existing allocated settings offsets 0..59
+void appWriteSettingsByte(unsigned offset, uint8_t value);
 CRGB appVoiceColor(int voice);
 void appCancelTransportStart();
 bool appSongModeActive();

@@ -238,6 +238,14 @@ void toernAppDrawEditorOverlays() {
   for (int i = 0; i < g_registeredAppCount; ++i)
     if (g_registeredApps[i]->onEditorDraw) g_registeredApps[i]->onEditorDraw();
 }
+void toernAppDrawPlayhead(unsigned column, unsigned page, const ToernPlayheadHit *hits, uint8_t count) {
+  for (int i = 0; i < g_registeredAppCount; ++i)
+    if (g_registeredApps[i]->onPlayheadDraw) g_registeredApps[i]->onPlayheadDraw(column, page, hits, count);
+}
+void toernAppSettingsLoaded() {
+  for (int i = 0; i < g_registeredAppCount; ++i)
+    if (g_registeredApps[i]->onSettingsLoaded) g_registeredApps[i]->onSettingsLoaded();
+}
 
 // =============================================================================
 // APPS Launcher Screen (browse & open any registered app)

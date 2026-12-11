@@ -1,12 +1,12 @@
 // Menu page system - completely independent from maxPages
 #define MENU_PAGES_COUNT 11
 static constexpr int MENU_APPS_PAGE = 10;
-#define LOOK_PAGES_COUNT 7
+#define LOOK_PAGES_COUNT 8
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
 #define ETC_PAGES_COUNT 6
-#define ADV_PAGES_COUNT 10
+#define ADV_PAGES_COUNT 9
 
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
 static uint8_t g_ppqnUiFocus = 0;
@@ -40,7 +40,6 @@ extern uint8_t currentColorScheme;
 extern void applyColorScheme(uint8_t scheme);
 extern uint16_t drawRFullMuteCustomUnmuteMask;
 extern bool muteNext;
-static bool muteMenuTimingFocus=false;
 
 // Match the start paths in play(), handleStart(), and analogDirectPulse().
 // Negative offsets contribute to the opposite path, so test the selected value.
@@ -77,7 +76,7 @@ static inline void drawMenuIndicator(char size, char code, int encoderNum,
 
 static inline void drawMenuValue(const char* label, int x, int y, CRGB color);
 
-// SETTINGS>MUTE & DRAW-R mask: user CH1..CH16 ↔ internal mute index 0..15 (same as draw: CH1=y2→internal 1; CH16=y1→internal 0).
+// ADV>MUTES & DRAW-R mask: user CH1..CH16 ↔ internal mute index 0..15 (same as draw: CH1=y2→internal 1; CH16=y1→internal 0).
 static inline int userChToInternalDrawR(int uch) {
   if (uch < 1) uch = 1;
   if (uch > 16) uch = 16;
@@ -103,7 +102,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"SMP", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
   {"BPM", 5, false, nullptr},           // Tempo / clock / brightness
   {"VOL", 26, false, nullptr},          // VOL submenu (MAIN, GAIN, LOUT, PREV, SPKR)
-  {"SETT", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, DRAW, MUTE, SWAP)
+  {"SETT", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, CRSR, DRAW, MUTE, SWAP)
   {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
   {"MODE", 61, false, nullptr},         // Sequencer behavior settings
@@ -115,8 +114,9 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
 MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"VIEW", 17, false, nullptr},
   {"CTRL", 25, false, nullptr},
+  {"CRSR", 32, false, nullptr},
   {"DRAW", 38, false, nullptr},
-  {"MUTE", 47, false, nullptr},
+  {"MUTE", 74, false, nullptr},
   {"SWAP", 67, false, nullptr},
   {"SUBP", 68, false, nullptr},
   {"LEDS", 71, false, nullptr}
@@ -175,13 +175,12 @@ MenuPage modePages[] = {
 };
 #define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
-  {"CRSR", 32, false, nullptr},
-  {"LEDS", 23, false, nullptr},
+  {"MATRIX", 23, false, nullptr},
   {"RAM", 52, false, nullptr},
   {"LGHT", 40, false, nullptr},
   {"COLR", 41, false, nullptr},
   {"EYES", 57, false, nullptr},
-  {"FIRE", 55, false, nullptr},
+  {"MUTES", 47, false, nullptr},
   {"2-CH", 36, false, nullptr},         // Stereo routing: OFF, M+P, or L+R
   {"USBP", 65, false, nullptr},         // SMP audition (voice 0) also on USB
   {"HFC", 46, false, nullptr}           // HF cut 0..256 (step 10, MAX=256) → GEQ treble band only
@@ -509,6 +508,15 @@ static inline void pendingEepromSet(int index, uint8_t value) {
   g_pendingEepromBytes[index] = value;
   g_pendingEepromMask[index >> 3] |= (uint8_t)(1u << (index & 7));
   g_pendingEepromAny = true;
+}
+
+uint8_t appReadSettingsByte(unsigned offset) {
+  if(offset>=SETTINGS_EEPROM_BLOCK_LEN)return 0;
+  if(g_pendingEepromMask[offset>>3]&(1u<<(offset&7)))return g_pendingEepromBytes[offset];
+  return EEPROM.read(EEPROM_DATA_START+offset);
+}
+void appWriteSettingsByte(unsigned offset,uint8_t value) {
+  if(offset<SETTINGS_EEPROM_BLOCK_LEN)saveSingleModeToEEPROM((int)offset,(int8_t)value);
 }
 
 FLASHMEM static void flushPendingEepromWrites() {
@@ -1122,47 +1130,6 @@ FLASHMEM void loadMenuFromEEPROM() {
   }
 
   {
-    extern uint8_t fireVoice;
-    extern uint8_t fireLevel;
-    extern uint8_t fireSize;
-    extern uint8_t fireGravity;
-    extern uint8_t fireColor;
-    uint8_t fireValue = EEPROM.read(EEPROM_DATA_START + 43);
-    const bool fireOk = (fireValue == 0) || (fireValue == 15) ||
-                        (fireValue >= 1 && fireValue <= 8) ||
-                        fireValue == 11 || fireValue == 13 || fireValue == 14;
-    if (!fireOk) {
-      fireValue = 0;
-      saveSingleModeToEEPROM(43, 0);
-    }
-    fireVoice = fireValue;
-    uint8_t levelValue = EEPROM.read(EEPROM_DATA_START + 44);
-    if (levelValue < 1 || levelValue > 25) {
-      levelValue = 8;
-      saveSingleModeToEEPROM(44, 8);
-    }
-    fireLevel = levelValue;
-    uint8_t sizeValue = EEPROM.read(EEPROM_DATA_START + 45);
-    if (sizeValue < 1 || sizeValue > 4) {
-      sizeValue = 1;
-      saveSingleModeToEEPROM(45, 1);
-    }
-    fireSize = sizeValue;
-    uint8_t gravValue = EEPROM.read(EEPROM_DATA_START + 46);
-    if (gravValue > 8) {
-      gravValue = 0;
-      saveSingleModeToEEPROM(46, 0);
-    }
-    fireGravity = gravValue;
-    uint8_t colorValue = EEPROM.read(EEPROM_DATA_START + 47);
-    if (colorValue > 8) {
-      colorValue = 8;
-      saveSingleModeToEEPROM(47, 8);
-    }
-    fireColor = colorValue;
-  }
-
-  {
     extern bool imageMode;
     extern bool voiceMode;
     // One-time recovery: early IMG bring-up could leave EEPROM+48 stuck ON, which
@@ -1616,6 +1583,7 @@ FLASHMEM void loadMenuFromEEPROM() {
   // drawMidiVoiceSelect();
   // drawFastRecMode();
   // drawRecChannelClear();
+  toernAppSettingsLoaded();
 }
 
 // Apply all audio-related global variables to hardware
@@ -1868,11 +1836,12 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
     case SUBMENU_LOOK: {
       const bool playValuePage = (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
           mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
-          mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 47 ||
+          mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 74 ||
           mainSetting == 54 || mainSetting == 68 || mainSetting == 71);
       Encoder[0].writeRGBCode(0x000000);
       Encoder[1].writeRGBCode(0x000000);
       Encoder[2].writeRGBCode(playValuePage ? parentRgb : 0x000000);
+      if(mainSetting==74)Encoder[2].writeRGBCode(rgbToU32(muteNext?UI_WHITE:UI_ORANGE));
       Encoder[3].writeRGBCode(parentRgb);
       break;
     }
@@ -1945,7 +1914,7 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
             (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 ||
              mainSetting == 32 || mainSetting == 36 || mainSetting == 46 ||
              mainSetting == 54 || mainSetting == 16 || mainSetting == 40 ||
-             mainSetting == 41 || mainSetting == 48 || mainSetting == 52 || mainSetting == 55 ||
+             mainSetting == 41 || mainSetting == 48 || mainSetting == 52 ||
              mainSetting == 57 || mainSetting == 65);
         extern void getIndicatorXPositions(int encoderNum, int &x1, int &x2, int &x3);
         extern int ledModules;
@@ -1964,6 +1933,11 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
             getLedStripMixEnabled() ? UI_CYAN : UI_RED
           };
           for (int i = 0; i < 3; ++i) setEtcRGB(i, rgbToU32(colours[i]));
+        } else if (mainSetting == 47) {
+          const int selected=17-constrain((int)currentMode->pos[0],1,16);
+          const bool on=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(selected)))!=0;
+          setEtcRGB(0,rgbToU32(on?UI_GREEN:UI_RED));
+          setEtcRGB(1,0);setEtcRGB(2,0);
         } else {
           setEtcRGB(0, 0x000000);
           setEtcRGB(1, 0x000000);
@@ -2515,67 +2489,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
-    case 55: // FIRE - enc1 size, enc2 count, enc3 voice (click: gravity, colour)
-      {
-        extern uint8_t fireVoice;
-        extern uint8_t fireLevel;
-        extern uint8_t fireSize;
-        extern uint8_t fireGravity;
-        extern uint8_t fireColor;
-        extern uint8_t fireFocus;
-        extern CRGB col[];
-        const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("FIRE", 2, 10, tc);
-        clearTextArea(1, 3, (int)maxX);
-        char num[4];
-        snprintf(num, sizeof(num), "%u", fireSize);
-        drawMenuText(num, 1, 3, CRGB(255, 140, 20));
-        snprintf(num, sizeof(num), "%u", fireLevel);
-        drawMenuText(num, (int)maxX >= 24 ? 8 : 5, 3, CRGB(255, 180, 60));
-        const bool wide = (int)maxX >= 24;
-        int voiceX = wide ? 26 : 12;
-        if (wide) {
-          snprintf(num, sizeof(num), "%u", fireGravity);
-          drawMenuText(num, 14, 3, fireFocus == 1 ? CRGB(220, 220, 220) : CRGB(70, 70, 70));
-          snprintf(num, sizeof(num), "%u", fireColor);
-          drawMenuText(num, 20, 3, fireFocus == 2 ? CRGB(255, 220, 120) : CRGB(80, 70, 30));
-        }
-        if (!wide && fireFocus != 0) {
-          snprintf(num, sizeof(num), "%u", fireFocus == 1 ? fireGravity : fireColor);
-          drawMenuText(num, 12, 3, fireFocus == 1 ? CRGB(220, 220, 220) : CRGB(255, 220, 120));
-        } else if (!fireVoice) {
-          drawMenuText(wide ? "OFF" : "-", voiceX, 3, UI_RED);
-        } else if (fireVoice == 15) {
-          drawMenuText(wide ? "ALL" : "A", voiceX, 3, CRGB(255, 220, 120));
-        } else {
-          snprintf(num, sizeof(num), "%u", fireVoice);
-          int vx = voiceX;
-          if (!wide && fireVoice >= 10) vx = 10;
-          drawMenuText(num, vx, 3, col[fireVoice]);
-        }
-        int half = (int)maxX / 2;
-        if (half < 1) half = 1;
-        int gDots = (fireGravity * half) / 8;
-        int cDots = (fireColor * ((int)maxX - half)) / 8;
-        for (int x = 1; x <= (int)maxX; x++) {
-          CRGB bar = CRGB(0, 0, 0);
-          if (x <= half && x <= gDots) {
-            bar = CRGB(180, 180, 180);
-            if (fireFocus == 1) bar = CRGB(255, 255, 255);
-          } else if (x > half && (x - half) <= cDots) {
-            bar = CRGB(140, 90, 20);
-            if (fireFocus == 2) bar = CRGB(255, 200, 60);
-          }
-          light(x, 8, bar);
-        }
-        drawMenuIndicator('L', 'O', 1);
-        drawMenuIndicator('L', 'O', 2);
-        char focusCode = fireVoice ? 'G' : 'R';
-        if (fireFocus == 1) focusCode = 'W';
-        else if (fireFocus == 2) focusCode = 'Y';
-        drawMenuIndicator('L', focusCode, 3);
-      }
-      break;
+
 
     case 19: // SETTINGS - Submenu
       // SETTINGS = settings icon
@@ -2634,8 +2548,8 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
       
-    case 23: // LEDS - LED mode (1, 1B, 2, 2B) - encoder 3
-      drawMenuText("LEDS", 2, 10, currentMenuParentTextColor());
+    case 23: // MATRIX - LED mode (1, 1B, 2, 2B) - encoder 3
+      drawMenuText("MATRIX", 2, 10, currentMenuParentTextColor());
       drawLedModules();
       drawMenuIndicator('L', 'G', 3);
       break;
@@ -2716,30 +2630,27 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawMenuIndicator('L', 'G', 3);
       break;
 
-    case 47: { // MUTE mask membership and global INST/NEXT policy
-      const CRGB tc = currentMenuParentTextColor();
-      const int selUch = 17 - constrain((int)currentMode->pos[0], 1, 16);
-      const int internal = userChToInternalDrawR(selUch);
-      const bool on = (drawRFullMuteCustomUnmuteMask & (1u << internal)) != 0;
+    case 47: { // ADV > MUTES: channel membership only.
+      const int selUch=17-constrain((int)currentMode->pos[0],1,16);
+      const bool on=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(selUch)))!=0;
       char label[8];snprintf(label,sizeof(label),"CH%d",selUch);
-      drawMenuText(muteMenuTimingFocus ? "MUTE" : label, 2, 10, tc);
-      drawMenuValue(muteMenuTimingFocus ? (muteNext ? "NEXT" : "INST") : (on ? "ON" : "MUTE"),
-                    2, 3, muteMenuTimingFocus ? UI_WHITE : (on ? UI_GREEN : UI_RED));
-      // Keep the group overview between the value and title rows.
-      for (int uch = 1; uch <= 16; ++uch) {
-        const bool included = (drawRFullMuteCustomUnmuteMask & (1u << userChToInternalDrawR(uch))) != 0;
-        CRGB dot = included ? UI_GREEN : UI_RED;
-        if (muteMenuTimingFocus) {
-          dot.r = dot.g = dot.b = 0;
-        } else if (uch == selUch) {
-          dot.r = (uint8_t)min(255, (int)dot.r + 100);
-          dot.g = (uint8_t)min(255, (int)dot.g + 60);
-          dot.b = (uint8_t)min(255, (int)dot.b + 60);
-        }
-        light(uch, 9, dot);
+      const bool wide=maxX>=24;
+      drawMenuText(wide?"MUTES":label,2,10,currentMenuParentTextColor());
+      if(wide)drawMenuText(label,1,3,currentMenuParentTextColor());
+      drawMenuValue(on?"ON":"MUTE",wide?18:2,3,on?UI_GREEN:UI_RED);
+      for(int uch=1;uch<=16;++uch) {
+        const bool included=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(uch)))!=0;
+        CRGB dot=included?UI_GREEN:UI_RED;
+        if(uch==selUch){dot.r=min(255,(int)dot.r+100);dot.g=min(255,(int)dot.g+60);dot.b=min(255,(int)dot.b+60);}
+        light(uch,9,dot);
       }
-      drawMenuIndicator('L', on ? 'G' : 'R', 1);
-      drawMenuIndicator('L', muteNext ? 'W' : 'O', 3);
+      drawMenuIndicator('L',on?'G':'R',1);
+      break;
+    }
+    case 74: { // SETT > MUTE: when mute takes effect.
+      drawMenuText("MUTE",2,10,currentMenuParentTextColor());
+      drawMenuValue(muteNext?"NEXT":"INST",2,3,UI_WHITE);
+      drawMenuIndicator('L',muteNext?'W':'O',3);
       break;
     }
 
@@ -3030,12 +2941,6 @@ FLASHMEM void drawGenreSelection() {
   drawText(genres[genreType], 2, 3, genreColors[genreType]);
 }
 
-void cycleFireMenuFocus() {
-  extern uint8_t fireFocus;
-  fireFocus = (uint8_t)((fireFocus + 1) % 3);
-  menuRequestFullRedraw();
-}
-
 void toggleLedStripModeFromMenu() {
   setLedStripMode((getLedStripMode()+1)%3);
   ledStripMenuFocus=3;saveLedStripSettings();menuRequestFullRedraw();
@@ -3072,9 +2977,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       Encoder[1].writeCounter((int32_t)0);
       currentMode->pos[1] = 0;
     }
-    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36 || lastSetting == 40 || lastSetting == 72) {
-      extern uint8_t fireFocus;
-      if (lastSetting == 55) fireFocus = 0;
+    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 36 || lastSetting == 40 || lastSetting == 72) {
       Encoder[0].writeMin((int32_t)1);
       Encoder[0].writeMax((int32_t)1);
       Encoder[0].writeCounter((int32_t)1);
@@ -3746,101 +3649,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 55: { // FIRE - enc1 size 1–4, enc2 count 1–25, enc3 voice / gravity / colour
-      static const uint8_t kFireChoices[] = {0, 15, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
-      static int lastFireEnc = -1;
-      static int lastFireLevel = -1;
-      static int lastFireSize = -1;
-      static int lastFireFocus = -1;
-      static int lastFireFocusMax = -1;
-      static bool fireLimitsSynced = false;
-      extern uint8_t fireVoice;
-      extern uint8_t fireLevel;
-      extern uint8_t fireSize;
-      extern uint8_t fireGravity;
-      extern uint8_t fireColor;
-      extern uint8_t fireFocus;
-      int voiceIdx = 0;
-      for (int i = 0; i < 13; i++) {
-        if (kFireChoices[i] == fireVoice) voiceIdx = i;
-      }
-      int focusVal = voiceIdx;
-      int focusMax = 12;
-      if (fireFocus == 1) {
-        focusVal = constrain((int)fireGravity, 0, 8);
-        focusMax = 8;
-      } else if (fireFocus == 2) {
-        focusVal = constrain((int)fireColor, 0, 8);
-        focusMax = 8;
-      }
-      if (menuFirstEnter || !fireLimitsSynced || focusMax != lastFireFocusMax) {
-        Encoder[0].writeMin((int32_t)1);
-        Encoder[0].writeMax((int32_t)4);
-        Encoder[1].writeMin((int32_t)1);
-        Encoder[1].writeMax((int32_t)25);
-        Encoder[2].writeMin((int32_t)0);
-        Encoder[2].writeMax((int32_t)focusMax);
-        lastFireFocusMax = focusMax;
-        fireLimitsSynced = true;
-      }
-      if (menuFirstEnter || (int)fireFocus != lastFireFocus) {
-        int size = constrain((int)fireSize, 1, 4);
-        int level = constrain((int)fireLevel, 1, 25);
-        fireSize = (uint8_t)size;
-        fireLevel = (uint8_t)level;
-        Encoder[0].writeCounter((int32_t)size);
-        currentMode->pos[0] = (unsigned int)size;
-        lastFireSize = size;
-        Encoder[1].writeCounter((int32_t)level);
-        currentMode->pos[1] = (unsigned int)level;
-        lastFireLevel = level;
-        Encoder[2].writeCounter((int32_t)focusVal);
-        currentMode->pos[2] = (unsigned int)focusVal;
-        lastFireEnc = focusVal;
-        lastFireFocus = fireFocus;
-        menuFirstEnter = false;
-      }
-      if ((int)currentMode->pos[0] != lastFireSize) {
-        int size = constrain((int)currentMode->pos[0], 1, 4);
-        fireSize = (uint8_t)size;
-        Encoder[0].writeCounter((int32_t)size);
-        currentMode->pos[0] = (unsigned int)size;
-        lastFireSize = size;
-        saveSingleModeToEEPROM(45, (int8_t)fireSize);
-        menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      if ((int)currentMode->pos[1] != lastFireLevel) {
-        int level = constrain((int)currentMode->pos[1], 1, 25);
-        fireLevel = (uint8_t)level;
-        Encoder[1].writeCounter((int32_t)level);
-        currentMode->pos[1] = (unsigned int)level;
-        lastFireLevel = level;
-        saveSingleModeToEEPROM(44, (int8_t)fireLevel);
-        menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      if ((int)currentMode->pos[2] != lastFireEnc) {
-        int raw = constrain((int)currentMode->pos[2], 0, focusMax);
-        if (fireFocus == 1) {
-          fireGravity = (uint8_t)raw;
-          saveSingleModeToEEPROM(46, (int8_t)fireGravity);
-        } else if (fireFocus == 2) {
-          fireColor = (uint8_t)raw;
-          saveSingleModeToEEPROM(47, (int8_t)fireColor);
-        } else {
-          fireVoice = kFireChoices[raw];
-          saveSingleModeToEEPROM(43, (int8_t)fireVoice);
-        }
-        Encoder[2].writeCounter((int32_t)raw);
-        currentMode->pos[2] = (unsigned int)raw;
-        lastFireEnc = raw;
-        menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      break;
-    }
-
     case 48: { // CHLD - Child lock (OFF/ON) via encoder 2 rotation
       static int lastChldEnc = -1;
       extern bool getChildLockEnabled();
@@ -4068,7 +3876,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 23: { // LEDS - LED mode (1, 1B, 2, 2B) via encoder 2 rotation
+    case 23: { // MATRIX - LED mode (1, 1B, 2, 2B) via encoder 2 rotation
       static int lastLedMode = -1;
       extern int ledModules;
       extern bool ledModulesRotated;
@@ -4252,36 +4060,29 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 47: { // Encoder 0 selects/clicks membership; encoder 2 selects timing.
-      static int lastMuteSelUch = -1;
-      static int lastMuteTiming = -1;
-      if (menuFirstEnter) {
-        int selUch = 1;
-        for (int in = 0; in < 16; ++in) if (drawRFullMuteCustomUnmuteMask & (1u << in)) {
-          selUch = internalToUserChDrawR(in);break;
-        }
+    case 47: { // ADV > MUTES: select CH1..16; encoder-1 click toggles membership.
+      static int lastMuteSelUch=-1;
+      if(menuFirstEnter) {
+        int selUch=1;
+        for(int in=0;in<16;++in)if(drawRFullMuteCustomUnmuteMask&(1u<<in)){selUch=internalToUserChDrawR(in);break;}
         Encoder[0].writeMin((int32_t)1);Encoder[0].writeMax((int32_t)16);
         Encoder[0].writeCounter((int32_t)(17-selUch));currentMode->pos[0]=17-selUch;
-        Encoder[1].writeMin((int32_t)0);Encoder[1].writeMax((int32_t)0);
-        Encoder[1].writeCounter((int32_t)0);currentMode->pos[1]=0;
-        Encoder[2].writeMin((int32_t)0);Encoder[2].writeMax((int32_t)1);
-        Encoder[2].writeCounter((int32_t)muteNext);currentMode->pos[2]=muteNext;
-        lastMuteSelUch=selUch;lastMuteTiming=muteNext;
-        muteMenuTimingFocus=false;menuFirstEnter=false;
+        for(int enc=1;enc<=2;++enc){Encoder[enc].writeMin((int32_t)0);Encoder[enc].writeMax((int32_t)0);Encoder[enc].writeCounter((int32_t)0);currentMode->pos[enc]=0;}
+        lastMuteSelUch=selUch;menuFirstEnter=false;
       }
       const int selUch=17-constrain((int)currentMode->pos[0],1,16);
-      if(selUch!=lastMuteSelUch){
-        lastMuteSelUch=selUch;currentMode->pos[0]=17-selUch;
-        Encoder[0].writeCounter((int32_t)(17-selUch));
-        muteMenuTimingFocus=false;redrawMain(setting);
+      if(selUch!=lastMuteSelUch){lastMuteSelUch=selUch;currentMode->pos[0]=17-selUch;Encoder[0].writeCounter((int32_t)(17-selUch));redrawMain(setting);}
+      break;
+    }
+    case 74: { // SETT > MUTE: independent INST/NEXT timing, preserved in byte 21.
+      static int lastMuteTiming=-1;
+      if(menuFirstEnter) {
+        Encoder[2].writeMin((int32_t)0);Encoder[2].writeMax((int32_t)1);
+        Encoder[2].writeCounter((int32_t)muteNext);currentMode->pos[2]=muteNext;
+        lastMuteTiming=muteNext;menuFirstEnter=false;
       }
       const int timing=constrain((int)currentMode->pos[2],0,1);
-      if(timing!=lastMuteTiming){
-        lastMuteTiming=timing;muteNext=timing!=0;
-        currentMode->pos[2]=timing;Encoder[2].writeCounter((int32_t)timing);
-        saveSingleModeToEEPROM(21,(int8_t)(drawMode | (muteNext ? 2 : 0)));
-        muteMenuTimingFocus=true;redrawMain(setting);
-      }
+      if(timing!=lastMuteTiming){lastMuteTiming=timing;muteNext=timing!=0;currentMode->pos[2]=timing;Encoder[2].writeCounter((int32_t)timing);saveSingleModeToEEPROM(21,(int8_t)(drawMode|(muteNext?2:0)));redrawMain(setting);}
       break;
     }
 
@@ -4672,7 +4473,6 @@ void toggleSelectedMuteMaskChannel(){
   const int selected=17-constrain((int)currentMode->pos[0],1,16);
   drawRFullMuteCustomUnmuteMask ^= (uint16_t)(1u << userChToInternalDrawR(selected));
   saveSettingsU16ToEEPROM(34,drawRFullMuteCustomUnmuteMask);
-  muteMenuTimingFocus=false;
   menuRequestFullRedraw();
 }
 
