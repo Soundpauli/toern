@@ -55,6 +55,7 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 
 | Example | Useful when building |
 | --- | --- |
+| [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal foreground-only app: touch 4 triggers channel 13 at C4 using public APIs |
 | [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
 | [TCHY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
 | [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
@@ -66,6 +67,6 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
 | [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md) | A playback visualizer with persisted settings, particle physics and playhead drawing callbacks |
 
-All nine UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, PMOD, LOOP, VMOD, and CHLD.
+All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, PMOD, LOOP, VMOD, and CHLD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).

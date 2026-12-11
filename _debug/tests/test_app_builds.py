@@ -5,13 +5,15 @@ import argparse,os,subprocess
 root=Path(__file__).resolve().parents[2]
 core=Path(os.environ.get('PLATFORMIO_CORE_DIR',str(Path.home()/'.platformio')))
 nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
-apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','fire':'fireApp'}
+apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','fire':'fireApp','4demo':'fourDemoApp'}
 parser=argparse.ArgumentParser()
 parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
-args=parser.parse_args()
 profiles={'teensy41':set(apps),'teensy41-base':set()}
 profiles.update({'teensy41-app-'+app:{app} for app in apps})
-for profile,expected in profiles.items():
+parser.add_argument('--profiles',nargs='+',choices=list(profiles),help='Check only these already-built profiles')
+args=parser.parse_args()
+for profile in args.profiles or profiles:
+    expected=profiles[profile]
     elf=args.build_root/profile/'firmware.elf'
     assert elf.exists(),f'Build {profile} first'
     output=subprocess.check_output([str(nm),'-C',str(elf)],text=True)

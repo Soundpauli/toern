@@ -11,6 +11,7 @@ voices, shared pattern operations, transport, storage and audio output.
 
 | App | App-owned implementation | Standalone build |
 | --- | --- | --- |
+| [4Demo](4demo/README.md) | Minimal touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino` | `teensy41-app-4demo` |
 | [AGEN](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
 | [BACK](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
 | [AUTO](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
@@ -68,10 +69,11 @@ Do not add private `extern` declarations or app-specific branches to core files.
 
 ## Validation
 
-Build the full firmware, base and all nine app profiles, then run:
+Build the full firmware, base and all ten app profiles, then run:
 
 ```sh
 python3 _debug/tests/test_app_builds.py
+python3 _debug/tests/test_4demo_app.py
 python3 _debug/tests/test_app_performance.py
 python3 _debug/tests/test_apps_navigation.py
 python3 _debug/tests/test_fire_app.py
