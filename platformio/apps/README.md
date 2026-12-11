@@ -11,12 +11,12 @@ voices, shared pattern operations, transport, storage and audio output.
 
 | App | App-owned implementation | Standalone build |
 | --- | --- | --- |
-| AGEN | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
-| BACK | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
-| AUTO | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
-| SONG | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
-| TCHY | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
-| LPAD | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
+| [AGEN](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
+| [BACK](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
+| [AUTO](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
+| [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
+| [TCHY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
+| [LPAD](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
 
 For example, build the framework plus AGEN only:
 
@@ -50,6 +50,8 @@ rendering do not live in `toern_menu.ino`, `toern_ui.ino` or `audioinit.h`.
 Sample browsing and filter editing remain framework services.
 
 ## Adding an app
+
+See the [template README](_template/README.md) for its APIs, graphics, callbacks and setup steps.
 
 Copy `_template/toern_app_template.ino.example` to a new folder, include
 `toern_app_api.h`, and add an `app.cpp` containing an include of that entry point.
