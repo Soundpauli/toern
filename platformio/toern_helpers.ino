@@ -866,6 +866,10 @@ FLASHMEM static void drawLogoAnimationFrame(unsigned long elapsedMs, bool holdNo
   }
 }
 
+FLASHMEM void appDrawIntroWaves(uint32_t elapsedMs) {
+  drawLogoAnimationFrame(elapsedMs + phase1Duration, true, true);
+}
+
 static bool demoAnimationActive = false;
 static bool demoAnimationExiting = false;
 static uint32_t demoAnimationStarted = 0;

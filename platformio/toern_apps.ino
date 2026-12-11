@@ -264,6 +264,11 @@ void toernAppServiceBackground() {
   }
 }
 
+FLASHMEM void toernAppServiceInput() {
+  for(int i=0;i<g_registeredAppCount;++i)
+    if(g_registeredApps[i]->onInputLoop)g_registeredApps[i]->onInputLoop();
+}
+
 // Apps may extend the shared editor without embedding their engines in core UI.
 void toernAppServiceEditorLoop() {
   for (int i = 0; i < g_registeredAppCount; ++i)

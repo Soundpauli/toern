@@ -18,7 +18,9 @@ bool readDebouncedTouchRaw(int index) {
 #if TOERN_REMOTE_CONTROL
   raw = raw || remoteTouchHeld(index);
 #endif
-  const bool held = pads[index].update(raw, (uint32_t)millis());
+  // An external panel already debounces its physical pads before sending.
+  // Debounce local hardware only; avoid adding another 10/30 ms over the link.
+  const bool held = pads[index].update(raw, (uint32_t)millis()) || appPanelTouchHeld(index);
   const uint8_t bit = 1u << index;
   if (held && toernAppClaimsTouch(index)) appCapturedTouchHolds |= bit;
   if (!held) appCapturedTouchHolds &= ~bit;

@@ -4,6 +4,7 @@
 #include "src/toern_demo.h"
 #include "src/toern_grid_paint.h"
 #include "src/toern_remote_input.h"
+#include "toern_control_input.h"
 #include "src/toern_sample_window.h"
 #include <errno.h>
 #include "toern_touch_input.h"
@@ -2142,21 +2143,11 @@ FLASHMEM void setVelocity() {
 }
 
 void staticButtonPushed(i2cEncoderLibV2 *obj) {
-#if TOERN_REMOTE_CONTROL
-  remotePhysicalButton(currentEncoderIndex, true);
-#else
-  pressed[currentEncoderIndex] = !fnHeld || toernAppOwnsTouchPads();
-  encoder_button_pushed(obj, currentEncoderIndex);
-#endif
+  appPanelPhysicalButton(currentEncoderIndex, true);
 }
 
 void staticButtonReleased(i2cEncoderLibV2 *obj) {
-#if TOERN_REMOTE_CONTROL
-  remotePhysicalButton(currentEncoderIndex, false);
-#else
-  encoder_button_released(obj, currentEncoderIndex);
-  pressed[currentEncoderIndex] = false;
-#endif
+  appPanelPhysicalButton(currentEncoderIndex, false);
 }
 
 void staticThresholds(i2cEncoderLibV2 *obj) {
@@ -2184,7 +2175,7 @@ void handle_button_state(i2cEncoderLibV2 *obj, int encoderIndex) {
   // Mute-mode is an intentional long hold on encoder 2 (index 1). The 10s
   // "stuck button" reset was clearing that hold, so 3rd-encoder load (0210)
   // stopped matching after ~10 seconds.
-  const bool muteHold = (muteModeActive && encoderIndex == 1) || (fastRecordActive && toernAppAllowFastRecordHold(encoderIndex));
+  const bool muteHold = (muteModeActive && encoderIndex == 1) || (fastRecordActive && toernAppAllowFastRecordHold(encoderIndex)) || appPanelButtonHeld(encoderIndex);
 
   // Recovery mechanism: If button appears stuck pressed for too long, force reset
   // This handles cases where I2C communication fails or callbacks are missed
@@ -5419,6 +5410,7 @@ FLASHMEM void checkEncoders() {
 #if TOERN_REMOTE_CONTROL
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
 #endif
+    appApplyPanelTurn(i, rawValue, allowEncWrite, fnTurn);
     // Soft-clamp draw/single page+X: Duppa can report past writeMax under fast I2C turns.
     if (!fnTurn && (currentMode == &draw || currentMode == &singleMode)) {
       if (i == 0) {
@@ -7562,10 +7554,12 @@ struct LoopTimingScope {
 };
 #endif
 
-void loop() {
+// UI/I/O dispatch belongs in flash; keep RAM1 available for realtime audio.
+FLASHMEM void loop() {
   toernI2cRuntimeBegin();
   extern void toernI2cService();
   if(!fastRecordActive&&!isRecording)toernI2cService();
+  toernAppServiceInput();
   if (toernAppServiceExclusiveLoop()) return;
 #if TOERN_REMOTE_CONTROL
   LoopTimingScope timingScope;

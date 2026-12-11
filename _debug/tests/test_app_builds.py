@@ -5,7 +5,7 @@ import argparse,os,subprocess
 root=Path(__file__).resolve().parents[2]
 core=Path(os.environ.get('PLATFORMIO_CORE_DIR',str(Path.home()/'.platformio')))
 nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
-apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp'}
+apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp','remote':'remotePanelApp'}
 parser=argparse.ArgumentParser()
 parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
 profiles={'teensy41':set(apps),'teensy41-base':set()}

@@ -1,7 +1,17 @@
 #pragma once
 
+#ifndef TOERN_APP_REMOTE
+#define TOERN_APP_REMOTE 1
+#endif
+
 #ifndef TOERN_APP_4DEMO
 #define TOERN_APP_4DEMO 1
+#endif
+
+// One host controller is shared by hardware apps. Device-side REMOTE also works
+// in builds that explicitly omit USB-host support.
+#ifndef TOERN_USB_HOST
+#define TOERN_USB_HOST (TOERN_APP_LAUNCHPAD || TOERN_APP_REMOTE)
 #endif
 
 #ifndef TOERN_APP_FIRE

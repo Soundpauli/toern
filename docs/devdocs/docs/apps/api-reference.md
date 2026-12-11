@@ -52,6 +52,29 @@ Define a static `Mode` and `ToernApp`, then use `TOERN_REGISTER_APP(appVariable)
 
 `ToernAppRegistrar(ToernApp *app)` backs the registration macro. `TOERN_APP_CONCAT` and `TOERN_APP_CONCAT_INNER` are token-concatenation implementation macros, not runtime services. `appsLauncherMode` is an exported host `Mode`; normally launch through the registry rather than modifying launcher state.
 
+## USB controllers and synthetic panel input
+
+These framework services are included by `toern_app_api.h`. REMOTE owns its
+protocol and UI; NOVATION and REMOTE share the hardware host rather than creating
+separate EHCI controllers. All calls belong in bounded loop callbacks.
+
+| Signature | Behavior |
+| --- | --- |
+| `bool appUsbMidiHostAvailable()` | Whether this build includes host hardware support (`TOERN_USB_HOST`) |
+| `bool appUsbMidiHostService()` | Lazily initialize one USBHost/USBHub/MIDI driver after the eight-second startup window, then poll Task at most every 1 ms; false when unavailable/not yet initialized |
+| `MIDIDeviceBase *appUsbMidiHostPort()` | Current attached MIDI device or null. Include `USBHost_t36.h` before calling driver methods; check VID/PID and cable, and only drain recognized devices. One MIDI device at a time |
+| `void appInjectPanelButtons(uint8_t buttons)` | Replace this synthetic source's held-button mask (bits 0–3); merge with physical holds through the ordinary button/FN state machine |
+| `void appInjectPanelTouches(uint8_t touches)` | Replace this source's held-pad mask (bits 0–4); merge already-debounced external states with locally debounced physical pads through normal routing; no additional debounce delay |
+| `void appInjectPanelTurn(int encoder, int delta)` | Queue relative steps for encoder 0–3; accept −512…512 per call, cap backlog at ±4096 and apply up to 64 per input poll using the current limits/step/FN policy |
+| `void appReleasePanelInput()` | Release this synthetic source's holds and queued turns while preserving physical holds. One shared synthetic panel source; coordinate ownership between apps |
+| `uint8_t appPhysicalPanelButtons()` | Physical encoder-button held mask, without synthetic/MCP holds; useful for a controller's local panel |
+| `void appRefreshAudioRouting()` | Reapply main-bus routing after changing an active app's audio-mute capability |
+| `void toernAppServiceInput()` | Framework dispatcher for `onInputLoop`; apps must not duplicate it |
+
+`appPanelPhysicalButton`, `appPanelTouchHeld`, `appPanelButtonHeld`, and
+`appApplyPanelTurn` are framework polling hooks, not app protocol callbacks.
+Input injection is independent of whether the optional REMOTE app is compiled.
+
 ## Matrix, text, and indicators
 
 Draw a complete frame in `onDraw`, then flush once. There is no app canvas, widget tree, automatic animation, or automatic play/pause icon: implement these graphics in your app.
@@ -61,6 +84,7 @@ Draw a complete frame in `onDraw`, then flush once. There is no app canvas, widg
 | `void appClearLeds()` | Clear the shared LED buffer |
 | `void appSetPixel(int x, int y, CRGB color)` | Set a logical matrix pixel; outside coordinates are ignored |
 | `void appDrawText(const char *text, int x, int y, CRGB color)` | Draw printable ASCII (`32..126`) using the shared five-pixel-high font, starting at `(x,y)` and extending through `y+4`; one column separates glyphs. Do not pass UTF-8/control characters |
+| `void appDrawIntroWaves(uint32_t elapsedMs)` | Draw the boot intro’s two dim waves into the current frame, without logo or LED flush; app owns clearing, elapsed time and presentation |
 | `void appShowLeds()` | Flush the LED buffer to hardware |
 | `int appMatrixWidth()` | Current logical matrix width |
 | `int appMatrixHeight()` | Current logical matrix height |

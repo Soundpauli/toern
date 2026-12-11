@@ -54,6 +54,7 @@ bool toernRegisterApp(ToernApp *app){registered=app;g_registeredApps[0]=app;g_re
 ToernApp *toernActiveApp(){return currentMode==&otherMode?&otherApp:registered&&currentMode==registered->mode?registered:nullptr;}
 bool handleTouchFillChord(bool,bool){return false;}
 bool appButtonHeld(int enc){return buttons[enc];}
+bool appPanelTouchHeld(int){return false;}
 int appGetEncoder(int enc){return currentMode->pos[enc];}
 void appSetEncoder(int enc,int n){currentMode->pos[enc]=constrain(n,(int)currentMode->minValues[enc],(int)currentMode->maxValues[enc]);}
 void appExitToApps(){++exits;currentMode=&stockMode;}

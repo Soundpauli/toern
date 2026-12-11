@@ -143,6 +143,7 @@ All callbacks are optional; use `nullptr` for unused fields. Ordinary app callba
 | `bool onConsumeButton(const uint8_t states[4])` | Home-app fallback when no active app button callback handles the event. Return true to consume, e.g. an entry-hold release |
 | `void onTouches()` | Poll debounced pads with `appReadTouch`. Detect edges yourself. Touch 1 defaults to exit after the callback, unless `CUSTOM_TOUCH1` is set; an app-specific exit is honored. Nonexclusive dispatch also services the shared fill-chord hook |
 | `bool onAllowFastRecordHold(int encoderIndex)` | Whether a hold on encoder 0–3 can arm the shared fast-record gesture; home callback takes precedence |
+| `void onInputLoop()` | Bounded control-transport polling before hardware input on every main loop, including exclusive app loops. Keep musical/audio/display work out of this callback. REMOTE uses it so controls work inside other apps |
 | `void onBackgroundLoop()` | Service tick for registered apps with `BACKGROUND_SERVICE`, even when their screen is inactive, whenever the host reaches background dispatch |
 | `void onEditorLoop()` | Optional shared-editor extension tick. Check whether the intended editor is active; reset/suspend app-owned overlay state outside it. Skipped by exclusive-loop apps |
 | `void onEditorDraw()` | Optional overlay renderer inside a shared DRAW/SINGLE frame; write pixels without clearing/flushing the whole frame. PONG uses these two callbacks for its app-owned engine |

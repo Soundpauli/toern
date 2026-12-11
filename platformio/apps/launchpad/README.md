@@ -48,7 +48,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 | --- | --- |
 | `launchpadAppEnter()`, `launchpadAppButtons()`, `launchpadAppDraw()` | Entry latch, enable/exit gestures and local ON/OFF screen. |
 | `launchpadAppBackgroundTick()`, `launchpadDrawOverlay()` | Gate USB servicing and local overlay drawing on app enable state. |
-| `launchpadHostBegin()`, `launchpadHostService()`, `lpEnsureHost()` | Delayed USB-host creation, enumeration/connection state and background work. |
+| `launchpadHostBegin()`, `launchpadHostService()` | App connection state and background work; `appUsbMidiHostService()` / `appUsbMidiHostPort()` supply the shared framework-owned USB host and MIDI driver. |
 | `lpMidiLooksLikeLaunchpad()`, `lpModelFor()`, `lpSendSysEx()`, `lpSendStandalone()`, `lpSendProgrammer()`, `lpSendProgLayout()` | Identify a device and configure its supported layout/protocol. |
 | `lpNoteToCell()`, `lpCellToNote()`, `lpGridMap()`, `lpSceneCcToVoice()` | Translate USB notes/CCs into grid cells or voice controls. |
 | `lpHandleControl()`, `lpHandlePad()`, `lpHandleCopyModifier()` | Dispatch view changes, edits, transport, selection and copy gestures. |
@@ -58,7 +58,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 | `lpLight()`, `lpLightVoice()`, `lpLightSubpattern()`, `lpVolumePadColor()` | Device palette/RGB messages and visual state colors. |
 | `launchpadNoteFlash()`, `lpMuteFlashing()`, `launchpadNotifyStateChanged()`, `launchpadNotifyPageCopied()` | ISR-safe hit indication, invalidation and copy feedback callbacks. |
 | `launchpadGridViewActive()`, `launchpadKeysViewActive()`, `launchpadGetGridBorder()`, `drawLaunchpadOverlay()` | Report app views and draw the instrument viewport rectangle. |
-| `lpPrintPort()`, `lpPrintPortsc()` | USB diagnostics. |
+| `lpPrintPort()` | USB device diagnostics. |
 
 ## Graphics introduced by this app
 

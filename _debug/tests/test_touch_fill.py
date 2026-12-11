@@ -69,6 +69,7 @@ void triggerFillHit(int ch,int velocity,unsigned int row,uint8_t midiPitch){
  hits.push_back(fillSubTick);hitChannels.push_back(ch);hitVelocities.push_back(velocity==0?defaultVelocity:velocity);hitPitches.push_back(midiPitch);hitSteps.push_back(sequencerStep);
 }
 bool toernAppClaimsTouch(int){return false;}
+bool appPanelTouchHeld(int){return false;}
 '''+'bool toernAppIsExclusive(){return false;}\nbool toernAppOwnsTouchPads(){return currentMode==&touchyMode;}\n'+(root/'toern_touch_input.ino').read_text()+'\n'+function('bool readRecTouchHeld() {')+'\n'+'\n'.join(function(sig) for sig in [
  'static void resetTouchFills() {',
  'FLASHMEM bool appQueueFill(',

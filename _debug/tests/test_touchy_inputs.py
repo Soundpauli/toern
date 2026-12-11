@@ -31,6 +31,8 @@ int touchyVelocity[6]={100,100,100,100,100,100};
 void applyVoiceAmpGainFromVol(int,int){}
 void triggerCurrentVoiceAudition(int voice,int){triggers[voice]++;}
 bool toernAppClaimsTouch(int){return false;}
+uint8_t injectedTouchMask=0;
+bool appPanelTouchHeld(int pad){return injectedTouchMask&(1u<<pad);}
 '''+reader+r'''
 bool appReadTouch(int pad){return readDebouncedTouch(pad);}
 void appNoteActivity(){noteUserActivity();}
@@ -73,6 +75,11 @@ int main(){
  buttonReadings[BUTTON_C]=0;checkTouchyTouches();clockMs+=30;checkTouchyTouches();
  buttonReadings[BUTTON_D]=100;checkTouchyTouches();clockMs+=10;checkTouchyTouches();assert(triggers[5]==23);
  buttonReadings[BUTTON_D]=0;checkTouchyTouches();clockMs+=30;checkTouchyTouches();
+ // External panel states are already debounced: no second 10/30 ms delay.
+ for(int pad=0;pad<5;++pad){
+  injectedTouchMask=1u<<pad;assert(readDebouncedTouchRaw(pad));
+  injectedTouchMask=0;assert(!readDebouncedTouchRaw(pad));
+ }
 }
 '''
 harness='#include <initializer_list>\n'+harness

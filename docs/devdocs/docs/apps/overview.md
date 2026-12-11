@@ -64,10 +64,11 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
 | [AGENT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
 | [NOVATION](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
+| [REMOTE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/remote/README.md) | A second TŒRN as an encoder/touch controller; both units enable REMOTE with MAIN/CONTROLLER roles |
 | [PAINT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
 
-All nine UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
+All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).
 

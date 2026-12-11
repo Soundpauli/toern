@@ -11,7 +11,7 @@
 
 #include <Arduino.h>
 #include <USBHost_t36.h>
-#include <new>
+#include "toern_usb_midi_host.h"
 #include <string.h>
 
 static constexpr uint16_t NOVATION_VID = 0x1235;
@@ -21,9 +21,6 @@ static constexpr uint16_t LP_MINI_MK3_PID = 0x0113;
 static constexpr uint8_t LP_MIDI_CABLE = 1;
 // Rows 2–6: quiet→full. Mute is row 1 — do not put 0 here (that muted audio).
 static constexpr uint8_t LP_VOL_LEVELS[5] = {4, 8, 11, 14, 16};
-// Wait until the instrument is fully up before touching EHCI.
-static constexpr uint32_t LP_HOST_DELAY_MS = 8000;
-static constexpr uint32_t LP_TASK_IDLE_MS = 5;
 // Mute-row hit flash is long/punchy; volume meter no longer full-bar flashes.
 static constexpr uint32_t LP_MUTE_FLASH_MS = 220;
 
@@ -74,27 +71,12 @@ static constexpr uint8_t LP_KEYS_SLOT_COL[8] = {
   LP_COL_MAGENTA, LP_COL_PURPLE, LP_COL_CYAN, LP_COL_LIME
 };
 
-// The hub contributes the Device_t pool, including for direct attachment.
-// Keep these zero-initialized stores in RAM1 (.bss), just like normal static
-// USBHost_t36 objects. The drivers contribute embedded Pipe_t / Transfer_t
-// descriptors to EHCI; this library does not maintain the RAM2 data cache for
-// them. Cached, non-zeroed DMAMEM in RAM2 can therefore stall enumeration.
-alignas(USBHost) static uint8_t lpUsbStore[sizeof(USBHost)];
-alignas(USBHub) static uint8_t lpHubStore[sizeof(USBHub)];
-alignas(MIDIDevice_BigBuffer) static uint8_t lpMidiStoreA[sizeof(MIDIDevice_BigBuffer)];
-
-static USBHost *lpUsb = nullptr;
-static USBHub *lpHub = nullptr;
-static MIDIDevice_BigBuffer *lpMidiA = nullptr;
+// The framework owns the shared USB-host controller and MIDI driver.
+static MIDIDeviceBase *lpMidiA = nullptr;
 static MIDIDeviceBase *lpMidi = nullptr;
-static uint8_t lpInitStep = 0;  // 0=construct, 1=begin, 2=enum wait, 3=ready
-static uint16_t lpEnumTicks = 0;  // must be >8-bit — enum wait runs to 1000
 static uint8_t lpConnectStep = 0;
-static elapsedMillis lpTaskTimer;
 static elapsedMillis lpConnectTimer;
 
-static bool lpArmed = false;
-static bool lpReady = false;
 static bool lpWasConnected = false;
 static bool lpSoloActive = false;
 static bool lpSoloSaved[16];
@@ -110,7 +92,6 @@ static unsigned lpViewY0 = 2;    // matrix Y start (DRAW: 2; SINGLE: 1 or 9)
 static unsigned lpKeysPageBase = 1;  // leftmost edit-page column in KEYS view
 static bool lpPaintDirty = true;
 static elapsedMillis lpPaintTimer;
-static elapsedMillis lpDiagTimer;
 static uint8_t lpLastVoice = 255;
 static uint8_t lpLastVol[9];
 static bool lpLastMute[9];
@@ -929,74 +910,6 @@ static void lpPrintPort(const char *tag, MIDIDeviceBase *m) {
   Serial.printf("LP %s: vid=%04X pid=%04X\n", tag, m->idVendor(), m->idProduct());
 }
 
-static void lpPrintPortsc() {
-  // IMXRT USBHS PORTSC1: CCS=bit0, PE=bit2, PP=bit12, LSP/HSP speed bits
-  const uint32_t portsc = USBHS_PORTSC1;
-  const bool ccs = (portsc & USBHS_PORTSC_CCS) != 0;
-  const bool pe = (portsc & USBHS_PORTSC_PE) != 0;
-  const bool pp = (portsc & USBHS_PORTSC_PP) != 0;
-  Serial.printf("LP PORTSC=%08lX CCS=%u PE=%u PP=%u\n",
-                (unsigned long)portsc, ccs ? 1u : 0u, pe ? 1u : 0u, pp ? 1u : 0u);
-}
-
-static bool lpEnsureHost() {
-  if (lpReady) return true;
-  if (!lpArmed) return false;
-  if (millis() < LP_HOST_DELAY_MS) return false;
-
-  if (lpInitStep == 0) {
-    Serial.println(F("LP construct"));
-    Serial.flush();
-    lpUsb = new (lpUsbStore) USBHost();
-    lpHub = new (lpHubStore) USBHub(*lpUsb);
-    lpMidiA = new (lpMidiStoreA) MIDIDevice_BigBuffer(*lpUsb);
-    Serial.printf("LP storage hub=%p MIDI=%p (RAM1), programmer cable=%u\n",
-                  (void *)lpHub, (void *)lpMidiA, LP_MIDI_CABLE);
-    lpInitStep = 1;
-    return false;
-  }
-
-  if (lpInitStep == 1) {
-    Serial.println(F("LP begin"));
-    Serial.flush();
-    lpUsb->begin();
-    // Let USBHost_t36 own port reset and connect/disconnect handling. Direct
-    // PORTSC read-modify-writes also acknowledge write-one-to-clear change
-    // bits and can hide events from the host ISR.
-    lpEnumTicks = 0;
-    lpInitStep = 2;
-    lpTaskTimer = 0;
-    return false;
-  }
-
-  if (lpInitStep == 2) {
-    // Enumeration/control completion runs in the host ISR. Task services
-    // active drivers; calling it more often cannot repair stalled descriptors.
-    lpUsb->Task();
-    lpEnumTicks++;
-    if (lpEnumTicks == 1 || (lpEnumTicks % 200) == 0) {
-      Serial.printf("LP enum tick %u\n", lpEnumTicks);
-      lpPrintPortsc();
-      Serial.flush();
-    }
-    // Wait up to ~5s of loop ticks or until a MIDI interface claims.
-    if (lpEnumTicks < 1000 && !(lpMidiA && (*lpMidiA))) {
-      return false;
-    }
-    lpReady = true;
-    lpInitStep = 3;
-    lpDiagTimer = 0;
-    lpTaskTimer = 0;
-    Serial.println(F("Launchpad USB host running (claims below)"));
-    Serial.flush();
-    lpPrintPortsc();
-    lpPrintPort("MIDI interface", lpMidiA);
-    return true;
-  }
-
-  return lpReady;
-}
-
 bool launchpadGridViewActive() { return lpSessionOn && !lpKeysOn; }
 bool launchpadKeysViewActive() { return lpKeysOn; }
 void launchpadNotifyStateChanged() { lpPaintDirty = true; }
@@ -1041,14 +954,8 @@ void launchpadHostBegin() {
     lpLastMute[i] = false;
     lpFlashOn[i] = false;
   }
-  lpArmed = true;
-  lpReady = false;
   lpCopyHeld=lpCopyUsed=false;
-  lpInitStep = 0;
-  lpEnumTicks = 0;
   lpConnectStep = 0;
-  lpUsb = nullptr;
-  lpHub = nullptr;
   lpMidiA = nullptr;
   lpMidi = nullptr;
   Serial.println(F("BOOT launchpad USB host armed"));
@@ -1056,14 +963,8 @@ void launchpadHostBegin() {
 }
 
 void launchpadHostService() {
-  if (!lpEnsureHost()) return;
-
-  // Keep Task hot while a device is present but unclaimed (enum in progress).
-  const bool anyClaimed = lpMidiA && (*lpMidiA);
-  if (!anyClaimed || lpTaskTimer >= LP_TASK_IDLE_MS) {
-    lpTaskTimer = 0;
-    lpUsb->Task();
-  }
+  if (!appUsbMidiHostService()) return;
+  lpMidiA = appUsbMidiHostPort();
 
   MIDIDeviceBase *port = lpPickPort();
   const bool connected = port != nullptr;
@@ -1088,14 +989,7 @@ void launchpadHostService() {
   }
   lpWasConnected = connected;
 
-  if (!connected) {
-    if (lpDiagTimer >= 2000) {
-      lpDiagTimer = 0;
-      lpPrintPortsc();
-      lpPrintPort("MIDI interface", lpMidiA);
-    }
-    return;
-  }
+  if (!connected) return;
 
   // Staged mode switch — one SysEx every 80ms, no blocking delay storms.
   if (lpConnectStep > 0 && lpConnectStep < 10 && lpConnectTimer >= 80) {
@@ -1123,7 +1017,7 @@ void launchpadHostService() {
 
   auto drain = [](MIDIDeviceBase *m) {
     if (!m || !(*m)) return;
-    while (m->read()) {
+    for (unsigned budget=0;budget<16&&m->read();++budget) {
       if (m != lpMidi || m->getCable() != LP_MIDI_CABLE) continue;
       uint8_t type = m->getType();
       uint8_t data1 = m->getData1();

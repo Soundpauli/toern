@@ -18,6 +18,8 @@
 #include "toern_app_types.h"
 #include "toern_app_performance.h"
 #include "src/toern_app_preferences.h"
+#include "toern_control_input.h"
+#include "toern_usb_midi_host.h"
 
 struct ToernAppPreferences {
   uint8_t version;
@@ -95,6 +97,8 @@ struct ToernApp {
   uint8_t (*onTouchMask)() = nullptr;
   const ToernAppPreferences *preferences = nullptr;
   int16_t menuOrder = 0;  // APPS only: lower values first, ties keep registration order
+  // Bounded control transport polling, before hardware input, even in exclusive apps.
+  void (*onInputLoop)() = nullptr;
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -113,6 +117,7 @@ bool toernAppClaimsTouch(int pad);
 bool toernAppAllowsChildScreens();
 bool toernAppMutesMainBus();
 void toernAppServiceBackground();
+void toernAppServiceInput();
 bool toernAppCapturePreferences(toern_app_preferences::Store &store);
 void toernAppRestorePreferences(const toern_app_preferences::Store &store);
 void toernAppPreferencesReady();
@@ -146,6 +151,8 @@ struct ToernAppPreferencesRegistrar {
 void appClearLeds();
 void appSetPixel(int x, int y, CRGB color);
 void appDrawText(const char *text, int x, int y, CRGB color);
+// Draw only the intro's two dim waves into the current frame (no logo/flush).
+void appDrawIntroWaves(uint32_t elapsedMs);
 void appShowLeds();
 int appMatrixWidth();
 int appMatrixHeight();

@@ -1,0 +1,59 @@
+// Physical controls and an app-provided panel share the normal input FSM.
+static uint8_t panelPhysicalButtons=0,panelInjectedButtons=0,panelInjectedTouches=0;
+static int16_t panelTurns[4]={};
+
+static void panelButtonEdge(int index,bool down){
+#if TOERN_REMOTE_CONTROL
+  // The MCP source keeps its own hold; this is its combined physical input.
+  remotePhysicalButton(index,down);
+#else
+  if(down){pressed[index]=!fnHeld||toernAppOwnsTouchPads();encoder_button_pushed(&Encoder[index],index);}
+  else{encoder_button_released(&Encoder[index],index);pressed[index]=false;}
+#endif
+}
+void appPanelPhysicalButton(int index,bool down){
+  if(index<0||index>=4)return;
+  const uint8_t bit=1u<<index;
+  const bool before=(panelPhysicalButtons|panelInjectedButtons)&bit;
+  if(down)panelPhysicalButtons|=bit;else panelPhysicalButtons&=~bit;
+  const bool after=(panelPhysicalButtons|panelInjectedButtons)&bit;
+  if(before!=after||(down&&!(panelInjectedButtons&bit)))panelButtonEdge(index,after);
+}
+uint8_t appPhysicalPanelButtons(){return panelPhysicalButtons;}
+bool appPanelButtonHeld(int index){return index>=0&&index<4&&(panelInjectedButtons&(1u<<index));}
+void appInjectPanelButtons(uint8_t mask){
+  mask&=15;
+  // Resolve the freshly injected touch-5 modifier before capturing button-down
+  // state, just as checkEncoders() does before physical hardware callbacks.
+  if(mask!=panelInjectedButtons)updateFnState();
+  const uint8_t before=panelPhysicalButtons|panelInjectedButtons;
+  panelInjectedButtons=mask;
+  const uint8_t after=panelPhysicalButtons|panelInjectedButtons;
+  for(int i=0;i<4;++i)if((before^after)&(1u<<i))panelButtonEdge(i,after&(1u<<i));
+}
+void appInjectPanelTouches(uint8_t mask){panelInjectedTouches=mask&31;}
+bool appPanelTouchHeld(int pad){return pad>=0&&pad<5&&(panelInjectedTouches&(1u<<pad));}
+void appInjectPanelTurn(int index,int delta){
+  if(index<0||index>=4||delta<-512||delta>512)return;
+  panelTurns[index]=constrain(int(panelTurns[index])+delta,-4096,4096);
+}
+void appReleasePanelInput(){
+  appInjectPanelButtons(0);panelInjectedTouches=0;
+  for(auto &turn:panelTurns)turn=0;
+}
+void appApplyPanelTurn(int index,int &raw,bool allowWrite,bool fnConsumed){
+  if(!allowWrite||!panelTurns[index])return;
+  const int delta=constrain(int(panelTurns[index]),-64,64);
+  panelTurns[index]-=delta;
+  if(fnConsumed){
+    if(fnHeld){const EncoderTurnEvent event={index,delta,true};dispatchFnTurn(event);}
+  }else{
+    const int32_t lo=Encoder[index].readMin(),hi=Encoder[index].readMax(),step=Encoder[index].readStep();
+    if(lo>hi||step<1||step>10000)return;
+    const int64_t value=int64_t(raw)+int64_t(delta)*step;
+    raw=int(max(int64_t(lo),min(int64_t(hi),value)));
+    Encoder[index].writeCounter(int32_t(raw));
+  }
+  noteUserActivity();
+}
+void appRefreshAudioRouting(){applyStereoChannelRouting();}
