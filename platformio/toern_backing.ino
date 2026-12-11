@@ -281,3 +281,26 @@ FLASHMEM void showBackingTrackMode() {
   }
   FastLEDshow();
 }
+
+// --- Register BACK as a ToernApp ---
+#ifdef TOERN_REGISTER_APP
+ToernApp backingApp = {
+  "BACK",
+  "BACK",
+  UI_GREEN,
+  &backingTrackMode,
+  APP_FLAG_EXCLUSIVE_LOOP | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_MUTE_MAIN_BUS
+      | APP_FLAG_SHOW_IN_APPS_MENU,
+  nullptr,
+  nullptr,
+  onBackingTrackEnter,
+  onBackingTrackExit,
+  serviceBackingTrack,
+  showBackingTrackMode,
+  handleBackingTrackButtons,
+  nullptr,
+  checkBackingTrackTouches,
+  nullptr
+};
+TOERN_REGISTER_APP(backingApp);
+#endif

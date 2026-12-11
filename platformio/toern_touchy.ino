@@ -46,6 +46,9 @@ FLASHMEM void setTouchyEnabled(bool enabled) {
     applyVoiceAmpGainFromVol(ch, SMP.channelVol[ch]);
   }
   touchyEnabled = enabled;
+  extern ToernApp touchyApp;
+  if (enabled && toernHomeApp() != &touchyApp) toernSetHomeApp(&touchyApp, true);
+  else if (!enabled && toernHomeApp() == &touchyApp) toernSetHomeApp(&touchyApp, false);
 }
 
 static void selectTouchyVoice(uint8_t voice) {
@@ -206,3 +209,33 @@ FLASHMEM void drawTouchyCatFrame(unsigned long now, CRGB tint) {
     }
   }
 }
+
+// --- Register TCHY as a ToernApp ---
+static void touchyAppEnter() {
+  onTouchyModeEnter();
+  syncTouchyEncoders();
+}
+
+static bool touchyAllowFastRecHold(int enc) {
+  return enc == 0;
+}
+
+ToernApp touchyApp = {
+  "TCHY",
+  "TCHY",
+  CRGB(255, 110, 180),
+  &touchyMode,
+  APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
+      | APP_FLAG_ALLOW_CHILD_SCREENS | APP_FLAG_SHOW_IN_APPS_MENU,
+  nullptr,
+  setTouchyEnabled,
+  touchyAppEnter,
+  nullptr,
+  nullptr,
+  showTouchyMode,
+  handleTouchyButtons,
+  consumeTouchyEntryHold,
+  checkTouchyTouches,
+  touchyAllowFastRecHold
+};
+TOERN_REGISTER_APP(touchyApp);

@@ -95,6 +95,7 @@ volatile uint16_t isrDbgLoopCountValue = 0;
 #include "src/toern_settings_snapshot.h"
 #include "font_3x5.h"
 #include "icons.h"
+#include "toern_app_api.h"
 
 // === Core types (must be defined early for Arduino auto-prototype generation) ===
 enum ValueDisplayMode : uint8_t {
@@ -1176,12 +1177,6 @@ Mode subpatternMode = { "SUBPATTERN", { 1, 0, 0, 1 }, { 1, 7, maxfilterResolutio
 bool touchyEnabled = false;
 Mode touchyMode = { "TCHY", { 0, 1, 0, 0 }, { 48, 127, 32, 32 }, { 24, 100, 0, 0 }, { 0x7F2020, 0x7F5510, 0x207F40, 0x20407F } };
 Mode backingTrackMode = { "BACK", {0, 0, 0, 0}, {0, 0, 0, 65535}, {0, 0, 0, 32768}, {0x404040, 0x404040, 0x007F20, 0x404040} };
-void onBackingTrackEnter();
-void onBackingTrackExit();
-void serviceBackingTrack();
-void handleBackingTrackButtons(const uint8_t *states);
-void checkBackingTrackTouches();
-void showBackingTrackMode();
 Mode songMode = { "SONGMODE", { 1, 1, 1, 1 }, { 1, 16, 1, 64 }, { 1, 1, 1, 1 }, { 0x000000, 0xFF00FF, 0x000000, 0xFFFF00 } };
 // Declare currentMode as a global variable (start in draw so boot limits are sane)
 Mode *currentMode = &draw;
@@ -1994,7 +1989,7 @@ FLASHMEM void applyStereoChannelRouting() {
     busL = busR = drive;
   }
 
-  if (currentMode == &backingTrackMode) mainL = mainR = prevL = prevR = busL = busR = 0;
+  if (toernAppMutesMainBus()) mainL = mainR = prevL = prevR = busL = busR = 0;
 
   mixer_stereoL.gain(0, mainL);
   mixer_stereoL.gain(1, prevL);
@@ -2229,7 +2224,7 @@ void staticButtonPushed(i2cEncoderLibV2 *obj) {
 #if TOERN_REMOTE_CONTROL
   remotePhysicalButton(currentEncoderIndex, true);
 #else
-  pressed[currentEncoderIndex] = !fnHeld || currentMode == &touchyMode;
+  pressed[currentEncoderIndex] = !fnHeld || toernAppOwnsTouchPads();
   encoder_button_pushed(obj, currentEncoderIndex);
 #endif
 }
@@ -2268,7 +2263,7 @@ void handle_button_state(i2cEncoderLibV2 *obj, int encoderIndex) {
   // Mute-mode is an intentional long hold on encoder 2 (index 1). The 10s
   // "stuck button" reset was clearing that hold, so 3rd-encoder load (0210)
   // stopped matching after ~10 seconds.
-  const bool muteHold = (muteModeActive && encoderIndex == 1) || (touchyEnabled && fastRecordActive && encoderIndex == 0);
+  const bool muteHold = (muteModeActive && encoderIndex == 1) || (fastRecordActive && toernAppAllowFastRecordHold(encoderIndex));
 
   // Recovery mechanism: If button appears stuck pressed for too long, force reset
   // This handles cases where I2C communication fails or callbacks are missed
@@ -2442,12 +2437,12 @@ void showDrawAfterPatternTransfer() {
 
 FLASHMEM void switchMode(Mode *newMode) {
   if(autogenViewingPerformance()&&newMode==&velocity)return;
-  if(autogenActive()&&(newMode==&loadSaveTrack||newMode==&newFileMode||newMode==&songMode||newMode==&touchyMode))stopAutogen();
+  if(autogenActive()&&(newMode==&loadSaveTrack||newMode==&newFileMode||newMode==&songMode||toernFindAppByMode(newMode)!=nullptr))stopAutogen();
 
-  if (childLockEnabled && !touchyEnabled && (newMode == &filterMode || newMode == &velocity || newMode == &subpatternMode)) {
+  if (childLockEnabled && !toernAppAllowsChildScreens() && (newMode == &filterMode || newMode == &velocity || newMode == &subpatternMode)) {
     newMode = GLOB.singleMode ? &singleMode : &draw;
   }
-  if (touchyEnabled && (newMode == &draw || newMode == &singleMode)) newMode = &touchyMode;
+  if (toernHomeApp() && (newMode == &draw || newMode == &singleMode)) newMode = toernHomeApp()->mode;
   enforceChildModeRestrictions();
 
   // Debounce rapid mode switching to prevent corruption during play (e.g. filter/menu/draw thrashing)
@@ -2537,16 +2532,13 @@ FLASHMEM void switchMode(Mode *newMode) {
       menuRequestFullRedraw();
     }
 
-    if (oldMode == &backingTrackMode) onBackingTrackExit();
+    const ToernApp *prevApp = toernFindAppByMode(oldMode);
+    const ToernApp *nextApp = toernFindAppByMode(newMode);
+    const bool busMuteChanged = (prevApp && (prevApp->flags & APP_FLAG_MUTE_MAIN_BUS))
+        || (nextApp && (nextApp->flags & APP_FLAG_MUTE_MAIN_BUS));
     currentMode = newMode;
-    if (currentMode == &backingTrackMode) onBackingTrackEnter();
-    if ((oldMode == &set_Wav) != (currentMode == &set_Wav) || oldMode == &backingTrackMode || currentMode == &backingTrackMode) applyStereoChannelRouting();
-    if (currentMode == &touchyMode) {
-      extern void onTouchyModeEnter();
-      extern void syncTouchyEncoders();
-      onTouchyModeEnter();
-      syncTouchyEncoders();
-    }
+    toernAppOnModeSwitch(oldMode, currentMode);
+    if ((oldMode == &set_Wav) != (currentMode == &set_Wav) || busMuteChanged) applyStereoChannelRouting();
     if (currentMode == &subpatternMode && muteModeActive) {
       muteModeLastChannel = GLOB.currentChannel;
       currentMode->pos[0] = 0;
@@ -2815,7 +2807,7 @@ FLASHMEM void switchMode(Mode *newMode) {
 
 FLASHMEM void checkFastRec() {
   if (touchFillChordConsumed && !fastRecordActive) return;
-  if (touchyEnabled) return; // Performance pads never arm the recorder.
+  if (toernAppPausesSequencer()) return; // Performance apps never arm the sequencer recorder.
   if (SMP_FAST_REC != 2 && sensCountActive) {
     sensCountActive = false;
     sensCountSec = 0;
@@ -3000,14 +2992,8 @@ unsigned int cursorNoteStep();
 
 // UI button dispatch is not an audio/PIT callback; keep it out of ITCM.
 FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool reset) {
-  if (currentMode == &backingTrackMode) { handleBackingTrackButtons(currentButtonStates); return; }
-  if (currentMode == &touchyMode) {
-    extern void handleTouchyButtons(const uint8_t states[NUM_ENCODERS]);
-    handleTouchyButtons(currentButtonStates);
-    return;
-  }
-  extern bool consumeTouchyEntryHold(const uint8_t states[NUM_ENCODERS]);
-  if (consumeTouchyEntryHold(currentButtonStates)) return;
+  if (currentMode == &appsLauncherMode) { handleAppsLauncherButtons(currentButtonStates); return; }
+  if (toernAppConsumeButtons(currentButtonStates)) return;
   // FN button events are a separate namespace; physical buttons[] stays 1/2/9.
   // Future FN commands can match 3000, 0300, etc. here without changing the FSM.
   uint8_t fnEvents[NUM_ENCODERS];
@@ -3466,32 +3452,6 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     invalidateShowWaveBrowserSync();
 
     switchMode(&set_Wav);  // showWave syncs to recs/rec_XX.wav, scans peaks, and previews
-  } else if (currentMode == &songMode && match_buttons(currentButtonStates, 1, 0, 0, 0)) {  // "1000" - Encoder 0 pressed - remove assignment
-    int songPosition = songMode.pos[3];                                                     // 1-64
-    SMP.songArrangement[songPosition - 1] = 0;                                              // Clear assignment
-    return;
-  } else if (currentMode == &songMode && (match_buttons(currentButtonStates, 0, 1, 0, 0) || match_buttons(currentButtonStates, 0, 0, 0, 1))) {  // "0100" or "0001" - Encoder 1 or 3 pressed
-    // Save selected pattern to current song position
-    int songPosition = songMode.pos[3];     // 1-64
-    int selectedPattern = songMode.pos[1];  // 1-16
-    SMP.songArrangement[songPosition - 1] = selectedPattern;
-    return;
-  } else if (currentMode == &songMode && match_buttons(currentButtonStates, 0, 0, 1, 0)) {  // "0010" - Encoder 2 pressed - Toggle play/pause + songModeActive
-    extern bool songModeActive;
-    if (isNowPlaying) {
-      // Currently playing - pause and deactivate song mode
-      pause(false);
-      songModeActive = false;
-      patternMode = -1;  // Set PMOD to OFF
-      saveSingleModeToEEPROM(3, patternMode);
-    } else {
-      // Not playing - activate song mode and start playback
-      songModeActive = true;
-      patternMode = 2;  // Set PMOD to SONG
-      saveSingleModeToEEPROM(3, patternMode);
-      play(true);
-    }
-    return;
   }
   // Removed: 0200 no longer triggers recording in SET_WAV mode
 
@@ -6396,7 +6356,7 @@ void checkButtons() {
   // `buttons` array is populated by `checkEncoders()` -> `handle_button_state()`
   bool changed = (memcmp(buttons, oldButtons, sizeof(buttons)) != 0);
   // Resolve the hardware-specific chord before individual input actions.
-  if (currentMode != &backingTrackMode) {
+  if (!toernAppIsExclusive()) {
     pollTouchFillChord();
     checkFastRec();
   }
@@ -6476,7 +6436,7 @@ static bool handleTouchFillChord(bool first, bool second) {
   const bool both = first && second;
   const bool rising = both && !wasBoth;
   wasBoth = both;
-  if (!isNowPlaying || currentMode == &recordMode || currentMode == &touchyMode
+  if (!isNowPlaying || currentMode == &recordMode || toernAppOwnsTouchPads()
       || isRecording || fastRecordActive) return false;
   if (rising) {
     touchFillChordConsumed = true;
@@ -6502,13 +6462,7 @@ static bool handleTouchFillChord(bool first, bool second) {
 }
 
 FLASHMEM void checkTouchInputs() {
-  if (currentMode == &backingTrackMode) { checkBackingTrackTouches(); return; }
-  if (currentMode == &touchyMode) {
-    handleTouchFillChord(false, false);
-    extern void checkTouchyTouches();
-    checkTouchyTouches();
-    return;
-  }
+  if (toernAppHandleTouches()) return;
   // remember last time both were held
   // static bool lastBothTouched = false; // Already global
 
@@ -7711,19 +7665,7 @@ void loop() {
   toernI2cRuntimeBegin();
   extern void toernI2cService();
   if(!fastRecordActive&&!isRecording)toernI2cService();
-  if (currentMode == &backingTrackMode) {
-    // BACK owns all foreground work. No sequencer, MIDI, SD server or other UI.
-    toern_midi::rxTail = toern_midi::rxHead; // Discard input instead of replaying it on exit.
-    checkEncoders();
-    checkButtons();
-    checkTouchInputs();
-    if (currentMode == &backingTrackMode) {
-      serviceBackingTrack();
-      showBackingTrackMode();
-    }
-    yield();
-    return;
-  }
+  if (toernAppServiceExclusiveLoop()) return;
 #if TOERN_REMOTE_CONTROL
   LoopTimingScope timingScope;
   remoteService();
@@ -7862,7 +7804,7 @@ void loop() {
     static elapsedMillis recTriggerPoll;
     if (recTriggerPoll >= 8) {
       recTriggerPoll = 0;
-      if (currentMode == &touchyMode) {
+      if (toernAppAllowFastRecordHold(0)) {
         // Poll only the recording button; avoid pad scans and LED writes here.
         currentEncoderIndex = 0;
         Encoder[0].updateStatus();
@@ -8145,7 +8087,8 @@ if (SMP.filter_settings[8][ACTIVE]>0){
   // FILE (load/save) and PACK redraw only when the slot changes, so a cursor
   // drawn on the idle frames stays on top of those screens.
   if (!fastRecordActive && currentMode != &velocity && currentMode != &filterMode && currentMode != &menu
-      && currentMode != &set_Wav && currentMode != &recordMode && currentMode != &touchyMode
+      && currentMode != &set_Wav && currentMode != &recordMode && !toernActiveApp()
+      && currentMode != &appsLauncherMode
       && currentMode != &loadSaveTrack && currentMode != &loadSavePreset && currentMode != &set_SamplePack
       && currentMode != &patternConfirmMode) {
     drawCursor();
@@ -8356,16 +8299,15 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     reversePreviewSample();
   }
 
-  if (childLockEnabled && !touchyEnabled && (currentMode == &filterMode || currentMode == &velocity || currentMode == &subpatternMode)) {
+  if (childLockEnabled && !toernAppAllowsChildScreens() && (currentMode == &filterMode || currentMode == &velocity || currentMode == &subpatternMode)) {
     switchMode(GLOB.singleMode ? &singleMode : &draw);
   }
 
   // Set stateMashine
-  if (currentMode == &backingTrackMode) {
-    showBackingTrackMode();
-  } else if (currentMode == &touchyMode) {
-    extern void showTouchyMode();
-    showTouchyMode();
+  if (toernAppDrawForeground()) {
+    // Handled by active ToernApp
+  } else if (currentMode == &appsLauncherMode) {
+    showAppsLauncher();
   } else if (currentMode == &filterMode) {
     setNewFilters();
     static bool resetOverlayWasVisible = false;
@@ -8409,9 +8351,6 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     showNewFileMode();
   } else if (currentMode == &subpatternMode) {
     switchSubPattern();
-  } else if (currentMode == &songMode) {
-    extern void showSongMode();
-    showSongMode();
   }
 
   for (int ch = 13; ch <= 14; ch++) {
@@ -8811,7 +8750,7 @@ void deleteActiveCopy() {
 }
 
 void play(bool fromStart) {
-  if (touchyEnabled) return; // TOUCHY is played directly, including while editing its samples/filters.
+  if (toernAppPausesSequencer()) return; // Performance apps pause/block the sequencer.
   pendingPauseAudioCleanup = false;
   resetTouchFills();
   pendingPauseAutoSave = false; // don't drop an SD burst onto a fresh start
@@ -11924,7 +11863,7 @@ FLASHMEM void loadWav() {
 
   // Restore the edit page and set encoder[1] to match
   GLOB.edit = savedEditPage;
-  if (currentMode != &touchyMode) {
+  if (!toernActiveApp()) {
     currentMode->pos[1] = savedEditPage;
     Encoder[1].writeCounter((int32_t)savedEditPage);
   }
@@ -12161,7 +12100,7 @@ void launchpadSelectVoice(unsigned ch) {
   GLOB.y = ch + 1;
 }
 void launchpadNudgeVoice(int dy) {
-  if (dy == 0 || childLockEnabled || touchyEnabled) return;
+  if (dy == 0 || childLockEnabled || toernAppPausesSequencer()) return;
   // Sample 1–8 plus synths; no wrap (stop at ends).
   static const int kCh[] = {1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
   const int n = (int)(sizeof(kCh) / sizeof(kCh[0]));
@@ -12313,12 +12252,12 @@ bool launchpadIsSingleMode() {
   return currentMode == &singleMode || GLOB.singleMode;
 }
 void launchpadEnterDrawMode() {
-  if (touchyEnabled) return;
+  if (toernAppPausesSequencer()) return;
   if (currentMode == &draw || currentMode == &singleMode) return;
   switchMode(&draw);
 }
 void launchpadToggleSingleMode() {
-  if (touchyEnabled || childLockEnabled) return;
+  if (toernAppPausesSequencer() || childLockEnabled) return;
   if (currentMode == &singleMode) {
     GLOB.singleMode = false;
     switchMode(&draw);
@@ -12328,7 +12267,7 @@ void launchpadToggleSingleMode() {
   }
 }
 void launchpadNudgeCursor(int dx, int dy) {
-  if (touchyEnabled || childLockEnabled) return;
+  if (toernAppPausesSequencer() || childLockEnabled) return;
   if (currentMode != &draw && currentMode != &singleMode) {
     launchpadEnterDrawMode();
     if (currentMode != &draw && currentMode != &singleMode) return;
@@ -12453,7 +12392,7 @@ uint8_t launchpadNoteChannelAt(unsigned step, unsigned row) {
   return note[step][row].channel;
 }
 void launchpadToggleNoteAt(unsigned step, unsigned row) {
-  if (touchyEnabled || childLockEnabled || imageMode) return;
+  if (toernAppPausesSequencer() || childLockEnabled || imageMode) return;
   if (autogenViewingPerformance()) return;
   if (step < 1 || step >= maxlen || row < 1 || row > 15) return;
   if (currentMode != &draw && currentMode != &singleMode) {
@@ -12496,7 +12435,7 @@ void launchpadToggleNoteAt(unsigned step, unsigned row) {
   }
 }
 void launchpadTogglePlayPause() {
-  if (touchyEnabled) return;
+  if (toernAppPausesSequencer()) return;
   if (!isNowPlaying) {
     play(true);
     return;

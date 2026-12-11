@@ -35,6 +35,11 @@ void pause(bool){isNowPlaying=false;}
 void stopFastRecord(){stops++;fastRecordActive=false;}
 void openTouchyMainMenu(){menus++;}
 void switchMode(Mode *mode){currentMode=mode;}
+struct ToernApp {};
+ToernApp touchyApp;
+ToernApp *mockHomeApp=nullptr;
+ToernApp *toernHomeApp(){return mockHomeApp;}
+void toernSetHomeApp(ToernApp *a,bool on){mockHomeApp=on?a:nullptr;}
 '''
 harness += function('void syncTouchyEncoders()', '\nstatic bool touchyTintActive')
 harness += function('FLASHMEM void setTouchyEnabled', '\nstatic void selectTouchyVoice')

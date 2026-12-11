@@ -11,7 +11,7 @@ extern const char *autogenAssignmentLabel(unsigned);
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
 #define ETC_PAGES_COUNT 6
-#define MODE_PAGES_COUNT 12
+#define MODE_PAGES_COUNT 13
 #define ADV_PAGES_COUNT 10
 
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
@@ -194,7 +194,8 @@ MenuPage modePages[MODE_PAGES_COUNT] = {
   {"TCHY", 63, false, nullptr},
   {"AUTO", 15, true, "PAGES"},
   {"AGEN", 69, false, nullptr},
-  {"BACK", 70, false, nullptr}
+  {"BACK", 70, false, nullptr},
+  {"APPS", 73, false, nullptr}
 };
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
   {"CRSR", 32, false, nullptr},
@@ -2703,6 +2704,10 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       
     case 70:
       drawMenuText("BACK", 2, 10, UI_GREEN);
+      break;
+
+    case 73:
+      drawMenuText("APPS", 2, 10, UI_CYAN);
       break;
 
     case 22: // MODE > SONG: plain entry label
@@ -5518,8 +5523,12 @@ FLASHMEM void switchMenu(int menuPosition){
         
         case 70: {
           inEtcSubmenu = false;
-          setTouchyEnabled(false);
-          switchMode(&backingTrackMode);
+          toernLaunchAppById("BACK");
+          break;
+        }
+        case 73: {
+          inEtcSubmenu = false;
+          switchMode(&appsLauncherMode);
           break;
         }
 
@@ -6100,10 +6109,29 @@ FLASHMEM void drawMidiSend() {
 FLASHMEM void openTouchyMainMenu() {
   switchMode(&menu);
   if (currentMode != &menu) return;
-  inLookSubmenu = inRecsSubmenu = inMidiSubmenu = inVolSubmenu = inEtcSubmenu = false;
+  clearAllSubmenus();
   currentMenuPage = 8;
   menu.pos[3] = 8;
   Encoder[3].writeCounter((int32_t)8);
+  invalidateEnc3RangeCache();
+  menuRequestFullRedraw();
+}
+
+FLASHMEM void openModeSubmenuSetting(int settingId) {
+  switchMode(&menu);
+  if (currentMode != &menu) return;
+  clearAllSubmenus();
+  currentSystemMenuGroup = SystemMenuGroup::Mode;
+  inEtcSubmenu = true;
+  currentEtcPage = 0;
+  for (int i = 0; i < MODE_PAGES_COUNT; i++) {
+    if (modePages[i].mainSetting == settingId) {
+      currentEtcPage = i;
+      break;
+    }
+  }
+  menu.pos[3] = currentEtcPage;
+  Encoder[3].writeCounter((int32_t)currentEtcPage);
   invalidateEnc3RangeCache();
   menuRequestFullRedraw();
 }

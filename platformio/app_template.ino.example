@@ -1,0 +1,92 @@
+// =============================================================================
+// Toern Single-File App Template (rename to `app_<yourname>.ino` to enable!)
+// =============================================================================
+// How it works:
+//   1. Copy this file to `platformio/app_myname.ino` (any `app_*.ino` name).
+//   2. Rename the `myApp*` functions/structs so they are unique.
+//   3. Build & flash (`pio run -d platformio -e teensy41 -t upload`).
+//   4. Open `MODE -> APPS` on Toern to launch your app!
+//
+// Available beginner-friendly App API (see `platformio/toern_app_api.h`):
+//   LEDs:      appClearLeds(), appSetPixel(x, y, color), appDrawText(txt, x, y, color), appShowLeds()
+//   Touch:     appReadTouch(pad)              // pad 0..4
+//   Encoders:  appGetEncoder(enc), appSetEncoder(enc, val), appSetEncoderColor(enc, rgb)
+//   Audio:     appPlayVoice(voice, pitch, vel), appStopVoice(voice),
+//              appSetVoiceVolume(voice, 0..16), appSetVoiceFilter(voice, filterType, val)
+//   Screens:   appOpenSampleBrowser(voice), appOpenFilterScreen(voice),
+//              appStartFastRecord(voice), appStopFastRecord(), appExitToMenu()
+// =============================================================================
+
+static Mode myAppMode = {
+  "DEMO",                                // 4-char mode name
+  { 0, 1, 0, 0 },                        // Encoder min values (enc 0..3)
+  { 16, 127, 32, 32 },                   // Encoder max values (enc 0..3)
+  { 8, 100, 0, 0 },                      // Encoder default values
+  { 0xFF4040, 0x40FF40, 0x4080FF, 0xFFFFFF } // Encoder LED ring colors (RRGGBB)
+};
+
+static bool myAppPrevTouch[5] = {};
+static int myAppLastPad = 0;
+
+static FLASHMEM void myAppOnEnter() {
+  for (int i = 0; i < 5; i++) myAppPrevTouch[i] = appReadTouch(i);
+}
+
+static FLASHMEM void myAppOnTouches() {
+  for (int pad = 0; pad < 5; pad++) {
+    bool held = appReadTouch(pad);
+    if (held && !myAppPrevTouch[pad]) {
+      myAppLastPad = pad;
+      int voice = pad + 1;               // Voices 1..5
+      int velocity = appGetEncoder(1);   // Encoder 2 controls velocity
+      appSetVoiceVolume(voice, 16);
+      appPlayVoice(voice, 60, velocity);
+    }
+    myAppPrevTouch[pad] = held;
+  }
+}
+
+static FLASHMEM void myAppOnButtons(const uint8_t states[4]) {
+  // states[i]: 1 = short press, 2 = long press, 9 = release
+  if (states[0] == 1) {
+    appOpenSampleBrowser(myAppLastPad + 1); // Short press Enc 1 -> Sample Browser
+  } else if (states[2] == 2) {
+    appOpenFilterScreen(myAppLastPad + 1);  // Long press Enc 3 -> Filter Screen
+  } else if (states[3] == 2) {
+    appExitToMenu();                        // Long press Enc 4 -> Exit to Menu
+  }
+}
+
+static FLASHMEM void myAppOnDraw() {
+  static elapsedMillis frameTimer;
+  if (frameTimer < 33) return; // ~30 FPS
+  frameTimer = 0;
+
+  appClearLeds();
+  appDrawText("APP", 2, 10, CRGB(64, 220, 255));
+  int barWidth = map(appGetEncoder(1), 1, 127, 1, appMatrixWidth());
+  for (int x = 1; x <= barWidth; x++) {
+    appSetPixel(x, 2, CRGB(64, 255, 128));
+  }
+  appShowLeds();
+}
+
+static ToernApp myApp = {
+  "MYAP",                                // Unique 4-char ID
+  "MYAP",                                // Menu label in MODE -> APPS
+  CRGB(64, 220, 255),                    // Accent color in APPS menu
+  &myAppMode,
+  APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
+      | APP_FLAG_SHOW_IN_APPS_MENU,
+  nullptr,                               // onLaunch
+  nullptr,                               // onEnable
+  myAppOnEnter,                          // onEnter
+  nullptr,                               // onExit
+  nullptr,                               // onLoop
+  myAppOnDraw,                           // onDraw
+  myAppOnButtons,                        // onButtons
+  nullptr,                               // onConsumeButton
+  myAppOnTouches,                        // onTouches
+  nullptr                                // onAllowFastRecordHold
+};
+TOERN_REGISTER_APP(myApp);
