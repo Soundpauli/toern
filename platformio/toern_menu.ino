@@ -171,7 +171,7 @@ MenuPage modePages[] = {
   {"P-MODE", 9, false, nullptr},
   {"LOOP", 18, false, nullptr},
   {"V-MODE", 54, false, nullptr},
-  {"CHILDSAFE", 48, false, nullptr},
+  {"CHILD", 48, false, nullptr},
 
 };
 #define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
@@ -2496,7 +2496,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         extern bool getChildLockEnabled();
         const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("CHILDSAFE", 2, 10, tc);
+        drawMenuText("CHILD", 2, 10, tc);
         bool enabled = getChildLockEnabled();
         drawMenuValue(enabled ? "ON" : "OFF", 2, 3, enabled ? UI_GREEN : UI_RED);
         drawMenuIndicator('L', enabled ? 'G' : 'R', 3);

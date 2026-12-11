@@ -32,7 +32,7 @@ MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; 
 - **SETTINGS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **REC:** INPUT, MIC, HP-FILT, LINE-IN, TRIGGER, CLEAR.
 - **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDECH-CH, OVERWRITE. The SYNC page title shows SYNC > for send timing and SYNC < for receive timing.
-- **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILDSAFE. Sequencer settings only.
+- **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILD. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
 - **ETC:** INFO, WEB, BATTERY, RAM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
 - **SETTINGS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter.

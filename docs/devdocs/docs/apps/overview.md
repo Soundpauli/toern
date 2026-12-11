@@ -68,6 +68,6 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
 | [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md) | A playback visualizer with persisted settings, particle physics and playhead drawing callbacks |
 
-All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILDSAFE.
+All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).

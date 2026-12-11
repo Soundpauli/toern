@@ -8,7 +8,7 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 menu = (root / 'platformio/toern_menu.ino').read_text()
 mode_pages = menu.split('MenuPage modePages[] = {', 1)[1].split('};', 1)[0]
-assert re.findall(r'\{"([A-Z-]+)"', mode_pages) == ['FLOW', 'P-MODE', 'LOOP', 'V-MODE', 'CHILDSAFE']
+assert re.findall(r'\{"([A-Z-]+)"', mode_pages) == ['FLOW', 'P-MODE', 'LOOP', 'V-MODE', 'CHILD']
 root_pages = menu.split('MenuPage menuPages[MENU_PAGES_COUNT] = {', 1)[1].split('};', 1)[0]
 assert re.findall(r'\{"([A-Z]+)"', root_pages).count('APPS') == 1
 assert not any(f'{{"{name}"' in root_pages for name in ['AUTO','AGEN','SONG','BACK','TCHY','IMG','PONG','LPAD'])
