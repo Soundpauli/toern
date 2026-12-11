@@ -11,6 +11,8 @@ static int g_registeredAppCount = 0;
 static ToernApp *g_homeApp = nullptr;
 static int appsLauncherLastSelection = -2;
 static bool appsLauncherEntryHeld = true;
+static bool appExitTouchHeld = true;
+static uint32_t appExitTouchReadyAt = 0;
 
 // APPS launcher mode (the single MENU > APPS entry)
 Mode appsLauncherMode = {
@@ -180,12 +182,25 @@ FLASHMEM bool toernAppConsumeButtons(const uint8_t states[NUM_ENCODERS]) {
 
 FLASHMEM bool toernAppHandleTouches() {
   ToernApp *active = toernActiveApp();
-  if (!active || !active->onTouches) return false;
-  if (!(active->flags & APP_FLAG_EXCLUSIVE_LOOP)) {
+  if (!active) return false;
+  const bool held=appReadTouch(0),wasHeld=appExitTouchHeld;
+  appExitTouchHeld=held;
+  const bool defaultExit=!(active->flags&APP_FLAG_CUSTOM_TOUCH1);
+  if ((active->onTouches || (active->flags&APP_FLAG_OWN_TOUCH_PADS)) &&
+      !(active->flags & APP_FLAG_EXCLUSIVE_LOOP)) {
     handleTouchFillChord(false, false);
   }
-  active->onTouches();
-  return true;
+  if(active->onTouches)active->onTouches();
+  if(active!=toernActiveApp())return true;
+  if(defaultExit){
+    appSyncTouch(0,held);
+    if(held&&!wasHeld&&int32_t(millis()-appExitTouchReadyAt)>=0){
+      toernExitCurrentAppToMenu();
+      return true;
+    }
+  }
+  return active->onTouches || (active->flags&APP_FLAG_OWN_TOUCH_PADS) ||
+    (defaultExit&&(held||wasHeld));
 }
 
 FLASHMEM void toernAppOnModeSwitch(Mode *previousMode, Mode *nextMode) {
@@ -195,6 +210,10 @@ FLASHMEM void toernAppOnModeSwitch(Mode *previousMode, Mode *nextMode) {
   }
   ToernApp *prevApp = toernFindAppByMode(previousMode);
   ToernApp *nextApp = toernFindAppByMode(nextMode);
+  if(nextApp&&nextApp!=prevApp){
+    // Prime debounce, then ignore a pad carried through the mode transition.
+    (void)appReadTouch(0);appExitTouchHeld=true;appExitTouchReadyAt=millis()+50;
+  }
   if (prevApp && prevApp != nextApp && prevApp->onExit) {
     prevApp->onExit();
   }

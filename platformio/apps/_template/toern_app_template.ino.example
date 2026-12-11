@@ -46,7 +46,7 @@ static FLASHMEM void myAppOnTouches() {
       int voice = pad + 1;               // Voices 1..5
       int velocity = appGetEncoder(1);   // Encoder 2 controls velocity
       appSetVoiceVolume(voice, 16);
-      appPlayVoice(voice, 60, velocity);
+      appPlayVoice(voice, appVoicePitchRow(voice), velocity);
     }
     myAppPrevTouch[pad] = held;
   }
@@ -83,7 +83,7 @@ static ToernApp myApp = {
   CRGB(64, 220, 255),                    // Accent color in APPS menu
   &myAppMode,
   APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
-      | APP_FLAG_SHOW_IN_APPS_MENU,
+      | APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_CUSTOM_TOUCH1,
   nullptr,                               // onLaunch
   nullptr,                               // onEnable
   myAppOnEnter,                          // onEnter

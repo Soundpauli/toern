@@ -12,7 +12,7 @@ through [app.cpp](app.cpp) and registers with `TOERN_REGISTER_APP`.
 
 ## Behavior and controls
 
-On the instrument, press encoder 1 to toggle background servicing; press encoder 4
+On the instrument, press encoder 1 to toggle background servicing; press/hold the blue encoder 4
 or touch 1 to return to the APPS list. Entry waits for held buttons to release.
 The local screen does not need to remain open for the enabled service to run.
 
@@ -46,7 +46,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 
 | Function group | What it introduces |
 | --- | --- |
-| `launchpadAppEnter()`, `launchpadAppButtons()`, `launchpadAppTouches()`, `launchpadAppDraw()` | Entry latch, enable/exit gestures and local ON/OFF screen. |
+| `launchpadAppEnter()`, `launchpadAppButtons()`, `launchpadAppDraw()` | Entry latch, enable/exit gestures and local ON/OFF screen. |
 | `launchpadAppBackgroundTick()`, `launchpadDrawOverlay()` | Gate USB servicing and local overlay drawing on app enable state. |
 | `launchpadHostBegin()`, `launchpadHostService()`, `lpEnsureHost()` | Delayed USB-host creation, enumeration/connection state and background work. |
 | `lpMidiLooksLikeLaunchpad()`, `lpModelFor()`, `lpSendSysEx()`, `lpSendStandalone()`, `lpSendProgrammer()`, `lpSendProgLayout()` | Identify a device and configure its supported layout/protocol. |
@@ -64,7 +64,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 
 | Surface | Graphics |
 | --- | --- |
-| Instrument setup screen | Green LPAD title, green ON/red OFF value and enable/exit encoder indicators, about 30 FPS. |
+| Instrument setup screen | Green LPAD title, green ON/red OFF value and encoder-1 enable indicator and blue encoder-4 exit indicator, about 30 FPS. |
 | Instrument pattern editor | Blue `CRGB(0,40,255)` rectangle around the visible Launchpad grid window, clipped to matrix bounds. |
 | Launchpad mixer | Voice-colored mute/select rows, green→yellow→orange→red volume meters, yellow solo markers and 220 ms mute-row hit flashes. |
 | Launchpad note grid | Dim voice-color resting cells, bright painted notes, white notes under the playhead and a dim red playhead on empty cells. |
@@ -100,7 +100,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | API group | Calls | Purpose in this app |
 | --- | --- | --- |
 | Registry/home ownership | `TOERN_REGISTER_APP()` | Publish the app and, where used, retain/return from child screens. |
-| Input | `appButtonHeld()`, `appButtonWas()`, `appReadTouch()`, `appSyncTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
+| Input | `appButtonHeld()`, `appButtonWas()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Drawing | `appClearLeds()`, `appDrawIndicator()`, `appDrawText()`, `appMatrixHeight()`, `appMatrixWidth()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
 | Controller voices | `appControllerApplySoloMute()`, `appControllerGetChannelVolume()`, `appControllerGetChildLock()`, `appControllerGetMuted()`, `appControllerGetVoiceColor()`, `appControllerMuteAllActive()`, `appControllerNudgeVoice()`, `appControllerSelectVoice()`, `appControllerSetChannelVolume()`, `appControllerSetMuted()`, `appControllerSliderOwnsChannel()`, `appControllerToggleMuteAll()` | Read/change voice selection, volume and mute state while respecting shared restrictions. |
 | Controller subpatterns | `appControllerCopyKeysCell()`, `appControllerCuedKeysCell()`, `appControllerCurrentFileLetterMask()`, `appControllerCurrentSubpatternSlot()`, `appControllerKeysPageCount()`, `appControllerSelectKeysCell()`, `appControllerSubpatternPageMask()` | Inspect, select, cue and copy page/letter cells. |
@@ -128,3 +128,5 @@ Host/build checks do not verify physical LEDs, encoder feel or audio on a device
 The enabled state survives reboot and ETC → SETS preset/backup restore; factory default is ON. Connection negotiation and held controller keys are transient. Payload: one byte, version 1.
 
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
+
+Touch 1 uses the framework's default exit to APPS; LPAD needs no custom touch callback. `test_song_lpad_controls.py` covers the local blue exit indicator and button guards.

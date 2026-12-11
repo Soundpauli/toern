@@ -1,7 +1,7 @@
 # 4Demo — minimal touch instrument
 
 Open **MENU → APPS → 4Demo** and turn or press encoder 3 to switch ON/OFF
-(OFF by default; last state restored at boot). Press or hold encoder 4 to return to APPS. ON stays enabled when
+(OFF by default; last state restored at boot). Press/hold encoder 4 or touch 1 to return to APPS. ON stays enabled when
 leaving the app screen, so you can return to the stock grid, menus and controls.
 
 While ON, touch 4 plays channel 13 at its home pitch, C4,

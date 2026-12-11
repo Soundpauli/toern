@@ -57,7 +57,9 @@ enum ToernAppFlags : uint16_t {
   // Runs onBackgroundLoop() every loop() tick even while another screen is active (e.g. Launchpad).
   APP_FLAG_BACKGROUND_SERVICE  = 1u << 7,
   // Settings/editor for the currently running performance provider.
-  APP_FLAG_KEEP_PERFORMANCE    = 1u << 8
+  APP_FLAG_KEEP_PERFORMANCE    = 1u << 8,
+  // App supplies its own touch-1 action instead of the default exit to APPS.
+  APP_FLAG_CUSTOM_TOUCH1       = 1u << 9
 };
 
 struct ToernPlayheadHit {
@@ -80,7 +82,7 @@ struct ToernApp {
   void (*onDraw)();                                      // Called to render LEDs & read encoders
   void (*onButtons)(const uint8_t states[4]);            // Encoder button events (1=short, 2=long, 9=release)
   bool (*onConsumeButton)(const uint8_t states[4]);      // Return true to swallow entry-hold release
-  void (*onTouches)();                                   // Poll touch pads 0..4 while foreground
+  void (*onTouches)();                                   // Foreground pads; touch 1 exits unless CUSTOM_TOUCH1
   bool (*onAllowFastRecordHold)(int encoderIndex);       // Return true if holding encoderIndex arms fast-rec
   void (*onBackgroundLoop)();                            // Background service tick (when APP_FLAG_BACKGROUND_SERVICE is set)
   // Optional shared-editor overlays. Apps own their state, drawing and policy.

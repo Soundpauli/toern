@@ -70,3 +70,5 @@ Only the direct-call inventory above is used by the example. The extra API names
 in its introductory source comments are suggestions, not implemented features.
 Arduino `elapsedMillis`/`map`, the public `Mode`/`ToernApp` types and FastLED `CRGB`
 are also used. The shared [overview](../README.md) explains build and API boundaries.
+
+The template maps touch 1 to voice 1 and explicitly sets `APP_FLAG_CUSTOM_TOUCH1`. Other apps get touch-1 exit to APPS automatically; `OWN_TOUCH_PADS` alone keeps that default.

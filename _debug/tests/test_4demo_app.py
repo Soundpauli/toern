@@ -38,6 +38,7 @@ code = r'''
 constexpr int SWITCH_1=0,SWITCH_2=1,SWITCH_3=2,SWITCH_4=3,SWITCH_5=4;
 constexpr int BUTTON_A=10,BUTTON_B=11,BUTTON_C=12,BUTTON_D=13,LOW=0,touchThreshold=45;
 bool exttouch=false,buttons[4]={},playing=true;
+bool appExitTouchHeld=true;uint32_t appExitTouchReadyAt=0;
 int readings[5]={};
 int fastTouchRead(int pin){return readings[pin];}
 int digitalReadFast(int){return 1;}
@@ -56,6 +57,8 @@ bool appButtonHeld(int enc){return buttons[enc];}
 int appGetEncoder(int enc){return currentMode->pos[enc];}
 void appSetEncoder(int enc,int n){currentMode->pos[enc]=constrain(n,(int)currentMode->minValues[enc],(int)currentMode->maxValues[enc]);}
 void appExitToApps(){++exits;currentMode=&stockMode;}
+void toernExitCurrentAppToMenu(){appExitToApps();}
+void appSyncTouch(int,bool){}
 void appClearLeds(){labels.clear();indicators.clear();}
 void appDrawText(const char *text,int,int,CRGB){labels.push_back(text);}
 void appDrawIndicator(char,char,int enc){indicators.push_back(enc);}

@@ -51,7 +51,7 @@ app modules using the framework, not firmware for different hardware.
 
 All UI apps appear only under **MENU → APPS**. Turn encoder 4 to select an app,
 short-press to launch, or hold to return. Launcher entries show the app name and
-one navigation indicator; no extra launch prompt. App exits return to this list
+one navigation indicator; no extra launch prompt. Touch 1 exits foreground apps by default, including apps without a touch callback. Apps that use that pad themselves set `APP_FLAG_CUSTOM_TOUCH1` (TOUCHY does this). A held entry touch is ignored until release. App exits return to this list
 with the app just left selected. The APPS root uses its own smiling user icon. MODES contains only sequencing
 settings. App controls and rendering do not live in `toern_menu.ino`,
 `toern_ui.ino` or `audioinit.h`.

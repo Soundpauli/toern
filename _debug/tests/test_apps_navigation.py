@@ -152,6 +152,24 @@ int main(){
  appExitToApps();assert(currentMode==&appsLauncherMode&&toernHomeApp()==nullptr&&homes==0&&departures==1);
  assert(appsLauncherMode.pos[3]==3&&!bypassModeSwitchDebounce);
 
+ // Touch 1 defaults to APPS even without an app touch callback. An app
+ // handling other pads still gets the fallback; custom touch 1 opts out.
+ Mode defaultMode={"DFLT",{},{},{},{}};ToernApp defaultApp={};
+ defaultApp.id="DFLT";defaultApp.mode=&defaultMode;defaultApp.flags=APP_FLAG_SHOW_IN_APPS_MENU;
+ assert(toernRegisterApp(&defaultApp));touches[0]=false;toernLaunchApp(&defaultApp);
+ clockMs+=60;toernAppHandleTouches();touches[0]=true;
+ assert(toernAppHandleTouches()&&currentMode==&appsLauncherMode&&appsLauncherMode.pos[3]==4);
+ // Carrying a held touch through launch must not exit again.
+ toernLaunchApp(&defaultApp);clockMs+=60;toernAppHandleTouches();assert(currentMode==&defaultMode);
+ touches[0]=false;toernAppHandleTouches();touches[0]=true;toernAppHandleTouches();assert(currentMode==&appsLauncherMode);
+ static unsigned touchCalls=0;defaultApp.onTouches=[](){++touchCalls;};
+ touches[0]=false;toernLaunchApp(&defaultApp);clockMs+=60;toernAppHandleTouches();
+ touches[0]=true;toernAppHandleTouches();assert(touchCalls==2&&currentMode==&appsLauncherMode);
+ defaultApp.flags|=APP_FLAG_CUSTOM_TOUCH1|APP_FLAG_OWN_TOUCH_PADS;
+ touches[0]=false;toernLaunchApp(&defaultApp);clockMs+=60;toernAppHandleTouches();
+ touches[0]=true;toernAppHandleTouches();assert(currentMode==&defaultMode&&touchCalls==4);
+ appExitToApps();touches[0]=false;
+
  // App preferences restore actual PONG/AUTO settings, preserve absent app IDs,
  // and do not write hardware or resume transport while loading.
  toern_app_preferences::Store saved;const uint8_t absent[]={42};

@@ -91,7 +91,7 @@ Indicator sizes: `'S'` small, `'M'` medium, `'L'` large, `'C'` cross; widths ada
 | `void appSyncTouch(int pad, bool held)` | Synchronize shared touch/latch state for pads `0..3`; pad 4 is ignored |
 | `void appNoteActivity()` | Notify idle/activity tracking about app interaction |
 
-Use the callback's event array for actions and your own prior held state for touch edges. An app with `onButtons` owns its foreground button behavior, including exits.
+Use the callback's event array for actions and your own prior held state for touch edges. An app with `onButtons` owns its foreground button behavior, including encoder exits. Touch 1 exits foreground apps to APPS by default, even with no touch callback. Set `APP_FLAG_CUSTOM_TOUCH1` when the app supplies its own pad-0 action (as TOUCHY does).
 
 ## Voices and parameters
 

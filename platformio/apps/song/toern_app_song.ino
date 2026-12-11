@@ -4,19 +4,20 @@
 // =============================================================================
 
 #if TOERN_APP_SONG
-Mode songMode = { "SONGMODE", { 1, 1, 1, 1 }, { 1, 16, 1, 64 }, { 1, 1, 1, 1 }, { 0x000000, 0xFF00FF, 0x000000, 0x00FFFF } };
-static bool songEntryHeld=true,songTouches[5]={};
-static void songAppEnter(){songEntryHeld=true;for(int pad=0;pad<5;++pad)songTouches[pad]=appReadTouch(pad);}
-static void songAppTouches(){for(int pad=0;pad<5;++pad){bool held=appReadTouch(pad),tap=held&&!songTouches[pad];songTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToApps();return;}}}
+Mode songMode = { "SONGMODE", { 1, 1, 1, 0 }, { 1, 16, 64, 0 }, { 1, 1, 1, 0 }, { 0x000000, 0xFF00FF, 0x00FFFF, 0x0000FF } };
+static bool songEntryHeld=true;
+static void songAppEnter(){songEntryHeld=true;}
 FLASHMEM static void handleSongAppButtons(const uint8_t states[4]) {
   if(songEntryHeld){bool held=false;for(int i=0;i<4;++i)held|=appButtonHeld(i)||states[i]!=0;if(!held)songEntryHeld=false;return;}
-  const int songPos = constrain((int)songMode.pos[3], 1, 64);
+  const int songPos = constrain((int)songMode.pos[2], 1, 64);
   const int selectedPattern = constrain((int)songMode.pos[1], 1, 16);
-  if (appButtonsMatch(states, 1, 0, 0, 0)) {
+  if (states[3]==1 || states[3]==2) {
+    appExitToApps();
+  } else if (appButtonsMatch(states, 1, 0, 0, 0)) {
     appSetSongStep(songPos - 1, 0);
-  } else if (appButtonsMatch(states, 0, 1, 0, 0) || appButtonsMatch(states, 0, 0, 0, 1)) {
+  } else if (appButtonsMatch(states, 0, 1, 0, 0) || appButtonsMatch(states, 0, 0, 1, 0)) {
     appSetSongStep(songPos - 1, (uint8_t)selectedPattern);
-  } else if (appButtonsMatch(states, 0, 0, 1, 0)) {
+  } else if (appButtonsMatch(states, 0, 0, 2, 0) && !appButtonWas(2,2)) {
     if (appIsPlaying()) {
       appPause();
       appSetSongMode(false);
@@ -31,8 +32,8 @@ FLASHMEM static void showSongApp() {
   static elapsedMillis frame;if(frame<33)return;frame=0;
 
   // Get current position and selected pattern from encoders
-  int songPosition = songMode.pos[3];  // Encoder 3: position 1-64
-  int selectedPattern = songMode.pos[1];  // Encoder 1: pattern 1-16
+  int songPosition = songMode.pos[2];  // Encoder 3: position 1-64
+  int selectedPattern = songMode.pos[1];  // Encoder 2: pattern 1-16
 
   // Clear screen
   for (int x = 1; x <= appMatrixWidth(); x++) {
@@ -47,8 +48,9 @@ FLASHMEM static void showSongApp() {
   }
 
   // Pattern and position controls belong to the arranger screen.
-  appDrawIndicator('L','M',2);  // Encoder 1: Large Magenta (pattern select)
-  appDrawIndicator('L','N',4);  // Encoder 4: Large Cyan (match SONGMODE cyan)
+  appDrawIndicator('L','M',2);  // Pattern selection
+  appDrawIndicator('L','N',3);  // Position selection
+  appDrawIndicator('L','X',4);  // Exit
   // Show selected pattern number in rainbow color (left side)
   char patText[8];
   snprintf(patText, sizeof(patText), "%02d", selectedPattern);
@@ -126,17 +128,18 @@ ToernApp songApp = {
   showSongApp,
   handleSongAppButtons,
   nullptr,
-  songAppTouches,
+  nullptr,
   nullptr,
   nullptr
 };
 
-static void saveSongPreferences(uint8_t *b){b[0]=songMode.pos[1];b[1]=songMode.pos[3];}
+static void saveSongPreferences(uint8_t *b){b[0]=songMode.pos[1];b[1]=songMode.pos[2];}
 static void loadSongPreferences(const uint8_t *b){
   songMode.pos[1]=b&&b[0]>=1&&b[0]<=16?b[0]:1;
-  songMode.pos[3]=b&&b[1]>=1&&b[1]<=64?b[1]:1;
+  songMode.pos[2]=b&&b[1]>=1&&b[1]<=64?b[1]:1;
+  songMode.pos[3]=0;
 }
-static void readySongPreferences(){if(toernActiveApp()==&songApp){appSetEncoder(1,songMode.pos[1]);appSetEncoder(3,songMode.pos[3]);}}
+static void readySongPreferences(){if(toernActiveApp()==&songApp){appSetEncoder(1,songMode.pos[1]);appSetEncoder(2,songMode.pos[2]);appSetEncoder(3,0);}}
 TOERN_APP_PREFERENCES(songApp,1,2,saveSongPreferences,loadSongPreferences,readySongPreferences,nullptr);
 
 TOERN_REGISTER_APP(songApp);

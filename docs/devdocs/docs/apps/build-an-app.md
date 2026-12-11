@@ -82,7 +82,7 @@ static FLASHMEM void drawPad() {
 static ToernApp myPadApp = {
   "MPAD", "MPAD", UI_CYAN, &myPadMode,
   APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_OWN_TOUCH_PADS
-      | APP_FLAG_SHOW_IN_APPS_MENU,
+      | APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_CUSTOM_TOUCH1,
   nullptr,       // onLaunch: use the default mode launch
   nullptr,       // onEnable
   enterPad,      // onEnter
@@ -113,7 +113,7 @@ pio run -d platformio -e teensy41-base
 pio run -d platformio -e teensy41-base -t upload
 ```
 
-Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all nine, `teensy41-base` disables all nine, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, `-pong`, and `-fire` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
+Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all ten, `teensy41-base` disables all ten, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, `-pong`, `-fire`, and `-4demo` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
 
 To make a reusable custom profile, extend `env:teensy41-base`, inherit its `build_flags`, and add `-D TOERN_APP_MYPAD=0` or `=1` as needed. Guard the entire implementation, including its registration and companion compilation units, so disabling the app removes its code and state. No app-specific UI code needs to be added to the framework.
 
@@ -141,7 +141,7 @@ All callbacks are optional; use `nullptr` for unused fields. Ordinary app callba
 | `void onDraw()` | Foreground render dispatch; inspect encoders and flush LEDs when a frame is due |
 | `void onButtons(const uint8_t states[4])` | Encoder events: `1` short, `2` long, `9` release. Handle your exit action; the active callback consumes framework button dispatch |
 | `bool onConsumeButton(const uint8_t states[4])` | Home-app fallback when no active app button callback handles the event. Return true to consume, e.g. an entry-hold release |
-| `void onTouches()` | Poll debounced pads with `appReadTouch`. Detect edges yourself. Nonexclusive dispatch also services the shared fill-chord hook |
+| `void onTouches()` | Poll debounced pads with `appReadTouch`. Detect edges yourself. Touch 1 defaults to exit after the callback, unless `CUSTOM_TOUCH1` is set; an app-specific exit is honored. Nonexclusive dispatch also services the shared fill-chord hook |
 | `bool onAllowFastRecordHold(int encoderIndex)` | Whether a hold on encoder 0–3 can arm the shared fast-record gesture; home callback takes precedence |
 | `void onBackgroundLoop()` | Service tick for registered apps with `BACKGROUND_SERVICE`, even when their screen is inactive, whenever the host reaches background dispatch |
 | `void onEditorLoop()` | Optional shared-editor extension tick. Check whether the intended editor is active; reset/suspend app-owned overlay state outside it. Skipped by exclusive-loop apps |
@@ -176,6 +176,7 @@ Combine flags with `|`. `APP_FLAG_NONE` is zero.
 | `APP_FLAG_PAUSE_SEQUENCER` | Pause sequencing and block sequencer/MIDI transport while the app/home app requires it |
 | `APP_FLAG_EXCLUSIVE_LOOP` | Own the foreground path; ordinary sequencer, MIDI-clock, and SD-server servicing is suspended. This is not a separate thread; do not rely on ordinary background dispatch continuing |
 | `APP_FLAG_STAY_HOME` | Keep this app as the return destination from shared sample/filter screens while enabled |
+| `APP_FLAG_CUSTOM_TOUCH1` | Supply your own touch-1 action instead of the default exit to APPS; set this for pad instruments such as TOUCHY and the example above |
 | `APP_FLAG_OWN_TOUCH_PADS` | Give pads 0–4 to the foreground app and disable normal FN/touch shortcuts |
 | `APP_FLAG_ALLOW_CHILD_SCREENS` | Permit sample/filter child screens even with child lock enabled |
 | `APP_FLAG_MUTE_MAIN_BUS` | Mute the main sequencer mix while foreground; useful with app-owned stereo audio |
@@ -201,3 +202,5 @@ record get the callback's defaults. App records survive firmware profiles that
 omit the app. Use the optional `ready` callback to apply hardware-dependent state
 after the kit/audio graph is initialized. Supply `busy` for app-owned audio or
 SD work that must defer writes. See the [complete contract](./api-reference#versioned-app-preferences).
+
+Touch 1 exits every foreground app to APPS by default, including apps without an `onTouches` callback. Held entry touches must be released before a fresh exit press. `OWN_TOUCH_PADS` alone does not override this exit: use `CUSTOM_TOUCH1` when pad 0 belongs to the app. Background services remain enabled according to their own state.
