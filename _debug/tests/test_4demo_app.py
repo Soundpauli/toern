@@ -94,8 +94,8 @@ void enter(){currentMode=registered->mode;registered->onEnter();}
 void button(int enc,int state=1){uint8_t states[4]={};if(enc>=0)states[enc]=state;registered->onButtons(states);}
 void releaseEntry(){button(-1);}
 int main(){
-  assert(registered==&fourDemoApp&&std::string(registered->menuLabel)=="4Demo");
-  assert(registered->flags&APP_FLAG_BACKGROUND_SERVICE);
+  assert(registered==&fourDemoApp&&std::string(registered->menuLabel)=="DEMO-BTN");
+  assert(registered->flags&APP_FLAG_BACKGROUND_SERVICE);assert(registered->menuOrder==32767&&std::string(registered->id)=="4DEM");
   assert(registered->flags&APP_FLAG_KEEP_PERFORMANCE);
   assert(!(registered->flags&(APP_FLAG_PAUSE_SEQUENCER|APP_FLAG_EXCLUSIVE_LOOP|APP_FLAG_STAY_HOME)));
   assert(!fourDemoEnabled&&!toernAppClaimsTouch(3));
@@ -110,7 +110,7 @@ int main(){
   assert(notes==1&&lastVoice==13&&lastRow==14&&lastVelocity==127);
   for(int n=0;n<10;++n)tick();assert(notes==1);
   registered->onDraw();assert(frames==1);
-  assert((labels==std::vector<std::string>{"4Demo","ON"}));
+  assert((labels==std::vector<std::string>{"DEMO-BTN","ON"}));
   assert((indicators==std::vector<int>{3,4}));
   // Exiting leaves ON active on top of the stock editor.
   button(3);assert(exits==1&&toernActiveApp()==nullptr&&fourDemoEnabled);

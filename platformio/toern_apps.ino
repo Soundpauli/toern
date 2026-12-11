@@ -13,6 +13,8 @@ static int appsLauncherLastSelection = -2;
 static bool appsLauncherEntryHeld = true;
 static bool appExitTouchHeld = true;
 static uint32_t appExitTouchReadyAt = 0;
+static int appsLauncherCount();
+static ToernApp *appsLauncherAt(int visibleIdx);
 
 // APPS launcher mode (the single MENU > APPS entry)
 Mode appsLauncherMode = {
@@ -151,13 +153,8 @@ FLASHMEM void toernLaunchAppById(const char *id) {
 FLASHMEM void toernExitCurrentAppToMenu() {
   ToernApp *exiting = toernActiveApp();
   if (!exiting) exiting = g_homeApp;
-  int visibleIndex = 0;
-  for (int i = 0; i < g_registeredAppCount; ++i) {
-    ToernApp *app = g_registeredApps[i];
-    if (!(app->flags & APP_FLAG_SHOW_IN_APPS_MENU)) continue;
-    if (app == exiting) appsLauncherMode.pos[3] = visibleIndex;
-    ++visibleIndex;
-  }
+  for(int visibleIndex=0;visibleIndex<appsLauncherCount();++visibleIndex)
+    if(appsLauncherAt(visibleIndex)==exiting)appsLauncherMode.pos[3]=visibleIndex;
   if (g_homeApp) toernSetHomeApp(g_homeApp, false);
   clearAllSubmenus();
   const bool previousDebounce = bypassModeSwitchDebounce;
@@ -326,12 +323,17 @@ static int appsLauncherCount() {
 }
 
 static ToernApp *appsLauncherAt(int visibleIdx) {
-  int idx = 0;
   for (int i = 0; i < g_registeredAppCount; i++) {
-    if (g_registeredApps[i]->flags & APP_FLAG_SHOW_IN_APPS_MENU) {
-      if (idx == visibleIdx) return g_registeredApps[i];
-      idx++;
+    ToernApp *app=g_registeredApps[i];
+    if(!(app->flags&APP_FLAG_SHOW_IN_APPS_MENU))continue;
+    int rank=0;
+    for(int other=0;other<g_registeredAppCount;++other){
+      const auto *candidate=g_registeredApps[other];
+      if(!(candidate->flags&APP_FLAG_SHOW_IN_APPS_MENU))continue;
+      if(candidate->menuOrder<app->menuOrder ||
+          (candidate->menuOrder==app->menuOrder&&other<i))++rank;
     }
+    if(rank==visibleIdx)return app;
   }
   return nullptr;
 }

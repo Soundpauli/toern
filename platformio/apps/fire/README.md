@@ -1,6 +1,6 @@
-# FIRE — playback particle visualizer
+# FIRE — archived playback particle visualizer
 
-Launch **MENU → APPS → FIRE**. The app owns the full settings screen, preferences,
+FIRE is inactive: the four source files in this folder have `.bak` suffixes. It is not compiled, registered, shown in APPS, or animated by any current firmware profile. The following describes the archived implementation. The app owns the full settings screen, preferences,
 particle state and renderer. It adds sideways embers to audible notes on the
 visible playback column, preserving voice colors, the clear playhead, and the
 existing DRAW/SINGLE/AGEN visibility rules.
@@ -23,11 +23,11 @@ neighbors; it does not allocate memory or alter notes/audio.
 | --- | --- |
 | `loadFireSettings()` / `firePreference()` | Read/validate existing preferences and reload on settings restore |
 | `enterFireApp()` / `syncFireFocus()` / `syncFireControls()` | Initialize controls, switch encoder-3 ranges, and save edits |
-| `drawFireApp()` in `fire_display.ino.h` | Draw the entire settings screen and indicators |
+| `drawFireApp()` in `fire_display.ino.h.bak` | Draw the entire settings screen and indicators |
 | `fireAppButtons()` / `fireAppTouches()` | Entry-release guard, focus switching and return gestures |
 | `fireEditorLoop()` | Clear suspended/stopped animation state |
 | `firePlayheadDraw()` | Detect fresh visible columns/pages, filter selected voices and render particles |
-| `fire_engine.ino.h` | `FireFly`, clear/count/oldest-slot/trim helpers, spawning, gravity, fading, color and pixel rendering |
+| `fire_engine.ino.h.bak` | `FireFly`, clear/count/oldest-slot/trim helpers, spawning, gravity, fading, color and pixel rendering |
 
 APIs: `ToernApp`, `Mode`, `ToernPlayheadHit`, registration and palette; encoder,
 button and touch helpers; matrix dimensions, LED/text/indicator drawing,
@@ -42,10 +42,10 @@ reads include queued values. Existing settings backups/presets continue to work,
 and restoring a preset updates the active app controls. Do not reuse these bytes
 for another app's preferences.
 
-Build only FIRE: `pio run -d platformio -e teensy41-app-fire`.
-`TOERN_APP_FIRE=0` removes its UI, registration, preferences state and particle
-engine. Host check: `python3 _debug/tests/test_fire_app.py`.
+To restore it, remove `.bak` from all four source files and explicitly build with `-D TOERN_APP_FIRE=1`; the flag defaults to 0. The former standalone FIRE profile has been removed. `python3 _debug/tests/test_fire_app.py` restores copies only in a temporary test directory and does not reactivate firmware sources.
 
 ## Saved preferences
 
 Voice/OFF enablement, level, size, gravity and colour already use global settings bytes 43–47. All survive reboot and are included in ETC → SETS presets and automatic backup; no duplicate app record is needed. Particle positions and settings-screen focus remain transient.
+
+Reserved global settings offsets 43–47 are retained in EEPROM/SETS for compatibility. Saved FIRE values cannot activate the archived app.

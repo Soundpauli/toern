@@ -75,7 +75,7 @@ Slots use the framework's zero-based subpattern letter index, `0..7` for A–H; 
 
 ## Notification and overlay provider
 
-An optional static `ToernController` can receive framework notifications. There is one provider slot; `appRegisterController` accepts the same pointer again, rejects null or a different provider, and has no unregister/replacement operation. LPAD occupies the slot in builds that include it. Poll your backend from an app background callback; `begin` alone does not provide a recurring event pump.
+An optional static `ToernController` can receive framework notifications. There is one provider slot; `appRegisterController` accepts the same pointer again, rejects null or a different provider, and has no unregister/replacement operation. NOVATION occupies the slot in builds that include it. Poll your backend from an app background callback; `begin` alone does not provide a recurring event pump.
 
 | `ToernController` callback | Responsibility |
 | --- | --- |
@@ -98,4 +98,4 @@ All six callbacks may be null. Defer USB/I²C transfers, SD access, allocation, 
 | `bool appControllerKeysViewActive()` | Query provider view state; false when absent |
 | `void appDrawControllerOverlay()` | **Host UI dispatcher:** invoke the overlay renderer when present |
 
-Do not invoke the host initialization/event/render dispatchers every app loop. Register callbacks once and let the framework dispatch them. [LPAD's README](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) shows the separation between shared controller operations and app-owned USB protocol/UI.
+Do not invoke the host initialization/event/render dispatchers every app loop. Register callbacks once and let the framework dispatch them. [NOVATION's README](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) shows the separation between shared controller operations and app-owned USB protocol/UI.

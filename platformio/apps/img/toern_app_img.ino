@@ -2,7 +2,7 @@
 
 #if TOERN_APP_IMG
 static Mode imageAppMode = {
-  "IMG", {0,0,0,0}, {0,0,1,0}, {0,0,0,0}, {0,0,0xFF0000,0x0000FF}
+  "PAINT", {0,0,0,0}, {0,0,1,0}, {0,0,0,0}, {0,0,0xFF0000,0x0000FF}
 };
 static bool imageEntryHeld = true, imageTouches[5] = {};
 static void enterImageApp() {
@@ -19,7 +19,7 @@ static FLASHMEM void drawImageApp() {
   if (frame < 33) return;
   frame=0; syncImageApp(); appClearLeds();
   const bool enabled=appImageModeEnabled();
-  appDrawText("IMG",2,10,UI_CYAN);
+  appDrawText("PAINT",2,10,UI_CYAN);
   appDrawText(enabled?"ON":"OFF",2,3,enabled?UI_GREEN:UI_RED);
   appDrawIndicator('L',enabled?'G':'R',3);
   appDrawIndicator('L','X',4); appShowLeds();
@@ -43,7 +43,7 @@ static void imageAppTouches() {
   }
 }
 static ToernApp imageApp = {
-  "IMG","IMG",UI_CYAN,&imageAppMode,
+  "IMG","PAINT",UI_CYAN,&imageAppMode,
   APP_FLAG_SHOW_IN_APPS_MENU|APP_FLAG_OWN_TOUCH_PADS,
   nullptr,nullptr,enterImageApp,nullptr,nullptr,drawImageApp,imageAppButtons,
   nullptr,imageAppTouches,nullptr,nullptr

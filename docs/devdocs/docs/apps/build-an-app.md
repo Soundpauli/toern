@@ -113,7 +113,7 @@ pio run -d platformio -e teensy41-base
 pio run -d platformio -e teensy41-base -t upload
 ```
 
-Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all ten, `teensy41-base` disables all ten, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, `-pong`, `-fire`, and `-4demo` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
+Open **MENU → APPS**, turn encoder 4 to select `MPAD`, and short-press it to launch. Hold encoder 4 in the launcher to return to the root menu. `APP_FLAG_SHOW_IN_APPS_MENU` supplies the sole launcher entry; keep app controls in its folder. For the existing apps, `teensy41` includes all nine, `teensy41-base` disables all nine, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, `-launchpad`, `-img`, `-pong`, and `-4demo` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
 
 To make a reusable custom profile, extend `env:teensy41-base`, inherit its `build_flags`, and add `-D TOERN_APP_MYPAD=0` or `=1` as needed. Guard the entire implementation, including its registration and companion compilation units, so disabling the app removes its code and state. No app-specific UI code needs to be added to the framework.
 
@@ -123,7 +123,7 @@ Write a README listing controls, APIs, introduced graphics/functions, resources,
 
 `Mode` contains `name`, four unsigned `minValues`, `maxValues`, `pos`, and four `knobcolor` values in `0xRRGGBB`. Encoder APIs operate on the **current** mode. Use nonnegative ranges; convert an encoder position to a signed musical parameter inside your app if necessary.
 
-`ToernApp` starts with `id`, `menuLabel`, `accentColor`, `mode`, and `flags`, followed by the callbacks in the example's order. Use short four-character labels and a unique ID. Both the descriptor and its `Mode` must outlive registration. The registration macro creates a static `ToernAppRegistrar`; do not access hardware in static constructors. Initialize hardware in a lifecycle callback.
+`ToernApp` starts with `id`, `menuLabel`, `accentColor`, `mode`, and `flags`, followed by the callbacks in the example's order. Use a unique stable ID of one to four characters. Display labels can be longer and are clipped to the panel width. Both the descriptor and its `Mode` must outlive registration. The registration macro creates a static `ToernAppRegistrar`; do not access hardware in static constructors. Initialize hardware in a lifecycle callback.
 
 Registration requires a non-null ID and at least one of `mode`, `onLaunch`, or `onBackgroundLoop`. Re-registering the same pointer succeeds; duplicate ID strings are not rejected. A headless service can use a null mode, a background callback/flag, and omit the launcher flag.
 
@@ -161,7 +161,7 @@ If the app replaces a stock touch action, return only that pad's bit from
 mid-press. App readers retain the physical held state. Reservations suppress
 stock gestures, not other apps: define foreground priority in the app, and avoid
 overlapping enabled background mappings for the same pad. Do not pause or mute
-the sequencer for an overlay. See [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
+the sequencer for an overlay. See [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
 for the complete example; PONG uses editor callbacks for a visual overlay.
 
 Default launch enables a `STAY_HOME` app, disables a different home app as needed, and switches modes. Entering sample/filter screens calls `onExit`; a home app can remain enabled until it returns or is explicitly disabled. Separate foreground cleanup from permanent shutdown when using child screens. Default mode transitions can stop an active performance when entering another app unless that app has `KEEP_PERFORMANCE`.
@@ -204,3 +204,5 @@ after the kit/audio graph is initialized. Supply `busy` for app-owned audio or
 SD work that must defer writes. See the [complete contract](./api-reference#versioned-app-preferences).
 
 Touch 1 exits every foreground app to APPS by default, including apps without an `onTouches` callback. Held entry touches must be released before a fresh exit press. `OWN_TOUCH_PADS` alone does not override this exit: use `CUSTOM_TOUCH1` when pad 0 belongs to the app. Background services remain enabled according to their own state.
+
+`ToernApp::menuOrder` defaults to 0; lower values appear first in APPS and ties retain registration order. Set this metadata before registration (DEMO-BTN uses 32767 to appear last). Registry IDs and iteration order are unchanged. Display names may be longer than four characters; small displays clip them.

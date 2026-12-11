@@ -177,7 +177,7 @@ Use `STAY_HOME` when the framework sample/filter screen should return to your ap
 | `void appCopyPageMutes(int fromPage, int toPage)` | Copy page mute state using one-based pages |
 | `void appInvalidateGenerationUndo()` | Invalidate the shared generation undo state after replacing/editing generated material |
 | `bool appImageModeEnabled()` | Query shared image-paint editor policy |
-| `void appSetImageMode(bool enabled)` | Persist image-paint policy and enforce VMOD-off, record-clear FIX, and leaving SINGLE when enabled. Builds without IMG keep it disabled |
+| `void appSetImageMode(bool enabled)` | Persist image-paint policy and enforce VMOD-off, record-clear FIX, and leaving SINGLE when enabled. Builds without PAINT keep it disabled |
 
 Multi-field note writes must not race playback. Use a short `toern_audio::StateGuard` from `src/toern_audio_runtime.h` around the mutation, or perform the mutation in the appropriate bounded sequencer callback. Do not retain a grid pointer across bank/performance changes. For bulk generation, work in app-owned RAM and publish/swap state in a short guarded transaction; do not hold audio/timer interrupts off through a whole analysis/generation pass. See [performance safety](./performance-and-generation#buffers-timing-and-safety).
 
@@ -191,7 +191,7 @@ Include the Teensy Audio headers for concrete stream classes; `toern_app_api.h` 
 | `bool appConnectStereoOutput(AudioStream &source)` | Reserve the framework's app stereo connections to headphone and USB output; true again for the same source, false if another source owns them or connection fails |
 | `void appDisconnectStereoOutput(AudioStream &source)` | Release connections only if this source owns them |
 
-The source must expose channels 0 and 1 and outlive its connections. Release the reservation before destroying the source and when the app permanently exits. The framework provides four connections to its existing output mixers, not a decoder, resampler, audio-block allocation policy, or file browser. Use `APP_FLAG_MUTE_MAIN_BUS` when the normal sequencer bus must be silent. `appPrepareStandaloneAudio` does not reserve output, create a stream, grant exclusive SD access, or automatically restore previous playback on exit. [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) demonstrates the full lifecycle.
+The source must expose channels 0 and 1 and outlive its connections. Release the reservation before destroying the source and when the app permanently exits. The framework provides four connections to its existing output mixers, not a decoder, resampler, audio-block allocation policy, or file browser. Use `APP_FLAG_MUTE_MAIN_BUS` when the normal sequencer bus must be silent. `appPrepareStandaloneAudio` does not reserve output, create a stream, grant exclusive SD access, or automatically restore previous playback on exit. [MP3-PLAY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) demonstrates the full lifecycle.
 
 ## Versioned app preferences
 
@@ -224,14 +224,14 @@ Musical content and shared voice patches remain in existing kit/pattern files.
 | `bool toernAppPreferencesBusy()` | Whether any registered app asks to defer settings IO |
 
 Apps normally register callbacks instead of invoking these host dispatchers.
-See [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
+See [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
 and [settings presets](../hardware/settings-presets).
 
 ## App preferences in existing settings
 
 These functions access the existing 60-byte settings block, not a new allocation
 or namespaced key/value store. Use only offsets assigned to your component;
-FIRE retains offsets 43–47 for voice, count, size, gravity and color. The current
+Archived FIRE retains reserved offsets 43–47 for voice, count, size, gravity and color. The current
 allocation is defined in `toern_menu.ino`; do not overwrite another setting.
 
 | Signature | Behavior |
@@ -243,5 +243,5 @@ Use `onSettingsLoaded` to re-read app preferences after boot/preset restore.
 `ToernPlayheadHit` contains three `uint8_t` fields: `column`, `row`, `voice`.
 Its callback runs in UI context for notes already filtered by the shared editor’s
 mute, view and visibility rules. It is not a MIDI or audio interrupt callback;
-do not retain its hit-array pointer. See [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md)
+do not retain its hit-array pointer. See [the archived FIRE example](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md)
 for preference validation and playhead visualization.

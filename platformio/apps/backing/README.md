@@ -1,6 +1,8 @@
-# BACK — SD backing-track player
+# MP3-PLAY — SD backing-track player
 
-BACK plays a folder of WAV files directly from SD with its own transport, browser,
+The MP3-PLAY name is a UI label. This module still decodes PCM WAV files; MP3 decoding is not implemented.
+
+MP3-PLAY plays a folder of WAV files directly from SD with its own transport, browser,
 playlist, display and audio source. It does not borrow a sample voice or a PSRAM
 sample slot. Entry silences sequencer voices and connects the app's stereo stream
 to the framework's headphone and USB output buses; exit stops and disconnects it.
@@ -75,7 +77,7 @@ all transport icon rows and scrolling policy are in this folder.
 
 `backingApp` uses `EXCLUSIVE_LOOP`, `OWN_TOUCH_PADS`, `MUTE_MAIN_BUS` and
 `SHOW_IN_APPS_MENU`. Its foreground loop services playback/scans; it is not a
-background music service after leaving BACK. The exclusive flag suspends normal
+background music service after leaving MP3-PLAY. The exclusive flag suspends normal
 sequencer/MIDI-clock/SD-server foreground work.
 
 Additional dependencies are Arduino `SD`/`File`, FastLED color types,
@@ -118,3 +120,5 @@ Host/build checks do not verify physical LEDs, encoder feel or audio on a device
 Folder path, selected track name, loop, auto-next and elapsed/remaining clock preference survive reboot and ETC → SETS preset/backup restore. Opening a restored folder rescans it and reselects the filename without starting audio. Missing folders/files produce the ordinary browser fallback/error. Audio playback position and playing/paused transport are transient. The app marks scanning and active WAV output busy so shared EEPROM/SD writes wait. Payload: 385 bytes, version 1.
 
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
+
+Displayed app names are independent of stable firmware IDs, source folders and build flags; those remain unchanged so existing preferences and build profiles keep working.

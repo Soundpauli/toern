@@ -1,4 +1,4 @@
-"""Exercise the real FIRE app, bounded particles and deferred preference storage."""
+"""Exercise archived FIRE in a temporary restore; firmware keeps it inactive."""
 from pathlib import Path
 import subprocess
 import sys
@@ -103,6 +103,9 @@ int main(){
 '''.replace('PREFERENCES',preferences)
 with tempfile.TemporaryDirectory() as tmp:
     tmp=Path(tmp)
+    archived=tmp/'apps/fire';archived.mkdir(parents=True)
+    for backup in (root/'platformio/apps/fire').glob('*.bak'):
+        (archived/backup.name[:-4]).write_bytes(backup.read_bytes())
     # Minimal color arithmetic for the real particle renderer; no LED hardware.
     fastled=(root/'_debug/tests/fixtures/backing_track/FastLED.h').read_text().replace(
         '  static const CRGB Black;',
@@ -110,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     fastled+='\ninline CRGB blend(CRGB a,CRGB b,uint8_t n){return CRGB((a.r*(255-n)+b.r*n)/255,(a.g*(255-n)+b.g*n)/255,(a.b*(255-n)+b.b*n)/255);}\n'
     (tmp/'FastLED.h').write_text(fastled);(tmp/'test.cpp').write_text(code)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
-    subprocess.run(['c++','-std=c++17','-fsanitize=address,undefined',*flags,'-I',str(tmp),
+    subprocess.run(['c++','-std=c++17','-DTOERN_APP_FIRE=1','-fsanitize=address,undefined',*flags,'-I',str(tmp),
                     '-I',str(root/'_debug/tests/fixtures/backing_track'),'-I',str(root/'platformio'),
                     str(tmp/'test.cpp'),'-o',str(tmp/'test')],check=True)
     subprocess.run([str(tmp/'test')],check=True)

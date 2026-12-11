@@ -67,8 +67,8 @@ struct ToernPlayheadHit {
 };
 
 struct ToernApp {
-  const char *id;         // Short 4-char identifier, e.g. "TCHY", "BACK", "DRUM"
-  const char *menuLabel;  // 4-char label shown in APPS menu
+  const char *id;         // Stable 1..4-char storage/registry ID
+  const char *menuLabel;  // Display label shown in APPS; clipped to panel width
   CRGB accentColor;       // Theme color in APPS menu
   Mode *mode;             // App's Mode struct (encoder min/max/pos/knob colors)
   uint16_t flags;         // Bitmask of ToernAppFlags
@@ -94,6 +94,7 @@ struct ToernApp {
   // Return a mask from app state/context only; do not poll inputs in this callback.
   uint8_t (*onTouchMask)() = nullptr;
   const ToernAppPreferences *preferences = nullptr;
+  int16_t menuOrder = 0;  // APPS only: lower values first, ties keep registration order
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---

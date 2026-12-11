@@ -1,6 +1,6 @@
-# LPAD — Launchpad USB-host controller
+# NOVATION — Launchpad USB-host controller
 
-LPAD connects a Novation Launchpad over the instrument's Teensy USB-host port. It
+NOVATION connects a Novation Launchpad over the instrument's Teensy USB-host port. It
 runs as a background controller for mixing, note-grid editing and selecting/copying
 page/subpattern cells, with LED feedback on both devices. The app also owns a local
 enable/disable screen. The targeted device is the Launchpad Mini MK3; host discovery
@@ -31,7 +31,7 @@ The local screen does not need to remain open for the enabled service to run.
 | Note-grid right-side scene buttons | Toggle corresponding sample-voice mutes. |
 
 The framework enforces physical-fader ownership, child lock, mute/transport rules
-and safe subpattern transactions. LPAD supplies the USB mappings and feedback
+and safe subpattern transactions. NOVATION supplies the USB mappings and feedback
 policy. Host startup is delayed for eight seconds; the background service manages
 connection setup, incoming MIDI, view changes and refresh work cooperatively.
 
@@ -64,7 +64,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 
 | Surface | Graphics |
 | --- | --- |
-| Instrument setup screen | Green LPAD title, green ON/red OFF value and encoder-1 enable indicator and blue encoder-4 exit indicator, about 30 FPS. |
+| Instrument setup screen | Green NOVATION title, green ON/red OFF value and encoder-1 enable indicator and blue encoder-4 exit indicator, about 30 FPS. |
 | Instrument pattern editor | Blue `CRGB(0,40,255)` rectangle around the visible Launchpad grid window, clipped to matrix bounds. |
 | Launchpad mixer | Voice-colored mute/select rows, green→yellow→orange→red volume meters, yellow solo markers and 220 ms mute-row hit flashes. |
 | Launchpad note grid | Dim voice-color resting cells, bright painted notes, white notes under the playhead and a dim red playhead on empty cells. |
@@ -73,7 +73,7 @@ connection setup, incoming MIDI, view changes and refresh work cooperatively.
 
 These are code-generated LED messages/pixels, not imported images. Some subpattern
 ink calculations reuse [the shared visual helper](../../src/toern_subpattern_visual.h);
-view layout, palette choices and device painting stay in LPAD.
+view layout, palette choices and device painting stay in NOVATION.
 
 ## Lifecycle and dependencies
 
@@ -129,4 +129,6 @@ The enabled state survives reboot and ETC → SETS preset/backup restore; factor
 
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
 
-Touch 1 uses the framework's default exit to APPS; LPAD needs no custom touch callback. `test_song_lpad_controls.py` covers the local blue exit indicator and button guards.
+Touch 1 uses the framework's default exit to APPS; NOVATION needs no custom touch callback. `test_song_lpad_controls.py` covers the local blue exit indicator and button guards.
+
+Displayed app names are independent of stable firmware IDs, source folders and build flags; those remain unchanged so existing preferences and build profiles keep working.

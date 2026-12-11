@@ -31,19 +31,19 @@ All app enable switches and app-owned controls participate in SAVE/LOAD/RSTR/DFL
 
 | App | Saved state |
 | --- | --- |
-| 4Demo | Background ON/OFF |
+| DEMO-BTN | Background ON/OFF |
 | PONG | ON/OFF and exact ball speed, including speed while OFF |
-| IMG | Image-paint ON/OFF, in the existing global menu block |
-| FIRE | Voice/OFF, level, size, gravity, colour, in the existing global menu block |
-| LPAD | Controller service ON/OFF |
+| PAINT | Image-paint ON/OFF, in the existing global menu block |
+| FIRE (archived; retained preferences only) | Voice/OFF, level, size, gravity, colour, in the existing global menu block |
+| NOVATION | Controller service ON/OFF |
 | AUTO | Additional-page count and base-range endpoints |
-| AGEN | Scale, density, motion, role assignments and enabled/armed state |
-| BACK | Folder, selected filename, loop, auto-next, elapsed/remaining clock |
+| AGENT | Scale, density, motion, role assignments and enabled/armed state |
+| MP3-PLAY | Folder, selected filename, loop, auto-next, elapsed/remaining clock |
 | SONG | Selected pattern/cursor; SONG enablement is the shared P-MODE setting |
-| TCHY | Enabled home app, last voice, five pad velocities and borrowed level restoration |
+| TOUCHYCAT | Enabled home app, last voice, five pad velocities and borrowed level restoration |
 
-Playback is stopped on reboot and preset load. An enabled AGEN is armed for the
-next Play; BACK restores selection without autoplay. Runtime notes, held pads,
+Playback is stopped on reboot and preset load. An enabled AGENT is armed for the
+next Play; MP3-PLAY restores selection without autoplay. Runtime notes, held pads,
 particle/ball positions, recording and WAV playback position are transient.
 SONG arrangement and shared sound patches stay in their existing kit/pattern files.
 
@@ -52,7 +52,7 @@ header at EEPROM addresses 256–1287. It is also covered by the V3 snapshot
 CRC. App payloads are versioned and validated by their owning app. Firmware
 profiles that omit apps retain their records. Old snapshots without app records
 restore app defaults. Updates are captured about every 100 ms and EEPROM writes
-wait for idle audio, including BACK's WAV/scan activity; the normal SD backup
+wait for idle audio, including MP3-PLAY's WAV/scan activity; the normal SD backup
 follows its 1.5-second debounce. Stop playback and let settings settle before
 removing power. SAVE captures enablement before it stops transport, then flushes
 pending preferences before writing the preset.

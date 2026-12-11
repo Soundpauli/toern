@@ -19,7 +19,7 @@ bool toggleAutogen();
 #include "agen_engine.ino.h"
 #include "agen_display.ino.h"
 
-static Mode agenMode = { "AGEN", {0,0,0,0}, {6,3,4,0}, {0,1,1,0},
+static Mode agenMode = { "AGENT", {0,0,0,0}, {6,3,4,0}, {0,1,1,0},
   {0xFFFFFF,0xFFAA00,0xFFFFFF,0x00FF00} };
 static bool agenEntryHeld = true;
 static bool agenRestoreArmed=false;
@@ -132,7 +132,7 @@ static struct AgenPerformanceRegistration {
 } agenPerformanceRegistration;
 
 ToernApp agenApp = {
-  "AGEN", "AGEN", CRGB(64,255,160), &agenMode,
+  "AGEN", "AGENT", CRGB(64,255,160), &agenMode,
   APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_BACKGROUND_SERVICE | APP_FLAG_KEEP_PERFORMANCE,
   nullptr, nullptr, enterAgenSettings, nullptr, nullptr, drawAgenSettings,
   handleAgenButtons, nullptr, checkAgenTouches, nullptr, serviceAgenApp

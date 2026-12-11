@@ -5,7 +5,7 @@ import argparse,os,subprocess
 root=Path(__file__).resolve().parents[2]
 core=Path(os.environ.get('PLATFORMIO_CORE_DIR',str(Path.home()/'.platformio')))
 nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
-apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','fire':'fireApp','4demo':'fourDemoApp'}
+apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp'}
 parser=argparse.ArgumentParser()
 parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
 profiles={'teensy41':set(apps),'teensy41-base':set()}
@@ -21,7 +21,7 @@ for profile in args.profiles or profiles:
     found={app for app,symbol in apps.items() if symbol in symbols}
     assert found==expected,(profile,found,expected)
     if 'agen' not in expected:assert 'agenWork' not in symbols,(profile,'AGEN engine leaked into another build')
-    if 'fire' not in expected:assert not any('fireFlies' in symbol or 'fireSpawn' in symbol for symbol in symbols),(profile,'FIRE engine leaked into another build')
+    assert 'fireApp' not in symbols and not any('fireFlies' in symbol or 'fireSpawn' in symbol for symbol in symbols),(profile,'Archived FIRE leaked into firmware')
     if 'pong' not in expected:assert not any('pongBall' in symbol or 'pongTail' in symbol for symbol in symbols),(profile,'PONG engine leaked into another build')
     if 'backing' not in expected:assert 'backingTrackAudio' not in symbols,(profile,'BACK player leaked into another build')
     print(f'PASS: {profile} links '+(', '.join(sorted(found)) or 'no optional apps'))

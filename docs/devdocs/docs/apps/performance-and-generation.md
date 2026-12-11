@@ -5,7 +5,7 @@ description: Complete performance-provider and shared pattern-generation interfa
 
 # Performance and generation
 
-Use the performance interface for a live engine that supplies output to the sequencer. Use generation primitives for note analysis, placement, and page continuation. An app can use generation without registering a performance provider, as AUTO does.
+Use the performance interface for a live engine that supplies output to the sequencer. Use generation primitives for note analysis, placement, and page continuation. An app can use generation without registering a performance provider, as AUTOGEN does.
 
 ```cpp
 #include "toern_app_api.h"          // includes performance and note types
@@ -14,7 +14,7 @@ Use the performance interface for a live engine that supplies output to the sequ
 
 ## Performance provider
 
-`ToernPerformance` is a table of callbacks declared in `toern_app_performance.h`. The app owns the implementation, musical policy, and storage. Register a static instance once with `appRegisterPerformance`. Registration requires `active`, permits the same pointer again, and rejects a different provider while one is registered. There is no unregister/replacement API. In the full firmware, AGEN occupies this slot; use a profile without AGEN when developing a replacement.
+`ToernPerformance` is a table of callbacks declared in `toern_app_performance.h`. The app owns the implementation, musical policy, and storage. Register a static instance once with `appRegisterPerformance`. Registration requires `active`, permits the same pointer again, and rejects a different provider while one is registered. There is no unregister/replacement API. In the full firmware, AGENT occupies this slot; use a profile without AGENT when developing a replacement.
 
 ### Every provider callback
 
@@ -108,7 +108,7 @@ static void putKickOnStepOne() {
 }
 ```
 
-This mutates shared state; it is not an app-private pattern. Check the intended editing/performance/storage context before invoking it. For app-owned scratch generation, redirect `appPattern().grid` with a scoped helper and appropriate synchronization, then restore it. Do not leave a global grid pointing at stack memory or hold interrupts disabled during a full generation pass. Study [AGEN's provider and workspace lifecycle](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) before implementing live buffer publication.
+This mutates shared state; it is not an app-private pattern. Check the intended editing/performance/storage context before invoking it. For app-owned scratch generation, redirect `appPattern().grid` with a scoped helper and appropriate synchronization, then restore it. Do not leave a global grid pointing at stack memory or hold interrupts disabled during a full generation pass. Study [AGENT's provider and workspace lifecycle](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) before implementing live buffer publication.
 
 ## Generation API
 
@@ -140,4 +140,4 @@ Types come from `src/toern_build_types.h` through the generation header. Include
 | `CompanionHarmony` | `rootPc` (`0..11`), `isMinor`, `degree[4]`, `chordRootPc[4]`, `barHasContext[4]` |
 | `CompanionGroove` | `hatPulses`, `hatRotation`, `clapPulses`, `clapRotation`, `tomRotation`, signed `snareShiftA`, `snareShiftB`, `secondHalfShift`, and `secondHalfRotation` |
 
-Treat analysis results as shared algorithm inputs rather than persistent file formats. [AUTO](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) is the simpler reference for source-range selection, scratch generation, and publishing page continuations.
+Treat analysis results as shared algorithm inputs rather than persistent file formats. [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) is the simpler reference for source-range selection, scratch generation, and publishing page continuations.

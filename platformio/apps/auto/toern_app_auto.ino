@@ -3,7 +3,7 @@
 #if TOERN_APP_AUTO
 #include "toern_app_generation.h"
 static int aiTargetPage=6,aiBaseStartPage=1,aiBaseEndPage=1;
-static Mode autoMode = { "AUTO", {1,1,1,0}, {16,16,16,0}, {6,1,1,0},
+static Mode autoMode = { "AUTOGEN", {1,1,1,0}, {16,16,16,0}, {6,1,1,0},
   {0x00FF00,0xFFFF00,0xFFFFFF,0x0000FF} };
 static bool autoEntryHeld=true,autoTouches[5]={};
 #include "auto_engine.ino.h"
@@ -33,7 +33,7 @@ static FLASHMEM void drawAutoSettings() {
   static elapsedMillis frame;
   if(frame<33)return;
   frame=0;
-  syncAutoSettings();appClearLeds();appDrawText("AUTO",2,10,UI_ORANGE);
+  syncAutoSettings();appClearLeds();appDrawText("AUTOGEN",2,10,UI_ORANGE);
   const int pages=companionEffectivePages();
   for(int page=1;page<=pages;++page)
     appSetPixel(page,8,page>=aiBaseStartPage&&page<=aiBaseEndPage?UI_ORANGE:
@@ -54,7 +54,7 @@ static void checkAutoTouches() {
   for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!autoTouches[pad];autoTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToApps();return;}}
 }
 ToernApp autoApp = {
-  "AUTO","AUTO",CRGB(255,165,0),&autoMode,APP_FLAG_SHOW_IN_APPS_MENU|APP_FLAG_OWN_TOUCH_PADS,
+  "AUTO","AUTOGEN",CRGB(255,165,0),&autoMode,APP_FLAG_SHOW_IN_APPS_MENU|APP_FLAG_OWN_TOUCH_PADS,
   nullptr,nullptr,enterAutoSettings,nullptr,nullptr,drawAutoSettings,handleAutoButtons,
   nullptr,checkAutoTouches,nullptr,nullptr
 };

@@ -4,7 +4,7 @@
 #if !defined(TOERN_APP_BACK) || TOERN_APP_BACK
 #include "play_backing_track.h"
 static AudioPlayBackingTrack backingTrackAudio;
-Mode backingTrackMode = { "BACK", {0, 0, 0, 0}, {0, 0, 0, 65535}, {0, 0, 0, 32768}, {0x404040, 0x404040, 0x007F20, 0x404040} };
+Mode backingTrackMode = { "MP3-PLAY", {0, 0, 0, 0}, {0, 0, 0, 65535}, {0, 0, 0, 32768}, {0x404040, 0x404040, 0x007F20, 0x404040} };
 static constexpr unsigned backingMaxEntries = 128;
 static constexpr unsigned backingNameSize = 128;
 DMAMEM static char backingTracks[backingMaxEntries][backingNameSize];
@@ -296,7 +296,7 @@ FLASHMEM void showBackingTrackMode() {
 #ifdef TOERN_REGISTER_APP
 ToernApp backingApp = {
   "BACK",
-  "BACK",
+  "MP3-PLAY",
   UI_GREEN,
   &backingTrackMode,
   APP_FLAG_EXCLUSIVE_LOOP | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_MUTE_MAIN_BUS

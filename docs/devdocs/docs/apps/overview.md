@@ -19,10 +19,10 @@ Apps are C++ modules compiled into the Teensy firmware. Adding an app requires r
 | Recording and sample selection | Open the sample browser or filter screen; arm/stop fast recording into sample voices 1–8 | Recording is asynchronous and uses the existing framework capture flow |
 | A transport or song arranger | Start/pause, inspect BPM, read/write the 64 song slots, enable song mode | No public app BPM setter or generic project save/load function. Song slot writes update RAM; they do not themselves save a file |
 | A pattern editor, generator, or continuation tool | Working note-grid access, editor synchronization, page mutes, harmony/groove analysis, generation and evolution primitives | Validate indices and coordinate with timer callbacks; own generation rules, settings, undo, and workspace |
-| An editor extension such as IMG or PONG | Image-editor policy, grid-note audition, app-owned editor loop/overlay callbacks | IMG owns its settings UI; the shared editor supplies painting behavior. PONG owns its complete physics, collision and tail engine |
-| A live generative performance | Optional separate editable/output grids, record-step mapping, per-voice volume/mute policy, step callbacks, overlays | One registered performance provider; AGEN uses it in the full build. Buffers and musical scheduling belong to the provider |
+| An editor extension such as PAINT or PONG | Image-editor policy, grid-note audition, app-owned editor loop/overlay callbacks | PAINT owns its settings UI; the shared editor supplies painting behavior. PONG owns its complete physics, collision and tail engine |
+| A live generative performance | Optional separate editable/output grids, record-step mapping, per-voice volume/mute policy, step callbacks, overlays | One registered performance provider; AGENT uses it in the full build. Buffers and musical scheduling belong to the provider |
 | A standalone audio player, looper, or DSP source | Connect one app-owned stereo `AudioStream` to headphone and USB output; prepare exclusive playback; mute the sequencer mix | Own the decoder, files, buffering, audio graph, transport, and all player UI. Only one app stereo output reservation at a time |
-| A USB/external controller integration | Shared cursor/note/transport/mute/volume/subpattern operations and optional controller events/overlay | Own the hardware protocol and feedback. One controller provider; LPAD uses it in the full build |
+| A USB/external controller integration | Shared cursor/note/transport/mute/volume/subpattern operations and optional controller events/overlay | Own the hardware protocol and feedback. One controller provider; NOVATION uses it in the full build |
 | A background service without a screen | `onBackgroundLoop` and `APP_FLAG_BACKGROUND_SERVICE` | Omit `APP_FLAG_SHOW_IN_APPS_MENU` for a headless service. Keep work short; background ticks depend on the host loop path |
 | An optional background instrument over the stock UI | `onBackgroundLoop`, `onTouchMask`, and `appTriggerVoice` | Keep enable state in the app; reserve only the needed pads and yield to other foreground apps. Nonselecting audition preserves the stock voice/cursor |
 | App-owned files, MIDI, hardware peripherals, or custom synthesis | Arduino/Teensy SDK and configured libraries, such as `SD`/`File`, Teensy Audio, and USB host support in suitable builds | These are lower-level SDKs, not additional app-service wrappers. Respect existing SD, MIDI, I²C, timer, pin, and audio ownership |
@@ -56,18 +56,19 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 
 | Example | Useful when building |
 | --- | --- |
-| [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available |
+| [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available |
 | [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
-| [TCHY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
-| [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
+| [TOUCHYCAT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
+| [MP3-PLAY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
 | [SONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/song/README.md) | A song-arrangement editor with its own UI and transport controls |
-| [AUTO](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
-| [AGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
-| [LPAD](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
-| [IMG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
+| [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
+| [AGENT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
+| [NOVATION](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
+| [PAINT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
-| [FIRE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/fire/README.md) | A playback visualizer with persisted settings, particle physics and playhead drawing callbacks |
 
-All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
+All nine UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).
+
+FIRE is archived as inactive `.bak` source and has no APPS entry or active firmware profile. Its example callbacks and reserved preference bytes remain documented for compatibility. DEMO-BTN uses the final APPS position.

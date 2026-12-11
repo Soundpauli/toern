@@ -1,6 +1,6 @@
-# AGEN — Live Autogen
+# AGENT — Live Autogen
 
-AGEN turns the current motif into a continuously evolving performance. It keeps
+AGENT turns the current motif into a continuously evolving performance. It keeps
 an editable RAM copy of the pattern and two alternating output pages. The original
 bank stays intact and is restored when the performance stops.
 
@@ -55,7 +55,7 @@ performance. Temporary output is not saved into the original bank.
 | `ToernAutogen::statusInk()` | App-owned 5×5 clock/spinner/check ink helper retained for status/parity tests; the current LED overlay uses progress strips instead. |
 
 The framework's generic pattern renderer displays the grid returned by the
-performance provider. The app supplies its output/edit grids and all AGEN-specific
+performance provider. The app supplies its output/edit grids and all AGENT-specific
 overlays. Text glyphs and indicator primitives come from the framework; there are
 no external image assets.
 
@@ -85,7 +85,7 @@ policies; they are app code, not framework API extensions.
 `agenApp` uses `SHOW_IN_APPS_MENU`, `OWN_TOUCH_PADS`, `BACKGROUND_SERVICE` and
 `KEEP_PERFORMANCE`. Its `ToernPerformance` provider supplies grids, timing, voice
 state, diagnostics and drawing callbacks; the framework dispatches these without
-knowing AGEN's algorithm. Settings-screen exit does not itself stop performance.
+knowing AGENT's algorithm. Settings-screen exit does not itself stop performance.
 
 In addition to the APIs below, the app uses `toern_audio::StateGuard` from
 [the audio runtime](../../src/toern_audio_runtime.h), `ToernNoteScope` from
@@ -128,6 +128,8 @@ Host/build checks do not verify physical LEDs, encoder feel or audio on a device
 
 ## Saved preferences
 
-Scale, density, motion and all automatic/manual role assignments survive reboot and ETC → SETS preset/backup restore. A saved enabled performance is restored armed (green indicator), without starting playback; it starts on the next stock Play. Pausing keeps AGEN armed; encoder 4 turns it OFF. Generated playback buffers and the current musical phase are transient. Payload: twenty bytes, version 1.
+Scale, density, motion and all automatic/manual role assignments survive reboot and ETC → SETS preset/backup restore. A saved enabled performance is restored armed (green indicator), without starting playback; it starts on the next stock Play. Pausing keeps AGENT armed; encoder 4 turns it OFF. Generated playback buffers and the current musical phase are transient. Payload: twenty bytes, version 1.
 
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
+
+Displayed app names are independent of stable firmware IDs, source folders and build flags; those remain unchanged so existing preferences and build profiles keep working.

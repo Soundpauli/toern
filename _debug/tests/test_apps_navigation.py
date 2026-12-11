@@ -101,7 +101,7 @@ int main(){
  assert(toernAppCount()==3);
  for(unsigned width:{16u,32u}){
   maxX=width;switchMode(&appsLauncherMode);appsLauncherMode.pos[3]=2;
-  showAppsLauncher();assert(labels==std::vector<std::string>{"AUTO"});
+  showAppsLauncher();assert(labels==std::vector<std::string>{"AUTOGEN"});
   assert(appsLauncherMode.maxValues[3]==2);
   if(width==16)assert(Encoder[3].maximum==2);
   appsLauncherMode.pos[3]=15;showAppsLauncher();assert(appsLauncherMode.pos[3]==2);
@@ -113,7 +113,7 @@ int main(){
   assert(currentMode==&autoMode);drawAutoSettings();
   assert((indicators==std::vector<int>{1,2,3,4}));
   for(int enc=0;enc<4;++enc)assert(Encoder[enc].rgb==autoMode.knobcolor[enc]);
-  switchMode(&appsLauncherMode);showAppsLauncher();assert(labels[0]=="AUTO");
+  switchMode(&appsLauncherMode);showAppsLauncher();assert(labels[0]=="AUTOGEN");
   assert(clears>rendered);release(handleAppsLauncherButtons);
   event(handleAppsLauncherButtons,3,2);assert(currentMode==&menu);
   toernLaunchApp(&imageApp);release(imageAppButtons);assert(currentMode==&imageAppMode);
@@ -180,6 +180,14 @@ int main(){
  toernAppRestorePreferences(saved);assert(pongEnabled&&pongUpdateInterval==123);
  assert(aiTargetPage==7&&aiBaseStartPage==2&&aiBaseEndPage==4&&saved.get("TEST",1,1)[0]==42);
  toernAppRestorePreferences({});assert(!pongEnabled&&pongUpdateInterval==70&&aiTargetPage==6);
+
+ // Menu order is independent of registration; exits select the sorted index.
+ defaultApp.menuOrder=32767;
+ Mode regularMode={"ORDR",{},{},{},{}};ToernApp regularApp={};regularApp.id="ORDR";
+ regularApp.mode=&regularMode;regularApp.flags=APP_FLAG_SHOW_IN_APPS_MENU;
+ assert(toernRegisterApp(&regularApp));
+ assert(toernAppAt(4)==&defaultApp&&appsLauncherAt(5)==&defaultApp&&appsLauncherAt(4)==&regularApp);
+ toernLaunchApp(&defaultApp);appExitToApps();assert(appsLauncherMode.pos[3]==5);
 
  // The base firmware has no apps: selection and activation must stay safe.
  g_registeredAppCount=0;assert(!toernAppCapturePreferences(saved)&&saved.get("TEST",1,1)[0]==42);switchMode(&appsLauncherMode);showAppsLauncher();

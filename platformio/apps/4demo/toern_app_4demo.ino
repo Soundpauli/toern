@@ -2,7 +2,7 @@
 
 #if TOERN_APP_4DEMO
 static Mode fourDemoMode = {
-  "4Demo", {0,0,0,0}, {0,0,1,0}, {0,0,0,0}, {0,0,0x00FF00,0x0000FF}
+  "DEMO-BTN", {0,0,0,0}, {0,0,1,0}, {0,0,0,0}, {0,0,0x00FF00,0x0000FF}
 };
 static bool fourDemoEnabled = false;
 static uint32_t fourDemoReadyAfter=0;
@@ -46,7 +46,7 @@ static void drawFourDemo() {
   frame = 0;
   syncFourDemo();
   appClearLeds();
-  appDrawText("4Demo", 2, 10, UI_CYAN);
+  appDrawText("DEMO-BTN", 2, 10, UI_CYAN);
   appDrawText(fourDemoEnabled ? "ON" : "OFF", 2, 3, fourDemoEnabled ? UI_GREEN : UI_RED);
   appDrawIndicator('L', fourDemoEnabled ? 'G' : 'R', 3);
   appDrawIndicator('L', 'X', 4);
@@ -67,12 +67,12 @@ static void fourDemoButtons(const uint8_t states[4]) {
 }
 
 static ToernApp fourDemoApp = {
-  "4DEM", "4Demo", UI_CYAN, &fourDemoMode,
+  "4DEM", "DEMO-BTN", UI_CYAN, &fourDemoMode,
   APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS |
     APP_FLAG_BACKGROUND_SERVICE | APP_FLAG_KEEP_PERFORMANCE,
   nullptr, nullptr, enterFourDemo, nullptr, nullptr, drawFourDemo, fourDemoButtons,
   nullptr, fourDemoTouches, nullptr, fourDemoTouches,
-  nullptr, nullptr, nullptr, nullptr, fourDemoTouchMask
+  nullptr, nullptr, nullptr, nullptr, fourDemoTouchMask, nullptr, 32767
 };
 
 static void saveFourDemoPreferences(uint8_t *b){b[0]=fourDemoEnabled;}

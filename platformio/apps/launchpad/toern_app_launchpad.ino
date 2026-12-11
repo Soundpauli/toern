@@ -4,7 +4,7 @@
 #include "toern_launchpad.h"
 #include "launchpad_display.ino.h"
 static bool g_launchpadAppEnabled=true,launchpadEntryHeld=true;
-static Mode launchpadMode={"LPAD",{0,0,0,0},{0,0,0,0},{0,0,0,0},
+static Mode launchpadMode={"NOVATION",{0,0,0,0},{0,0,0,0},{0,0,0,0},
   {0x00FF00,0x000000,0x000000,0x0000FF}};
 static void launchpadAppBackgroundTick(){if(g_launchpadAppEnabled)launchpadHostService();}
 static void launchpadAppEnter(){
@@ -14,7 +14,7 @@ static void launchpadAppDraw(){
   static elapsedMillis frame;
   if(frame<33)return;
   frame=0;
-  appClearLeds();appDrawText("LPAD",2,10,UI_GREEN);
+  appClearLeds();appDrawText("NOVATION",2,10,UI_GREEN);
   appDrawText(g_launchpadAppEnabled?"ON":"OFF",2,3,g_launchpadAppEnabled?UI_GREEN:UI_RED);
   appDrawIndicator('L',g_launchpadAppEnabled?'G':'R',1);
   appDrawIndicator('L','X',4);appShowLeds();
@@ -31,7 +31,7 @@ static struct LaunchpadControllerRegistration {
   LaunchpadControllerRegistration(){appRegisterController(&launchpadController);}
 } launchpadControllerRegistration;
 ToernApp launchpadApp={
-  "LPAD","LPAD",CRGB(0,220,120),&launchpadMode,
+  "LPAD","NOVATION",CRGB(0,220,120),&launchpadMode,
   APP_FLAG_BACKGROUND_SERVICE|APP_FLAG_SHOW_IN_APPS_MENU|APP_FLAG_OWN_TOUCH_PADS,
   nullptr,nullptr,launchpadAppEnter,nullptr,nullptr,launchpadAppDraw,launchpadAppButtons,
   nullptr,nullptr,nullptr,launchpadAppBackgroundTick

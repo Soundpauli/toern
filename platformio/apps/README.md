@@ -1,6 +1,6 @@
 # Standalone firmware apps
 
-Each folder is a complete firmware app. `app.cpp` compiles its `.ino` entry point
+Each active folder is a complete firmware app. FIRE is an inactive source archive. `app.cpp` compiles its `.ino` entry point
 as a separate C++ translation unit. Apps register through `TOERN_REGISTER_APP`;
 the framework does not include app sources and apps cannot see private sketch
 globals. Optional companion files compile beside the entry point.
@@ -11,18 +11,17 @@ voices, shared pattern operations, transport, storage and audio output.
 
 | App | App-owned implementation | Standalone build |
 | --- | --- | --- |
-| [4Demo](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` |
-| [AGEN](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
-| [BACK](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
-| [AUTO](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
+| [AGENT](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
+| [MP3-PLAY](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
+| [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
 | [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
-| [TCHY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
-| [LPAD](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
-| [IMG](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
+| [TOUCHYCAT](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
+| [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
+| [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
 | [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` |
-| [FIRE](fire/README.md) | Full settings screen and persisted controls in `toern_app_fire.ino` / `fire_display.ino.h`; particles in `fire_engine.ino.h` | `teensy41-app-fire` |
+| [DEMO-BTN](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` |
 
-For example, build the framework plus AGEN only:
+For example, build the framework plus AGENT only:
 
 ```sh
 pio run -d platformio -e teensy41-app-agen
@@ -39,14 +38,14 @@ app modules using the framework, not firmware for different hardware.
 - `toern_app_generation.h`: shared note placement, harmony/groove analysis and page
   evolution used by DRAW/NEW and the generator apps.
 - `toern_app_performance.h`: optional output/edit grids, timer callbacks, voice
-  state and drawing callbacks. AGEN supplies the provider; the base behaves like
+  state and drawing callbacks. AGENT supplies the provider; the base behaves like
   the ordinary sequencer when no provider is registered. Runtime buffers and
-  musical rules belong to AGEN.
+  musical rules belong to AGENT.
 - `toern_app_controller.h`: sequencer/voice/subpattern operations and optional
   controller notifications/overlays. The Launchpad app supplies the USB mapping
   and visual feedback.
 - `appConnectStereoOutput` / `appDisconnectStereoOutput`: reserve/release a stereo
-  source on the headphone and USB output buses. BACK owns the source and decoder;
+  source on the headphone and USB output buses. MP3-PLAY owns the source and decoder;
   the framework owns only the output connections and mixer lanes.
 
 All UI apps appear only under **MENU → APPS**. Turn encoder 4 to select an app,
@@ -69,7 +68,7 @@ Do not add private `extern` declarations or app-specific branches to core files.
 
 ## Validation
 
-Build the full firmware, base and all ten app profiles, then run:
+Build the full firmware, base and all nine app profiles, then run:
 
 ```sh
 python3 _debug/tests/test_app_builds.py
@@ -82,8 +81,8 @@ python3 _debug/tests/test_autogen_menu.py
 python3 _debug/tests/test_backing_track.py
 ```
 
-The build check inspects linked ELF symbols, including absence of AGEN's workspace
-and BACK's audio source from other apps. Host tests exercise the actual engines,
+The build check inspects linked ELF symbols, including absence of AGENT's workspace
+and MP3-PLAY's audio source from other apps. Host tests exercise the actual engines,
 UI/input callbacks and framework dispatch with mocked hardware. Physical encoder,
 LED, SD and audio behavior still needs verification on an instrument after flash.
 
@@ -95,7 +94,9 @@ defers writes during audio/recording/SD activity, and saves them in the shared
 ETC → SETS snapshots and automatic backup. Records use stable app IDs; builds
 that omit an app preserve its saved record. Missing or incompatible records
 load defaults. Reboot restores enable switches; transport playback remains stopped.
-IMG and FIRE keep their existing allocated global-settings bytes.
+PAINT and FIRE keep their existing allocated global-settings bytes.
 
 Run `python3 _debug/tests/test_app_preferences.py` for record/EEPROM fault checks;
 `test_settings_snapshots.py` and `test_settings_presets.py` cover snapshot and SETS integration.
+
+FIRE is archived: all four source files in `fire/` have `.bak` suffixes and are excluded from firmware. Its legacy preferences remain reserved for preset compatibility.

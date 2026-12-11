@@ -1,6 +1,6 @@
-# AUTO — One-shot song continuation
+# AUTOGEN — One-shot song continuation
 
-AUTO develops a selected range of base pages into additional pattern pages. It
+AUTOGEN develops a selected range of base pages into additional pattern pages. It
 writes a continuation once, then returns to the APPS list. It does not keep a live
 performance running or replace the 64-position SONG arranger.
 
@@ -31,16 +31,16 @@ pattern; it does not save files itself.
 | --- | --- |
 | [toern_app_auto.ino](toern_app_auto.ino): `enterAutoSettings()` | Set page-dependent ranges and latch held inputs. |
 | `syncAutoSettings()` | Read page count/base endpoints and keep start ≤ end. |
-| `drawAutoSettings()` | Render the AUTO title, range preview, additional-page count and indicators. |
+| `drawAutoSettings()` | Render the AUTOGEN title, range preview, additional-page count and indicators. |
 | `handleAutoButtons()`, `checkAutoTouches()` | Release guard, generation action, no-room error and exit. |
 | [auto_engine.ino.h](auto_engine.ino.h): `generateSong()` | Detect source voices, seed an empty base, select source pages and arc roles, evolve/generate each destination, copy mutes and update pattern length. |
 
-Despite the function name, `generateSong()` is AUTO's page-continuation policy;
+Despite the function name, `generateSong()` is AUTOGEN's page-continuation policy;
 SONG's arrangement list is not populated by this app.
 
 ## Graphics introduced by this app
 
-- Orange `AUTO` title and orange base-range pixels on row 8.
+- Orange `AUTOGEN` title and orange base-range pixels on row 8.
 - Green pixels preview additional destination pages, limited to reachable pages.
 - Green `+N` count and encoder indicators for generate/base-start/base-end;
   a blue encoder-4 indicator marks the return action. Ring colors match the bars.
@@ -86,7 +86,7 @@ plus this app only. See [the app overview](../README.md) for registry/build isol
 and `test_app_builds.py`.
 
 Relevant host checks under [`_debug/tests`](../../../_debug/tests): `test_generation_preserves_notes.py`.
-That generation regression covers shared primitives; it is not a dedicated AUTO UI/end-to-end test.
+That generation regression covers shared primitives; it is not a dedicated AUTOGEN UI/end-to-end test.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
 
@@ -95,3 +95,5 @@ Host/build checks do not verify physical LEDs, encoder feel or audio on a device
 Additional-page count and both base-range endpoints survive reboot and ETC → SETS preset/backup restore. Restoring preferences does not generate notes. Values are validated and clamped to the current panel's page capacity when opening the app. Payload: three bytes, version 1.
 
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
+
+Displayed app names are independent of stable firmware IDs, source folders and build flags; those remain unchanged so existing preferences and build profiles keep working.

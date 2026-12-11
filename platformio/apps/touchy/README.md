@@ -1,4 +1,4 @@
-# TCHY — Five-pad live instrument
+# TOUCHYCAT — Five-pad live instrument
 
 Touchy turns touch pads 1–5 into live triggers for sample voices 1–5. It owns the
 pad mapping, last-played-voice parameter controls, recording gestures and animated
@@ -103,3 +103,5 @@ The enabled home-app state, last pad/voice and all five pad velocities survive r
 The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.
 
 TOUCHY sets `APP_FLAG_CUSTOM_TOUCH1` because touch 1 is its first voice pad. This overrides the framework's normal touch-1 exit gesture.
+
+Displayed app names are independent of stable firmware IDs, source folders and build flags; those remain unchanged so existing preferences and build profiles keep working.
