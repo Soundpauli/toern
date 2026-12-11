@@ -20,7 +20,7 @@ Mode appsLauncherMode = {
 };
 
 bool toernRegisterApp(ToernApp *app) {
-  if (!app || !app->id || (!app->mode && !app->onLaunch)) return false;
+  if (!app || !app->id || (!app->mode && !app->onLaunch && !app->onBackgroundLoop)) return false;
   for (int i = 0; i < g_registeredAppCount; i++) {
     if (g_registeredApps[i] == app) return true;
   }
@@ -215,6 +215,15 @@ FLASHMEM bool toernAppDrawForeground() {
   return true;
 }
 
+void toernAppServiceBackground() {
+  for (int i = 0; i < g_registeredAppCount; i++) {
+    ToernApp *app = g_registeredApps[i];
+    if (app && (app->flags & APP_FLAG_BACKGROUND_SERVICE) && app->onBackgroundLoop) {
+      app->onBackgroundLoop();
+    }
+  }
+}
+
 // =============================================================================
 // APPS Launcher Screen (browse & open any registered app)
 // =============================================================================
@@ -240,8 +249,19 @@ static ToernApp *appsLauncherAt(int visibleIdx) {
 
 FLASHMEM void showAppsLauncher() {
   const int count = appsLauncherCount();
+  static int lastSel = -2;
   if (count <= 0) {
-    switchMode(&menu);
+    if (lastSel != -1) {
+      lastSel = -1;
+      FastLEDclear();
+      drawText("NONE", 2, 10, UI_RED);
+      drawText("EXIT", 2, 3, UI_WHITE);
+      Encoder[0].writeRGBCode(0x000000);
+      Encoder[1].writeRGBCode(0x000000);
+      Encoder[2].writeRGBCode(0x000000);
+      Encoder[3].writeRGBCode(0xFFFFFF);
+      FastLEDshow();
+    }
     return;
   }
   appsLauncherMode.maxValues[3] = (unsigned int)(count - 1);
@@ -249,7 +269,6 @@ FLASHMEM void showAppsLauncher() {
   ToernApp *app = appsLauncherAt(sel);
   if (!app) return;
 
-  static int lastSel = -1;
   if (sel != lastSel) {
     lastSel = sel;
     FastLEDclear();
@@ -277,6 +296,8 @@ FLASHMEM void handleAppsLauncherButtons(const uint8_t states[NUM_ENCODERS]) {
       const int sel = constrain((int)appsLauncherMode.pos[3], 0, count - 1);
       ToernApp *app = appsLauncherAt(sel);
       if (app) toernLaunchApp(app);
+    } else {
+      switchMode(&menu);
     }
     return;
   }
@@ -469,6 +490,7 @@ FLASHMEM void appOpenModeSetting(int settingId) {
 // Built-in Sequencer / Generator Apps: SONG, AGEN, AUTO
 // =============================================================================
 
+#if TOERN_APP_SONG
 FLASHMEM static void handleSongAppButtons(const uint8_t states[NUM_ENCODERS]) {
   const int songPos = constrain((int)songMode.pos[3], 1, 64);
   const int selectedPattern = constrain((int)songMode.pos[1], 1, 16);
@@ -507,10 +529,13 @@ ToernApp songApp = {
   handleSongAppButtons,
   nullptr,
   nullptr,
+  nullptr,
   nullptr
 };
 TOERN_REGISTER_APP(songApp);
+#endif
 
+#if TOERN_APP_AGEN
 FLASHMEM static void launchAgenApp() {
   appOpenModeSetting(69);
 }
@@ -530,10 +555,13 @@ ToernApp agenApp = {
   nullptr,
   nullptr,
   nullptr,
+  nullptr,
   nullptr
 };
 TOERN_REGISTER_APP(agenApp);
+#endif
 
+#if TOERN_APP_AUTO
 FLASHMEM static void launchAutoApp() {
   appOpenModeSetting(15);
 }
@@ -553,6 +581,8 @@ ToernApp autoApp = {
   nullptr,
   nullptr,
   nullptr,
+  nullptr,
   nullptr
 };
 TOERN_REGISTER_APP(autoApp);
+#endif

@@ -7690,7 +7690,7 @@ void loop() {
   checkMidi();  // Process MIDI early in loop for lower latency
   serviceMidiTransportUi();
   updateExternalOneBlink();
-  launchpadHostService();  // USB-host Launchpad mixer (isolated from TRS MIDI)
+  toernAppServiceBackground();  // Background app services (e.g. Launchpad USB-host app)
   serviceIdlePolySynthVoices();
   serviceSynthLfo();
   serviceAutogen();

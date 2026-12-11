@@ -87,6 +87,7 @@ static ToernApp myApp = {
   myAppOnButtons,                        // onButtons
   nullptr,                               // onConsumeButton
   myAppOnTouches,                        // onTouches
-  nullptr                                // onAllowFastRecordHold
+  nullptr,                               // onAllowFastRecordHold
+  nullptr                                // onBackgroundLoop
 };
 TOERN_REGISTER_APP(myApp);

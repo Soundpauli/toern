@@ -1,5 +1,6 @@
 // Five-pad instrument. Sample playback, loading, filters and voice gain all use
 // the existing paths; only this screen and its input mapping are new.
+#if !defined(TOERN_APP_TCHY) || TOERN_APP_TCHY
 static const CRGB touchyPadColors[5] = {
   CRGB(255, 64, 64), CRGB(255, 170, 32), CRGB(64, 255, 128),
   CRGB(64, 128, 255), CRGB(220, 64, 255)
@@ -146,6 +147,40 @@ FLASHMEM void showTouchyMode() {
   FastLEDshow();
 }
 
+// --- Register TCHY as a ToernApp ---
+static void touchyAppEnter() {
+  onTouchyModeEnter();
+  syncTouchyEncoders();
+}
+
+static bool touchyAllowFastRecHold(int enc) {
+  return enc == 0;
+}
+
+ToernApp touchyApp = {
+  "TCHY",
+  "TCHY",
+  CRGB(255, 110, 180),
+  &touchyMode,
+  APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
+      | APP_FLAG_ALLOW_CHILD_SCREENS | APP_FLAG_SHOW_IN_APPS_MENU,
+  nullptr,
+  setTouchyEnabled,
+  touchyAppEnter,
+  nullptr,
+  nullptr,
+  showTouchyMode,
+  handleTouchyButtons,
+  consumeTouchyEntryHold,
+  checkTouchyTouches,
+  touchyAllowFastRecHold,
+  nullptr
+};
+TOERN_REGISTER_APP(touchyApp);
+#else
+FLASHMEM void setTouchyEnabled(bool) {}
+#endif
+
 // Pure cat frame shared by TOUCHY and DEMO; no instrument controls or LED flush.
 FLASHMEM void drawTouchyCatFrame(unsigned long now, CRGB tint) {
   const int phase = (now / 250) % 4;
@@ -209,33 +244,3 @@ FLASHMEM void drawTouchyCatFrame(unsigned long now, CRGB tint) {
     }
   }
 }
-
-// --- Register TCHY as a ToernApp ---
-static void touchyAppEnter() {
-  onTouchyModeEnter();
-  syncTouchyEncoders();
-}
-
-static bool touchyAllowFastRecHold(int enc) {
-  return enc == 0;
-}
-
-ToernApp touchyApp = {
-  "TCHY",
-  "TCHY",
-  CRGB(255, 110, 180),
-  &touchyMode,
-  APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS
-      | APP_FLAG_ALLOW_CHILD_SCREENS | APP_FLAG_SHOW_IN_APPS_MENU,
-  nullptr,
-  setTouchyEnabled,
-  touchyAppEnter,
-  nullptr,
-  nullptr,
-  showTouchyMode,
-  handleTouchyButtons,
-  consumeTouchyEntryHold,
-  checkTouchyTouches,
-  touchyAllowFastRecHold
-};
-TOERN_REGISTER_APP(touchyApp);

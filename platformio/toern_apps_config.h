@@ -1,0 +1,45 @@
+#pragma once
+
+// =============================================================================
+// Toern Compile-Time App Selection Config
+// =============================================================================
+// Override any flag via PlatformIO `build_flags` (e.g. `-D TOERN_APP_TCHY=0`)
+// or from the firmware.toern.live build wizard to compile only the apps you
+// want into the base firmware.
+// =============================================================================
+
+#ifndef TOERN_APP_TCHY
+#define TOERN_APP_TCHY 1
+#endif
+
+#ifndef TOERN_APP_BACK
+#define TOERN_APP_BACK 1
+#endif
+
+#ifndef TOERN_APP_SONG
+#define TOERN_APP_SONG 1
+#endif
+
+#ifndef TOERN_APP_AGEN
+#define TOERN_APP_AGEN 1
+#endif
+
+#ifndef TOERN_APP_AUTO
+#define TOERN_APP_AUTO 1
+#endif
+
+#ifndef TOERN_APP_LAUNCHPAD
+  #ifdef TOERN_LAUNCHPAD_HOST
+    #define TOERN_APP_LAUNCHPAD TOERN_LAUNCHPAD_HOST
+  #else
+    #define TOERN_APP_LAUNCHPAD 1
+  #endif
+#endif
+
+// Keep legacy TOERN_LAUNCHPAD_HOST flag synced with TOERN_APP_LAUNCHPAD.
+#if !TOERN_APP_LAUNCHPAD
+  #undef TOERN_LAUNCHPAD_HOST
+  #define TOERN_LAUNCHPAD_HOST 0
+#elif !defined(TOERN_LAUNCHPAD_HOST)
+  #define TOERN_LAUNCHPAD_HOST 1
+#endif

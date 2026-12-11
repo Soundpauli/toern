@@ -1,4 +1,5 @@
 // BACK: standalone SD transport. No sample lane or PSRAM sample slot is borrowed.
+#if !defined(TOERN_APP_BACK) || TOERN_APP_BACK
 static constexpr unsigned backingMaxEntries = 128;
 static constexpr unsigned backingNameSize = 128;
 DMAMEM static char backingTracks[backingMaxEntries][backingNameSize];
@@ -300,7 +301,9 @@ ToernApp backingApp = {
   handleBackingTrackButtons,
   nullptr,
   checkBackingTrackTouches,
+  nullptr,
   nullptr
 };
 TOERN_REGISTER_APP(backingApp);
 #endif
+#endif // TOERN_APP_BACK

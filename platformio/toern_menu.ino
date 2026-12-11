@@ -11,7 +11,6 @@ extern const char *autogenAssignmentLabel(unsigned);
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
 #define ETC_PAGES_COUNT 6
-#define MODE_PAGES_COUNT 13
 #define ADV_PAGES_COUNT 10
 
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
@@ -182,7 +181,7 @@ MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"SETS", 72, false, nullptr},
   {"RSET", 16, true, "MODE"}
 };
-MenuPage modePages[MODE_PAGES_COUNT] = {
+MenuPage modePages[] = {
   {"FLOW", 10, false, nullptr},
   {"PMOD", 9, false, nullptr},
   {"LOOP", 18, false, nullptr},
@@ -190,13 +189,24 @@ MenuPage modePages[MODE_PAGES_COUNT] = {
   {"CHLD", 48, false, nullptr},
   {"IMG", 56, false, nullptr},
   {"PONG", 24, false, nullptr},
+#if TOERN_APP_SONG
   {"SONG", 22, false, nullptr},
+#endif
+#if TOERN_APP_TCHY
   {"TCHY", 63, false, nullptr},
+#endif
+#if TOERN_APP_AUTO
   {"AUTO", 15, true, "PAGES"},
+#endif
+#if TOERN_APP_AGEN
   {"AGEN", 69, false, nullptr},
+#endif
+#if TOERN_APP_BACK
   {"BACK", 70, false, nullptr},
+#endif
   {"APPS", 73, false, nullptr}
 };
+#define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
   {"CRSR", 32, false, nullptr},
   {"LEDS", 23, false, nullptr},

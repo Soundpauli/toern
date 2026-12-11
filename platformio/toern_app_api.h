@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include <FastLED.h>
+#include "toern_apps_config.h"
 
 struct Mode;
 extern Mode appsLauncherMode;
@@ -31,7 +32,9 @@ enum ToernAppFlags : uint16_t {
   // Mutes the main sequencer stereo mix bus while foreground (e.g. standalone WAV player).
   APP_FLAG_MUTE_MAIN_BUS       = 1u << 5,
   // Show in the APPS browser menu (set for all user/LLM apps).
-  APP_FLAG_SHOW_IN_APPS_MENU   = 1u << 6
+  APP_FLAG_SHOW_IN_APPS_MENU   = 1u << 6,
+  // Runs onBackgroundLoop() every loop() tick even while another screen is active (e.g. Launchpad).
+  APP_FLAG_BACKGROUND_SERVICE  = 1u << 7
 };
 
 struct ToernApp {
@@ -52,6 +55,7 @@ struct ToernApp {
   bool (*onConsumeButton)(const uint8_t states[4]);      // Return true to swallow entry-hold release
   void (*onTouches)();                                   // Poll touch pads 0..4 while foreground
   bool (*onAllowFastRecordHold)(int encoderIndex);       // Return true if holding encoderIndex arms fast-rec
+  void (*onBackgroundLoop)();                            // Background service tick (when APP_FLAG_BACKGROUND_SERVICE is set)
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -68,6 +72,7 @@ bool toernAppPausesSequencer();
 bool toernAppOwnsTouchPads();
 bool toernAppAllowsChildScreens();
 bool toernAppMutesMainBus();
+void toernAppServiceBackground();
 void toernLaunchApp(ToernApp *app);
 void toernLaunchAppById(const char *id);
 void toernSetHomeApp(ToernApp *app, bool enabled);

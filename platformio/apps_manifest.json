@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "baseEnv": "teensy41-base",
+  "apps": [
+    {
+      "id": "TCHY",
+      "label": "Touchy 5-Pad Instrument",
+      "kind": "instrument",
+      "flag": "TOERN_APP_TCHY",
+      "defaultEnabled": true,
+      "source": "platformio/toern_touchy.ino",
+      "description": "Five-pad live sample instrument with velocity, octave, reverb, lowcut, and quick fast-record."
+    },
+    {
+      "id": "BACK",
+      "label": "Backing Track Player",
+      "kind": "player",
+      "flag": "TOERN_APP_BACK",
+      "defaultEnabled": true,
+      "source": "platformio/toern_backing.ino",
+      "description": "Standalone SD card WAV backing-track player with folder browser, loop, and auto-next. Disabling frees ~32 KB RAM2."
+    },
+    {
+      "id": "SONG",
+      "label": "Song Arranger",
+      "kind": "sequencer",
+      "flag": "TOERN_APP_SONG",
+      "defaultEnabled": true,
+      "source": "platformio/toern_apps.ino",
+      "description": "64-step pattern chain arranger for full song playback."
+    },
+    {
+      "id": "AGEN",
+      "label": "Live Autogen",
+      "kind": "generator",
+      "flag": "TOERN_APP_AGEN",
+      "defaultEnabled": true,
+      "source": "platformio/toern_generate.ino",
+      "description": "Continuous live pattern evolution and generative performance mode."
+    },
+    {
+      "id": "AUTO",
+      "label": "Auto Song Generator",
+      "kind": "generator",
+      "flag": "TOERN_APP_AUTO",
+      "defaultEnabled": true,
+      "source": "platformio/toern_generate.ino",
+      "description": "One-shot multi-page song generator from your current base pages."
+    },
+    {
+      "id": "LPAD",
+      "label": "Launchpad USB-Host Controller",
+      "kind": "background",
+      "flag": "TOERN_APP_LAUNCHPAD",
+      "defaultEnabled": true,
+      "extraFlags": ["-D TOERN_LAUNCHPAD_HOST=1"],
+      "disabledExtraFlags": ["-D TOERN_LAUNCHPAD_HOST=0"],
+      "source": "platformio/toern_launchpad.ino",
+      "description": "USB-host Novation Launchpad mixer & grid controller. Disabling frees significant RAM1/ITCM headroom."
+    }
+  ]
+}

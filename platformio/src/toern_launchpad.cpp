@@ -1,4 +1,5 @@
 // Novation Launchpad Mini MK3 mixer over Teensy 4.1 USB host.
+#include "../toern_apps_config.h"
 #include "toern_launchpad.h"
 #include "toern_subpattern_visual.h"
 
