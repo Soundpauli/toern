@@ -357,7 +357,7 @@ void drawNoSD() {
   drawNoSD_hasRun = true;  // Mark it as run
 }
 
-void drawBase() {
+FLASHMEM void drawBase() {
   // Cache mute states per frame to avoid repeated getMuteState() calls
   // Use getMuteStateForUI() to show mutes for the edit page (what you're viewing)
   static bool muteCache[maxY];

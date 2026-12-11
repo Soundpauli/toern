@@ -1145,7 +1145,7 @@ const int ALL_CHANNELS[] = { 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14 };
 const int NUM_ALL_CHANNELS = sizeof(ALL_CHANNELS) / sizeof(ALL_CHANNELS[0]);
 
 struct Mode {
-  String name;
+  const char *name;
   unsigned int minValues[4];
   unsigned int maxValues[4];
   unsigned int pos[4];
@@ -2370,15 +2370,6 @@ bool was_not_buttons_0000(const uint8_t prevStates[]) {
   return !was_buttons_0000(prevStates);
 }
 
-// Hash function for String (simple djb2-like hash)
-uint32_t hashString(const String &str) {
-  uint32_t hash = 5381;
-  for (size_t i = 0; i < str.length(); i++) {
-    hash = ((hash << 5) + hash) + str.charAt(i);  // hash * 33 + char
-  }
-  return hash;
-}
-
 static void resetCtrlModeState() {
   ctrlLastChannel = -1;
   ctrlLastVolume = -1;
@@ -2831,7 +2822,7 @@ FLASHMEM void switchMode(Mode *newMode) {
   drawPlayButton();
 }
 
-void checkFastRec() {
+FLASHMEM void checkFastRec() {
   if (touchFillChordConsumed && !fastRecordActive) return;
   if (touchyEnabled) return; // Performance pads never arm the recorder.
   if (SMP_FAST_REC != 2 && sensCountActive) {
@@ -6565,7 +6556,7 @@ static bool handleTouchFillChord(bool first, bool second) {
   return touchFillChordConsumed;
 }
 
-void checkTouchInputs() {
+FLASHMEM void checkTouchInputs() {
   if (currentMode == &backingTrackMode) { checkBackingTrackTouches(); return; }
   if (currentMode == &touchyMode) {
     handleTouchFillChord(false, false);
@@ -7223,7 +7214,7 @@ FLASHMEM void showDoRecord() {
   static unsigned long recordingStartTime = 0;
   static bool playbackActive = false;
   static unsigned long playbackStartTime = 0;
-  static uint32_t lastModeNameHash = 0;
+  static const Mode *lastRecordMode = nullptr;
   static uint32_t lastRecRgb[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
   static uint32_t lastRecRgbMs = 0;
   static float peakHoldLevel = 0.0f;
@@ -7252,9 +7243,8 @@ FLASHMEM void showDoRecord() {
   };
 
   // === MODE ENTRY INITIALIZATION ===
-  uint32_t currentModeNameHash = hashString(currentMode->name);
-  if (currentModeNameHash != lastModeNameHash) {
-    lastModeNameHash = currentModeNameHash;
+  if (currentMode != lastRecordMode) {
+    lastRecordMode = currentMode;
     state = STATE_NORMAL;
     thresholdActive = false;
     playbackActive = false;
@@ -8247,7 +8237,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
   // Enable if monitoring toggle is ON (y==1 only) or ALL (always on), and not in record mode
   static bool drawModeInputMonitorActive = false;
   bool shouldMonitor = false;
-  if (currentMode == &draw && currentMode->name != "RECORD_MODE") {
+  if (currentMode == &draw) {
     if (inputMonitoringState == 1 && GLOB.y == 1) {
       // ON mode: only when y==1
       shouldMonitor = true;
@@ -8266,7 +8256,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     audioInputAmp.gain(1.0f);  // Unity gain, no additional amplification
     mixer_end.gain(3, recInputMonitorGain());
     drawModeInputMonitorActive = true;
-  } else if (drawModeInputMonitorActive && currentMode->name != "RECORD_MODE") {
+  } else if (drawModeInputMonitorActive && currentMode != &recordMode) {
     // Disable monitoring when conditions are no longer met
     extern AudioMixer4Limited mixer_end;
     mixer_end.gain(3, 0.0f);
@@ -8431,9 +8421,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
   } else if (currentMode == &touchyMode) {
     extern void showTouchyMode();
     showTouchyMode();
-  } else if (currentMode->name == "FILTERMODE") {
-    //setFilters();
-
+  } else if (currentMode == &filterMode) {
     setNewFilters();
     static bool resetOverlayWasVisible = false;
     const bool resetOverlayVisible = (int32_t)(filterResetOverlayUntil - millis()) > 0;
@@ -8444,17 +8432,17 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     }
     resetOverlayWasVisible = resetOverlayVisible;
 
-  } else if (currentMode->name == "BPM") {
+  } else if (currentMode == &bpmMode) {
     setBPM();
-  } else if (currentMode->name == "VELOCITY") {
+  } else if (currentMode == &velocity) {
     setVelocity();
   } else if (currentMode == &patternConfirmMode) {
     showPatternConfirmation();
-  } else if (currentMode->name == "LOADSAVE_TRACK") {
+  } else if (currentMode == &loadSaveTrack) {
     showLoadSave();
-  } else if (currentMode->name == "LOADSAVE_PRESET") {
+  } else if (currentMode == &loadSavePreset) {
     showPresetLoadSave();
-  } else if (currentMode->name == "MENU") {
+  } else if (currentMode == &menu) {
     extern bool inLookSubmenu;
     extern bool inRecsSubmenu;
     extern bool inMidiSubmenu;
@@ -8478,15 +8466,15 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     } else {
       showMenu();
     }
-  } else if (currentMode->name == "SET_SAMPLEPACK") {
+  } else if (currentMode == &set_SamplePack) {
     showSamplePack();
-  } else if (currentMode->name == "SET_WAV") {
+  } else if (currentMode == &set_Wav) {
     if (isRecording) { /* Do Nothing */
     }                  // Avoid return here if FastLEDshow is needed
     else { showWave(); }
-  } else if (currentMode->name == "RECORD_MODE") {
+  } else if (currentMode == &recordMode) {
     showDoRecord();
-  } else if (currentMode->name == "NOTE_SHIFT") {
+  } else if (currentMode == &noteShift) {
     shiftNotes();
     drawBase();
     drawTriggers();
@@ -8494,11 +8482,11 @@ if (SMP.filter_settings[8][ACTIVE]>0){
       //filtercheck
       drawTimer();
     }
-  } else if (currentMode->name == "NEW_FILE") {
+  } else if (currentMode == &newFileMode) {
     showNewFileMode();
-  } else if (currentMode->name == "SUBPATTERN") {
+  } else if (currentMode == &subpatternMode) {
     switchSubPattern();
-  } else if (currentMode->name == "SONGMODE") {
+  } else if (currentMode == &songMode) {
     extern void showSongMode();
     showSongMode();
   }

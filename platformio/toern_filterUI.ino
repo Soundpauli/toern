@@ -122,7 +122,7 @@ void drawSliderName(uint8_t x0, uint8_t x1, const char* name, CRGB filtercol) {
   drawText(name, tx, 12, filtercol);
 }
 
-void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const SliderDefEntry& meta) {
+FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const SliderDefEntry& meta) {
   // Special case: Channel 11 WAVE slider (encoder 0) should be at x=6
   uint8_t chan = GLOB.currentChannel;
   uint8_t x;

@@ -1217,7 +1217,7 @@ void flushAudioQueueToRAM() {
   }
 }
 
-void stopFastRecord() {
+FLASHMEM void stopFastRecord() {
   if (!fastRecordActive) return;
   // CRITICAL: Disable audio input first to stop new data from entering queue
   mixer_end.gain(3, 0.0);

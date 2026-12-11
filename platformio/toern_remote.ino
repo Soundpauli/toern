@@ -111,7 +111,7 @@ FLASHMEM static void remoteReplyState(unsigned long id) {
       "\"mode\":\"%s\",\"menu_setting\":%d,\"cursor\":{\"x\":%u,\"y\":%u,\"page\":%u},"
       "\"voice\":%u,\"playing\":%s,\"bpm\":%lu.%03lu,\"kit\":%u,\"browsed_kit\":%u,"
       "\"fn\":%s,\"pending_turns\":%s,\"turn_error\":%s,\"positions\":[%u,%u,%u,%u],\"buttons\":[",
-      VERSION, currentMode->name.c_str(), currentMode == &menu ? getCurrentMenuMainSetting() : -1,
+      VERSION, currentMode->name, currentMode == &menu ? getCurrentMenuMainSetting() : -1,
       GLOB.x, GLOB.y, GLOB.page, GLOB.currentChannel, isNowPlaying ? "true" : "false",
       bpmMilli / 1000u, bpmMilli % 1000u, samplePackID, SMP.pack, fnHeld ? "true" : "false",
       remoteInput.pending() ? "true" : "false", remoteTurnFault ? "\"ENCODER_IO\"" : "null", currentMode->pos[0], currentMode->pos[1],
