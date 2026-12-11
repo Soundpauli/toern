@@ -24,6 +24,7 @@ Apps are C++ modules compiled into the Teensy firmware. Adding an app requires r
 | A standalone audio player, looper, or DSP source | Connect one app-owned stereo `AudioStream` to headphone and USB output; prepare exclusive playback; mute the sequencer mix | Own the decoder, files, buffering, audio graph, transport, and all player UI. Only one app stereo output reservation at a time |
 | A USB/external controller integration | Shared cursor/note/transport/mute/volume/subpattern operations and optional controller events/overlay | Own the hardware protocol and feedback. One controller provider; LPAD uses it in the full build |
 | A background service without a screen | `onBackgroundLoop` and `APP_FLAG_BACKGROUND_SERVICE` | Omit `APP_FLAG_SHOW_IN_APPS_MENU` for a headless service. Keep work short; background ticks depend on the host loop path |
+| An optional background instrument over the stock UI | `onBackgroundLoop`, `onTouchMask`, and `appTriggerVoice` | Keep enable state in the app; reserve only the needed pads and yield to other foreground apps. Nonselecting audition preserves the stock voice/cursor |
 | App-owned files, MIDI, hardware peripherals, or custom synthesis | Arduino/Teensy SDK and configured libraries, such as `SD`/`File`, Teensy Audio, and USB host support in suitable builds | These are lower-level SDKs, not additional app-service wrappers. Respect existing SD, MIDI, I²C, timer, pin, and audio ownership |
 
 ## Pick an interface
@@ -55,7 +56,7 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 
 | Example | Useful when building |
 | --- | --- |
-| [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal foreground-only app: touch 4 triggers channel 13 at C4 using public APIs |
+| [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available |
 | [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
 | [TCHY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
 | [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |

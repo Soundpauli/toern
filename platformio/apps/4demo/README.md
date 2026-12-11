@@ -1,27 +1,43 @@
 # 4Demo — minimal touch instrument
 
-Open **MENU → APPS → 4Demo**. Touch 4 plays channel 13 at its home pitch, C4,
-with velocity 127. Each new press triggers one note; holding the pad does not
-retrigger it. A pad already held when entering must be released first.
-Other touch pads do nothing. Press or hold encoder 4 to return to APPS.
+Open **MENU → APPS → 4Demo** and turn or press encoder 3 to switch ON/OFF
+(OFF at boot). Press or hold encoder 4 to return to APPS. ON stays enabled when
+leaving the app screen, so you can return to the stock grid, menus and controls.
 
-The app pauses the sequencer while active and has no background callbacks.
+While ON, touch 4 plays channel 13 at its home pitch, C4,
+with velocity 127. Each new press triggers one note; holding the pad does not
+retrigger it. A pad already held when enabling or resuming must be released first.
+Only touch 4 is reserved from stock actions while ON; other stock pads, encoders,
+transport and drawing remain available outside the app's settings screen.
+Turning OFF restores stock touch 4 after release. Another foreground app takes
+priority: 4Demo suspends its note trigger and pad reservation until that app exits.
+
+The app runs through `onBackgroundLoop` and never pauses the sequencer. Opening
+its controls also preserves an active performance provider. `appTriggerVoice`
+plays the note without changing the selected stock voice or cursor.
 Notes use channel 13's existing synth patch, tuning, volume, effects and envelope;
 they decay/release through the normal audition path rather than following touch
 duration. It does not write notes into the pattern or change the patch.
 
-All app code and graphics live here. `enterFourDemo()` initializes held inputs;
-`fourDemoTouches()` detects touch-4 presses; `fourDemoButtons()` handles exit and
-ignores the launcher button until released. `drawFourDemo()` draws the cyan
-`4Demo` title, a white `13C4` label that turns green while touched, and one blue
-encoder-4 return indicator, at about 30 FPS. Small displays clip the title.
+All app code and graphics live here. `enterFourDemo()` initializes held inputs
+and controls; `syncFourDemo()` applies ON/OFF changes. `fourDemoRunsHere()` checks
+enabled state and foreground priority; `fourDemoTouchMask()` reserves pad 3
+(human touch 4) using the host's generic `onTouchMask` callback.
+`fourDemoTouches()` detects press edges from foreground/background ticks;
+`fourDemoButtons()` handles toggle/exit and ignores the launcher button until
+released. `drawFourDemo()` draws the cyan `4Demo` title, green ON/red OFF value,
+one encoder-3 state indicator and one blue encoder-4 return indicator, at about
+30 FPS. It draws nothing over the stock UI in the background. Small displays
+clip the title.
 
 Framework APIs: `Mode`, `ToernApp`, `TOERN_REGISTER_APP`, `appReadTouch`,
-`appSyncTouch`, `appPlayVoice`, `appVoicePitchRow`, `appButtonHeld`,
-`appIsPlaying`, `appPause`,
+`appTriggerVoice`, `appVoicePitchRow`, `appButtonHeld`, `appGetEncoder`,
+`appSetEncoder`, `toernActiveApp`,
 `appExitToApps`, `appClearLeds`, `appDrawText`, `appDrawIndicator`, `appShowLeds`.
 It also uses `elapsedMillis` and the shared UI palette. No private framework
-globals, audio engine, storage format or new framework functions are introduced.
+globals, audio engine or storage format are introduced. The generic framework
+adds nonselecting voice audition and optional background touch reservation;
+4Demo's enable state, gestures and UI remain in this folder.
 
 Build only this app:
 

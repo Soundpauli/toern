@@ -1,5 +1,6 @@
 // Shared state survives screen changes; a held pad never becomes a fresh touch.
-bool readDebouncedTouch(int index) {
+static uint8_t appCapturedTouchHolds = 0;
+bool readDebouncedTouchRaw(int index) {
   static TouchDebouncer pads[5];
   if (index < 0 || index >= 5) return false;
   static const int pins[5] = {SWITCH_1, SWITCH_2, SWITCH_3, SWITCH_4, SWITCH_5};
@@ -17,5 +18,16 @@ bool readDebouncedTouch(int index) {
 #if TOERN_REMOTE_CONTROL
   raw = raw || remoteTouchHeld(index);
 #endif
-  return pads[index].update(raw, (uint32_t)millis());
+  const bool held = pads[index].update(raw, (uint32_t)millis());
+  const uint8_t bit = 1u << index;
+  if (held && toernAppClaimsTouch(index)) appCapturedTouchHolds |= bit;
+  if (!held) appCapturedTouchHolds &= ~bit;
+  return held;
+}
+
+// Stock gestures never see a reserved press, including its held-input handover
+// when an overlay is disabled. App readers still get the physical held state.
+bool readDebouncedTouch(int index) {
+  if (index < 0 || index > 4) return false;
+  return readDebouncedTouchRaw(index) && !(appCapturedTouchHolds & (1u << index));
 }

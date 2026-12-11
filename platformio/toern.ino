@@ -705,6 +705,7 @@ static bool touchFillChordConsumed = false;
 static bool handleTouchFillChord(bool first, bool second);
 static bool pollTouchFillChord();
 bool readDebouncedTouch(int index);
+bool readDebouncedTouchRaw(int index);
 static bool bypassModeSwitchDebounce = false;
 static bool touch1ModeTogglePending = false;
 static bool touch1ModeToggleToSingle = false;
@@ -6335,6 +6336,7 @@ static void scheduleTouch1ModeToggle(bool toSingle, unsigned long now);
 void enterSingleModeDirect();
 void exitDrawFromSingleDirect();
 static void triggerCurrentVoiceAudition(int pitchRow, int auditionVelocity = -1);
+static void triggerVoiceAudition(int ch, int pitchRow, int auditionVelocity);
 
 // Capacitive pads use 4+5; the external panel uses buttons C+D.
 static bool pollTouchFillChord() {
@@ -10351,7 +10353,10 @@ void playFillNote() {
 // Play currentChannel through the normal voice path (filters/effects), without
 // writing the grid. pitchRow selects sample/synth pitch (base or cursor Y).
 static void triggerCurrentVoiceAudition(int pitchRow, int auditionVelocity) {
-  const int ch = (int)GLOB.currentChannel;
+  triggerVoiceAudition((int)GLOB.currentChannel, pitchRow, auditionVelocity);
+}
+
+static void triggerVoiceAudition(int ch, int pitchRow, int auditionVelocity) {
   if (!isSingleModeChannelAllowed(ch) || isChildVoiceDisabled(ch)) return;
 
   const int row = (pitchRow >= 1) ? pitchRow : basePitchRowForChannel(ch);

@@ -78,6 +78,9 @@ struct ToernApp {
   void (*onEditorDraw)() = nullptr;                      // Draw overlay into the editor frame; do not flush
   void (*onPlayheadDraw)(unsigned column, unsigned page, const ToernPlayheadHit *hits, uint8_t count) = nullptr;
   void (*onSettingsLoaded)() = nullptr;                  // Reload app-owned preferences after boot/preset restore
+  // Background input overlay: bit 0..4 reserves that pad from stock actions.
+  // Return a mask from app state/context only; do not poll inputs in this callback.
+  uint8_t (*onTouchMask)() = nullptr;
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -92,6 +95,7 @@ bool toernAppHasFlag(uint16_t flag);
 bool toernAppIsExclusive();
 bool toernAppPausesSequencer();
 bool toernAppOwnsTouchPads();
+bool toernAppClaimsTouch(int pad);
 bool toernAppAllowsChildScreens();
 bool toernAppMutesMainBus();
 void toernAppServiceBackground();
@@ -131,6 +135,8 @@ void appSetEncoderColor(int enc, uint32_t rgb);
 
 // --- Audio & Voices (1..8 = samples, 11 = poly synth, 13..14 = mono synths) ---
 void appPlayVoice(int voice, int pitch, int velocity = 100);
+// Audition without changing the selected stock voice or cursor.
+void appTriggerVoice(int voice, int pitch, int velocity = 100);
 void appStopVoice(int voice);
 void appSetVoiceVolume(int voice, int vol);
 void appSetVoiceFilter(int voice, int filterType, int value);

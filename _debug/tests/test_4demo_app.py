@@ -1,4 +1,4 @@
-"""Exercise the actual minimal app and foreground touch-dispatch boundary."""
+"""Exercise the background app, real touch routing and nonselecting voice API."""
 from pathlib import Path
 import subprocess
 import sys
@@ -6,79 +6,132 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 host = (root / 'platformio/toern_apps.ino').read_text()
-start = host.index('FLASHMEM bool toernAppHandleTouches()')
-dispatch = host[start:host.index('\n}', start) + 2]
+main = (root / 'platformio/toern.ino').read_text()
+def function(source, prefix):
+    start = source.index(prefix)
+    end = source.index('{', start) + 1
+    depth = 1
+    while depth:
+        depth += (source[end] == '{') - (source[end] == '}')
+        end += 1
+    return source[start:end]
+
+dispatch = '\n'.join(function(host, signature) for signature in [
+    'bool toernAppClaimsTouch(', 'void toernAppServiceBackground()',
+    'FLASHMEM bool toernAppHandleTouches()', 'bool appReadTouch(',
+])
+voice = '\n'.join([
+    function(main, 'static inline int basePitchRowForChannel('),
+    function(host, 'int appVoicePitchRow('),
+    function(main, 'static void triggerVoiceAudition(int ch, int pitchRow, int auditionVelocity) {'),
+    function(host, 'void appTriggerVoice('),
+])
+reader = (root / 'platformio/toern_touch_input.ino').read_text()
 code = r'''
 #include "toern_app_api.h"
+#include "toern_touch_input.h"
 #include <cassert>
 #include <string>
 #include <vector>
-bool touches[5] = {}, buttons[4] = {}, active = false;
-bool playing = true;
-ToernApp *registered = nullptr;
-unsigned notes = 0, exits = 0, frames = 0;
-int lastVoice = -1, lastRow = -1, lastVelocity = -1;
-std::vector<std::string> labels;
-std::vector<int> indicators;
-bool toernRegisterApp(ToernApp *app) { registered = app; return true; }
-ToernApp *toernActiveApp() { return active ? registered : nullptr; }
-bool handleTouchFillChord(bool, bool) { return false; }
-bool appReadTouch(int pad) { assert(pad >= 0 && pad < 5); return touches[pad]; }
-bool appButtonHeld(int enc) { return buttons[enc]; }
-bool appIsPlaying() { return playing; }
-void appPause() { playing = false; }
-void appSyncTouch(int pad, bool held) { assert(pad == 3 && held == touches[3]); }
-int appVoicePitchRow(int voice) { assert(voice == 13); return 14; }
-void appPlayVoice(int voice, int row, int velocity) {
-  assert(active); ++notes; lastVoice = voice; lastRow = row; lastVelocity = velocity;
+constexpr int SWITCH_1=0,SWITCH_2=1,SWITCH_3=2,SWITCH_4=3,SWITCH_5=4;
+constexpr int BUTTON_A=10,BUTTON_B=11,BUTTON_C=12,BUTTON_D=13,LOW=0,touchThreshold=45;
+bool exttouch=false,buttons[4]={},playing=true;
+int readings[5]={};
+int fastTouchRead(int pin){return readings[pin];}
+int digitalReadFast(int){return 1;}
+ToernApp *registered=nullptr,*g_registeredApps[1]={};int g_registeredAppCount=0;
+Mode stockMode={"DRAW",{},{},{},{}},otherMode={"OTHER",{},{},{},{}};
+Mode *currentMode=&stockMode;
+ToernApp otherApp={"OTHER","OTHER",UI_CYAN,&otherMode,APP_FLAG_OWN_TOUCH_PADS};
+unsigned notes=0,stockNotes=0,exits=0,frames=0;
+int lastVoice=-1,lastRow=-1,lastVelocity=-1,defaultVelocity=100;
+struct {int currentChannel=2,y=7;} GLOB;
+std::vector<std::string> labels;std::vector<int> indicators;
+bool toernRegisterApp(ToernApp *app){registered=app;g_registeredApps[0]=app;g_registeredAppCount=1;return true;}
+ToernApp *toernActiveApp(){return currentMode==&otherMode?&otherApp:registered&&currentMode==registered->mode?registered:nullptr;}
+bool handleTouchFillChord(bool,bool){return false;}
+bool appButtonHeld(int enc){return buttons[enc];}
+int appGetEncoder(int enc){return currentMode->pos[enc];}
+void appSetEncoder(int enc,int n){currentMode->pos[enc]=constrain(n,(int)currentMode->minValues[enc],(int)currentMode->maxValues[enc]);}
+void appExitToApps(){++exits;currentMode=&stockMode;}
+void appClearLeds(){labels.clear();indicators.clear();}
+void appDrawText(const char *text,int,int,CRGB){labels.push_back(text);}
+void appDrawIndicator(char,char,int enc){indicators.push_back(enc);}
+void appShowLeds(){++frames;}
+bool isSingleModeChannelAllowed(int ch){return (ch>=1&&ch<=8)||ch==11||ch==13||ch==14;}
+bool isChildVoiceDisabled(int){return false;}
+void noteUserActivity(){}void onNoteTriggered(int){}
+bool isChannelSampleReloadBusy(unsigned){return false;}
+int samplePitchForNote(const Note&,int,int row){return row;}
+int sampleVoiceOctaveSemis(int){return 0;}
+void triggerSamplerVoice(int,int,int,bool){}
+int ch11PitchForNote(const Note&,int row){return row;}
+void playSound(int,int,int){}
+void playSynth(int voice,int row,int velocity,bool persistent){
+  assert(!persistent);++notes;lastVoice=voice;lastRow=row;lastVelocity=velocity;
 }
-void appExitToApps() { ++exits; active = false; }
-void appClearLeds() { labels.clear(); indicators.clear(); }
-void appDrawText(const char *text, int, int, CRGB) { labels.push_back(text); }
-void appDrawIndicator(char, char, int enc) { indicators.push_back(enc); }
-void appShowLeds() { ++frames; }
+READER
 DISPATCH
+VOICE
 #include "apps/4demo/toern_app_4demo.ino"
-void enter() { active = true; registered->onEnter(); }
-void button(int state) { uint8_t states[4] = {0, 0, 0, (uint8_t)state}; registered->onButtons(states); }
-int main() {
-  assert(registered == &fourDemoApp);
-  assert(std::string(registered->menuLabel) == "4Demo");
-  assert(registered->flags & APP_FLAG_SHOW_IN_APPS_MENU);
-  assert(registered->flags & APP_FLAG_OWN_TOUCH_PADS);
-  assert(registered->flags & APP_FLAG_PAUSE_SEQUENCER);
-  assert(!registered->onBackgroundLoop && !registered->onEditorLoop);
-  // Inactive apps do not receive touch callbacks.
-  touches[3] = true; assert(!toernAppHandleTouches()); assert(notes == 0);
-  // Entry with a held pad must not trigger until a fresh press.
-  enter(); assert(!playing); assert(toernAppHandleTouches()); assert(notes == 0);
-  touches[3] = false; toernAppHandleTouches();
-  for (int pad : {0, 1, 2, 4}) {
-    touches[pad] = true; toernAppHandleTouches();
-    touches[pad] = false; toernAppHandleTouches();
+bool stockHeld[5]={},stockLast4=false;
+void tick(){
+  toernAppServiceBackground();
+  if(!toernAppHandleTouches()){
+    for(int p=0;p<5;++p)stockHeld[p]=readDebouncedTouch(p);
+    if(stockHeld[3]&&!stockLast4)++stockNotes;
+    stockLast4=stockHeld[3];
   }
-  assert(notes == 0);
-  touches[3] = true; toernAppHandleTouches();
-  assert(notes == 1 && lastVoice == 13 && lastRow == 14 && lastVelocity == 127);
-  for (int i = 0; i < 10; ++i) toernAppHandleTouches();
-  assert(notes == 1);
-  touches[3] = false; toernAppHandleTouches();
-  touches[3] = true; toernAppHandleTouches(); assert(notes == 2);
-  registered->onDraw();
-  assert(frames == 1 && (labels == std::vector<std::string>{"4Demo", "13C4"}));
-  assert(indicators == std::vector<int>{4});
-  // Swallow the launcher press/release, then E4 exits into APPS.
-  buttons[3] = true; button(1); assert(exits == 0);
-  buttons[3] = false; button(9); assert(exits == 0);
-  button(0); button(1); assert(exits == 1 && !active);
-  touches[3] = false; assert(!toernAppHandleTouches());
-  touches[3] = true; assert(!toernAppHandleTouches()); assert(notes == 2);
-  enter(); toernAppHandleTouches(); assert(notes == 2);
-  touches[3] = false; toernAppHandleTouches();
-  touches[3] = true; toernAppHandleTouches(); assert(notes == 3);
-  button(0); button(2); assert(exits == 2 && !active);
+  assert(GLOB.currentChannel==2&&GLOB.y==7&&playing);
 }
-'''.replace('DISPATCH', dispatch)
+void pad(int p,bool held){readings[p]=held?100:0;tick();clockMs+=held?10:30;tick();}
+void enter(){currentMode=registered->mode;registered->onEnter();}
+void button(int enc,int state=1){uint8_t states[4]={};if(enc>=0)states[enc]=state;registered->onButtons(states);}
+void releaseEntry(){button(-1);}
+int main(){
+  assert(registered==&fourDemoApp&&std::string(registered->menuLabel)=="4Demo");
+  assert(registered->flags&APP_FLAG_BACKGROUND_SERVICE);
+  assert(registered->flags&APP_FLAG_KEEP_PERFORMANCE);
+  assert(!(registered->flags&(APP_FLAG_PAUSE_SEQUENCER|APP_FLAG_EXCLUSIVE_LOOP|APP_FLAG_STAY_HOME)));
+  assert(!fourDemoEnabled&&!toernAppClaimsTouch(3));
+  assert(!toernAppClaimsTouch(-1)&&!toernAppClaimsTouch(5));
+  // OFF preserves normal stock touch 4.
+  pad(3,true);assert(stockNotes==1&&notes==0);pad(3,false);
+  enter();buttons[3]=true;button(3);assert(exits==0);
+  buttons[3]=false;button(3,9);assert(exits==0);releaseEntry();
+  // Enabling with a held pad does not synthesize a fresh note.
+  pad(3,true);button(2);assert(fourDemoEnabled&&toernAppClaimsTouch(3));
+  tick();assert(notes==0);pad(3,false);pad(3,true);
+  assert(notes==1&&lastVoice==13&&lastRow==14&&lastVelocity==127);
+  for(int n=0;n<10;++n)tick();assert(notes==1);
+  registered->onDraw();assert(frames==1);
+  assert((labels==std::vector<std::string>{"4Demo","ON"}));
+  assert((indicators==std::vector<int>{3,4}));
+  // Exiting leaves ON active on top of the stock editor.
+  button(3);assert(exits==1&&toernActiveApp()==nullptr&&fourDemoEnabled);
+  tick();assert(notes==1&&!stockHeld[3]&&stockNotes==1);
+  pad(3,false);pad(3,true);assert(notes==2&&stockNotes==1);
+  pad(3,false);
+  for(int p:{0,1,2,4}){
+    pad(p,true);assert(stockHeld[p]&&!toernAppClaimsTouch(p));pad(p,false);
+  }
+  // Background overlay yields to another foreground app and resumes without
+  // retriggering a pad already held across the screen transition.
+  currentMode=&otherMode;tick();assert(!toernAppClaimsTouch(3));
+  pad(3,true);assert(appReadTouch(3)&&notes==2);
+  currentMode=&stockMode;tick();assert(notes==2&&!stockHeld[3]);
+  pad(3,false);pad(3,true);assert(notes==3);
+  // OFF while held must not leak a phantom stock press on exit.
+  enter();releaseEntry();button(2);assert(!fourDemoEnabled);
+  button(3,2);tick();assert(!stockHeld[3]&&notes==3);
+  const auto stockBefore=stockNotes;
+  pad(3,false);pad(3,true);assert(stockNotes==stockBefore+1&&notes==3);pad(3,false);
+  // Encoder rotation also enables the overlay; existing transport/selection survive.
+  enter();releaseEntry();appSetEncoder(2,1);registered->onDraw();assert(fourDemoEnabled);
+  button(3);pad(3,true);assert(notes==4);
+  appTriggerVoice(0,14,127);appTriggerVoice(15,14,127);assert(notes==4);
+}
+'''.replace('READER', reader).replace('DISPATCH', dispatch).replace('VOICE', voice)
 with tempfile.TemporaryDirectory() as folder:
     tmp = Path(folder)
     (tmp / 'test.cpp').write_text(code)
@@ -87,4 +140,4 @@ with tempfile.TemporaryDirectory() as folder:
                     '-I', str(root / '_debug/tests/fixtures/backing_track'),
                     '-I', str(root / 'platformio'), str(tmp / 'test.cpp'), '-o', str(tmp / 'test')], check=True)
     subprocess.run([str(tmp / 'test')], check=True)
-print('PASS: 4Demo foreground-only touch 4, channel 13/C4, press edges, entry holds, single indicator and APPS exit.')
+print('PASS: 4Demo background ON/OFF, CH13/C4, stock touch isolation, held-input handover, other-app priority, unchanged selected voice/cursor/transport, indicators and APPS exit.')

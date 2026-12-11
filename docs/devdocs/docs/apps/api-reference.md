@@ -45,6 +45,7 @@ Define a static `Mode` and `ToernApp`, then use `TOERN_REGISTER_APP(appVariable)
 | `bool toernAppIsExclusive()` | Foreground app has `EXCLUSIVE_LOOP` |
 | `bool toernAppPausesSequencer()` | Active/home app has `PAUSE_SEQUENCER` |
 | `bool toernAppOwnsTouchPads()` | Foreground app has `OWN_TOUCH_PADS` |
+| `bool toernAppClaimsTouch(int pad)` | Any registered `BACKGROUND_SERVICE` app reserves this pad via `onTouchMask`; invalid pads return false. Host input routing uses this; app callbacks decide their own enable/context policy |
 | `bool toernAppAllowsChildScreens()` | Active/home app has `ALLOW_CHILD_SCREENS` |
 | `bool toernAppMutesMainBus()` | Foreground app has `MUTE_MAIN_BUS` |
 | `void toernAppServiceBackground()` | **Host dispatcher:** invoke eligible apps' background callbacks. The framework calls this; apps should not duplicate dispatch |
@@ -79,7 +80,7 @@ Indicator sizes: `'S'` small, `'M'` medium, `'L'` large, `'C'` cross; widths ada
 
 | Signature | Behavior |
 | --- | --- |
-| `bool appReadTouch(int pad)` | Debounced held state for pad `0..4`; invalid pad returns false |
+| `bool appReadTouch(int pad)` | Physical debounced held state for pad `0..4`, including pads reserved by a background app; invalid pad returns false. Stock input readers hide reserved presses until release |
 | `int appGetEncoder(int enc)` | Position in the current mode for encoder `0..3` |
 | `void appSetEncoder(int enc, int value)` | Clamp to current mode limits, update its position and hardware counter |
 | `void appSetEncoderRange(int enc, int minimum, int maximum, int value)` | Update current mode and hardware limits/position; minimum must be nonnegative and maximum at least minimum |
@@ -99,6 +100,7 @@ These operations act on shared instrument voices. App ownership does not allocat
 | Signature | Behavior |
 | --- | --- |
 | `void appPlayVoice(int voice, int pitch, int velocity = 100)` | Select the voice and audition it. **Pitch is the internal grid row**, not a MIDI-note number; use `appVoicePitchRow(voice)` for natural pitch |
+| `void appTriggerVoice(int voice, int pitch, int velocity = 100)` | Audition through the same voice/FX path without changing the selected voice or cursor. Suitable for background instruments. Uses the same grid-row pitch and shared voice settings as `appPlayVoice` |
 | `void appStopVoice(int voice)` | Send the existing base-pitch stop operation; not an all-notes-off/panic for a polyphonic voice |
 | `int appVoicePitchRow(int voice)` | Natural grid row (`voice + 1` for supported voices), or `-1` for unsupported voices |
 | `void appTriggerGridNote(unsigned step, unsigned row, bool allowMuted = false)` | Audition a stored grid cell, preserving its note properties. Validates steps `1..256` and rows `1..16`; `allowMuted` permits explicit retriggering of muted cells, as PONG does |

@@ -148,8 +148,21 @@ All callbacks are optional; use `nullptr` for unused fields. Ordinary app callba
 | `void onEditorDraw()` | Optional overlay renderer inside a shared DRAW/SINGLE frame; write pixels without clearing/flushing the whole frame. PONG uses these two callbacks for its app-owned engine |
 | `void onPlayheadDraw(unsigned column, unsigned page, const ToernPlayheadHit *hits, uint8_t count)` | Draw-time notification of visible, audible playhead hits. Borrowed hit array, valid only during the callback; column/page zero signals a hidden playhead. FIRE owns its filtering, fresh-column detection and particle rendering |
 | `void onSettingsLoaded()` | Reload app-owned preferences after boot or shared settings/preset restore. It can run before hardware initialization: read/update settings state without drawing or accessing hardware |
+| `uint8_t onTouchMask()` | Optional background pad reservation for apps with `BACKGROUND_SERVICE`: bits 0–4 hide those pads from stock gestures. Return app state/context only; do not read touches or cause side effects here. `appReadTouch` still exposes physical input to apps |
 
-The four editor/settings callbacks are trailing fields defaulted to `nullptr`, so the minimal descriptor above can omit them. They do not require a separate controller-provider slot or a visible foreground app screen.
+The editor/settings callbacks and `onTouchMask` are trailing fields defaulted to `nullptr`, so the minimal descriptor above can omit them. They do not require a separate controller-provider slot or a visible foreground app screen.
+
+For an app that runs on top of stock functions, keep an app-owned ON/OFF flag and
+service it in `onBackgroundLoop`. Exiting its settings screen should keep that
+flag unchanged; `appExitToApps` does not stop background services. Use
+`appTriggerVoice` to audition without selecting a different stock voice/cursor.
+If the app replaces a stock touch action, return only that pad's bit from
+`onTouchMask`; the stock reader suppresses it until release, even if disabled
+mid-press. App readers retain the physical held state. Reservations suppress
+stock gestures, not other apps: define foreground priority in the app, and avoid
+overlapping enabled background mappings for the same pad. Do not pause or mute
+the sequencer for an overlay. See [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
+for the complete example; PONG uses editor callbacks for a visual overlay.
 
 Default launch enables a `STAY_HOME` app, disables a different home app as needed, and switches modes. Entering sample/filter screens calls `onExit`; a home app can remain enabled until it returns or is explicitly disabled. Separate foreground cleanup from permanent shutdown when using child screens. Default mode transitions can stop an active performance when entering another app unless that app has `KEEP_PERFORMANCE`.
 

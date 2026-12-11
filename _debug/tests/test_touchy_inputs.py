@@ -30,6 +30,7 @@ struct {int channelVol[6];} SMP;
 int touchyVelocity[6]={100,100,100,100,100,100};
 void applyVoiceAmpGainFromVol(int,int){}
 void triggerCurrentVoiceAudition(int voice,int){triggers[voice]++;}
+bool toernAppClaimsTouch(int){return false;}
 '''+reader+r'''
 bool appReadTouch(int pad){return readDebouncedTouch(pad);}
 void appNoteActivity(){noteUserActivity();}

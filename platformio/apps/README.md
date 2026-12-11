@@ -11,7 +11,7 @@ voices, shared pattern operations, transport, storage and audio output.
 
 | App | App-owned implementation | Standalone build |
 | --- | --- | --- |
-| [4Demo](4demo/README.md) | Minimal touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino` | `teensy41-app-4demo` |
+| [4Demo](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` |
 | [AGEN](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
 | [BACK](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
 | [AUTO](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |

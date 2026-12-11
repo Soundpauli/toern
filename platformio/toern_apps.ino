@@ -87,6 +87,16 @@ bool toernAppOwnsTouchPads() {
   return active && (active->flags & APP_FLAG_OWN_TOUCH_PADS);
 }
 
+bool toernAppClaimsTouch(int pad) {
+  if (pad < 0 || pad > 4) return false;
+  for (int i = 0; i < g_registeredAppCount; ++i) {
+    const ToernApp *app = g_registeredApps[i];
+    if ((app->flags & APP_FLAG_BACKGROUND_SERVICE) && app->onTouchMask &&
+        (app->onTouchMask() & (1u << pad))) return true;
+  }
+  return false;
+}
+
 bool toernAppAllowsChildScreens() {
   return toernAppHasFlag(APP_FLAG_ALLOW_CHILD_SCREENS);
 }
@@ -351,7 +361,7 @@ int appMatrixHeight() {
 
 bool appReadTouch(int pad) {
   if (pad < 0 || pad > 4) return false;
-  return readDebouncedTouch(pad);
+  return readDebouncedTouchRaw(pad);
 }
 
 int appGetEncoder(int enc) {
@@ -377,6 +387,12 @@ void appPlayVoice(int voice, int pitch, int velocity) {
   GLOB.y = voice + 1;
   noteUserActivity();
   triggerCurrentVoiceAudition(pitch, constrain(velocity, 1, 127));
+}
+
+void appTriggerVoice(int voice, int pitch, int velocity) {
+  if (voice < 1 || voice > 14) return;
+  noteUserActivity();
+  triggerVoiceAudition(voice, pitch, constrain(velocity, 1, 127));
 }
 
 void appStopVoice(int voice) {
