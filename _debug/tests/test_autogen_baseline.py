@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[2]
 p='platformio/toern_generate.ino'
-current=(root/p).read_text();baseline=subprocess.check_output(['git','show',f'9671a48:{p}'],cwd=root,text=True)
+current=(root/p).read_text()+(root/'platformio/apps/agen/agen_engine.ino.h').read_text();baseline=subprocess.check_output(['git','show','9671a48:platformio/toern_helpers.ino'],cwd=root,text=True)
 def function(text,name):
  start=text.index(name+'(');start=text.rfind('\n',0,start)+1
  # Skip a forward declaration where applicable.
@@ -12,7 +12,7 @@ def function(text,name):
  end=text.index('{',start)+1;depth=1
  while depth:
   depth+=(text[end]=='{')-(text[end]=='}');end+=1
- return text[start:end]
+ return text[start:end].replace('FLASHMEM static ', 'FLASHMEM ').replace('appPatternWidth()', 'maxX').replace('APP_PATTERN_ROWS', 'maxY')
 for name in ['evolveCompanionChannelFromBase','generateCompanionChannelPage']:
  assert function(current,name)==function(baseline,name),name+' changed from the requested musical policy'
 # Assignments now route probabilities by musical role; the probability policy stays intact.

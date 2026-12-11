@@ -24,7 +24,7 @@ code=r'''
 #include <string>
 #define FLASHMEM
 namespace toern_audio {struct StateGuard {}; }
-bool launchpadMuteAllActive(){return false;}
+bool appControllerMuteAllActive(){return false;}
 void subpatternRememberPageMute(unsigned,int,bool){}
 #define constrain(v,a,b) std::clamp((v),(a),(b))
 using std::min;
@@ -53,7 +53,7 @@ bool sounding[16]={};unsigned cuts[16]={},triggers=0;int pressedKeyCount[16]={};
 void samplePolyStopAll(int ch){sounding[ch]=false;++cuts[ch];}
 void stopSound(int,int){sounding[11]=false;++cuts[11];}
 void stopSynthChannel(int ch){sounding[ch]=false;++cuts[ch];}
-bool autogenActive(){return false;}bool autogenMuted(int){return false;}void autogenSetMute(int,bool){}
+bool appPerformanceActive(){return false;}bool appPerformanceMuted(int){return false;}void appPerformanceSetMute(int,bool){}
 bool isChildVoiceMuted(int){return false;}bool isChildVoiceDisabled(int){return false;}
 void unmuteAllChannels(){}
 enum class FullMuteView {AllMuted,Ch12,Custom,UnmuteAll};FullMuteView fullMuteView=FullMuteView::AllMuted;

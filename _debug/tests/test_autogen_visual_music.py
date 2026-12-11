@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess,sys,tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
-s=(root/'toern_ui.ino').read_text()
+s=(root/'toern_ui.ino').read_text()+(root/'apps/agen/agen_display.ino.h').read_text()
 def function(signature):
  start=s.index(signature);end=s.index('{',start)+1;depth=1
  while depth:
@@ -14,8 +14,8 @@ code=r'''
 #include <cstdio>
 #include <string>
 #include <algorithm>
-#include "src/toern_autogen_music.h"
-#include "src/toern_autogen.h"
+#include "apps/agen/toern_autogen_music.h"
+#include "apps/agen/toern_autogen.h"
 #define FLASHMEM
 #define PROGMEM
 #include "font_3x5.h"
@@ -42,6 +42,10 @@ void drawText(const char*s,int x,int y,CRGB c){
  for(unsigned i=0;s[i];++i){const auto *g=alphabet[s[i]-32];for(unsigned col=0;col<g[0];++col)for(unsigned row=0;row<5;++row)
   if(g[col+1]&(1<<(4-row)))light(x+col,y+row,c);x+=g[0]+1;}
 }
+constexpr unsigned APP_PATTERN_ROWS=16;
+unsigned appPatternWidth(){return maxX;}
+bool appInPatternEditor(){return currentMode==&draw||currentMode==&singleMode;}
+void appSetPixel(unsigned x,unsigned y,CRGB c){light(x,y,c);}
 UI
 void save(const char *directory){
  char path[512];snprintf(path,sizeof(path),"%s/agen-%u.ppm",directory,maxX);auto f=fopen(path,"wb");assert(f);fprintf(f,"P6\n%u 16\n255\n",maxX);

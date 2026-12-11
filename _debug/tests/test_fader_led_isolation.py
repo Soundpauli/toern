@@ -36,7 +36,7 @@ struct Seesaw {
  }
 }neoSliderSS[4];
 uint8_t neoSliderAddrs[4]={0x30,0x31,0x32,0x33},neoSliderVoiceCh[4]={1,2,3,4};
-bool neoSliderAnyPresent=false,neoSliderPresent[4]{},neoSliderMuteLatched[4]{},neoSliderInMuteDz[4]{},neoSliderInFullDz[4]{},neoSliderLaunchpadOverride[4]{},neoSliderOverlayActive[4]{};
+bool neoSliderAnyPresent=false,neoSliderPresent[4]{},neoSliderMuteLatched[4]{},neoSliderInMuteDz[4]{},neoSliderInFullDz[4]{},neoSliderControllerOverride[4]{},neoSliderOverlayActive[4]{};
 int neoSliderLastVol[4]{},neoSliderLedVolShown[4]{},neoSliderLedVolWanted[4]{};
 float neoSliderVelScale[4]{},neoSliderLastVelNorm[4]{};
 unsigned neoSliderActiveUntil[4]{};

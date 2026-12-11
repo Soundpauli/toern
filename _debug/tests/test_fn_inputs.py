@@ -30,8 +30,8 @@ unsigned int loadedSampleLen[16]={0,256,256};
 unsigned long clockMs=100,sampleGateOverlayUntil=0;
 int filterPage[16]={},lastChangedEncoder=0,slotCalls=0,releases=0;
 bool agenActive=false;int viewToggles=0;
-bool autogenActive(){return agenActive;}
-void autogenToggleView(){viewToggles++;}
+bool appPerformanceActive(){return agenActive;}
+void appTogglePerformanceView(){viewToggles++;}
 bool pollTouchFillChord(){return false;}
 bool sampleGateEnabled(int){return false;}
 void setSampleGate(int,bool){}void showFilterPages(int){}
@@ -43,7 +43,7 @@ bool readDebouncedTouch(int){return touched>touchThreshold;}
 void noteUserActivity(){activity++;}
 unsigned long millis(){return clockMs;}
 void applyChannelDirection(uint8_t ch,int8_t dir){assert(ch==GLOB.currentChannel);calls++;lastDir=dir;}
-'''+source+r'''
+''' + 'bool toernAppIsExclusive(){return currentMode==&backingTrackMode;}\nbool toernAppOwnsTouchPads(){return currentMode==&touchyMode;}\n' +source+r'''
 int main(){
  currentMode=&backingTrackMode;touched=100;updateFnState();assert(!fnHeld&&!fnReleaseLatch&&!fnReleaseWork);
  agenActive=true;currentMode=&draw;touched=100;updateFnState();assert(viewToggles==0);

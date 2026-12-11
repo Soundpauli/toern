@@ -1,11 +1,15 @@
 // =============================================================================
-// Toern Single-File App Template (copy to `toern_app_<yourname>.ino` to enable!)
+// Toern App Template (copy into `platformio/apps/<name>/` to enable!)
 // =============================================================================
 // How it works:
-//   1. Copy this file to `platformio/toern_app_myname.ino` (any `toern_app_*.ino` name).
+//   1. Create `platformio/apps/myname/` and copy this file to
+//      `platformio/apps/myname/toern_app_myname.ino`.
 //   2. Rename the `myApp*` functions/structs so they are unique.
-//   3. Build & flash (`pio run -d platformio -e teensy41 -t upload`).
-//   4. Open `MODE -> APPS` on Toern to launch your app!
+//   3. Add `app.cpp` in that folder with `#include "toern_app_myname.ino"`.
+//      It compiles independently; no changes to the core are needed.
+//   4. Optional: add companion `.cpp`/`.h` files beside the `.ino`.
+//   5. Build & flash (`pio run -d platformio -e teensy41 -t upload`).
+//   6. Open `MODE -> APPS` on Toern to launch your app!
 //
 // Available beginner-friendly App API (see `platformio/toern_app_api.h`):
 //   LEDs:      appClearLeds(), appSetPixel(x, y, color), appDrawText(txt, x, y, color), appShowLeds()
@@ -16,6 +20,8 @@
 //   Screens:   appOpenSampleBrowser(voice), appOpenFilterScreen(voice),
 //              appStartFastRecord(voice), appStopFastRecord(), appExitToMenu()
 // =============================================================================
+
+#include "toern_app_api.h"
 
 static Mode myAppMode = {
   "DEMO",                                // 4-char mode name

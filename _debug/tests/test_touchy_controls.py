@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 root = (Path(__file__).resolve().parents[2] / 'platformio')
-source = (root / 'toern_app_touchy.ino').read_text()
+source = (root / 'apps/touchy/toern_app_touchy.ino').read_text()
 def function(name, next_marker):
     start = source.index(name)
     return source[start:source.index(next_marker, start)].replace('FLASHMEM ', '')
@@ -33,7 +33,7 @@ void applyVoiceAmpGainFromVol(int ch,int value){gain[ch]=value;}
 void setFilters(FilterType type,int ch,bool){applied[ch][type]++;}
 void pause(bool){isNowPlaying=false;}
 void stopFastRecord(){stops++;fastRecordActive=false;}
-void openTouchyMainMenu(){menus++;}
+void appOpenMainMenu(){menus++;}
 void switchMode(Mode *mode){currentMode=mode;}
 struct ToernApp {};
 ToernApp touchyApp;
@@ -41,8 +41,23 @@ ToernApp *mockHomeApp=nullptr;
 ToernApp *toernHomeApp(){return mockHomeApp;}
 void toernSetHomeApp(ToernApp *a,bool on){mockHomeApp=on?a:nullptr;}
 '''
-harness += function('void syncTouchyEncoders()', '\nstatic bool touchyTintActive')
-harness += function('FLASHMEM void setTouchyEnabled', '\nstatic void selectTouchyVoice')
+harness += r"""
+void appSelectVoice(int ch){GLOB.currentChannel=ch;GLOB.y=ch+1;}
+int appGetVoiceFilter(int ch,int type){return SMP.filter_settings[ch][type];}
+int appGetVoiceVolume(int ch){return SMP.channelVol[ch];}
+void appSetVoiceVolume(int ch,int vol){SMP.channelVol[ch]=vol;applyVoiceAmpGainFromVol(ch,vol);}
+void appSetVoiceFilter(int ch,int type,int value){if(SMP.filter_settings[ch][type]!=value){SMP.filter_settings[ch][type]=value;setFilters((FilterType)type,ch,false);}}
+void appSetEncoder(int enc,int value){currentMode->pos[enc]=value;Encoder[enc].writeCounter(value);}
+bool appIsPlaying(){return isNowPlaying;}void appPause(){pause(false);}
+void appCancelTransportStart(){pendingStartOnBar=waitForFourBars=false;}
+bool appButtonHeld(int enc){return isPressed[enc];}bool appButtonWas(int enc,uint8_t state){return oldButtons[enc]==state;}
+void appStopFastRecord(){pendingStartFastRecord=false;if(fastRecordActive)stopFastRecord();fastRecWaitRelease=false;}
+void appStartFastRecord(int ch){appSelectVoice(ch);fastRecWaitRelease=false;recordingStartBeat=recordingBeatCount=0;recordingBorderArmed=pendingStartFastRecord=true;}
+void appOpenFilterScreen(int ch){appSelectVoice(ch);fxType=0;switchMode(&filterMode);}
+void appOpenSampleBrowser(int ch){appSelectVoice(ch);switchMode(&set_Wav);}
+"""
+harness += function('static void syncTouchyEncoders() {', '\nstatic bool touchyTintActive')
+harness += function('FLASHMEM static void setTouchyEnabled', '\nstatic void selectTouchyVoice')
 harness += function('static void selectTouchyVoice', '\nFLASHMEM void checkTouchyTouches')
 harness += function('FLASHMEM void handleTouchyButtons', '\nFLASHMEM void showTouchyMode')
 start = source.index('FLASHMEM void showTouchyMode()')

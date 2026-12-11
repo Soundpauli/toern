@@ -1,0 +1,23 @@
+"""Verify app isolation in real linked firmware; build the listed profiles first."""
+from pathlib import Path
+import argparse,os,subprocess
+
+root=Path(__file__).resolve().parents[2]
+core=Path(os.environ.get('PLATFORMIO_CORE_DIR',str(Path.home()/'.platformio')))
+nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
+apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp'}
+parser=argparse.ArgumentParser()
+parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
+args=parser.parse_args()
+profiles={'teensy41':set(apps),'teensy41-base':set()}
+profiles.update({'teensy41-app-'+app:{app} for app in apps})
+for profile,expected in profiles.items():
+    elf=args.build_root/profile/'firmware.elf'
+    assert elf.exists(),f'Build {profile} first'
+    output=subprocess.check_output([str(nm),'-C',str(elf)],text=True)
+    symbols={line.split(maxsplit=2)[-1] for line in output.splitlines() if len(line.split(maxsplit=2))==3}
+    found={app for app,symbol in apps.items() if symbol in symbols}
+    assert found==expected,(profile,found,expected)
+    if 'agen' not in expected:assert 'agenWork' not in symbols,(profile,'AGEN engine leaked into another build')
+    if 'backing' not in expected:assert 'backingTrackAudio' not in symbols,(profile,'BACK player leaked into another build')
+    print(f'PASS: {profile} links '+(', '.join(sorted(found)) or 'no optional apps'))

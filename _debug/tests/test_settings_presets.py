@@ -45,7 +45,7 @@ toern_settings::Snapshot setsWorkingSnapshot,live=toern_settings::defaults(),sto
 std::vector<std::string> files,saves,reads;int paused=0,loaded=0,flushed=0;
 bool sdIoAudioSettled(){return quiet;}void pause(bool){++paused;isNowPlaying=false;}void allOff(){}void stopAllSetWavPreviewAudio(){}
 void menuRequestFullRedraw(){}void redrawMain(int){}void markSettingsBackupDirty(){}
-void setTouchyEnabled(bool){}void loadMenuFromEEPROM(){++loaded;}void loadSp0StateFromEEPROM(){}
+void appDisableHome(){}void loadMenuFromEEPROM(){++loaded;}void loadSp0StateFromEEPROM(){}
 void loadSamplePack(unsigned p,bool intro,bool preserve){assert(!intro&&preserve);assert(p==SMP.pack);currentMode=&draw;}
 void unmuteAllChannels(){}void applyMutesAfterPMODSwitch(){}void loadColorSchemeAndBrightness(){}void applyAudioSettingsFromGlobals(){}void resetMidiClockState(){}
 void switchMode(Mode* m){currentMode=m;}struct{void inputSelect(unsigned){}}sgtl5000_1;

@@ -28,7 +28,7 @@ void allOff(){} void stopAllSetWavPreviewAudio(){}
 bool readTouch1Pressed(){return touchDown;}
 void FastLEDclear(){} void FastLEDshow(){++flushed;}
 void menuRequestFullRedraw(){++redraws;} void noteUserActivity(){}
-void drawTouchyCatFrame(unsigned long,CRGB){++cats;}
+void drawFlyingCatFrame(unsigned long,CRGB){++cats;}
 void drawLogoAnimationFrame(unsigned long t,bool hold,bool wavesOnly){if(wavesOnly){assert(hold);++waves;}else{assert(t<5000&&!hold);++logos;}}
 bool mPixels[5][5]={};
 void light(int x,int y,CRGB c){assert(y>=4&&y<=13);++letters;if(x>=17&&x<27&&c.r==255)mPixels[4-(y-4)/2][(x-17)/2]=true;}

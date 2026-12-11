@@ -2,7 +2,7 @@
 // Toern App Host, Registry, APPS Launcher & Beginner-Friendly App API
 // =============================================================================
 // Single dispatch point between Toern core (`toern.ino`) and all registered
-// `toern_app_*.ino` apps.
+// `platformio/apps/<name>/toern_app_*.ino` apps.
 // =============================================================================
 
 static constexpr int TOERN_MAX_APPS = 16;
@@ -464,24 +464,106 @@ uint8_t appGetSongStep(int pos0Based) {
   return SMP.songArrangement[pos0Based];
 }
 
-FLASHMEM void appGenerateSong() {
-  stopAutogen();
-  generateSong();
+void appSetEncoderRange(int enc, int minimum, int maximum, int value) {
+  if (!currentMode || enc < 0 || enc >= NUM_ENCODERS || minimum < 0 || maximum < minimum) return;
+  currentMode->minValues[enc]=minimum;
+  currentMode->maxValues[enc]=maximum;
+  Encoder[enc].writeMin((int32_t)minimum);
+  Encoder[enc].writeMax((int32_t)maximum);
+  appSetEncoder(enc,value);
+}
+bool appButtonHeld(int enc) { return enc >= 0 && enc < NUM_ENCODERS && isPressed[enc]; }
+bool appButtonWas(int enc, uint8_t state) { return enc >= 0 && enc < NUM_ENCODERS && oldButtons[enc] == state; }
+void appSyncTouch(int pad, bool held) { if (pad >= 0 && pad < 4) touchState[pad]=lastTouchState[pad]=held; }
+void appNoteActivity() { noteUserActivity(); }
+FLASHMEM void appPrepareStandaloneAudio() {
+  pause(true);
+  allOff();
+  for(int ch=1;ch<=8;++ch)samplePolyNoteOffAll(ch);
+  releaseAllPolySynthVoices();
+  stopSynthChannel(13);stopSynthChannel(14);
+  subpatternSelector=subpatternReady=false;
+  pulseClockForceIdle();waitForFourBars=false;
+  stopSdPreviewForSdAccess();
 }
 
-FLASHMEM bool appToggleAutogen() {
-  return toggleAutogen();
+static AudioConnection appStereoConnections[4];
+static AudioStream *appStereoSource=nullptr;
+FLASHMEM bool appConnectStereoOutput(AudioStream &source) {
+  if(appStereoSource==&source)return true;
+  if(appStereoSource)return false;
+  toern_audio::StateGuard guard;
+  const bool connected=appStereoConnections[0].connect(source,0,mixer_stereoR,3)==0
+    &&appStereoConnections[1].connect(source,1,mixer_stereoL,3)==0
+    &&appStereoConnections[2].connect(source,0,usbMixR,3)==0
+    &&appStereoConnections[3].connect(source,1,usbMixL,3)==0;
+  if(!connected){for(auto &connection:appStereoConnections)connection.disconnect();return false;}
+  appStereoSource=&source;return true;
 }
+FLASHMEM void appDisconnectStereoOutput(AudioStream &source) {
+  if(appStereoSource!=&source)return;
+  toern_audio::StateGuard guard;
+  for(auto &connection:appStereoConnections)connection.disconnect();
+  appStereoSource=nullptr;
+}
+void appDrawIndicator(char size, char color, int encoderNumber) { drawIndicator(size,color,encoderNumber); }
+void appIndicatorPositions(int encoderNumber, int &x1, int &x2, int &x3) { getIndicatorXPositions(encoderNumber,x1,x2,x3); }
+int appGlyphWidth(unsigned char character) { return character>=32&&character<=126?alphabet[character-32][0]:3; }
+uint8_t appGlyphColumn(unsigned char character, int column) {
+  return character>=32&&character<=126&&column>=0&&column<appGlyphWidth(character)?alphabet[character-32][column+1]:0;
+}
+void appDisableHome() { if(g_homeApp)toernSetHomeApp(g_homeApp,false); }
 
-FLASHMEM void appStopAutogen() {
-  stopAutogen();
+ToernPatternAccess &appPattern() {
+  static ToernPatternAccess access={note,GLOB.edit,GLOB.page,GLOB.x,beat,beatForUI,loopCount,editpage};
+  return access;
 }
+unsigned appPatternWidth() { return maxX; }
+float appBpm() { return SMP.bpm; }
+bool appCanPerform() { return !childLockEnabled&&!imageMode&&!toernAppPausesSequencer()&&!fastRecordActive&&!isRecording; }
+bool appInPatternEditor() { return currentMode==&draw||currentMode==&singleMode; }
+bool appMuteNext() { return muteNext; }
+void appClearPaint() { paintMode=unpaintMode=false; }
+void appSyncEditorCursor() {
+  if(!appInPatternEditor())return;
+  appSetEncoder(3,GLOB.x);
+  if(ctrlMode==0)appSetEncoder(1,GLOB.edit);
+}
+void appRequestRedraw() { menuRequestFullRedraw(); }
+void appShowFailure() { showSaveFailureAnimation(false); }
+void appUpdatePatternLength() { updateLastPage(); }
+void appProtectPatternEdit(bool protect) { preventPaintUnpaint=protect; }
+bool appPageMutesEnabled() { return SMP_PATTERN_MODE; }
+void appCopyPageMutes(int fromPage,int toPage) { copyPageMutes(fromPage,toPage); }
+int appSynthTranspose(int voice) { return voice==11?12*((int)octave[0]-4)+transpose:0; }
+bool appVoiceDisabled(int voice) { return isChildVoiceDisabled(voice); }
+bool appVoiceMuted(int voice,bool forEditor) { return forEditor?getMuteStateForUI(voice):getMuteState(voice); }
+bool appVoiceFaderMuted(int voice) { return isNeoSliderControlledChannel(voice)&&neoSliderInMuteDz[voice-1]; }
+void appSetControlVolume(int voice,int volume,int previousVolume) { applyChannelControlVolume(voice,volume,previousVolume); }
+void appStopVoiceAudio(int voice) { stopMutedVoiceAudio(voice); }
+ToernVoiceLevel appGetVoiceLevel(int voice) {
+  if(voice<0||voice>=16)return {};
+  return {SMP.channelVol[voice],SMP.mute[voice],lastChannelVolBeforeMute[voice],voice<=8?sampleVolOnReader[voice]:false};
+}
+void appRestoreVoiceLevel(int voice,const ToernVoiceLevel &level) {
+  if(voice<1||voice>14)return;
+  SMP.channelVol[voice]=level.volume;SMP.mute[voice]=level.mute;
+  lastChannelVolBeforeMute[voice]=level.lastVolume;
+  if(voice<=8)sampleVolOnReader[voice]=level.volumeOnReader;
+  applyVoiceAmpGainFromVol(voice,level.volume);
+  if(voice<=8)applyPlayAmplitude(voice,(isNeoSliderControlledChannel(voice)?playAmpForVoice(voice):sampleTriggerAmp[voice])*sampleChannelVolScale(voice));
+  if(getMuteState(voice))stopMutedVoiceAudio(voice);
+}
+int appGetVoiceVolume(int voice) { return voice>=1&&voice<=14?SMP.channelVol[voice]:0; }
+int appGetVoiceFilter(int voice,int filterType) { return voice>=1&&voice<=14&&filterType>=0&&filterType<maxFilters?SMP.filter_settings[voice][filterType]:0; }
+void appSelectVoice(int voice) { if(voice>=1&&voice<=14){GLOB.currentChannel=voice;GLOB.y=voice+1;} }
+int appVoicePitchRow(int voice) { return basePitchRowForChannel(voice); }
+CRGB appVoiceColor(int voice) { return voice>=0&&voice<15?col[voice]:CRGB::Black; }
+void appCancelTransportStart() { pendingStartOnBar=waitForFourBars=false; }
+bool appSongModeActive() { return songModeActive; }
+int appSongPosition() { return currentSongPosition; }
+float appMarqueePosition() { return marqueePos; }
 
-bool appIsAutogenActive() {
-  return autogenActive();
-}
+bool appButtonsMatch(const uint8_t states[4],uint8_t a,uint8_t b,uint8_t c,uint8_t d) { return match_buttons(states,a,b,c,d); }
 
-FLASHMEM void appOpenModeSetting(int settingId) {
-  extern void openModeSubmenuSetting(int settingId);
-  openModeSubmenuSetting(settingId);
-}
+// App modules compile independently from apps/**/app.cpp and self-register.

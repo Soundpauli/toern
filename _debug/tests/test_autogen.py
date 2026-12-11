@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess,sys,tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
 helpers=(root/'toern_generate.ino').read_text()
+engine=(root/'apps/agen/agen_engine.ino.h').read_text()
 def function(signature):
  start=helpers.index(signature);end=helpers.index('{',start)+1;depth=1
  while depth:
@@ -14,9 +15,23 @@ def control_function(signature):
  while depth:
   depth+=(control_source[end]=='{')-(control_source[end]=='}');end+=1
  return control_source[start:end]
-volume_control=control_function('FLASHMEM void applyChannelControlVolume(')
-placement='\n'.join(function(s) for s in ['static inline uint8_t clampVel(', 'static inline void placeGenNote(', 'FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {', 'FLASHMEM static int companionChannelStepLimit(', 'FLASHMEM static bool companionPlaceCellLimited('])
-implementation=helpers[helpers.index('// AGEN: RAM-only alternating performance pages.'):]
+app_source=(root/'toern_apps.ino').read_text()
+def app_function(signature):
+ start=app_source.index(signature);end=app_source.index('{',start)+1;depth=1
+ while depth:
+  depth+=(app_source[end]=='{')-(app_source[end]=='}');end+=1
+ return app_source[start:end]
+adapters='\n'.join(app_function(signature) for signature in [
+ 'ToernPatternAccess &appPattern()', 'unsigned appPatternWidth()', 'float appBpm()',
+ 'bool appCanPerform()', 'bool appInPatternEditor()', 'bool appMuteNext()',
+ 'void appClearPaint()', 'void appSyncEditorCursor()', 'void appRequestRedraw()',
+ 'void appShowFailure()', 'void appUpdatePatternLength()', 'int appSynthTranspose(',
+ 'bool appVoiceDisabled(', 'bool appVoiceMuted(', 'bool appVoiceFaderMuted(',
+ 'void appSetControlVolume(', 'void appStopVoiceAudio(', 'ToernVoiceLevel appGetVoiceLevel(',
+ 'void appRestoreVoiceLevel('])
+volume_control=control_function('FLASHMEM void applyChannelControlVolume(').replace('appPerformanceActive','autogenActive').replace('appPerformanceSetMute','autogenSetMute')
+placement='\n'.join(function(s) for s in ['static inline uint8_t clampVel(', 'static inline void placeGenNote(', 'FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {', 'FLASHMEM static int companionChannelStepLimit(', 'FLASHMEM bool companionPlaceCellLimited('])
+implementation=engine
 code=r'''
 #include <cassert>
 #include <cstdint>
@@ -35,7 +50,7 @@ unsigned allocations=0;bool allocationAllowed=true;
 void *extmem_malloc(size_t size){if(!allocationAllowed)return nullptr;allocations++;return malloc(size);}
 void extmem_free(void *p){--allocations;free(p);}
 constexpr unsigned maxlen=257,maxY=16,MAX_STEPS=256;
-unsigned maxX=16,beat=1,beatForUI=1,loopCount=1,lastPage=1,editpage=1;
+unsigned maxX=16,beat=1,beatForUI=1,lastPage=1;uint16_t loopCount=1;int editpage=1;
 int octave[2]={4,4},transpose=0,SampleRate[16]={};float detune[16]={},channelOctave[16]={};
 constexpr uint8_t NOTE_MIDI_PITCH_NONE=255,NOTE_CONDITION_GLIDE=22;
 int ctrlMode=0;bool hasNotes[17]={};
@@ -68,7 +83,9 @@ float sampleChannelVolScale(int ch){return sampleVolOnReader[ch]?SMP.channelVol[
 void applyVoiceAmpGainFromVol(int ch,int vol){ampLevel[ch]=ch<=8&&sampleVolOnReader[ch]?1.0f:vol/16.0f;}
 void applyPlayAmplitude(int ch,float level){if(ch<=8)readerLevel[ch]=level;}
 unsigned requestedFills=0;bool queueAutogenFill(int ch){assert(ch>=2&&ch<=5);++requestedFills;return true;}
-void cancelAutogenFills(){}
+void appCancelFills(){}
+void appInvalidateGenerationUndo(){generationUndoValid=false;}
+bool toernAppPausesSequencer(){return touchyEnabled;}
 VOLUME_CONTROL
 void showSaveFailureAnimation(bool){++failures;}
 void menuRequestFullRedraw(){}void noteUserActivity(){}
@@ -77,7 +94,7 @@ void updateLastPage(){assert(note==original);}
 int companionEffectivePages(){return MAX_STEPS/maxX;}
 bool testMutes[16]={false,false,true};
 bool getMuteStateForUI(int ch){return testMutes[ch];}
-bool autogenStorageReady(){return storageReady;}
+bool appPatternStorageReady(){return storageReady;}
 bool isChildVoiceDisabled(int){return false;}
 bool companionChannelSupported(unsigned ch){return ch>=1&&ch<=14&&ch!=9&&ch!=10&&ch!=12;}
 uint32_t rng=7;
@@ -104,6 +121,14 @@ void generateCompanionChannelPage(int target,uint8_t ch,const CompanionContext&,
 }
 PLACEMENT
 int companionPitchClassForRow(unsigned ch,int row){return (48+row-(int)ch-1+120)%12;}
+constexpr unsigned APP_PATTERN_ROWS=16,APP_PATTERN_STEPS=256,APP_PATTERN_COLUMNS=258;
+using ToernNoteGrid=Note (*)[17];
+struct ToernPatternAccess {ToernNoteGrid &grid;unsigned &edit,&page,&cursor,&step,&stepForUI;uint16_t &loop;int &editorPage;};
+struct ToernVoiceLevel {unsigned volume,mute;uint8_t lastVolume;bool volumeOnReader;};
+void appSetEncoder(int enc,int value){currentMode->pos[enc]=value;Encoder[enc].writeCounter(value);}
+void appPlay(bool fromStart){play(fromStart);}bool appIsPlaying(){return isNowPlaying;}
+void appNoteActivity(){noteUserActivity();}
+ADAPTERS
 IMPLEMENTATION
 int main(){
  for(unsigned width:{16u,32u}){
@@ -507,14 +532,14 @@ int main(){
  puts("PASS: every AGEN kind routes to each physical sample/synth channel; OFF silences output; VOIC preserves drawn hits; ALL assigns every channel; stopping preserves the motif");
  puts("PASS: AGEN 16/32-step boundaries, tempo/page-aware repeats, late-builder safety, one-voice jobs, untouched live/source grids, editable motif, pending-page invalidation, developed edited sources, mute/unmute, removed voices, held CH11 progressions, held leads, full solos, kept drop groove, climax-only vocals on voice 8, exact restoration, empty starters and incompatible-mode guards");
 }
-'''.replace('IMPLEMENTATION',implementation).replace('PLACEMENT',placement).replace('VOLUME_CONTROL',volume_control)
+'''.replace('IMPLEMENTATION',implementation).replace('ADAPTERS',adapters).replace('PLACEMENT',placement).replace('VOLUME_CONTROL',volume_control)
 with tempfile.TemporaryDirectory(prefix='toern-autogen-') as tmp:
  cpp,exe=Path(tmp)/'test.cpp',Path(tmp)/'test';cpp.write_text(code)
  flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
- subprocess.run(['c++','-std=c++17','-fsanitize=address,undefined',*flags,'-I',str(root),str(cpp),'-o',str(exe)],check=True)
+ subprocess.run(['c++','-std=c++17','-fsanitize=address,undefined',*flags,'-I',str(root),'-I',str(root/'apps/agen'),str(cpp),'-o',str(exe)],check=True)
  subprocess.run([str(exe)],check=True)
 main=(root/'toern.ino').read_text();slots=(root/'toern_pattern_slots.ino').read_text();ops=(root/'toern_fileoperations.ino').read_text()
-assert 'if(mainSetting==69){toggleAutogen();' in main
-assert 'void pause(bool skipSave) {\n  stopAutogen();' in main
-assert 'if(autogenActive())return;' in slots
-assert 'FLASHMEM void savePattern(bool autosave) {\n  stopAutogen();' in ops
+assert 'toggleAutogen' not in main
+assert 'void pause(bool skipSave) {\n  appStopPerformance();' in main
+assert 'if(appPerformanceActive())return;' in slots
+assert 'FLASHMEM void savePattern(bool autosave) {\n  appStopPerformance();' in ops

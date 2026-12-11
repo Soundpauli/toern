@@ -2,7 +2,7 @@
 from pathlib import Path
 import re, subprocess, sys, tempfile
 root=Path(__file__).resolve().parents[2]/'platformio'
-lp=(root/'src/toern_launchpad.cpp').read_text()
+lp=(root/'apps/launchpad/toern_launchpad.cpp').read_text()
 main=(root/'toern.ino').read_text()
 constants='\n'.join(re.findall(r'static constexpr uint8_t LP_COL_\w+ = \d+;',lp))
 a=lp.index('static constexpr uint8_t LP_KEYS_SLOT_COL');b=lp.index('\n};',a)+3
@@ -29,9 +29,9 @@ unsigned long now=0;unsigned long millis(){return now;}
 bool playing=true,hasCue=true,lpPaintDirty=true,lpKeysOn=true,lpCopyHeld=false,lpCopyUsed=false;
 constexpr uint8_t LP_CC_RIGHT=94,LP_CC_STOP_SOLO_MUTE=19;int nudges=0,copies=0,muteToggles=0;
 toern_subpattern_visual::CopyFlash lpCopyFeedback;
-void launchpadToggleMuteAll(){muteToggles++;}
+void appControllerToggleMuteAll(){muteToggles++;}
 void lpNudgeKeys(int,int){nudges++;}
-bool launchpadCopyKeysCell(uint8_t s,unsigned p){assert(s==1&&p==4);copies++;return true;}
+bool appControllerCopyKeysCell(uint8_t s,unsigned p){assert(s==1&&p==4);copies++;return true;}
 unsigned edit=1,play=1,lpKeysPageBase=1,pages=8;
 uint8_t current=0,cued=7;unsigned cuePage=8;
 uint16_t masks[8]={1,0,0,4};uint32_t colors[100]={};
@@ -44,19 +44,19 @@ void lpSendSysEx(void*,const uint8_t *msg,unsigned len){
 }
 constexpr uint32_t LP_KEYS_BLINK_MS=250;
 void lpKeysEnsurePageBase(){}
-bool launchpadIsPlaying(){return playing;}
-unsigned launchpadPlayheadPage(){return play;}
-unsigned launchpadEditPage(){return edit;}
-uint8_t launchpadCurrentSubpatternSlot(){return current;}
-bool launchpadCuedKeysCell(uint8_t &s,unsigned &p){s=cued;p=cuePage;return hasCue;}
-unsigned launchpadKeysPageCount(){return pages;}
-uint16_t launchpadSubpatternPageMask(uint8_t s){return masks[s];}
+bool appControllerIsPlaying(){return playing;}
+unsigned appControllerPlayheadPage(){return play;}
+unsigned appControllerEditPage(){return edit;}
+uint8_t appControllerCurrentSubpatternSlot(){return current;}
+bool appControllerCuedKeysCell(uint8_t &s,unsigned &p){s=cued;p=cuePage;return hasCue;}
+unsigned appControllerKeysPageCount(){return pages;}
+uint16_t appControllerSubpatternPageMask(uint8_t s){return masks[s];}
 uint8_t lpCellToNote(uint8_t row,uint8_t col){return row*10+col;}
 void lpLight(uint8_t note,uint8_t color){colors[note]=color;}
 unsigned selectedPage=0;uint8_t selectedSlot=255;
-void launchpadSelectKeysCell(uint8_t s,unsigned p){selectedSlot=s;selectedPage=p;}
+void appControllerSelectKeysCell(uint8_t s,unsigned p){selectedSlot=s;selectedPage=p;}
 bool childLockEnabled=false,subpatternsEnabled=false,SMP_PATTERN_MODE=true;
-int patternMode=1,lastPage=1;bool autogenActive(){return false;}
+int patternMode=1,lastPage=1;bool appPerformanceActive(){return false;}
 int effectivePageCount(){return 16;}
 CONSTANTS
 RGB_SENDER

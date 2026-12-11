@@ -39,8 +39,9 @@ struct FakeSerial {
 } Serial;
 struct CRGB {uint8_t r=0,g=0,b=0;} leds[NUM_LEDS];
 bool ledModulesRotated=false;
-struct Mode {std::string name="DRAW";unsigned pos[4]={1,2,3,4};} draw,menu,touchyMode;
+struct Mode {const char *name="DRAW";unsigned pos[4]={1,2,3,4};} draw,menu,touchyMode;
 Mode *currentMode=&draw;
+bool toernAppOwnsTouchPads(){return currentMode==&touchyMode;}
 struct {unsigned x=1,y=2,page=1,currentChannel=1;} GLOB;
 struct {float bpm=100;unsigned pack=1;} SMP;
 unsigned samplePackID=1;

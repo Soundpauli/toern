@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess,tempfile,sys
 root=Path(__file__).resolve().parents[2]/'platformio'
-s=(root/'toern_generate.ino').read_text();a=s.rindex('FLASHMEM static int autogenReferenceMidi(');b=s.index('{',a)+1;depth=1
+s=(root/'apps/agen/agen_engine.ino.h').read_text();a=s.rindex('FLASHMEM static int autogenReferenceMidi(');b=s.index('{',a)+1;depth=1
 while depth:
  depth+=(s[b]=='{')-(s[b]=='}');b+=1
 code=r'''
@@ -11,7 +11,7 @@ code=r'''
 #include <cstdint>
 #include <cmath>
 #include "src/toern_midi_pitch.h"
-#include "src/toern_autogen_register.h"
+#include "apps/agen/toern_autogen_register.h"
 #define FLASHMEM
 #define constrain(v,a,b) std::clamp((v),(a),(b))
 struct Note{uint8_t midiPitch=255;};

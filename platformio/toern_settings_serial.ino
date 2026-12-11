@@ -51,7 +51,7 @@ FLASHMEM void handleSettingsConfigCommand(char *args) {
   // Physical layout is independent of user preferences and must stay intact.
   if (block[13] != EEPROM.read(EEPROM_DATA_START + 13)) { settingsConfigError("LAYOUT"); return; }
   for (size_t i = 0; i < sizeof(block); ++i) EEPROM.write(EEPROM_DATA_START + i, block[i]);
-  setTouchyEnabled(false);
+  appDisableHome();
   loadMenuFromEEPROM();
   // A new PMODE/FLOW selection must not inherit a queued page or old mute view.
   pendingPage = 0;

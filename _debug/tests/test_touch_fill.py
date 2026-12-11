@@ -21,7 +21,7 @@ void subpatternCancelPreview(){}
 #include <initializer_list>
 namespace toern_audio {struct StateGuard {};}
 struct Mode {} draw,singleMode,menu,recordMode,touchyMode;
-bool agenViewTap=false;bool autogenActive(){return false;}void autogenToggleView(){}
+bool performanceViewTap=false;bool appPerformanceActive(){return false;}void appTogglePerformanceView(){}
 Mode *currentMode=&draw;
 struct {int currentChannel=1;} GLOB;
 bool isNowPlaying=false,isRecording=false,fastRecordActive=false,touchFillChordConsumed=false;
@@ -68,10 +68,10 @@ void triggerFillHit(int ch,int velocity,unsigned int row,uint8_t midiPitch){
  if(muted[ch]||isChildVoiceDisabled(ch))return;
  hits.push_back(fillSubTick);hitChannels.push_back(ch);hitVelocities.push_back(velocity==0?defaultVelocity:velocity);hitPitches.push_back(midiPitch);hitSteps.push_back(sequencerStep);
 }
-'''+(root/'toern_touch_input.ino').read_text()+'\n'+function('bool readRecTouchHeld() {')+'\n'+'\n'.join(function(sig) for sig in [
+'''+'bool toernAppIsExclusive(){return false;}\nbool toernAppOwnsTouchPads(){return currentMode==&touchyMode;}\n'+(root/'toern_touch_input.ino').read_text()+'\n'+function('bool readRecTouchHeld() {')+'\n'+'\n'.join(function(sig) for sig in [
  'static void resetTouchFills() {',
- 'FLASHMEM bool queueAutogenFill(',
- 'FLASHMEM void cancelAutogenFills(',
+ 'FLASHMEM bool appQueueFill(',
+ 'FLASHMEM void appCancelFills(',
  'static inline bool isSingleModeChannelAllowed(',
  'static inline int basePitchRowForChannel(',
  'static bool handleTouchFillChord(bool first, bool second) {',
@@ -96,14 +96,14 @@ int main(){
  static_assert(sizeof(TouchFillState)==12);
  for(unsigned width:{16u,32u}){
   maxX=width;isNowPlaying=true;resetFill();
-  assert(queueAutogenFill(2)&&!queueAutogenFill(2)&&!queueAutogenFill(1)&&!queueAutogenFill(11));
+  assert(appQueueFill(2)&&!appQueueFill(2)&&!appQueueFill(1)&&!appQueueFill(11));
   assert(touchFills[2].pendingPages==1&&touchFills[2].autoOwned);
   servicePendingTouchFill(1);
   for(unsigned stepIndex=0;stepIndex<width;++stepIndex)step();
   assert(!touchFills[2].running&&hitSteps.back()==width&&hitVelocities.back()==127);
-  resetFill();assert(queueAutogenFill(3));
+  resetFill();assert(appQueueFill(3));
   GLOB.currentChannel=14;handleTouchFillChord(true,true);release();
-  cancelAutogenFills();assert(touchFillPendingMask==(1u<<14)&&!touchFills[14].autoOwned);
+  appCancelFills();assert(touchFillPendingMask==(1u<<14)&&!touchFills[14].autoOwned);
  }
  maxX=16;isNowPlaying=false;resetFill();release();GLOB.currentChannel=1;
  // Playback-only; holding across Play cannot turn an old press into a new fill.

@@ -328,7 +328,7 @@ static void analogArmSyncTimer() {
 }
 static void analogSyncIsr() {
   analogSyncTimer.end();
-  if(!analogInEnabled||!analogExtClock||clockMode==1||currentMode==&backingTrackMode||(!isNowPlaying&&!pendingStartOnBar)){
+  if(!analogInEnabled||!analogExtClock||clockMode==1||toernAppIsExclusive()||(!isNowPlaying&&!pendingStartOnBar)){
     analogSyncQueue.clear();return;
   }
   if(!analogSyncQueue.empty()&&int32_t(micros()-analogSyncQueue.front().due)>=0){
@@ -502,7 +502,7 @@ static void analogSubstepIsr() {
 // Orange EXT: pulses are the only clock. Steps and fill sub-ticks fire from
 // here; playTimer/fillTimer stay stopped (see resetMidiClockState).
 static void analogDirectPulse() {
-  if (touchyEnabled) return;
+  if (toernAppPausesSequencer()) return;
   extern void playNote();
   extern void playFillNote();
   extern bool pendingStartOnBar;
@@ -600,7 +600,7 @@ FASTRUN static inline void analogClockCountRise(uint32_t now) {
 }
 
 FASTRUN static void analogClockIsr() {
-  if (currentMode == &backingTrackMode) return;
+  if (toernAppIsExclusive()) return;
   const uint32_t now = micros();
   const bool level = analogClockInputActive();
   if (level) {
@@ -800,8 +800,8 @@ void loadPulseClockFromEEPROM() {
 // Master clock callback running from dedicated 24 MHz hardware timer GPT2
 // (FASTRUN in ITCM, IRQ_GPT2 priority 0: zero flash-cache miss or IRQ preemption jitter).
 FASTRUN void midiClockTick() {
-  toern_midi::setMasterClockGuard(MIDI_CLOCK_SEND && currentMode != &backingTrackMode);
-  if (currentMode == &backingTrackMode) return;
+  toern_midi::setMasterClockGuard(MIDI_CLOCK_SEND && !toernAppIsExclusive());
+  if (toernAppIsExclusive()) return;
 
   // Send 0xF8 FIRST with minimum possible latency from the hardware timer edge.
   if (MIDI_CLOCK_SEND) {
@@ -915,7 +915,7 @@ void handleMidiClock() {
 }
 
 static void serviceMidiTransportStart() {
-  if (touchyEnabled) {
+  if (toernAppPausesSequencer()) {
     cancelMidiTransportStart();
     return;
   }
@@ -1444,7 +1444,7 @@ static bool midiRecordCellMatches(const Note &cell, uint8_t channel,
 }
 
 void onBeatTick(unsigned int currentBeat, unsigned int previousBeat) {
-  currentBeat=autogenRecordStep(currentBeat);previousBeat=autogenRecordStep(previousBeat);
+  currentBeat=appRecordStep(currentBeat);previousBeat=appRecordStep(previousBeat);
   // While a synth key remains down, render adjacent continuation cells as
   // G/L. They are written after audio playback, so live MIDI remains the only
   // audible trigger during recording; later sequencer playback holds/slides.
@@ -1460,9 +1460,9 @@ void onBeatTick(unsigned int currentBeat, unsigned int previousBeat) {
       uint8_t pitch = (uint8_t)p;
       if (!midiHeldNote[channel][pitch]) continue;
       uint8_t row = midiPitchToGridRow(channel, pitch);
-      Note &current = autogenEditableGrid()[currentBeat][row];
+      Note &current = appEditableGrid()[currentBeat][row];
       if (midiRecordCellMatches(current, channel, pitch)) continue;
-      Note &previous = autogenEditableGrid()[previousBeat][row];
+      Note &previous = appEditableGrid()[previousBeat][row];
       if (!midiRecordCellMatches(previous, channel, pitch)) continue;
       extern bool MIDI_WRITE_OVERWRITE;
       if (!MIDI_WRITE_OVERWRITE && current.channel != 0) continue;
@@ -1558,7 +1558,7 @@ void handleNoteOff(uint8_t midiChannel, uint8_t pitch, uint8_t velocity) {
   }
 }
 static void armExternalTransport(bool resetToStart) {
-  if (touchyEnabled) return;
+  if (toernAppPausesSequencer()) return;
   logMidiRxSimple(resetToStart ? "Start" : "Continue");
   // only act if we’re supposed to follow external transport
   if (!MIDI_TRANSPORT_RECEIVE) return;

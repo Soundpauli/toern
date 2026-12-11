@@ -83,7 +83,8 @@ void storageTransferBegin(bool,bool){}void storageTransferProgress(unsigned){}
 void storageTransferFinish(bool,bool){}void storageTransferDismiss(){}bool storageTransferIs(bool,bool){return false;}
 void sdIoBeginAudioSafe(){}void sdIoEndAudioSafe(){}
 void FastLEDclear(){}void FastLEDshow(){}
-void stopAutogen(){}
+void appStopPerformance(){}
+int getBpmClockPos(){return 0;}
 void syncVoiceLoadedPathsFromStored(){}
 void clearPatternNotes(){++cleared;memset(note,0,sizeof(note));}
 void unmuteAllChannels(){}void applyMutesAfterPMODSwitch(){}

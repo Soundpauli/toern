@@ -261,7 +261,7 @@ FLASHMEM void FastLEDshow() {
     // Do not gate on drawNoSD_hasRun — switchMode() clears it, which permanently
     // blocked the screensaver after any mode change.
     const uint32_t eyesIdleMs = eyesScreensaverIdleMs();
-    bool screensaverActive = currentMode != &touchyMode && !playingGridFocus
+    bool screensaverActive = !toernAppOwnsTouchPads() && !playingGridFocus
       && !storageTransferVisible()
       && !recordingBorderArmed
       && !fastRecordActive
@@ -277,12 +277,12 @@ FLASHMEM void FastLEDshow() {
     }
     // Don't change global brightness - matrix is dimmed in software (light_single)
     // Strip stays at full brightness (set in setup() and not modified)
-    const bool showFn = currentMode != &touchyMode && fnDirection != 0
+    const bool showFn = !toernAppOwnsTouchPads() && fnDirection != 0
       && (int32_t)(fnDirectionUntil - millis()) > 0;
-    if (autogenStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
+    if (appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
       CRGB saved[NUM_LEDS];
       memcpy(saved, leds, sizeof(saved));
-      drawAutogenStatus();
+      appDrawPerformanceStatus();
       drawNeoSliderOverlay();
       if (showFn) drawText(fnDirection < 0 ? "<<" : ">>", 7, 8, UI_WHITE);
       drawFillRequestOverlay();
@@ -359,7 +359,7 @@ int getPage(int x) {
 // Harmonic analysis structure for musical random generation (moved to top of file)
 
 FLASHMEM void clearPage() {
-  if(autogenViewingPerformance())return;
+  if(appViewingPerformance())return;
   extern bool voiceMode;
   extern bool songModeActive;
   extern bool isNowPlaying;
@@ -368,12 +368,12 @@ FLASHMEM void clearPage() {
   extern unsigned int voicePageFor(int channel, unsigned int globalPage);
 
   // VMOD draw is a composite of per-voice pages — a global page wipe is meaningless.
-  if (!autogenActive() && voiceMode && !songModeActive && !GLOB.singleMode) {
+  if (!appPerformanceActive() && voiceMode && !songModeActive && !GLOB.singleMode) {
     return;
   }
 
   unsigned int page = GLOB.edit < 1 ? 1 : GLOB.edit;
-  if (!autogenActive() && voiceMode && !songModeActive && GLOB.singleMode) {
+  if (!appPerformanceActive() && voiceMode && !songModeActive && GLOB.singleMode) {
     int ch = (int)GLOB.currentChannel;
     if (isNowPlaying && beatForUI > 0 && maxX > 0) {
       unsigned int gPage = ((beatForUI - 1) / maxX) + 1;
@@ -392,7 +392,7 @@ FLASHMEM void clearPage() {
   for (unsigned int c = start; c < end; c++) {
     clearNoteChannel(c, 1, maxY + 1, channel, singleMode);
   }
-  if(autogenActive())autogenClearMotif(singleMode?channel:0);
+  if(appPerformanceActive())appClearPerformanceSource(singleMode?channel:0);
   updateLastPage();
   
   // Reset paint/unpaint prevention flag after clearPage operation
@@ -914,7 +914,7 @@ FLASHMEM bool serviceDemoAnimation() {
   const auto frame = toern_demo::frame(now - demoAnimationStarted, maxX, width);
   FastLEDclear();
   if (frame.phase == toern_demo::Phase::Nyan) {
-    drawTouchyCatFrame(frame.elapsed, CRGB(170,62,105));
+    drawFlyingCatFrame(frame.elapsed, CRGB(170,62,105));
 
   } else {
     drawLogoAnimationFrame(now - demoAnimationStarted, true, true);
@@ -1045,3 +1045,67 @@ FLASHMEM void runInfoLogoAnimationLoop() {
   switchMode(&draw);
 }
 
+
+// DEMO scene artwork. The live instrument renderer belongs to the Touchy app.
+FLASHMEM void drawFlyingCatFrame(unsigned long now, CRGB tint) {
+  const int phase = (now / 250) % 4;
+  const int x0 = (int)lroundf((int)maxX - 20 - ((int)maxX / 5) * (1.0f - cosf(now * PI / 3000.0f)) * .5f);
+  const int top = (int)lroundf(14.0f + .65f * sinf(now * PI / 1800.0f));
+  // Reference sprite, mirrored to face right: 21 wide by 11 high.
+  static const char *sprite[11] = {
+    "     BBBBBBBBBBBB    ",
+    "    BCCCCCCCCCCCCB   ",
+    "    BCEEFEEFDEEECB D ",
+    "OO  BCEFEFEDGDFECBDGD",
+    "OLO BCEEEEEDGGDDDDGGD",
+    " OLOBCEEEEEDGGGGGGGGD",
+    "  OLBCEEFEEDGKJGGKJGD",
+    "  OOBCFEEEEDEJJGGJJED",
+    "   DBCCCCCCCDGGGGGGD ",
+    "    OLOBOLOBOLODOLO  ",
+    "    OLL LLO OLL LLO  "
+  };
+  static const CRGB rainbow[6] = {
+    CRGB(215,2,29), CRGB(255,144,36), CRGB(255,255,0),
+    CRGB(65,255,76), CRGB(0,191,255), CRGB(212,38,255)
+  };
+  char animated[11][21];
+  for (int y=0; y<11; y++) memcpy(animated[y], sprite[y], 21);
+  // Tail root stays attached; only the bend changes through up/level/down/level.
+  static const char *tails[3][5] = {
+    {"OO  ","OLO "," OLO","  OL","  OO"},
+    {"    ","OO  ","OLLO"," OLL","  OO"},
+    {"    ","    "," OOO","OLLL","OOOO"}
+  };
+  static const uint8_t tailPose[4] = {0,1,2,1};
+  for (int y=0; y<5; y++) memcpy(animated[y+3], tails[tailPose[phase]][y], 4);
+  static const char *toes[4] = {"OLL","OLO","LLO","OLO"};
+  for (int leg=0; leg<4; leg++) {
+    const int x=4+leg*4;
+    memcpy(animated[9]+x, "OLO", 3);
+    memcpy(animated[10]+x, toes[(phase+(leg%2)*2)%4], 3);
+  }
+  for (int x = 1; x <= (int)maxX; x++) {
+    const int wave = (int)lroundf(.65f * sinf(x * .6f - now * PI / 600.0f));
+    for (int y = 1; y <= 16; y++) {
+      CRGB color = CRGB::Black;
+      const int row = top - 4 + wave - y;
+      if (x < x0 + 5 && row >= 0 && row < 6) color = rainbow[row];
+      const int sx = x - x0, sy = top - y;
+      if (sx >= 0 && sx < 21 && sy >= 0 && sy < 11) {
+        switch (animated[sy][sx]) {
+          case 'B': color = CRGB(72,30,5); break;
+          case 'C': color = CRGB(170,86,22); break;
+          case 'D': case 'J': color = CRGB::Black; break;
+          case 'E': color = tint; break;
+          case 'F': color = CRGB(255,4,94); break;
+          case 'G': color = CRGB(48,48,56); break;
+          case 'L': color = CRGB(112,112,124); break;
+          case 'O': color = CRGB(28,28,36); break;
+          case 'K': color = CRGB(200,195,170); break;
+        }
+      }
+      light(x, y, CRGB(color.r / 2, color.g / 2, color.b / 2));
+    }
+  }
+}

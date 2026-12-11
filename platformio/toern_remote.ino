@@ -18,7 +18,7 @@ static void remoteButtonTransition(int index, bool before) {
   const bool after = remoteInput.held(index);
   if (before == after) return;
   if (after) {
-    pressed[index] = !fnHeld || currentMode == &touchyMode;
+    pressed[index] = !fnHeld || toernAppOwnsTouchPads();
     encoder_button_pushed(&Encoder[index], index);
   } else {
     encoder_button_released(&Encoder[index], index);
@@ -34,7 +34,7 @@ void remotePhysicalButton(int index, bool down) {
   // recover a missed physical release just as the original callback did; only
   // an actual remote hold should suppress retriggering the combined button.
   if (down && previousPhysical && !remoteInput.remote[index]) {
-    pressed[index] = !fnHeld || currentMode == &touchyMode;
+    pressed[index] = !fnHeld || toernAppOwnsTouchPads();
     encoder_button_pushed(&Encoder[index], index);
   } else remoteButtonTransition(index, before);
 }

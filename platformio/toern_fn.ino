@@ -5,7 +5,7 @@ static unsigned long fnDirectionUntil = 0;
 // through into the page (CTRL page) or volume (CTRL vol) handler.
 static bool fnReleaseLatch = false;
 static bool fnReleaseWork = false;
-static bool agenViewTap = false;
+static bool performanceViewTap = false;
 
 // SMP maps physical encoder 2 to pos[2] (Seek End), and encoder 3 to pos[1].
 // FN restores physical counters, so it must use the same mapping as normal polling.
@@ -18,26 +18,26 @@ static int fnEncoderPosition(int index) {
 }
 
 static void updateFnState() {
-  if (currentMode == &backingTrackMode) {
-    fnHeld = fnReleaseLatch = fnReleaseWork = agenViewTap = false;
+  if (toernAppIsExclusive()) {
+    fnHeld = fnReleaseLatch = fnReleaseWork = performanceViewTap = false;
     return;
   }
   const bool wasHeld = fnHeld;
   const bool fillChord = pollTouchFillChord();
-  fnHeld = !fillChord && currentMode != &touchyMode && currentMode != &recordMode && readDebouncedTouch(4);
-  if(fnHeld&&!wasHeld)agenViewTap=autogenActive()&&(currentMode==&draw||currentMode==&singleMode);
-  if(fillChord)agenViewTap=false;
-  const bool viewTap=wasHeld&&!fnHeld&&agenViewTap&&autogenActive()&&(currentMode==&draw||currentMode==&singleMode);
+  fnHeld = !fillChord && !toernAppOwnsTouchPads() && currentMode != &recordMode && readDebouncedTouch(4);
+  if(fnHeld&&!wasHeld)performanceViewTap=appPerformanceActive()&&(currentMode==&draw||currentMode==&singleMode);
+  if(fillChord)performanceViewTap=false;
+  const bool viewTap=wasHeld&&!fnHeld&&performanceViewTap&&appPerformanceActive()&&(currentMode==&draw||currentMode==&singleMode);
   if(wasHeld&&!fnHeld){
-    if(viewTap)autogenToggleView();
-    agenViewTap=false;
+    if(viewTap)appTogglePerformanceView();
+    performanceViewTap=false;
   }
   if(viewTap){fnReleaseLatch=false;fnReleaseWork=false;}
   if (fillChord) { subpatternSelector = false; subpatternReady = false; subpatternCancelPreview(); }
   if (wasHeld && !fnHeld && currentMode == &draw && !viewTap) {
     fnReleaseLatch = true;
     fnReleaseWork = true;
-  } else if (currentMode == &touchyMode || currentMode == &recordMode) {
+  } else if (toernAppOwnsTouchPads() || currentMode == &recordMode) {
     fnReleaseLatch = false;
     fnReleaseWork = false;
   }
@@ -69,10 +69,10 @@ static bool finishFnSubpatternRelease(bool allowWrite) {
 // Keep the physical button FSM unchanged. Modified events have their own codes:
 // 1=short, 2=long, 9=release; FN: 4=short, 3=long, 8=release.
 static uint8_t fnButtonEvent(int index, uint8_t physicalState) {
-  if (currentMode == &touchyMode || currentMode == &recordMode) return physicalState;
+  if (toernAppOwnsTouchPads() || currentMode == &recordMode) return physicalState;
   if (physicalState == 2 && fnHeld) fnButtonHeld[index] = true;
   const bool modified = fnButtonHeld[index] || fnHeld;
-  if(modified&&physicalState)agenViewTap=false;
+  if(modified&&physicalState)performanceViewTap=false;
   uint8_t event = physicalState;
   if (modified) {
     if (physicalState == 1) event = 4;
@@ -85,7 +85,7 @@ static uint8_t fnButtonEvent(int index, uint8_t physicalState) {
 
 static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (!event.fn || event.delta == 0) return false;
-  agenViewTap=false;
+  performanceViewTap=false;
   extern bool subpatternsEnabled;
   if (event.encoder == 1 && currentMode == &draw && subpatternsEnabled)
     return subpatternTurn(event.delta);
@@ -103,7 +103,7 @@ static bool handleFnEncoder(int index, int &rawValue, bool allowWrite) {
   static Mode *pendingRestore[NUM_ENCODERS] = {};
   if (pendingRestore[index] && pendingRestore[index] != currentMode) pendingRestore[index] = nullptr;
   const bool consumeFn = fnHeld || fnReleaseLatch;
-  if (currentMode == &touchyMode || currentMode == &recordMode || (!consumeFn && !pendingRestore[index])) return false;
+  if (toernAppOwnsTouchPads() || currentMode == &recordMode || (!consumeFn && !pendingRestore[index])) return false;
   const int previous = (currentMode == &subpatternMode && muteModeActive && index == 0)
       ? 0 : fnEncoderPosition(index);
   if (fnHeld) {

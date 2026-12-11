@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
-source=(root/'toern_app_touchy.ino').read_text()
+source=(root/'apps/touchy/toern_app_touchy.ino').read_text()
 function=source[source.index('FLASHMEM void checkTouchyTouches()'):source.index('\nFLASHMEM void handleTouchyButtons')].replace('FLASHMEM ','')
 reader=(root/'toern_touch_input.ino').read_text()
 harness=f'#include "{root / "toern_touch_input.h"}"\n'+r'''
@@ -30,7 +30,14 @@ struct {int channelVol[6];} SMP;
 int touchyVelocity[6]={100,100,100,100,100,100};
 void applyVoiceAmpGainFromVol(int,int){}
 void triggerCurrentVoiceAudition(int voice,int){triggers[voice]++;}
-'''+reader+function+r'''
+'''+reader+r'''
+bool appReadTouch(int pad){return readDebouncedTouch(pad);}
+void appNoteActivity(){noteUserActivity();}
+void appSetVoiceVolume(int ch,int volume){SMP.channelVol[ch]=volume;applyVoiceAmpGainFromVol(ch,volume);}
+void appPlayVoice(int voice,int pitch,int velocity){triggerCurrentVoiceAudition(pitch,velocity);}
+int appVoicePitchRow(int voice){return basePitchRowForChannel(voice);}
+void appSyncTouch(int pad,bool held){if(pad<4)touchState[pad]=lastTouchState[pad]=held;}
+'''+function+r'''
 int main(){
  assert(TOUCH_PRESS_MS==10&&TOUCH_RELEASE_MS==30);
  // Uniform timing, including clock rollover.

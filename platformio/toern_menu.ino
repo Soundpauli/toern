@@ -1,9 +1,3 @@
-#include "src/toern_autogen_roles.h"
-extern bool autogenAssignmentView;
-extern unsigned autogenAssignmentIndex;
-extern unsigned autogenAssignmentKind(unsigned);
-extern void setAutogenAssignment(unsigned,unsigned);
-extern const char *autogenAssignmentLabel(unsigned);
 // Menu page system - completely independent from maxPages
 #define MENU_PAGES_COUNT 10
 #define LOOK_PAGES_COUNT 7
@@ -196,7 +190,7 @@ MenuPage modePages[] = {
   {"TCHY", 63, false, nullptr},
 #endif
 #if TOERN_APP_AUTO
-  {"AUTO", 15, true, "PAGES"},
+  {"AUTO", 15, false, nullptr},
 #endif
 #if TOERN_APP_AGEN
   {"AGEN", 69, false, nullptr},
@@ -481,9 +475,6 @@ FLASHMEM void prepareMenuEntry() {
   extern Mode menu;
   menu.pos[3] = currentMenuPage;
 }
-int aiTargetPage = 6; // Default target page for AI song generation
-int aiBaseStartPage = 1; // Start of base page range for AI analysis
-int aiBaseEndPage = 1;   // End of base page range for AI analysis
 
 // Genre generation variables
 int genreType = 0; // 0=BLNK, 1=TECH, 2=HIPH, 3=DNB, 4=HOUS, 5=DEEP, 6=AMBT
@@ -833,7 +824,7 @@ FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
   ok&=EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR)==value.drive&&EEPROM.read(EEPROM_AUDIO_TWEAK_ADDR)==0;
   if(!ok)return false;
   EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
-  setTouchyEnabled(false);loadMenuFromEEPROM();
+  appDisableHome();loadMenuFromEEPROM();
   GLOB.vol=value.menu[17];micGain=value.menu[9];previewVol=value.menu[7];
   lineOutLevelSetting=value.menu[15];outputDriveDb=value.drive;
   samplePackID=value.pack;SMP.pack=value.pack;loadSp0StateFromEEPROM();
@@ -2428,49 +2419,18 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawMenuIndicator('L', imageMode ? 'Y' : (recChannelClear == 0 ? 'R' : (recChannelClear == 1 ? 'G' : (recChannelClear == 2 ? 'Y' : (recChannelClear == 3 ? 'N' : 'M')))), 3);
       break;
       
-    case 69: {
-      extern uint8_t autogenMotion();
-      extern uint8_t autogenScaleChoice();
-      extern uint8_t autogenDensity();
-      const uint8_t motion=autogenMotion();
-      const uint8_t scale=autogenScaleChoice();
-      const uint8_t density=autogenDensity();
-      if(autogenAssignmentView){
-        const unsigned ch=toern_autogen_roles::channels[autogenAssignmentIndex];
-        char title[8];snprintf(title,sizeof(title),ch?"CH%u":"ALL",ch);
-        drawMenuText(title,2,10,currentMenuParentTextColor());
-        drawMenuValue(autogenAssignmentLabel(ch),2,3,ch?col[ch]:UI_WHITE);
-        drawMenuIndicator('L','W',1);
-        drawMenuIndicator('L','Y',2);
-        drawMenuIndicator('L','G',3);
-        drawMenuIndicator('L',autogenActive()?'G':'R',4);
-        break;
-      }
-      static const char *const motionNames[]={"HOLD","SOFT","LONG","LIVE","DEEP"};
-      static const char *const scaleNames[]={"AUTO","MAJ","MIN","HRM","DOR","PEN","BLU"};
-      static const char *const densityNames[]={"LOW","MED","HIGH","MAX"};
-      static const CRGB motionColors[]={UI_DIM_RED,UI_GREEN,UI_CYAN,UI_YELLOW,UI_BLUE};
-      extern int autogenMenuFocus;
-      const int agenShow=autogenMenuFocus;
-      drawMenuText(agenShow==0?"SCAL":agenShow==1?"DENS":"MOVE",2,10,currentMenuParentTextColor());
-      const char *label=agenShow==0?scaleNames[min(scale,(uint8_t)6)]:
-          agenShow==1?densityNames[min(density,(uint8_t)3)]:motionNames[min(motion,(uint8_t)4)];
-      const CRGB color=agenShow==0?UI_WHITE:agenShow==1?UI_ORANGE:motionColors[min(motion,(uint8_t)4)];
-      drawMenuValue(label,2,3,color);
-      drawMenuIndicator('L','W',1);
-      drawMenuIndicator('L','Y',2);
-      drawMenuIndicator('L','W',3);
-      drawMenuIndicator('L',autogenActive()?'G':'R',4);
+
+    case 69:
+      drawMenuText("AGEN", 2, 10, currentMenuParentTextColor());
+      drawMenuValue("OPEN", 2, 3, UI_GREEN);
+      drawMenuIndicator('L', 'G', 4);
       break;
-    }
-    case 15: // AUTO - One-shot song generation
+    case 15:
       drawMenuText("AUTO", 2, 10, currentMenuParentTextColor());
-      // AUTO generate: encoder(0) press triggers generation -> green indicator on encoder(0)
-      drawMenuIndicator('L', 'G', 1);  // Encoder(0): Large Green (generate)
-      drawMenuIndicator('L', 'Y', 2);  // Encoder 2: Large Yellow (base start)
-      drawMenuIndicator('L', 'W', 3);  // Encoder 3: Large White (base end)
+      drawMenuValue("OPEN", 2, 3, UI_GREEN);
+      drawMenuIndicator('L', 'G', 4);
       break;
-      
+
     case 16: // RST - Reset
       drawMenuText("RSET", 2, 10, currentMenuParentTextColor());
       /*if (resetMenuOption == 0) {
@@ -2782,13 +2742,11 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
 
-    case 63: {
-      extern bool touchyEnabled;
-      drawMenuText("TCHY", 2, 10, currentMenuParentTextColor());
-      drawMenuValue(touchyEnabled ? "ON" : "OFF", 2, 3, touchyEnabled ? UI_GREEN : UI_RED);
-      drawMenuIndicator('L', touchyEnabled ? 'G' : 'R', 3);
+    case 63:
+      drawMenuText("TCHY",2,10,currentMenuParentTextColor());
+      drawMenuValue("OPEN",2,3,UI_GREEN);
+      drawMenuIndicator('L','G',4);
       break;
-    }
     case 67: {
       const uint8_t from = swapVoices[swapFromChoice], to = swapVoices[swapToChoice];
       drawMenuText(swapHeld[0] || swapHeld[1] ? "OCT" : swapLastAt ? "OK" : "SWAP", 2, 10, currentMenuParentTextColor());
@@ -3134,20 +3092,7 @@ FLASHMEM void drawAdditionalFeatures(int setting) {
     }
       
     
-    case 15: { // AUTO: one-shot base range and additional pages
-      // Draw everything on y=8: Orange base range + Green additional pages count
-      for (int x = 1; x <= 16; x++) {
-        if (x >= aiBaseStartPage && x <= aiBaseEndPage) {
-          light(x, 8, CRGB(255, 165, 0)); // Orange for base pages
-        } else if (x > aiBaseEndPage && x <= aiBaseEndPage + aiTargetPage) {
-          light(x, 8, CRGB(0, 255, 0)); // Green for additional pages to generate
-        } else {
-          light(x, 8, CRGB(0, 0, 0));
-        }
-      }
-      
-      break;
-    }
+
 
     case 16: { // RST page - show current mode (SD, EFX, FULL, PATT, KIT, ASAV, RAM, RVRB)
       const char* modeText;
@@ -3204,7 +3149,6 @@ void toggleLedStripModeFromMenu() {
 }
 
 FLASHMEM bool handleAdditionalFeatureControls(int setting) {
-  static bool aiMenuFirstEnter = true;
   static bool menuFirstEnter = true;
   static bool pongMenuFirstEnter = true;
   static bool mainMenuFirstEnter = true;
@@ -3221,7 +3165,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
   
   // Reset first enter flags when switching to a different setting
   if (setting != lastSetting) {
-    aiMenuFirstEnter = true;
     menuFirstEnter = true;
     pongMenuFirstEnter = true;
     mainMenuFirstEnter = true;
@@ -3259,12 +3202,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       }
       swapHeld[0] = swapHeld[1] = false;
     }
-    if (lastSetting == 69) {
-      for(int enc=0;enc<=2;++enc){
-        Encoder[enc].writeMin((int32_t)0); Encoder[enc].writeMax((int32_t)0);
-        Encoder[enc].writeCounter((int32_t)0); currentMode->pos[enc] = 0;
-      }
-    }
+
     lastSetting = setting;
   }
   
@@ -4040,20 +3978,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 63: {
-      extern bool touchyEnabled;
-      extern void setTouchyEnabled(bool enabled);
-      if (menuFirstEnter) {
-        currentMode->pos[2] = touchyEnabled ? 1 : 0;
-        Encoder[2].writeMin((int32_t)0);
-        Encoder[2].writeMax((int32_t)1);
-        Encoder[2].writeCounter((int32_t)currentMode->pos[2]);
-        menuFirstEnter = false;
-      }
-      bool enabled = currentMode->pos[2] != 0;
-      if (enabled != touchyEnabled) { setTouchyEnabled(enabled); redrawMain(setting); }
-      break;
-    }
+
     case 56: { // IMG - Image mode (OFF/ON) via encoder 2
       extern bool imageMode;
       extern void enforceImageModeConstraints();
@@ -4519,72 +4444,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
       
-    case 15: { // AI page - Base Start (enc1), Base End (enc2), Target Count (enc0)
-      static int lastAiTargetPage = -1;
-      static int lastAiBaseStartPage = -1;
-      static int lastAiBaseEndPage = -1;
-      
-      // Set encoder counters only on first entry
-      if (aiMenuFirstEnter) {
-        // Encoder 0 is now the trigger button, not used for values
-        
-        Encoder[1].writeCounter((int32_t)aiBaseStartPage);
-        Encoder[1].writeMax((int32_t)16);
-        Encoder[1].writeMin((int32_t)1);
-        
-        Encoder[2].writeCounter((int32_t)aiBaseEndPage);
-        Encoder[2].writeMax((int32_t)16);
-        Encoder[2].writeMin((int32_t)1);
-        
-        Encoder[0].writeCounter((int32_t)aiTargetPage);
-        Encoder[0].writeMax((int32_t)16);
-        Encoder[0].writeMin((int32_t)1);
-        
-        aiMenuFirstEnter = false;
-      }
-      
-      // Handle target page count (encoder 0)
-      if (currentMode->pos[0] != lastAiTargetPage) {
-        aiTargetPage = currentMode->pos[0];
-        if (aiTargetPage > 16) aiTargetPage = 16;
-        if (aiTargetPage < 1) aiTargetPage = 1;
-        redrawAdd(setting);
-        lastAiTargetPage = aiTargetPage;
-      }
-      
-      // Handle base start page (encoder 1)
-      if (currentMode->pos[1] != lastAiBaseStartPage) {
-        aiBaseStartPage = currentMode->pos[1];
-        if (aiBaseStartPage > 16) aiBaseStartPage = 16;
-        if (aiBaseStartPage < 1) aiBaseStartPage = 1;
-        
-        // Ensure base start <= base end
-        if (aiBaseStartPage > aiBaseEndPage) {
-          aiBaseEndPage = aiBaseStartPage;
-          Encoder[2].writeCounter((int32_t)aiBaseEndPage);
-        }
-        
-        redrawAdd(setting);
-        lastAiBaseStartPage = aiBaseStartPage;
-      }
-      
-      // Handle base end page (encoder 2)
-      if (currentMode->pos[2] != lastAiBaseEndPage) {
-        aiBaseEndPage = currentMode->pos[2];
-        if (aiBaseEndPage > 16) aiBaseEndPage = 16;
-        if (aiBaseEndPage < 1) aiBaseEndPage = 1;
-        
-        // Ensure base end >= base start
-        if (aiBaseEndPage < aiBaseStartPage) {
-          aiBaseStartPage = aiBaseEndPage;
-          Encoder[1].writeCounter((int32_t)aiBaseStartPage);
-        }
-        
-        redrawAdd(setting);
-        lastAiBaseEndPage = aiBaseEndPage;
-      }
-      break;
-    }
+
     
     case 16: { // RST page - Choose between SD, EFX, FULL, PATT, KIT, ASAV, RAM, RVRB
       static int lastResetOption = -1;
@@ -5003,72 +4863,10 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 69: { // AGEN settings / channel assignments (encoder 3 click)
-      extern uint8_t autogenMotion();
-      extern uint8_t autogenScaleChoice();
-      extern uint8_t autogenDensity();
-      extern void setAutogenMotion(uint8_t);
-      extern void setAutogenScaleChoice(uint8_t);
-      extern void setAutogenDensity(uint8_t);
-      extern int autogenMenuFocus;
-      static bool lastAssignmentView=false;
-      if(lastAssignmentView!=autogenAssignmentView){menuFirstEnter=true;lastAssignmentView=autogenAssignmentView;}
-      static int lastChannel=-1,lastKind=-1;
-      if(autogenAssignmentView){
-        if(menuFirstEnter){
-          Encoder[0].writeMin((int32_t)0);Encoder[0].writeMax((int32_t)(toern_autogen_roles::channelCount-1));
-          Encoder[0].writeCounter((int32_t)autogenAssignmentIndex);currentMode->pos[0]=autogenAssignmentIndex;
-          Encoder[1].writeMin((int32_t)0);Encoder[1].writeMax((int32_t)(toern_autogen_roles::kindCount-1));
-          const unsigned kind=autogenAssignmentKind(toern_autogen_roles::channels[autogenAssignmentIndex]);
-          Encoder[1].writeCounter((int32_t)kind);currentMode->pos[1]=kind;
-          Encoder[2].writeMin((int32_t)0);Encoder[2].writeMax((int32_t)0);Encoder[2].writeCounter((int32_t)0);currentMode->pos[2]=0;
-          lastChannel=autogenAssignmentIndex;lastKind=kind;menuFirstEnter=false;
-        }
-        const int selected=constrain((int)currentMode->pos[0],0,(int)toern_autogen_roles::channelCount-1);
-        if(selected!=lastChannel){
-          autogenAssignmentIndex=selected;lastChannel=selected;
-          lastKind=autogenAssignmentKind(toern_autogen_roles::channels[selected]);
-          Encoder[1].writeCounter((int32_t)lastKind);currentMode->pos[1]=lastKind;
-          menuRequestFullRedraw();redrawMain(setting);
-        }
-        const int kind=constrain((int)currentMode->pos[1],0,(int)toern_autogen_roles::kindCount-1);
-        if(kind!=lastKind){
-          setAutogenAssignment(toern_autogen_roles::channels[selected],kind);lastKind=kind;
-          menuRequestFullRedraw();redrawMain(setting);
-        }
-        break;
-      }
-      static int lastScale=-1,lastDensity=-1,lastMotion=-1;
-      if(menuFirstEnter){
-        Encoder[0].writeMin((int32_t)0);Encoder[0].writeMax((int32_t)6);
-        Encoder[0].writeCounter((int32_t)autogenScaleChoice());currentMode->pos[0]=autogenScaleChoice();
-        Encoder[1].writeMin((int32_t)0);Encoder[1].writeMax((int32_t)3);
-        Encoder[1].writeCounter((int32_t)autogenDensity());currentMode->pos[1]=autogenDensity();
-        Encoder[2].writeMin((int32_t)0);Encoder[2].writeMax((int32_t)4);
-        Encoder[2].writeCounter((int32_t)autogenMotion());currentMode->pos[2]=autogenMotion();
-        lastScale=autogenScaleChoice();lastDensity=autogenDensity();lastMotion=autogenMotion();
-        menuFirstEnter=false;
-      }
-      const int scale=constrain((int)currentMode->pos[0],0,6);
-      const int density=constrain((int)currentMode->pos[1],0,3);
-      const int motion=constrain((int)currentMode->pos[2],0,4);
-      bool changed=false;
-      if(scale!=lastScale){setAutogenScaleChoice((uint8_t)scale);lastScale=scale;autogenMenuFocus=0;changed=true;}
-      if(density!=lastDensity){setAutogenDensity((uint8_t)density);lastDensity=density;autogenMenuFocus=1;changed=true;}
-      if(motion!=lastMotion){setAutogenMotion((uint8_t)motion);lastMotion=motion;autogenMenuFocus=2;changed=true;}
-      if(changed){
-        Encoder[0].writeCounter((int32_t)scale);currentMode->pos[0]=(unsigned)scale;
-        Encoder[1].writeCounter((int32_t)density);currentMode->pos[1]=(unsigned)density;
-        Encoder[2].writeCounter((int32_t)motion);currentMode->pos[2]=(unsigned)motion;
-        menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      break;
-    }
+
 
          default:
        // Reset first enter flags when not on pages with additional features
-       aiMenuFirstEnter = true;
        menuFirstEnter = true;
        pongMenuFirstEnter = true;
        break;
@@ -5084,10 +4882,7 @@ void toggleSelectedMuteMaskChannel(){
   menuRequestFullRedraw();
 }
 
-void toggleAutogenAssignmentView(){
-  autogenAssignmentView=!autogenAssignmentView;
-  menuRequestFullRedraw();
-}
+
 
 FLASHMEM void switchMenu(int menuPosition){
    switch (menuPosition) {
@@ -5275,10 +5070,16 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         }
 
+        case 63:
+        toernLaunchAppById("TCHY");
+        break;
+
+        case 69:
+        toernLaunchAppById("AGEN");
+        break;
+
         case 15:
-        stopAutogen();
-        // AI Song Generation - generate song from current page to target page
-        generateSong();
+        toernLaunchAppById("AUTO");
         break;
 
         case 16:
@@ -5546,8 +5347,7 @@ FLASHMEM void switchMenu(int menuPosition){
         // Enter SONG mode from MODE, without leaving stale submenu state.
         inEtcSubmenu = false;
         currentMenuPage = 8;
-        extern Mode songMode;
-        switchMode(&songMode);
+        toernLaunchAppById("SONG");
         break;
         }
         
@@ -6115,8 +5915,8 @@ FLASHMEM void drawMidiSend() {
   }
   FastLEDshow();
 }
-// TOUCHY's long encoder-4 gesture opens the existing root menu at MODE.
-FLASHMEM void openTouchyMainMenu() {
+// Open the framework root menu at MODE.
+FLASHMEM void appOpenMainMenu() {
   switchMode(&menu);
   if (currentMode != &menu) return;
   clearAllSubmenus();

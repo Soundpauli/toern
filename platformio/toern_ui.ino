@@ -375,7 +375,7 @@ FLASHMEM void drawBase() {
     lastFrame = currentFrame;
   }
   
-  if (!GLOB.singleMode || autogenViewingPerformance()) {
+  if (!GLOB.singleMode || appViewingPerformance()) {
     // Cache colors to avoid recalculating every frame
     static CRGB cachedColors[maxY];
     static bool colorsCached = false;
@@ -1123,9 +1123,8 @@ FLASHMEM void drawStatus() {
   
   // Update marquee animation for noteShift mode OR song mode
   extern bool songModeActive;
-  extern Mode songMode;
   extern int ledModules;
-  if (currentMode == &noteShift || songModeActive || currentMode == &songMode) {
+  if (currentMode == &noteShift || songModeActive) {
     // Make marquee slower in song mode; half speed on 1/1B (16-wide) so it matches 2-module feel
     float speed = (currentMode == &noteShift) ? 1.0f : 0.2f;
     if (ledModules == 1) speed *= 0.5f;
@@ -1535,50 +1534,9 @@ FLASHMEM void drawSampleLoadOverlay(uint8_t progressPercent) {
   drawText("LOAD", 2, 10, textColor);
 }
 
-bool autogenStatusVisible(){return autogenActive()&&(currentMode==&draw||currentMode==&singleMode);}
-FLASHMEM static void drawAutogenPageState(unsigned playing,unsigned other,bool ready){
-  for(unsigned x=1;x<=maxX;++x)light(x,maxY,CRGB::Black);
-  for(unsigned page=1;page<=8;++page)light(page,maxY,CRGB(0,0,12));
-  light(autogenMotifSlot(),maxY,CRGB(210,30,130));
-  light(playing,maxY,CRGB(220,220,220));
-  light(other,maxY,ready?CRGB(220,180,0):CRGB(200,0,0));
-}
-FLASHMEM void drawAutogenPages(){
-  unsigned playing,other,progress;bool ready;
-  autogenUiSnapshot(playing,other,ready,progress);
-  drawAutogenPageState(playing,other,ready);
-}
-FLASHMEM static void drawAutogenActivity(unsigned progress,bool ready,uint32_t now){
-  (void)ready;(void)now;
-  const bool performance=autogenViewingPerformance();
-  const CRGB dim=performance?CRGB(4,12,30):CRGB(30,4,18);
-  const CRGB filled=performance?CRGB(40,100,230):CRGB(230,30,150);
-  if(maxX>=32){
-    unsigned cue=0;bool towardFill=false;
-    autogenFormCue(cue,towardFill);
-    const CRGB cueDim=towardFill?CRGB(48,18,0):CRGB(40,0,0);
-    const CRGB cueLit=towardFill?CRGB(255,120,0):CRGB(255,0,0);
-    for(unsigned x=16;x<=23;++x)light(x,16,x-16<cue?cueLit:cueDim);
-    for(unsigned x=24;x<=maxX;++x)light(x,16,x-24<progress?filled:dim);
-    return;
-  }
-  const unsigned first=maxX>4?maxX-4:1;
-  for(unsigned x=first;x<=maxX;++x)
-    light(x,16,x-first<progress?filled:dim);
-}
-FLASHMEM void drawAutogenStatus(){
-  if(!autogenStatusVisible())return;
-  unsigned playing,other,progress;bool ready;
-  autogenUiSnapshot(playing,other,ready,progress);
-  drawAutogenPageState(playing,other,ready);
-  drawAutogenActivity(progress,ready,millis());
-  // Keep the two virtual performance slots visible on both layouts.
-  light(playing,maxY,CRGB(220,220,220));
-  light(other,maxY,ready?CRGB(220,180,0):CRGB(200,0,0));
-}
 
 void drawPages() {
-  if(autogenActive()){drawAutogenPages();return;}
+  if(appDrawPerformancePages())return;
   //GLOB.edit = 1;
   CRGB ledColor;
   extern int loopLength;
@@ -1586,8 +1544,8 @@ void drawPages() {
   const unsigned int effectiveMaxPages = maxPages / numModules;  // 1 module:16 pages, 2 modules:8 pages
   extern bool voiceMode;
   extern bool songModeActive;
-  const bool voiceDots = !autogenActive() && voiceMode && !songModeActive;
-  const unsigned int effectiveLoopLength = (!autogenActive() && !voiceDots && loopLength > 0) ? min((unsigned int)loopLength, effectiveMaxPages) : 0;
+  const bool voiceDots = !appPerformanceActive() && voiceMode && !songModeActive;
+  const unsigned int effectiveLoopLength = (!appPerformanceActive() && !voiceDots && loopLength > 0) ? min((unsigned int)loopLength, effectiveMaxPages) : 0;
 
   // First, clear the entire top row across all matrices
   for (unsigned int x = 1; x <= maxX; x++) {
@@ -1681,9 +1639,9 @@ void drawPages() {
       DRAW SAMPLES
   *************************************************/
 FLASHMEM void drawTriggers() {
-  const bool performance=autogenViewingPerformance();
-  ToernNoteScope<decltype(note)> displayScope(note,performance?autogenPlaybackGrid():note);
-  const unsigned displayPage=performance?autogenPage():GLOB.edit;
+  const bool performance=appViewingPerformance();
+  ToernNoteScope<decltype(note)> displayScope(note,performance?appPerformanceGrid():note);
+  const unsigned displayPage=performance?appPerformancePage():GLOB.edit;
   // why?
   //GLOB.edit = 1;
   extern bool voiceMode;
@@ -1692,7 +1650,7 @@ FLASHMEM void drawTriggers() {
   extern void voiceFillColumn(unsigned int col, unsigned int globalPage, unsigned int srcOut[16]);
   extern unsigned int voicePickStep(const unsigned int src[16], unsigned int row);
   extern unsigned int beatForUI;
-  const bool voiceGrid = !autogenActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
+  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
   unsigned int voiceGlobalPage = 1;
   if (voiceGrid && beatForUI > 0 && maxX > 0) voiceGlobalPage = ((beatForUI - 1) / maxX) + 1;
   const bool isSingle = GLOB.singleMode&&!performance;
@@ -1984,8 +1942,8 @@ FLASHMEM static void fireDraw(int playX) {
 }
 
 FLASHMEM void drawTimer() {
-  const bool performance=autogenViewingPerformance();
-  ToernNoteScope<decltype(note)> displayScope(note,performance?autogenPlaybackGrid():note);
+  const bool performance=appViewingPerformance();
+  ToernNoteScope<decltype(note)> displayScope(note,performance?appPerformanceGrid():note);
  
   unsigned int timer = ((beatForUI - 1) % maxX + 1);
   
@@ -2002,8 +1960,8 @@ FLASHMEM void drawTimer() {
   extern bool songModeActive;
   extern void voiceFillColumn(unsigned int col, unsigned int globalPage, unsigned int srcOut[16]);
   extern unsigned int voicePickStep(const unsigned int src[16], unsigned int row);
-  const bool voiceGrid = !autogenActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
-  if (autogenActive()) {
+  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
+  if (appPerformanceActive()) {
     shouldShowTimer=true;
   } else if (voiceGrid) {
     // The grid is one composite voice page, so the shared column is always visible.
@@ -2062,7 +2020,7 @@ FLASHMEM void drawTimer() {
             continue;
           }
         } else {
-          unsigned int notePage = performance?autogenPage():(GLOB.edit > 0 ? GLOB.edit : 1);
+          unsigned int notePage = performance?appPerformancePage():(GLOB.edit > 0 ? GLOB.edit : 1);
           srcStep = (notePage - 1) * maxX + timer;
         }
         int ch = note[srcStep][y].channel;
@@ -2234,8 +2192,8 @@ void drawCursor() {
 
   uint8_t hue = pulse; // Directly use pulse as hue for smooth cycling
   // The AGEN performance view shows the playing page; the cursor is read-only there.
-  const Note &cell = autogenViewingPerformance() && cursorX >= 1 && cursorX <= (int)maxX
-      ? autogenPlaybackGrid()[(autogenPage() - 1) * maxX + cursorX][cursorY]
+  const Note &cell = appViewingPerformance() && cursorX >= 1 && cursorX <= (int)maxX
+      ? appPerformanceGrid()[(appPerformancePage() - 1) * maxX + cursorX][cursorY]
       : note[GLOB.x][GLOB.y];
   if (cell.channel) {
     
@@ -2825,114 +2783,5 @@ FLASHMEM void drawBPMScreen() {
 void drawKnobColorDefault(){
   for (int i = 0; i < NUM_ENCODERS; i++) {
       Encoder[i].writeRGBCode(currentMode->knobcolor[i]);
-  }
-}
-
-/************************************************
-      SONG MODE
-  *************************************************/
-FLASHMEM void showSongMode() {
-  extern Mode songMode;
-  extern bool songModeActive;
-  
-  // Get current position and selected pattern from encoders
-  int songPosition = songMode.pos[3];  // Encoder 3: position 1-64
-  int selectedPattern = songMode.pos[1];  // Encoder 1: pattern 1-16
-  
-  // Clear screen
-  for (int x = 1; x <= maxX; x++) {
-    for (int y = 1; y <= maxY; y++) {
-      light(x, y, CRGB(0, 0, 0));
-    }
-  }
-  
-  // Show marquee on bottom row (y=1) if song mode is active
-  extern float marqueePos;
-  if (songModeActive) {
-    light(round(marqueePos), 1, CRGB(0, 80, 0));  // Darker green moving marquee on bottom row
-  }
-  
-  // Show indicators for song mode (matrix only; rings cached — showSongMode runs every loop)
-  drawIndicator('L', 'M', 2, false, false);  // Encoder 1: Large Magenta (pattern select)
-  drawIndicator('L', 'N', 4, false, false);  // Encoder 4: Large Cyan (match SONGMODE cyan)
-  {
-    static uint32_t lastSongRGB[4] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
-    auto setSongRGB = [&](int enc, uint32_t rgb) {
-      if (enc < 0 || enc > 3) return;
-      if (lastSongRGB[enc] == rgb) return;
-      lastSongRGB[enc] = rgb;
-      Encoder[enc].writeRGBCode(rgb);
-    };
-    CRGB m = normalizeToMaxBrightness(getIndicatorColor('M'));
-    CRGB n = normalizeToMaxBrightness(getIndicatorColor('N'));
-    setSongRGB(1, (uint32_t)m.r << 16 | (uint32_t)m.g << 8 | m.b);
-    setSongRGB(3, (uint32_t)n.r << 16 | (uint32_t)n.g << 8 | n.b);
-  }
-  
-  // Show selected pattern number in rainbow color (left side)
-  char patText[8];
-  snprintf(patText, sizeof(patText), "%02d", selectedPattern);
-  int hue1 = (selectedPattern * 16) % 255;
-  drawText(patText, 1, 11, CHSV(hue1, 255, 255));
-  
-  // Show current position number (right side)
-  char posText[8];
-  snprintf(posText, sizeof(posText), "%02d", songPosition);
-  drawText(posText, 10, 11, CRGB(0, 255, 255));
-  
-  // Show stored pattern at this position (if any)
-  extern Device SMP;
-  int storedPattern = SMP.songArrangement[songPosition - 1];
-  if (storedPattern > 0) {
-    char storedText[8];
-    snprintf(storedText, sizeof(storedText), ">%02d", storedPattern);
-    int hue2 = (storedPattern * 16) % 255;
-    drawText(storedText, 1, 5, CHSV(hue2, 255, 255));
-  }
-  
-  // Draw song arrangement overview in bottom rows
-  // Show maxX positions at a time across the full display width
-  extern unsigned int maxX;
-  int startPos = ((songPosition - 1) / maxX) * maxX;  // Start of current block
-  
-  extern Device SMP;
-  for (int i = 0; i < maxX && (startPos + i) < 64; i++) {
-    int pos = startPos + i;
-    int pattern = SMP.songArrangement[pos];
-    
-    int x = (i % maxX) + 1;
-    int y = 3 - (i / maxX);  // Row 3 down to 1 (changed from 4 to make room for playback indicator)
-    
-    CRGB color;
-    if (pos == (songPosition - 1)) {
-      // Current position: bright yellow
-      color = CRGB(200, 200, 0);
-    } else if (pattern > 0) {
-      // Has pattern assigned: dim color based on pattern number
-      int hue = (pattern * 16) % 255;
-      color = CHSV(hue, 255, 80);
-    } else {
-      // Empty: very dark
-      color = CRGB(5, 5, 5);
-    }
-    
-    light(x, y, color);
-  }
-  
-  // Draw song mode active indicator on y=1 (darker green bezier/marquee)
-  extern float marqueePos;
-  if (songModeActive) {
-    light(round(marqueePos), 1, CRGB(0, 80, 0));  // Darker green moving marquee to show song mode is active
-  }
-  
-  // Draw playback position indicator on y=2 (white dot) if song mode is active during playback
-  extern int currentSongPosition;
-  extern bool isNowPlaying;
-  if (songModeActive && isNowPlaying && currentSongPosition >= 0) {
-    // Check if current playback position is in the visible range
-    if (currentSongPosition >= startPos && currentSongPosition < startPos + maxX) {
-      int indicatorX = (currentSongPosition - startPos) + 1;
-      light(indicatorX, 2, CRGB(255, 255, 255));  // White dot
-    }
   }
 }

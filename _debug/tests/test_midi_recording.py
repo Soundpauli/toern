@@ -29,7 +29,7 @@ const uint8_t NOTE_MIDI_PITCH_NONE=255,NOTE_CONDITION_GLIDE=22;
 struct Note {uint8_t channel=0,velocity=100,probability=100,condition=1,midiPitch=255;};
 Note noteStorage[maxlen][maxY+1];
 Note (*note)[maxY+1]=noteStorage;
-Note (*autogenEditableGrid())[maxY+1]{return noteStorage;}
+Note (*appEditableGrid())[maxY+1]{return noteStorage;}
 float octave[2]={4,0};int transpose=0;
 struct {int currentChannel=13; bool singleMode=true;} GLOB;
 bool MIDI_NOTE_RECEIVE=true,MIDI_NOTE_CLAMP=true,MIDI_VOICE_SELECT=false,MIDI_WRITE_OVERWRITE=false,isNowPlaying=true;
@@ -43,7 +43,7 @@ volatile uint16_t liveRecordSkipBeat=0,liveRecordSkipRows=0;
 void noInterrupts(){} void interrupts(){}
 bool isChildVoiceDisabled(int){return childDisabled;}
 bool agenRecordEnabled=false;
-unsigned autogenRecordStep(unsigned step){return agenRecordEnabled&&step?32+(step-1)%16+1:step;}
+unsigned appRecordStep(unsigned step){return agenRecordEnabled&&step?32+(step-1)%16+1:step;}
 uint16_t quantizedMidiRecordBeat(){return beat;}
 void extendLastPageForLiveNote(uint8_t, uint8_t, unsigned int){}
 void logMidiRxNoteOn(uint8_t,uint8_t,uint8_t){}

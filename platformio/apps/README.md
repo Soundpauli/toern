@@ -1,0 +1,75 @@
+# Standalone firmware apps
+
+Each folder is a complete firmware app. `app.cpp` compiles its `.ino` entry point
+as a separate C++ translation unit. Apps register through `TOERN_REGISTER_APP`;
+the framework does not include app sources and apps cannot see private sketch
+globals. Optional companion files compile beside the entry point.
+
+The app owns its state, mode, UI layout, icons, encoder/touch behavior and musical
+or playback policy. The framework supplies hardware input, LED/font primitives,
+voices, shared pattern operations, transport, storage and audio output.
+
+| App | App-owned implementation | Standalone build |
+| --- | --- | --- |
+| AGEN | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
+| BACK | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
+| AUTO | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
+| SONG | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
+| TCHY | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
+| LPAD | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
+
+For example, build the framework plus AGEN only:
+
+```sh
+pio run -d platformio -e teensy41-app-agen
+```
+
+`teensy41-base` contains no optional apps. `teensy41` includes all apps. These
+profiles produce firmware for the same instrument; “standalone” means independent
+app modules using the framework, not firmware for different hardware.
+
+## Framework interfaces
+
+- `toern_app_api.h`: registry, lifecycle, mode/encoder limits, touch/button events,
+  LED/font/indicator drawing, voice parameters, sample/filter screens and transport.
+- `toern_app_generation.h`: shared note placement, harmony/groove analysis and page
+  evolution used by DRAW/NEW and the generator apps.
+- `toern_app_performance.h`: optional output/edit grids, timer callbacks, voice
+  state and drawing callbacks. AGEN supplies the provider; the base behaves like
+  the ordinary sequencer when no provider is registered. Runtime buffers and
+  musical rules belong to AGEN.
+- `toern_app_controller.h`: sequencer/voice/subpattern operations and optional
+  controller notifications/overlays. The Launchpad app supplies the USB mapping
+  and visual feedback.
+- `appConnectStereoOutput` / `appDisconnectStereoOutput`: reserve/release a stereo
+  source on the headphone and USB output buses. BACK owns the source and decoder;
+  the framework owns only the output connections and mixer lanes.
+
+MODE menu entries are compatibility shortcuts into the registry. App controls and
+rendering do not live in `toern_menu.ino`, `toern_ui.ino` or `audioinit.h`.
+Sample browsing and filter editing remain framework services.
+
+## Adding an app
+
+Copy `_template/toern_app_template.ino.example` to a new folder, include
+`toern_app_api.h`, and add an `app.cpp` containing an include of that entry point.
+Keep all UI and policy in the folder. Use a compile flag around the complete app
+implementation to make disabling it remove its state, registration and engine.
+Do not add private `extern` declarations or app-specific branches to core files.
+
+## Validation
+
+Build the full firmware, base and all six app profiles, then run:
+
+```sh
+python3 _debug/tests/test_app_builds.py
+python3 _debug/tests/test_app_performance.py
+python3 _debug/tests/test_autogen.py
+python3 _debug/tests/test_autogen_menu.py
+python3 _debug/tests/test_backing_track.py
+```
+
+The build check inspects linked ELF symbols, including absence of AGEN's workspace
+and BACK's audio source from other apps. Host tests exercise the actual engines,
+UI/input callbacks and framework dispatch with mocked hardware. Physical encoder,
+LED, SD and audio behavior still needs verification on an instrument after flash.

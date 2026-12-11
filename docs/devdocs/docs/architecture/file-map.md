@@ -6,7 +6,7 @@ description: What each firmware file is responsible for.
 
 # File map
 
-Arduino builds every `.ino` in `platformio/` as one program. Treat the filenames as modules even though they share a global namespace.
+The core `.ino` tabs in `platformio/` share a sketch translation unit. Each optional app compiles independently through `apps/<name>/app.cpp` and self-registers against the public app API; its UI and engine stay inside its folder.
 
 ## Sketch root: `platformio/`
 
@@ -14,8 +14,8 @@ Arduino builds every `.ino` in `platformio/` as one program. Treat the filenames
 |------|----------------|
 | [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern.ino) | Version, includes, enums, `Mode`/`Note`/`Device`/`GlobalVars`, encoder + touch input, mode switching, playback timers, `setup`/`loop`, most glue |
 | [`toern_ui.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_ui.ino) | LED matrix drawing: grid, cursor, status, BPM screen, overlays |
-| [`toern_touchy.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_touchy.ino) | TOUCHY input mapping and flying cat display; reuses voice audition, pitch/effects, Fastrec, SMP and FILTER |
-| [`toern_backing.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_backing.ino) | Exclusive BACK player, SD folder picker, transport controls and display; `src/play_backing_track.*` adapts the existing WAV engine |
+| [`apps/touchy/toern_app_touchy.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/toern_app_touchy.ino) | TOUCHY input mapping and flying cat display; reuses voice audition, pitch/effects, Fastrec, SMP and FILTER |
+| [`apps/backing/toern_app_backing.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/toern_app_backing.ino) | Exclusive BACK player, SD folder picker, transport controls and display; `apps/backing/play_backing_track.*` adapts the existing WAV engine |
 | [`toern_menu.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_menu.ino) | Nested menu UI (PATT / KIT / SMP / BPM / VOL / SETT / REC / MIDI / MODE / ETC), settings persistence hooks |
 | [`toern_helpers.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_helpers.ino) | Pattern generation helpers, sample browser lists, misc utilities |
 | [`toern_sample.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_sample.ino) | Sample preview, trim, load into voices, SD I/O yielding while audio runs |
@@ -66,11 +66,15 @@ Arduino builds every `.ino` in `platformio/` as one program. Treat the filenames
 
 | Source | Responsibility |
 | --- | --- |
+| `toern_app_api.h`, `toern_apps.ino` | App registry/lifecycle and basic hardware, drawing, voice and transport services |
+| `toern_app_performance.*`, `toern_app_generation.h` | Optional performance callbacks and shared pattern primitives; AGEN/AUTO policy stays in their app folders |
+| `toern_app_controller.*` | Basic sequencer/voice/subpattern operations and controller notification callbacks |
+| `apps/agen/`, `apps/auto/`, `apps/song/` | Complete generator/arranger engines, settings, controls and displays; see `platformio/apps/README.md` for individual build profiles |
 | `toern_fn.ino` | FN input modifier, release latching, direction and bank/page selector dispatch |
 | `toern_pattern_slots.ino`, `src/toern_pattern_slots.h`, `src/toern_pattern_io.h` | A–H family index, resident bank cache, incremental validation and cooperative writes |
 | `src/toern_kit_writer.h`, `src/toern_kit_source.h` | Transactional PCM kit save and `tsrc` source identity |
 | `src/toern_mix_limiter.h`, `src/mixer_limited.h` | Float summing, lookahead peak limiting and recovery |
-| `src/toern_launchpad.cpp` | USBHost_t36 Launchpad input, mixer/grid mapping, feedback and host lifecycle |
+| `apps/launchpad/toern_launchpad.cpp` | USBHost_t36 Launchpad input, mixer/grid mapping, feedback and host lifecycle |
 | `toern_settings_serial.ino`, `src/toern_settings_config.h` | Configuration transport and validation |
 | `toern_hardware.h`, `toern_i2c.cpp` | Build-time panel selection, disabled-slider mask and primary-bus initialization/timing wrappers |
 | `tools/board-explorer/` | Derived revJ board/pad/net and housing visualization; [explorer workflow](../hardware/board-explorer) |

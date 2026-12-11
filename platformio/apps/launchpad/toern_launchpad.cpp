@@ -1,7 +1,7 @@
 // Novation Launchpad Mini MK3 mixer over Teensy 4.1 USB host.
-#include "../toern_apps_config.h"
+#include "toern_apps_config.h"
 #include "toern_launchpad.h"
-#include "toern_subpattern_visual.h"
+#include "src/toern_subpattern_visual.h"
 
 #ifndef TOERN_LAUNCHPAD_HOST
 #define TOERN_LAUNCHPAD_HOST 1
@@ -240,47 +240,47 @@ static void lpLightVoice(uint8_t note, uint32_t rgb, uint8_t brightness) {
 }
 
 static void lpSelectVoice(uint8_t ch) {
-  launchpadSelectVoice(ch);
+  appControllerSelectVoice(ch);
   lpPaintDirty = true;
 }
 
 static void lpToggleMute(uint8_t ch) {
-  if (launchpadGetChildLock() || lpSoloActive) return;
+  if (appControllerGetChildLock() || lpSoloActive) return;
   if (ch < 1 || ch > 8) return;
   // Fader bottom-stop owns mute; pad presses must not fight it.
   // Backend keeps fader priority outside PMOD; PMOD mutes are page-local.
-  launchpadSetMuted(ch, !launchpadGetMuted(ch));
+  appControllerSetMuted(ch, !appControllerGetMuted(ch));
   lpPaintDirty = true;
 }
 
 static void lpSetVolume(uint8_t ch, int vol) {
   if (ch < 1 || ch > 8) return;
-  if (launchpadSliderOwnsChannel(ch)) return;
-  launchpadSetChannelVolume(ch, vol);
-  if (launchpadGetMuted(ch)) launchpadSetMuted(ch, false);
+  if (appControllerSliderOwnsChannel(ch)) return;
+  appControllerSetChannelVolume(ch, vol);
+  if (appControllerGetMuted(ch)) appControllerSetMuted(ch, false);
   lpPaintDirty = true;
 }
 
 static void lpSoloToggle(uint8_t ch) {
-  if (launchpadGetChildLock()) return;
+  if (appControllerGetChildLock()) return;
   if (ch < 1 || ch > 8) return;
   if (lpSoloActive && lpSoloChannel == ch) {
     // Restore mute only — never rewrite volumes that solo temporarily muted.
-    for (unsigned i = 1; i < 16; i++) launchpadApplySoloMute(i, lpSoloSaved[i]);
+    for (unsigned i = 1; i < 16; i++) appControllerApplySoloMute(i, lpSoloSaved[i]);
     lpSoloActive = false;
     lpSoloChannel = 0;
   } else {
     if (!lpSoloActive) {
       memset(lpSoloSaved, 0, sizeof(lpSoloSaved));
-      for (unsigned i = 1; i < 16; i++) lpSoloSaved[i] = launchpadGetMuted(i);
+      for (unsigned i = 1; i < 16; i++) lpSoloSaved[i] = appControllerGetMuted(i);
     } else {
       // Retargeting solo: restore previous snapshot before applying a new one.
-      for (unsigned i = 1; i < 16; i++) launchpadApplySoloMute(i, lpSoloSaved[i]);
+      for (unsigned i = 1; i < 16; i++) appControllerApplySoloMute(i, lpSoloSaved[i]);
       memset(lpSoloSaved, 0, sizeof(lpSoloSaved));
-      for (unsigned i = 1; i < 16; i++) lpSoloSaved[i] = launchpadGetMuted(i);
+      for (unsigned i = 1; i < 16; i++) lpSoloSaved[i] = appControllerGetMuted(i);
     }
     for (unsigned i = 1; i < 16; i++) {
-      launchpadApplySoloMute(i, i != ch);
+      appControllerApplySoloMute(i, i != ch);
     }
     lpSoloActive = true;
     lpSoloChannel = ch;
@@ -290,7 +290,7 @@ static void lpSoloToggle(uint8_t ch) {
 }
 
 static void lpClampViewport() {
-  const unsigned pageSteps = launchpadPageStepCount();
+  const unsigned pageSteps = appControllerPageStepCount();
   if (pageSteps < 1) {
     lpViewXOff = 0;
   } else {
@@ -298,7 +298,7 @@ static void lpClampViewport() {
     if (lpViewXOff > maxOff) lpViewXOff = maxOff;
     lpViewXOff = (lpViewXOff / 8) * 8;
   }
-  if (launchpadIsSingleMode()) {
+  if (appControllerIsSingleMode()) {
     if (lpViewY0 < 1) lpViewY0 = 1;
     if (lpViewY0 > 8) lpViewY0 = 9;  // upper pitch bank
     if (lpViewY0 + 7 > 15) lpViewY0 = 8;
@@ -318,33 +318,33 @@ static void lpClearPads() {
 }
 
 static void lpFocusViewportOrigin() {
-  const unsigned pageSteps = launchpadPageStepCount();
-  const unsigned page = launchpadEditPage();
+  const unsigned pageSteps = appControllerPageStepCount();
+  const unsigned page = appControllerEditPage();
   const unsigned pageStart = (page > 0 ? page - 1 : 0) * pageSteps + 1;
   const unsigned step = pageStart + lpViewXOff;
   const unsigned row = lpViewY0;
-  launchpadFocusGridCell(step, row);
+  appControllerFocusGridCell(step, row);
 }
 
 // Fresh grid window at page start — avoid reopening the previous 8-step/pitch bank.
 static void lpResetGridViewport() {
   lpViewXOff = 0;
-  lpViewY0 = launchpadIsSingleMode() ? 1u : 2u;
+  lpViewY0 = appControllerIsSingleMode() ? 1u : 2u;
   lpClampViewport();
   lpFocusViewportOrigin();
 }
 
 static void lpInitViewportFromCursor() {
-  const unsigned pageSteps = launchpadPageStepCount();
-  const unsigned page = launchpadEditPage();
+  const unsigned pageSteps = appControllerPageStepCount();
+  const unsigned page = appControllerEditPage();
   const unsigned pageStart = (page > 0 ? page - 1 : 0) * pageSteps + 1;
-  const unsigned cursor = launchpadCursorStep();
+  const unsigned cursor = appControllerCursorStep();
   unsigned local = 0;
   if (cursor >= pageStart) local = cursor - pageStart;
   if (pageSteps > 0 && local >= pageSteps) local = pageSteps - 1;
   lpViewXOff = (pageSteps <= 8) ? 0u : (local / 8u) * 8u;
-  if (launchpadIsSingleMode()) {
-    unsigned cy = launchpadCursorRow();
+  if (appControllerIsSingleMode()) {
+    unsigned cy = appControllerCursorRow();
     lpViewY0 = (cy <= 8) ? 1u : 9u;
   } else {
     lpViewY0 = 2;
@@ -354,15 +354,15 @@ static void lpInitViewportFromCursor() {
 
 // Map Launchpad pad → absolute note step + matrix row for the grid view.
 static bool lpGridMap(uint8_t lpRow, uint8_t lpCol, unsigned &step, unsigned &matrixY) {
-  const unsigned pageSteps = launchpadPageStepCount();
+  const unsigned pageSteps = appControllerPageStepCount();
   if (pageSteps < 1 || lpCol < 1 || lpCol > 8 || lpRow < 1 || lpRow > 8) return false;
   lpClampViewport();
-  const unsigned page = launchpadEditPage();
+  const unsigned page = appControllerEditPage();
   const unsigned pageStart = (page > 0 ? page - 1 : 0) * pageSteps + 1;
   step = pageStart + lpViewXOff + (unsigned)(lpCol - 1);
   if (step < pageStart || step >= pageStart + pageSteps) return false;
   matrixY = lpViewY0 + (unsigned)(lpRow - 1);
-  if (launchpadIsSingleMode()) {
+  if (appControllerIsSingleMode()) {
     if (matrixY < 1 || matrixY > 15) return false;
   } else {
     if (matrixY < 2 || matrixY > 9) return false;
@@ -373,11 +373,11 @@ static bool lpGridMap(uint8_t lpRow, uint8_t lpCol, unsigned &step, unsigned &ma
 // Horizontal < >: page/bank steps (±1). Stop at first/last — no round-robin.
 static void lpNudgeGridPageX(int dx) {
   if (dx == 0) return;
-  const unsigned pageSteps = launchpadPageStepCount();
-  const unsigned pageCount = launchpadPageCount();
+  const unsigned pageSteps = appControllerPageStepCount();
+  const unsigned pageCount = appControllerPageCount();
   if (pageSteps < 1 || pageCount < 1) return;
 
-  int page = (int)launchpadEditPage();
+  int page = (int)appControllerEditPage();
   int banks = (int)((pageSteps + 7) / 8);
   if (banks < 1) banks = 1;
   int bank = (int)(lpViewXOff / 8) + dx;
@@ -391,7 +391,7 @@ static void lpNudgeGridPageX(int dx) {
     bank = 0;
   }
   lpViewXOff = (unsigned)bank * 8u;
-  if ((unsigned)page != launchpadEditPage()) launchpadSetEditPage((unsigned)page);
+  if ((unsigned)page != appControllerEditPage()) appControllerSetEditPage((unsigned)page);
   lpClampViewport();
   lpFocusViewportOrigin();
 }
@@ -404,12 +404,12 @@ static bool lpSceneCcToVoice(uint8_t cc, uint8_t &voice) {
 }
 
 static void lpKeysEnsurePageBase() {
-  unsigned cur = launchpadEditPage();
-  if (lpFollowPlayhead && launchpadIsPlaying()) {
-    const unsigned playPage = launchpadPlayheadPage();
+  unsigned cur = appControllerEditPage();
+  if (lpFollowPlayhead && appControllerIsPlaying()) {
+    const unsigned playPage = appControllerPlayheadPage();
     if (playPage >= 1) cur = playPage;
   }
-  unsigned pages = launchpadKeysPageCount();
+  unsigned pages = appControllerKeysPageCount();
   if (pages < 1) pages = 1;
   if (cur < 1) cur = 1;
   if (cur > pages) cur = pages;
@@ -424,17 +424,17 @@ static void lpKeysEnsurePageBase() {
 
 // FLOW-like: keep Launchpad windows on the playing page / step bank.
 static void lpSyncFollowPlayhead() {
-  if (!lpFollowPlayhead || !launchpadIsPlaying()) return;
+  if (!lpFollowPlayhead || !appControllerIsPlaying()) return;
   if (lpKeysOn) {
     lpKeysEnsurePageBase();
     return;
   }
   if (!lpSessionOn) return;
-  const unsigned pageSteps = launchpadPageStepCount();
+  const unsigned pageSteps = appControllerPageStepCount();
   if (pageSteps < 1) return;
-  const unsigned playStep = launchpadPlayheadStep();
+  const unsigned playStep = appControllerPlayheadStep();
   if (playStep < 1) return;
-  const unsigned page = launchpadPlayheadPage();
+  const unsigned page = appControllerPlayheadPage();
   const unsigned pageStart = (page > 0 ? page - 1 : 0) * pageSteps + 1;
   unsigned local = 0;
   if (playStep >= pageStart) local = playStep - pageStart;
@@ -450,10 +450,10 @@ static void lpNudgeKeys(int dx, int dy) {
   lpKeysEnsurePageBase();
   uint8_t cuedSlot = 255;
   unsigned cuedPage = 0;
-  const bool hasCued = launchpadCuedKeysCell(cuedSlot, cuedPage);
-  unsigned page = hasCued ? cuedPage : launchpadEditPage();
-  uint8_t slot = hasCued ? cuedSlot : launchpadCurrentSubpatternSlot();
-  const unsigned pages = launchpadKeysPageCount();
+  const bool hasCued = appControllerCuedKeysCell(cuedSlot, cuedPage);
+  unsigned page = hasCued ? cuedPage : appControllerEditPage();
+  uint8_t slot = hasCued ? cuedSlot : appControllerCurrentSubpatternSlot();
+  const unsigned pages = appControllerKeysPageCount();
   if (dx != 0) {
     int next = (int)page + dx;
     if (next < 1 || next > (int)pages) return;  // no wrap
@@ -466,7 +466,7 @@ static void lpNudgeKeys(int dx, int dy) {
     if (next < 0 || next > 7) return;  // no wrap
     slot = (uint8_t)next;
   }
-  launchpadSelectKeysCell(slot, page);
+  appControllerSelectKeysCell(slot, page);
 }
 
 static bool lpHandleCopyModifier(uint8_t cc,uint8_t value) {
@@ -476,7 +476,7 @@ static bool lpHandleCopyModifier(uint8_t cc,uint8_t value) {
   else {
     const bool toggleMute=lpCopyHeld&&!lpCopyUsed;
     lpCopyHeld=lpCopyUsed=false;
-    if(toggleMute)launchpadToggleMuteAll();
+    if(toggleMute)appControllerToggleMuteAll();
   }
   lpPaintDirty=true;
   return true;
@@ -486,7 +486,7 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
   if(lpHandleCopyModifier(cc,value))return;
   if (value == 0) return;
   if (cc == LP_CC_USER) {
-    launchpadTogglePlayPause();
+    appControllerTogglePlayPause();
     lpPaintDirty = true;
     return;
   }
@@ -506,7 +506,7 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
       return;
     }
   } else if (cc == LP_CC_STOP_SOLO_MUTE) {
-    launchpadToggleMuteAll();
+    appControllerToggleMuteAll();
     lpPaintDirty = true;
     return;
   }
@@ -531,9 +531,9 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
     lpKeysOn = false;
     if (!lpSessionOn) {
       lpSessionOn = true;
-      if (!launchpadInDrawMode()) launchpadEnterDrawMode();
+      if (!appControllerInDrawMode()) appControllerEnterDrawMode();
     } else {
-      launchpadToggleSingleMode();
+      appControllerToggleSingleMode();
     }
     if (entering) {
       lpClearPads();
@@ -541,7 +541,7 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
     } else {
       lpInitViewportFromCursor();
     }
-    lpLastSingle = !launchpadIsSingleMode();
+    lpLastSingle = !appControllerIsSingleMode();
     lpLastSessionOn = false;  // force full grid paint
     lpPaintDirty = true;
     return;
@@ -555,30 +555,30 @@ static void lpHandleControl(uint8_t cc, uint8_t value) {
   }
   // Note grid: < > page/bank (no wrap); Up/Down = voice (no wrap).
   if (lpSessionOn) {
-    if (cc == LP_CC_UP) { launchpadNudgeVoice(+1); lpPaintDirty = true; return; }
-    if (cc == LP_CC_DOWN) { launchpadNudgeVoice(-1); lpPaintDirty = true; return; }
+    if (cc == LP_CC_UP) { appControllerNudgeVoice(+1); lpPaintDirty = true; return; }
+    if (cc == LP_CC_DOWN) { appControllerNudgeVoice(-1); lpPaintDirty = true; return; }
     if (cc == LP_CC_LEFT) { lpNudgeGridPageX(-1); lpPaintDirty = true; return; }
     if (cc == LP_CC_RIGHT) { lpNudgeGridPageX(+1); lpPaintDirty = true; return; }
     return;
   }
   // Mixer: arrows nudge the device cursor.
   if (cc == LP_CC_UP) {
-    launchpadNudgeCursor(0, +1);
+    appControllerNudgeCursor(0, +1);
     lpPaintDirty = true;
     return;
   }
   if (cc == LP_CC_DOWN) {
-    launchpadNudgeCursor(0, -1);
+    appControllerNudgeCursor(0, -1);
     lpPaintDirty = true;
     return;
   }
   if (cc == LP_CC_LEFT) {
-    launchpadNudgeCursor(-1, 0);
+    appControllerNudgeCursor(-1, 0);
     lpPaintDirty = true;
     return;
   }
   if (cc == LP_CC_RIGHT) {
-    launchpadNudgeCursor(+1, 0);
+    appControllerNudgeCursor(+1, 0);
     lpPaintDirty = true;
   }
 }
@@ -589,10 +589,10 @@ static void lpHandlePad(uint8_t row, uint8_t col) {
     const unsigned page = lpKeysPageBase + (unsigned)(col - 1);
     // LP row 8 (top) = main letter A (slot 0); row 1 = slot 7.
     const uint8_t slot = (uint8_t)(8 - row);
-    const unsigned pages = launchpadKeysPageCount();
+    const unsigned pages = appControllerKeysPageCount();
     if (page >= 1 && page <= pages && slot < 8) {
-      if(lpCopyHeld){lpCopyUsed=true;launchpadCopyKeysCell(slot,page);}
-      else launchpadSelectKeysCell(slot, page);
+      if(lpCopyHeld){lpCopyUsed=true;appControllerCopyKeysCell(slot,page);}
+      else appControllerSelectKeysCell(slot, page);
       lpPaintDirty = true;
     }
     return;
@@ -600,7 +600,7 @@ static void lpHandlePad(uint8_t row, uint8_t col) {
   if (lpSessionOn) {
     unsigned step = 0, matrixY = 0;
     if (!lpGridMap(row, col, step, matrixY)) return;
-    launchpadToggleNoteAt(step, matrixY);
+    appControllerToggleNoteAt(step, matrixY);
     lpPaintDirty = true;
     return;
   }
@@ -630,16 +630,16 @@ static bool lpMuteFlashing(uint8_t ch) {
 }
 
 static void lpPaintSideControls() {
-  const bool single = launchpadIsSingleMode();
-  const unsigned selected = launchpadGetCurrentChannel();
-  lpLight(LP_CC_USER, launchpadIsPlaying() ? LP_COL_GREEN : LP_COL_DIM);
+  const bool single = appControllerIsSingleMode();
+  const unsigned selected = appControllerGetCurrentChannel();
+  lpLight(LP_CC_USER, appControllerIsPlaying() ? LP_COL_GREEN : LP_COL_DIM);
   if (lpSessionOn && !lpKeysOn) {
     for (uint8_t v = 1; v <= 8; v++) {
       const uint8_t cc = (uint8_t)(v * 10 + 9);
-      lpLight(cc, launchpadGetMuted(v) ? LP_COL_RED : LP_COL_DIM);
+      lpLight(cc, appControllerGetMuted(v) ? LP_COL_RED : LP_COL_DIM);
     }
   } else {
-    lpLight(LP_CC_STOP_SOLO_MUTE, lpKeysOn&&lpCopyHeld ? LP_COL_YELLOW : (launchpadMuteAllActive() ? LP_COL_RED : LP_COL_DIM));
+    lpLight(LP_CC_STOP_SOLO_MUTE, lpKeysOn&&lpCopyHeld ? LP_COL_YELLOW : (appControllerMuteAllActive() ? LP_COL_RED : LP_COL_DIM));
   }
   // SESSION = pattern selector; DRUMS lit in grid; KEYS = playhead-follow.
   lpLight(LP_CC_SESSION, lpKeysOn ? LP_COL_GREEN : LP_COL_DIM);
@@ -661,12 +661,12 @@ static void lpPaintSideControls() {
 }
 
 static void lpPaintMixer() {
-  const uint8_t selected = (uint8_t)constrain((int)launchpadGetCurrentChannel(), 1, 8);
+  const uint8_t selected = (uint8_t)constrain((int)appControllerGetCurrentChannel(), 1, 8);
   bool anyFlash = false;
   for (uint8_t col = 1; col <= 8; col++) {
-    const bool muted = launchpadGetMuted(col);
-    const int vol = (int)launchpadGetChannelVolume(col);
-    const uint32_t voiceColor = launchpadGetVoiceColor(col);
+    const bool muted = appControllerGetMuted(col);
+    const int vol = (int)appControllerGetChannelVolume(col);
+    const uint32_t voiceColor = appControllerGetVoiceColor(col);
     const bool muteFlash = lpMuteFlashing(col);
     if (muteFlash) anyFlash = true;
     lpLightVoice(lpCellToNote(1, col), voiceColor, muteFlash ? 255 : (muted ? 6 : 70));
@@ -684,18 +684,18 @@ static void lpPaintMixer() {
   lpLastVoice = selected;
   lpLastSolo = lpSoloActive;
   for (uint8_t ch = 1; ch <= 8; ch++) {
-    lpLastVol[ch] = (uint8_t)launchpadGetChannelVolume(ch);
-    lpLastMute[ch] = launchpadGetMuted(ch);
+    lpLastVol[ch] = (uint8_t)appControllerGetChannelVolume(ch);
+    lpLastMute[ch] = appControllerGetMuted(ch);
   }
   lpPaintDirty = anyFlash;
 }
 
 static void lpPaintGrid() {
-  const unsigned cursorStep = launchpadCursorStep();
-  const unsigned cursorRow = launchpadCursorRow();
-  const unsigned playStep = launchpadIsPlaying() ? launchpadPlayheadStep() : 0;
-  const bool single = launchpadIsSingleMode();
-  const unsigned brush = launchpadGetCurrentChannel();
+  const unsigned cursorStep = appControllerCursorStep();
+  const unsigned cursorRow = appControllerCursorRow();
+  const unsigned playStep = appControllerIsPlaying() ? appControllerPlayheadStep() : 0;
+  const bool single = appControllerIsSingleMode();
+  const unsigned brush = appControllerGetCurrentChannel();
   uint8_t playCol = 255, cursorCol = 255, cursorLpRow = 255;
 
   // Locate cursor / playhead columns before lighting pads.
@@ -719,7 +719,7 @@ static void lpPaintGrid() {
         lpLastGridCh[row - 1][col - 1] = 0;
         continue;
       }
-      const uint8_t ch = launchpadNoteChannelAt(step, matrixY);
+      const uint8_t ch = appControllerNoteChannelAt(step, matrixY);
       lpLastGridCh[row - 1][col - 1] = ch;
       const bool isCursor = (col == cursorCol && row == cursorLpRow);
       const bool isPlay = (playCol == col);
@@ -727,7 +727,7 @@ static void lpPaintGrid() {
       unsigned baseCh = single ? brush : (matrixY > 1 ? matrixY - 1 : 1);
       if (baseCh < 1) baseCh = 1;
       if (baseCh > 8) baseCh = 8;
-      const uint32_t baseRgb = launchpadGetVoiceColor(baseCh);
+      const uint32_t baseRgb = appControllerGetVoiceColor(baseCh);
       const bool painted = (ch != 0) && (!single || ch == brush);
 
       // Steady grid: near-black base vs full-bright painted.
@@ -735,7 +735,7 @@ static void lpPaintGrid() {
       if (painted && isPlay) {
         lpLight(lpCellToNote(row, col), LP_COL_WHITE);
       } else if (painted) {
-        lpLightVoice(lpCellToNote(row, col), launchpadGetVoiceColor(ch), 255);
+        lpLightVoice(lpCellToNote(row, col), appControllerGetVoiceColor(ch), 255);
       } else if (isPlay) {
         lpLight(lpCellToNote(row, col), LP_COL_RED_DIM);
       } else {
@@ -749,11 +749,11 @@ static void lpPaintGrid() {
   lpLastSingle = single;
   lpLastViewXOff = lpViewXOff;
   lpLastViewY0 = lpViewY0;
-  lpLastEditPage = launchpadEditPage();
+  lpLastEditPage = appControllerEditPage();
   lpLastVoice = (uint8_t)constrain((int)brush, 1, 14);
-  for (uint8_t ch = 1; ch <= 8; ch++) lpLastMute[ch] = launchpadGetMuted(ch);
+  for (uint8_t ch = 1; ch <= 8; ch++) lpLastMute[ch] = appControllerGetMuted(ch);
   // Playhead column moves while playing; no per-hit flash refresh.
-  lpPaintDirty = launchpadIsPlaying();
+  lpPaintDirty = appControllerIsPlaying();
 }
 
 static bool lpKeysBlinkOn() {
@@ -762,16 +762,16 @@ static bool lpKeysBlinkOn() {
 
 static void lpPaintKeys() {
   lpKeysEnsurePageBase();
-  const bool playing = launchpadIsPlaying();
-  const unsigned curPage = playing ? launchpadPlayheadPage() : launchpadEditPage();
-  const uint8_t curSlot = launchpadCurrentSubpatternSlot();
+  const bool playing = appControllerIsPlaying();
+  const unsigned curPage = playing ? appControllerPlayheadPage() : appControllerEditPage();
+  const uint8_t curSlot = appControllerCurrentSubpatternSlot();
   uint8_t cuedSlot = 255;
   unsigned cuedPage = 0;
-  const bool hasCued = launchpadCuedKeysCell(cuedSlot, cuedPage);
-  const unsigned pages = launchpadKeysPageCount();
+  const bool hasCued = appControllerCuedKeysCell(cuedSlot, cuedPage);
+  const unsigned pages = appControllerKeysPageCount();
   for (uint8_t row = 1; row <= 8; row++) {
     const uint8_t slot = (uint8_t)(8 - row);  // top row = main (A)
-    const uint16_t pageMask = launchpadSubpatternPageMask(slot);
+    const uint16_t pageMask = appControllerSubpatternPageMask(slot);
     for (uint8_t col = 1; col <= 8; col++) {
       const unsigned page = lpKeysPageBase + (unsigned)(col - 1);
       uint8_t color = LP_COL_OFF;
@@ -821,20 +821,20 @@ static bool lpStateChanged() {
     static unsigned lastCuedPage = 0;
     static uint8_t lastLetterMask = 0;
     static uint16_t lastPageMasks[8] = {};
-    const bool muteAll = launchpadMuteAllActive();
-    const bool single = launchpadIsSingleMode();
-    const bool playing = launchpadIsPlaying();
+    const bool muteAll = appControllerMuteAllActive();
+    const bool single = appControllerIsSingleMode();
+    const bool playing = appControllerIsPlaying();
     const bool blinkOn = lpKeysBlinkOn();
-    const unsigned curPage = playing ? launchpadPlayheadPage() : launchpadEditPage();
-    const uint8_t curSlot = launchpadCurrentSubpatternSlot();
+    const unsigned curPage = playing ? appControllerPlayheadPage() : appControllerEditPage();
+    const uint8_t curSlot = appControllerCurrentSubpatternSlot();
     uint8_t cuedSlot = 255;
     unsigned cuedPage = 0;
-    const bool hasCued = launchpadCuedKeysCell(cuedSlot, cuedPage);
-    const uint8_t letterMask = launchpadCurrentFileLetterMask();
+    const bool hasCued = appControllerCuedKeysCell(cuedSlot, cuedPage);
+    const uint8_t letterMask = appControllerCurrentFileLetterMask();
     bool pageMasksChanged = false;
     uint16_t curPageMasks[8];
     for (uint8_t s = 0; s < 8; ++s) {
-      curPageMasks[s] = launchpadSubpatternPageMask(s);
+      curPageMasks[s] = appControllerSubpatternPageMask(s);
       if (curPageMasks[s] != lastPageMasks[s]) pageMasksChanged = true;
     }
     if (curPage != lastKeysPage
@@ -868,16 +868,16 @@ static bool lpStateChanged() {
   }
   if (lpSessionOn != lpLastSessionOn) return true;
   if (lpSessionOn) {
-    if (launchpadIsSingleMode() != lpLastSingle) return true;
+    if (appControllerIsSingleMode() != lpLastSingle) return true;
     if (lpViewXOff != lpLastViewXOff || lpViewY0 != lpLastViewY0) return true;
-    if (launchpadEditPage() != lpLastEditPage) return true;
-    if (launchpadGetCurrentChannel() != lpLastVoice) return true;
+    if (appControllerEditPage() != lpLastEditPage) return true;
+    if (appControllerGetCurrentChannel() != lpLastVoice) return true;
     for (uint8_t ch = 1; ch <= 8; ch++) {
-      if (lpLastMute[ch] != launchpadGetMuted(ch)) return true;
+      if (lpLastMute[ch] != appControllerGetMuted(ch)) return true;
     }
-    const unsigned cursorStep = launchpadCursorStep();
-    const unsigned cursorRow = launchpadCursorRow();
-    const unsigned playStep = launchpadIsPlaying() ? launchpadPlayheadStep() : 0;
+    const unsigned cursorStep = appControllerCursorStep();
+    const unsigned cursorRow = appControllerCursorRow();
+    const unsigned playStep = appControllerIsPlaying() ? appControllerPlayheadStep() : 0;
     uint8_t playCol = 255, cursorCol = 255, cursorLpRow = 255;
     for (uint8_t row = 1; row <= 8; row++) {
       for (uint8_t col = 1; col <= 8; col++) {
@@ -888,7 +888,7 @@ static bool lpStateChanged() {
           cursorLpRow = row;
         }
         if (playStep != 0 && step == playStep) playCol = col;
-        const uint8_t ch = launchpadNoteChannelAt(step, matrixY);
+        const uint8_t ch = appControllerNoteChannelAt(step, matrixY);
         if (lpLastGridCh[row - 1][col - 1] != ch) return true;
       }
     }
@@ -897,22 +897,22 @@ static bool lpStateChanged() {
     return false;
   }
 
-  uint8_t selected = (uint8_t)constrain((int)launchpadGetCurrentChannel(), 1, 8);
+  uint8_t selected = (uint8_t)constrain((int)appControllerGetCurrentChannel(), 1, 8);
   if (selected != lpLastVoice || lpSoloActive != lpLastSolo) return true;
-  if (launchpadIsSingleMode() != lpLastSingle) return true;
+  if (appControllerIsSingleMode() != lpLastSingle) return true;
   static bool lastPlaying = false;
   static bool lastMuteAll = false;
-  const bool playing = launchpadIsPlaying();
-  const bool muteAll = launchpadMuteAllActive();
+  const bool playing = appControllerIsPlaying();
+  const bool muteAll = appControllerMuteAllActive();
   if (playing != lastPlaying || muteAll != lastMuteAll) {
     lastPlaying = playing;
     lastMuteAll = muteAll;
     return true;
   }
   for (uint8_t ch = 1; ch <= 8; ch++) {
-    if (lpLastMute[ch] != launchpadGetMuted(ch)) return true;
-    if (lpLastColor[ch] != launchpadGetVoiceColor(ch)) return true;
-    if (lpLastVol[ch] != (uint8_t)launchpadGetChannelVolume(ch)) return true;
+    if (lpLastMute[ch] != appControllerGetMuted(ch)) return true;
+    if (lpLastColor[ch] != appControllerGetVoiceColor(ch)) return true;
+    if (lpLastVol[ch] != (uint8_t)appControllerGetChannelVolume(ch)) return true;
   }
   return false;
 }
@@ -1004,7 +1004,7 @@ void launchpadNotifyStateChanged() { lpPaintDirty = true; }
 bool launchpadGetGridBorder(unsigned &localX0, unsigned &y0, unsigned &localX1, unsigned &y1) {
   if (!launchpadGridViewActive()) return false;
   lpClampViewport();
-  const unsigned pageSteps = launchpadPageStepCount();
+  const unsigned pageSteps = appControllerPageStepCount();
   if (pageSteps < 1) return false;
   localX0 = lpViewXOff + 1;
   unsigned w = 8;
@@ -1013,7 +1013,7 @@ bool launchpadGetGridBorder(unsigned &localX0, unsigned &y0, unsigned &localX1, 
   localX1 = lpViewXOff + w;
   y0 = lpViewY0;
   y1 = lpViewY0 + 7;
-  if (!launchpadIsSingleMode()) {
+  if (!appControllerIsSingleMode()) {
     if (y1 > 9) y1 = 9;
   } else {
     if (y1 > 15) y1 = 15;
@@ -1077,7 +1077,7 @@ void launchpadHostService() {
     lpPrintPort("MIDI interface", lpMidiA);
   } else if (!connected && lpWasConnected) {
     if (lpSoloActive) {
-      for (unsigned i = 1; i < 16; i++) launchpadApplySoloMute(i, lpSoloSaved[i]);
+      for (unsigned i = 1; i < 16; i++) appControllerApplySoloMute(i, lpSoloSaved[i]);
       lpSoloActive = false;
       lpSoloChannel = 0;
     }

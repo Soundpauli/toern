@@ -92,11 +92,12 @@ void storageTransferDismiss(){}void drawStorageResultFrame(bool,bool,uint32_t){}
 void showSaveSuccessAnimation(bool){successReports++;}
 void showSaveFailureAnimation(bool){failureReports++;}
 int cancellations=0;void showCanceledAnimation(bool back){cancellations++;if(back)currentMode=&draw;}
-void switchMode(Mode *mode){currentMode=mode;}void sdIoYield(){}void sdIoBeginAudioSafe(){}void sdIoEndAudioSafe(){}
+void switchMode(Mode *mode){currentMode=mode;}void sdIoYield(){}void sdIoYieldWithMidi(){}void sdIoBeginAudioSafe(){}void sdIoEndAudioSafe(){}
 std::string capturedSample;
 bool captureSelectedSampleForDelete(char *out,size_t size){if(capturedSample.empty())return false;snprintf(out,size,"%s",capturedSample.c_str());return true;}
 void sampleBrowserInvalidate(){}
-bool autogenActive(){return false;}void stopAutogen(){}
+bool appPerformanceActive(){return false;}void appStopPerformance(){}
+int getBpmClockPos(){return 0;}
 int savedKit=-1,kitSaveCalls=0;void saveSamplePack(int pack){savedKit=pack;++kitSaveCalls;switchMode(&draw);}
 void restoreSampleBrowserSelection(unsigned selection){set_Wav.pos[3]=selection;}
 void stopSdPreviewIfPlaying(){}
@@ -112,13 +113,13 @@ using std::isfinite;
 void unmuteAllChannels(){}void applyMutesAfterPMODSwitch(){}void delay(int){}
 void showNewFileScreen(){}void syncBpmEncoderPositions(){}
 void subpatternSyncActiveMetadata();
-uint16_t launchpadSubpatternPageMask(uint8_t slot);
+uint16_t appControllerSubpatternPageMask(uint8_t slot);
 bool lpKeysViewFlag=false;unsigned lpNotifyCount=0;
-bool launchpadKeysViewActive(){return lpKeysViewFlag;}
-void launchpadNotifyStateChanged(){++lpNotifyCount;}
+bool appControllerKeysViewActive(){return lpKeysViewFlag;}
+void appControllerStateChanged(){++lpNotifyCount;}
 unsigned copiedSourcePage=0,copiedTargetPage=0;uint8_t copiedSourceSlot=255,copiedTargetSlot=255;
-void launchpadNotifyPageCopied(uint8_t s,unsigned sp,uint8_t t,unsigned tp){copiedSourceSlot=s;copiedSourcePage=sp;copiedTargetSlot=t;copiedTargetPage=tp;}
-unsigned launchpadPlayheadPage(){return isNowPlaying&&maxX>0?((beatForUI>0?beatForUI:1u)-1u)/maxX+1u:(unsigned)(editpage>=1?editpage:1);}
+void appControllerPageCopied(uint8_t s,unsigned sp,uint8_t t,unsigned tp){copiedSourceSlot=s;copiedSourcePage=sp;copiedTargetSlot=t;copiedTargetPage=tp;}
+unsigned appControllerPlayheadPage(){return isNowPlaying&&maxX>0?((beatForUI>0?beatForUI:1u)-1u)/maxX+1u:(unsigned)(editpage>=1?editpage:1);}
 void updateLastPage(){
  memset(hasNotes,0,sizeof(hasNotes));
  unsigned newLast=1;
@@ -126,18 +127,18 @@ void updateLastPage(){
   if(note[x][y].channel){unsigned p=(x-1)/maxX+1;hasNotes[p]=true;if(p>newLast)newLast=p;}
  lastPage=newLast;
  subpatternSyncActiveMetadata();
- launchpadNotifyStateChanged();
+ appControllerStateChanged();
 }
 void loadSMPSettings(){soundLoads++;}
 void syncVoiceLoadedPathsFromStored(){}
 const char *getVoiceLoadedPathRel(unsigned){return "";}
-void launchpadSetEditPage(unsigned page){
+void appControllerSetEditPage(unsigned page){
  unsigned maxPg=(unsigned)effectivePageCount();
  unsigned p=page<1?1u:(page>maxPg?maxPg:page);
  editpage=(int)p;GLOB.edit=p;
  if(isNowPlaying)pendingPage=(p!=GLOB.page)?p:0;
  else{GLOB.page=p;beat=beatForUI=(p-1)*maxX+1;pendingPage=0;}
- launchpadNotifyStateChanged();
+ appControllerStateChanged();
 }
 STATE
 const int O_WRITE=1,O_CREAT=2,O_TRUNC=4,FILE_READ=0,FILE_WRITE_BEGIN=2;
@@ -438,18 +439,18 @@ int main(){
  // Subpattern selector allows all (A..H, 1..effectivePageCount) combinations, green if notes / blue if empty.
  maxX=16;currentMode=&draw;isNowPlaying=false;
  note[17][2]={4,90,100,1,62};updateLastPage(); // A has notes on p1 and p2
- launchpadSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
+ appControllerSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
  note[1][2]={6,90,100,1,65};note[33][2]={6,90,100,1,69};updateLastPage(); // B has notes on p1 and p3
- launchpadSelectKeysCell(2,1);pump(40);assert(subpatternSlot==2);
+ appControllerSelectKeysCell(2,1);pump(40);assert(subpatternSlot==2);
  note[1][3]={7,90,100,1,71};updateLastPage(); // C has notes on p1
- launchpadSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);flush();
+ appControllerSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);flush();
  // Emptying B removes only B's notes; A and C stay intact both in RAM and on Launchpad masks.
- launchpadSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
+ appControllerSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
  memset(note,0,sizeof(noteBanks[0]));updateLastPage();
- assert(launchpadSubpatternPageMask(1)==0);
- assert(launchpadSubpatternPageMask(0)==3); // A still has p1+p2
- assert(launchpadSubpatternPageMask(2)==1); // C still has p1
- launchpadSelectKeysCell(0,1);pump(40);flush();
+ assert(appControllerSubpatternPageMask(1)==0);
+ assert(appControllerSubpatternPageMask(0)==3); // A still has p1+p2
+ assert(appControllerSubpatternPageMask(2)==1); // C still has p1
+ appControllerSelectKeysCell(0,1);pump(40);flush();
  // FN+enc selector traverses empty pages too and colors green (notes) vs blue (empty).
  fnHeld=true;subpatternTurn(0);ready(); // A1 (has notes)
  drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A1")&&overlayColor==UI_GREEN);
@@ -460,44 +461,44 @@ int main(){
  fnHeld=false;subpatternFnRelease();pump(40);
  assert(subpatternSlot==1&&GLOB.edit==3&&editpage==3);
  // Launchpad SESSION cueing while playing: subpattern cue, re-cue, cancel, and NEXT page cue.
- launchpadSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0&&GLOB.page==1&&beatForUI==1);
+ appControllerSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0&&GLOB.page==1&&beatForUI==1);
  isNowPlaying=true;GLOB.page=1;GLOB.edit=1;beat=beatForUI=1;pendingPage=0;
  uint8_t cSlot=255;unsigned cPage=0;
- assert(!launchpadCuedKeysCell(cSlot,cPage));
- launchpadSelectKeysCell(0,2); // same-slot NEXT page cue
- assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==2);
- launchpadSelectKeysCell(2,1); // cue subpattern C1 (replaces same-slot page cue)
- assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
- launchpadSelectKeysCell(1,4); // re-cue to B4 before boundary
- assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==1&&cPage==4);
- launchpadSelectKeysCell(0,1); // tap current slot cancels subpattern cue
- assert(!launchpadCuedKeysCell(cSlot,cPage)&&!subpatternSwitchArmed&&!subpatternReady);
+ assert(!appControllerCuedKeysCell(cSlot,cPage));
+ appControllerSelectKeysCell(0,2); // same-slot NEXT page cue
+ assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==2);
+ appControllerSelectKeysCell(2,1); // cue subpattern C1 (replaces same-slot page cue)
+ assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
+ appControllerSelectKeysCell(1,4); // re-cue to B4 before boundary
+ assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==1&&cPage==4);
+ appControllerSelectKeysCell(0,1); // tap current slot cancels subpattern cue
+ assert(!appControllerCuedKeysCell(cSlot,cPage)&&!subpatternSwitchArmed&&!subpatternReady);
  // Cue C1, let it stage, and commit at boundary -> clears cue and lands on C1.
- launchpadSelectKeysCell(2,1);
+ appControllerSelectKeysCell(2,1);
  for(unsigned i=0;i<500&&!subpatternReady;++i)tick();
- assert(subpatternReady&&launchpadCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
+ assert(subpatternReady&&appControllerCuedKeysCell(cSlot,cPage)&&cSlot==2&&cPage==1);
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());
- assert(subpatternSlot==2&&GLOB.page==1&&!launchpadCuedKeysCell(cSlot,cPage));
+ assert(subpatternSlot==2&&GLOB.page==1&&!appControllerCuedKeysCell(cSlot,cPage));
  // Inject the exact race: old B4 cue commits immediately before input is locked.
  auto stageCue=[&](){for(unsigned i=0;i<1000&&!subpatternReady;i++)tick();assert(subpatternReady);};
  auto commitCue=[&](){stageCue();subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();};
- launchpadSelectKeysCell(0,1);commitCue();assert(subpatternSlot==0&&GLOB.edit==1);
- launchpadSelectKeysCell(1,4);stageCue();
+ appControllerSelectKeysCell(0,1);commitCue();assert(subpatternSlot==0&&GLOB.edit==1);
+ appControllerSelectKeysCell(1,4);stageCue();
  beforeStateGuard=[](){subpatternBoundary=true;assert(subpatternCommitAtStepStart());};
- launchpadSelectKeysCell(0,1); // Must now queue A1, not edit B after stale A comparison.
- assert(subpatternSlot==1&&launchpadCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==1);
+ appControllerSelectKeysCell(0,1); // Must now queue A1, not edit B after stale A comparison.
+ assert(subpatternSlot==1&&appControllerCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==1);
  commitCue();assert(subpatternSlot==0&&GLOB.page==1&&GLOB.edit==1);
  // The inverse: B becomes current just as B1 is pressed. B1 must remain a page cue.
- launchpadSelectKeysCell(1,4);stageCue();
+ appControllerSelectKeysCell(1,4);stageCue();
  beforeStateGuard=[](){subpatternBoundary=true;assert(subpatternCommitAtStepStart());};
- launchpadSelectKeysCell(1,1);
+ appControllerSelectKeysCell(1,1);
  assert(subpatternSlot==1&&!subpatternSwitchArmed&&!subpatternReady&&GLOB.edit==1&&pendingPage==1);
- assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==1&&cPage==1);
+ assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==1&&cPage==1);
  GLOB.page=GLOB.edit=1;beat=beatForUI=1;pendingPage=0;
  // A published cue is immutable, even if a preview page changes before PIT runs.
- launchpadSelectKeysCell(0,1);stageCue();subpatternSelectedPage=4;
+ appControllerSelectKeysCell(0,1);stageCue();subpatternSelectedPage=4;
  drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A1"));
- assert(launchpadCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==1);
+ assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==1);
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());
  assert(subpatternSlot==0&&GLOB.page==1);
  const unsigned committedX=GLOB.x;
@@ -506,40 +507,40 @@ int main(){
  // Cold reload + cooperative Launchpad slot page-mask scan discovers C1 on SD without exceeding 1-read budget.
  isNowPlaying=false;reload(33);
  lpKeysViewFlag=true;
- for(unsigned i=0;i<2000&&launchpadSubpatternPageMask(2)==0;++i)tick();
- assert(launchpadSubpatternPageMask(0)==3&&launchpadSubpatternPageMask(1)==0&&launchpadSubpatternPageMask(2)==1);
+ for(unsigned i=0;i<2000&&appControllerSubpatternPageMask(2)==0;++i)tick();
+ assert(appControllerSubpatternPageMask(0)==3&&appControllerSubpatternPageMask(1)==0&&appControllerSubpatternPageMask(2)==1);
  lpKeysViewFlag=false;
  // UI occupancy uses actual RAM even if a cached metadata bit is stale.
  note[65][1]={4,99,100,1,60};
- assert((launchpadSubpatternPageMask(0)&(1u<<4)) && subpatternCellHasNotes(0,5));
+ assert((appControllerSubpatternPageMask(0)&(1u<<4)) && subpatternCellHasNotes(0,5));
  note[65][1].channel=0;
- assert(!(launchpadSubpatternPageMask(0)&(1u<<4)));
+ assert(!(appControllerSubpatternPageMask(0)&(1u<<4)));
  // An empty H16 is selectable, including during playback; explicit Save must
  // include its edits when we have already returned to A (without idle flush).
- launchpadSelectKeysCell(7,16);pump(40);assert(subpatternSlot==7&&GLOB.edit==16);
- assert(launchpadSubpatternPageMask(7)==0);
+ appControllerSelectKeysCell(7,16);pump(40);assert(subpatternSlot==7&&GLOB.edit==16);
+ assert(appControllerSubpatternPageMask(7)==0);
  note[256][16]={16,87,100,1,60};updateLastPage();
- launchpadSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);
- maxX=32;assert(launchpadSubpatternPageMask(7)==128 && subpatternCellHasNotes(7,8));
- maxX=16;assert(launchpadSubpatternPageMask(7)==32768);
+ appControllerSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);
+ maxX=32;assert(appControllerSubpatternPageMask(7)==128 && subpatternCellHasNotes(7,8));
+ maxX=16;assert(appControllerSubpatternPageMask(7)==32768);
  captureSaveProgress=true;saveProgress.clear();
  beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
  captureSaveProgress=false;
  assert(!saveProgress.empty());for(unsigned i=1;i<saveProgress.size();++i)assert(saveProgress[i]>=saveProgress[i-1]);
  assert(saveProgress.back()>=98);
  assert((*SD.files["patterns/33/33-H.txt"])[(MAX_STEPS*maxY-1)*4]==16);
- reload(33);launchpadSelectKeysCell(7,16);pump(100);
+ reload(33);appControllerSelectKeysCell(7,16);pump(100);
  assert(subpatternSlot==7&&note[256][16].channel==16);
  // Same-file multi-letter save failure restores the entire original family.
  auto oldSameA=*SD.files["patterns/33/33.txt"],oldSameH=*SD.files["patterns/33/33-H.txt"];
  note[256][16].velocity=53;updateLastPage();
- launchpadSelectKeysCell(0,1);pump(40);note[1][1].velocity=42;updateLastPage();
+ appControllerSelectKeysCell(0,1);pump(40);note[1][1].velocity=42;updateLastPage();
  SD.failRenameOnceTo="patterns/33/33-H.txt";
  beginPatternFamilySave(33,true);family();assert(!lastPatternSaveOk);
  assert(*SD.files["patterns/33/33.txt"]==oldSameA && *SD.files["patterns/33/33-H.txt"]==oldSameH);
  beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
  reload(33);assert(note[1][1].velocity==42);
- launchpadSelectKeysCell(7,16);pump(100);assert(note[256][16].velocity==53);
+ appControllerSelectKeysCell(7,16);pump(100);assert(note[256][16].velocity==53);
  // Device overview: left label, right A-H grid; no Launchpad required.
  maxX=32;updateLastPage();GLOB.edit=1;editpage=1;isNowPlaying=false;fnHeld=true;subpatternTurn(0);ready();
  subpatternSelected=0;subpatternSelectedPage=1;now=250;
@@ -555,8 +556,8 @@ int main(){
  // Cold siblings are scanned for the device even without SESSION/Launchpad.
  fnHeld=false;subpatternCancelPreview();reload(33);maxX=32;updateLastPage();
  lpKeysViewFlag=false;fnHeld=true;subpatternTurn(0);ready();
- for(unsigned i=0;i<2000&&launchpadSubpatternPageMask(7)==0;++i)tick();
- assert(launchpadSubpatternPageMask(7)==128);
+ for(unsigned i=0;i<2000&&appControllerSubpatternPageMask(7)==0;++i)tick();
+ assert(appControllerSubpatternPageMask(7)==128);
  fnHeld=false;subpatternFnRelease();
  // Copy the PLAYING page (A2), not the edit page (A1), to a cold F4.
  isNowPlaying=true;GLOB.page=2;GLOB.edit=1;editpage=1;beat=beatForUI=33;
@@ -564,7 +565,7 @@ int main(){
  SD.files["patterns/33/33-F.txt"]=std::make_shared<std::vector<uint8_t>>(*SD.files["patterns/33/33.txt"]);
  (*SD.files["patterns/33/33-F.txt"])[0]=9;subpatternCache[5]=nullptr;
  auto sourceGrid=note;const unsigned oldX=GLOB.x;
- assert(launchpadCopyKeysCell(5,4));assert(subpatternPageCopyBusy);
+ assert(appControllerCopyKeysCell(5,4));assert(subpatternPageCopyBusy);
  assert(copiedSourceSlot==255&&copiedTargetSlot==255); // No success flash while loading.
  note[33][2].velocity=12; // Snapshot must retain 88 while the cold destination loads.
  for(unsigned i=0;i<1000&&subpatternPageCopyBusy;i++)tick();
@@ -576,15 +577,15 @@ int main(){
  assert(subpatternCache[5][1][1].channel==9); // Other destination pages survive.
  assert(subpatternDirtyMask&(1u<<5));
  // Same-letter page copy also leaves the running page/cursor unchanged.
- assert(launchpadCopyKeysCell(0,3));assert(!subpatternPageCopyBusy);
+ assert(appControllerCopyKeysCell(0,3));assert(!subpatternPageCopyBusy);
  assert(note[65][2].velocity==12&&GLOB.page==2&&GLOB.edit==1&&beat==33);
  // Copying an empty running page clears only the destination page.
- GLOB.page=7;beat=beatForUI=193;assert(launchpadCopyKeysCell(5,4));
+ GLOB.page=7;beat=beatForUI=193;assert(appControllerCopyKeysCell(5,4));
  assert(subpatternCache[5][97][2].channel==0&&subpatternCache[5][1][1].channel==9&&subpatternSlot==0);
  // Restore a nonempty copy, then save/reload its inactive destination.
- GLOB.page=2;beat=beatForUI=33;assert(launchpadCopyKeysCell(5,4));
+ GLOB.page=2;beat=beatForUI=33;assert(appControllerCopyKeysCell(5,4));
  isNowPlaying=false;beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
- reload(33);launchpadSelectKeysCell(5,4);pump(100);
+ reload(33);appControllerSelectKeysCell(5,4);pump(100);
  assert(subpatternSlot==5&&note[97][2].channel==5&&note[97][2].velocity==12&&note[1][1].channel==9);
  // Per-letter page mutes restore independently; channel volume stays live.
  SMP_PATTERN_MODE=true;isNowPlaying=false;
@@ -592,24 +593,24 @@ int main(){
  SMP.channelVol[1]=7;updateLastPage(); // F's own page mute map
  const unsigned familyFile=loadedPatternFile();
  uint8_t originalSlot=subpatternSlot;
- launchpadSelectKeysCell(1,1);pump(100);assert(subpatternSlot==1);
+ appControllerSelectKeysCell(1,1);pump(100);assert(subpatternSlot==1);
  memset(pageMutes,0,sizeof(pageMutes));pageMutes[0][2]=true;pageMutes[3][1]=true;
  updateLastPage();
- launchpadSelectKeysCell(originalSlot,1);pump(100);
+ appControllerSelectKeysCell(originalSlot,1);pump(100);
  assert(pageMutes[0][1]&&!pageMutes[0][2]&&pageMutes[3][2]&&!pageMutes[3][1]);
  assert(SMP.channelVol[1]==7);
  beginPatternFamilySave(familyFile,true);family();assert(lastPatternSaveOk);
- reload(familyFile);SMP.channelVol[1]=13;launchpadSelectKeysCell(1,1);pump(100);
+ reload(familyFile);SMP.channelVol[1]=13;appControllerSelectKeysCell(1,1);pump(100);
  assert(SMP.channelVol[1]==13);
  assert(!pageMutes[0][1]&&pageMutes[0][2]&&pageMutes[3][1]&&!pageMutes[3][2]);
- launchpadSelectKeysCell(originalSlot,1);pump(100);
+ appControllerSelectKeysCell(originalSlot,1);pump(100);
  assert(pageMutes[0][1]&&!pageMutes[0][2]&&pageMutes[3][2]);
  // A late mute edit while another bank is ready must stay with its source.
  isNowPlaying=true;GLOB.page=GLOB.edit=2;editpage=2;beat=beatForUI=33;
- launchpadSelectKeysCell(1,1);stageCue();
+ appControllerSelectKeysCell(1,1);stageCue();
  pageMutes[1][3]=true;subpatternRememberPageMute(2,3,true);
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
- isNowPlaying=false;launchpadSelectKeysCell(originalSlot,2);pump(100);
+ isNowPlaying=false;appControllerSelectKeysCell(originalSlot,2);pump(100);
  assert(pageMutes[1][3]&&SMP.channelVol[1]==13);
  puts("PASS: bounded jobs, subpattern transfers, storage/recovery, confirmation, live edits and a blue loaded-PATT marker on both layouts.");
 }

@@ -7,7 +7,9 @@
 using std::min; using std::max;
 #define DMAMEM
 #define FLASHMEM
+#define PROGMEM
 #define IRQ_SOFTWARE 1
+#define IRQ_PIT 2
 inline bool audioIrq = true;
 #define NVIC_IS_ENABLED(x) audioIrq
 #define NVIC_DISABLE_IRQ(x) (audioIrq=false)

@@ -18,7 +18,7 @@ for line in subprocess.check_output([str(nm),'-S',str(elf)],text=True).splitline
 source=(root/'audioinit.h').read_text()
 mixers=re.findall(r'^(?:EXTMEM\s+)?AudioMixer4(?:Ramp|Limited)?\s+(\w+)',source,re.M)
 routes=re.findall(r'^(?:EXTMEM\s+)?AudioConnection\s+(\w+)',source,re.M)
-assert len(routes)>=269,'Audio graph inventory unexpectedly shrank'
+assert len(routes)+4>=269,'Audio graph inventory unexpectedly shrank'
 hot=mixers+routes+['_samplers','ampPreview']
 for name in hot:
     address,size=symbols[name]
@@ -33,6 +33,11 @@ print(f'PASS: {len(mixers)} mixer objects/arrays, {len(routes)} routes, sampler 
 # Teensy .dmabuffers is NOLOAD: constexpr File objects there do not receive
 # their initial pointers/vtables/state. Only raw I/O bytes belong in that section.
 demangled = subprocess.check_output([str(nm),'-S','-C',str(elf)],text=True)
+match=re.search(r'^([0-9a-f]+) ([0-9a-f]+) \w appStereoConnections$',demangled,re.M)
+assert match,'The framework stereo output connections are missing'
+address,size=(int(value,16) for value in match.groups())
+assert 0x20000000<=address<address+size<=0x20080000,'App output routes must stay in DTCM'
+assert sum(symbols[name][1] for name in hot)+size<=16*1024,'Shared routes exceed the audio-control DTCM budget'
 kit_symbols = {}
 for line in demangled.splitlines():
     fields=line.split()

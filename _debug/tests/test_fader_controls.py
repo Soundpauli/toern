@@ -39,7 +39,7 @@ const int NEOSLIDER_COUNT=4, maxY=16, maxPages=3, SS_NEOSLIDER_ADC_CH=18;
 bool SMP_PATTERN_MODE=false;
 bool neoSlidersEnabled=true; // Exercise the optional fader-enabled implementation.
 unsigned int neoSliderDisabledMask=0;
-bool neoSliderLaunchpadOverride[4]={};
+bool neoSliderControllerOverride[4]={};
 bool exttouch=true, neoSliderAnyPresent=true, fastRecordActive=false, isRecording=false;
 struct Mode {} draw,menu,subpatternMode,set_Wav;
 Mode *currentMode=&draw;
@@ -236,7 +236,7 @@ int main(){
  for(int n:pixels)assert(n==0);
 
  // A stationary bottom fader must not overwrite an unmuted PMOD destination.
- SMP_PATTERN_MODE=false;neoSliderLaunchpadOverride[0]=false;fail[0]=false;
+ SMP_PATTERN_MODE=false;neoSliderControllerOverride[0]=false;fail[0]=false;
  adc[0]=1023;for(int warm=0;warm<100;warm++)processOneNeoSlider(0,raw);
  SMP_PATTERN_MODE=true;muted[1]=false;
  processOneNeoSlider(0,raw);assert(!muted[1]&&amp[1]==0);

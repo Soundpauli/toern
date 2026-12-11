@@ -62,6 +62,11 @@ constexpr uint8_t PULSE_RATE_SEL_COUNT=9,PULSE_PPQN_COUNT=8;
 int normalMode=0,backingTrackMode=1,*currentMode=&normalMode;
 int clockMode=1;bool MIDI_CLOCK_SEND=true;
 struct {unsigned writes=0;void write(uint8_t b){assert(b==0xF8);++writes;}} Serial8;
+bool toernAppIsExclusive(){return currentMode==&backingTrackMode;}
+bool pendingMasterStartOnNextClock=false,pendingMidiStartAfterTick=false;
+unsigned long transportStartDelayUntil=0;
+unsigned effectiveTransportSendDelayMs(){return 0;}
+namespace toern_midi {void setMasterClockGuard(bool){}void sendRealtimeByte(uint8_t b){Serial8.write(b);}}
 void updateMidiClockOutput(){}
 void setPulseClockEnabled(bool);
 void noInterrupts(){__disable_irq();}void interrupts(){__enable_irq();}
@@ -101,7 +106,7 @@ uint32_t samplePolyNoteOnMs[9][1]{},samplePolyClaimMs[9][1]{};
 constexpr unsigned SAMPLE_POLY_ROOT=36;
 int allocSamplePolySlot(int){return 0;}
 uint32_t millis(){return nowUs/1000;}
-void launchpadNoteFlash(unsigned){}
+void appControllerNoteFlash(unsigned){}
 
 #define constrain(x,lo,hi) std::clamp((x),(lo),(hi))
 void triggerSamplerVoice(int ch,int pitch,int vel,bool retrigger,bool sendSidechain=false);

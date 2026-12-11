@@ -1,5 +1,5 @@
 #pragma once
-#include "play_sd_wav_preview.h"
+#include "src/play_sd_wav_preview.h"
 
 // Transport bookkeeping around the existing AudioPlaySdWav-derived engine.
 // Audio decoding/SD reads remain in that engine's audio interrupt.

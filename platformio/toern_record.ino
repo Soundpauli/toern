@@ -200,7 +200,7 @@ void startFastRecord() {
   if (fastRecordActive) return;
 
   // Handle different recording modes based on recChannelClear
-  if (!touchyEnabled && (recChannelClear == 1 || recChannelClear == 3)) {
+  if (!toernAppPausesSequencer() && (recChannelClear == 1 || recChannelClear == 3)) {
     // ON / ON1: Clear all existing notes of channel, then add triggers/notes
     clearAllNotesOfChannel();
   }
@@ -217,7 +217,7 @@ void startFastRecord() {
             preventPaintUnpaint = false;
             
   // Only add triggers/notes if not in FIX mode
-  if (!touchyEnabled && recChannelClear != 2) {
+  if (!toernAppPausesSequencer() && recChannelClear != 2) {
     note[beat][GLOB.currentChannel+1].channel = GLOB.currentChannel;
     note[beat][GLOB.currentChannel+1].velocity = defaultVelocity;
     note[beat][GLOB.currentChannel+1].probability = 100;
@@ -460,7 +460,7 @@ FLASHMEM void stopFastRecord() {
   channelDirection[ch] = 1;
   
   // For ON1 mode: Set note at x=1 after recording and copy are complete
-  if (!touchyEnabled && recChannelClear == 3 && savedStartBeat > 0) {
+  if (!toernAppPausesSequencer() && recChannelClear == 3 && savedStartBeat > 0) {
     // Find the next x=1 position (beat 1 in the next bar)
     // Since recording stopped at maxX, the next x=1 is at the start of the next bar
     unsigned int nextBeat1 = ((savedStartBeat - 1) / maxX + 1) * maxX + 1;

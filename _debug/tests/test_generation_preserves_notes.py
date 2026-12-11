@@ -27,7 +27,8 @@ Note pageTmp[(MATRIX_WIDTH * 2) + 1][maxY + 1];
 struct {int edit=2,page=1;} GLOB;
 bool SMP_PATTERN_MODE=false,childLockEnabled=false;
 bool globalMutes[16]={},pageMutes[4][16]={};
-bool autogenActive(){return false;}bool autogenMuted(int){return false;}
+bool appControllerMuteAllActive(){return false;}
+bool appPerformanceActive(){return false;}bool appPerformanceMuted(int){return false;}
 bool isChildVoiceMuted(int ch){return ch==14;}
 uint32_t seed=1;
 int random(int high){seed=1664525u*seed+1013904223u;return (seed>>1)%high;}

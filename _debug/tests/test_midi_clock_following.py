@@ -289,6 +289,7 @@ struct MidiMock {
  int getType(){return type;}int getData1(){return 0;}int getData2(){return 0;}int getChannel(){return 1;}
 } MIDI;
 bool isNowPlaying=false,pendingStartOnBar=false,touchyEnabled=false;
+bool toernAppPausesSequencer(){return touchyEnabled;}
 bool pendingPauseAutoSave=true,pendingPauseAudioCleanup=true,pendingPauseUIUpdate=true;
 bool MIDI_CLOCK_SEND=false,MIDI_TRANSPORT_RECEIVE=true,MIDI_TRANSPORT_SEND=false;
 bool SMP_PATTERN_MODE=false,analogExtClock=false,pulseClockEnabled=false;

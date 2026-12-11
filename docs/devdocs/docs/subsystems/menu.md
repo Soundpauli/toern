@@ -167,8 +167,10 @@ is rejected while bank writes/switches are pending. Temporary notes and mutes
 are never autosaved; kit and sound settings remain live. AGEN is not persisted
 as an enabled preference across reboot.
 
-`platformio/src/toern_autogen.h` owns boundary/repeat scheduling; `toern_helpers.ino` owns the
-background builder and temporary-bank lifecycle. `_debug/tests/test_autogen.py` tests
+`platformio/apps/agen/toern_autogen.h` owns boundary/repeat scheduling;
+`apps/agen/agen_engine.ino.h` owns the background builder and temporary-bank lifecycle.
+AGEN settings, assignments and status rendering are app-owned. MODE → AGEN launches
+the app screen through the registry; the core only dispatches generic performance hooks. `_debug/tests/test_autogen.py` tests
 both 16- and 32-step pages, late jobs, randomized phrase lengths, source safety,
 empty starters, allocation failure/release, stable key, editable motif and restoration.
 `_debug/tests/test_autogen_visual_music.py` renders both layouts and checks all 12 major/

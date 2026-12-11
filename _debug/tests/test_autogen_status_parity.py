@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess, sys, tempfile
 root=Path(__file__).resolve().parents[2]
 source='''#include <cstdio>
-#include "src/toern_autogen.h"
+#include "apps/agen/toern_autogen.h"
 int main(){for(bool ready:{false,true})for(unsigned progress=0;progress<=12;++progress)
  for(unsigned frame=0;frame<8;++frame)for(unsigned y=0;y<5;++y)for(unsigned x=0;x<5;++x)
   putchar('0'+ToernAutogen::statusInk(x,y,progress,ready,frame*240));}

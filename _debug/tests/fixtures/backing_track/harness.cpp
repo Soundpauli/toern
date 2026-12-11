@@ -3,19 +3,15 @@
 #include <cassert>
 #include <iostream>
 
-struct Mode { unsigned pos[4]={0,32768,0,32768}; };
-Mode backingTrackMode,draw; Mode *currentMode=&backingTrackMode;
-struct { bool singleMode=false; } GLOB;
-struct Color { int value; };
-using CRGB=Color;
-Color UI_WHITE{1},UI_GREEN{2},UI_RED{3},UI_YELLOW{4};
+#include "toern_app_api.h"
+using Color=CRGB;
+Mode draw={"DRAW",{},{},{},{}};Mode *currentMode=nullptr;
 unsigned maxX=32;
 #define PROGMEM
 #include "font_3x5.h"
 bool oldButtons[4]={},isPressed[4]={},touchState[4]={},lastTouchState[4]={};
 bool touch[5]={},waitForFourBars=true,subpatternSelector=false,subpatternReady=false;
 bool instrumentPaused=false;
-AudioPlayBackingTrack backingTrackAudio;
 void onBackingTrackExit();
 void switchMode(Mode *m) { onBackingTrackExit(); currentMode=m; }
 void pause(bool) { instrumentPaused=true; }
@@ -26,8 +22,26 @@ void noteUserActivity() {} void FastLEDclear() {} void FastLEDshow() {}
 struct Pixel { int x,y,color; };
 std::vector<Pixel> pixels;
 void light(int x,int y,Color c) { pixels.push_back({x,y,c.value}); } void getIndicatorXPositions(int i,int &x,int &y,int &z) { static const int starts[]={4,11,19,26};x=starts[i-1];y=x+1;z=x+2; }
-namespace toern_audio { struct StateGuard {}; }
+bool toernRegisterApp(ToernApp*) { return true; }
+int appGetEncoder(int enc){return currentMode->pos[enc];}
+bool appReadTouch(int pad){return touch[pad];}
+bool appButtonHeld(int enc){return isPressed[enc];}
+bool appButtonWas(int enc,uint8_t state){return oldButtons[enc]==state;}
+void appSyncTouch(int pad,bool held){if(pad<4)touchState[pad]=lastTouchState[pad]=held;}
+void appNoteActivity(){}
+void appPrepareStandaloneAudio(){instrumentPaused=true;waitForFourBars=false;}
+AudioStream *connectedStream=nullptr;
+bool appConnectStereoOutput(AudioStream &stream){assert(!connectedStream);connectedStream=&stream;return true;}
+void appDisconnectStereoOutput(AudioStream &stream){assert(connectedStream==&stream);connectedStream=nullptr;}
+void appExitToDraw(){switchMode(&draw);}
+int appMatrixWidth(){return maxX;}
+void appClearLeds(){}void appShowLeds(){}
+void appSetPixel(int x,int y,CRGB c){light(x,y,c);}
+void appIndicatorPositions(int i,int &x,int &y,int &z){getIndicatorXPositions(i,x,y,z);}
+int appGlyphWidth(unsigned char c){return c>=32&&c<=126?alphabet[c-32][0]:3;}
+uint8_t appGlyphColumn(unsigned char c,int column){return alphabet[c-32][column+1];}
 #include "toern_app_backing.ino"
+static bool initialMode=(currentMode=&backingTrackMode,true);
 
 void u16(std::vector<uint8_t>&v,unsigned n) { v.push_back(n);v.push_back(n>>8); }
 void u32(std::vector<uint8_t>&v,unsigned n) { u16(v,n);u16(v,n>>16); }
@@ -73,7 +87,7 @@ int main() {
  // Real mode handlers: folder ordering, selection, transport, loop priority, exit.
  dir("/",{"/set"});dir("/set",{"/set/b.wav","/set/a.wav","/set/readme.txt"});
  file("/set/b.wav",wav(2,1000));file("/set/a.wav",wav(1,1000));file("/set/readme.txt",{});
- onBackingTrackEnter();assert(instrumentPaused && !waitForFourBars);
+ onBackingTrackEnter();assert(instrumentPaused && !waitForFourBars && connectedStream==&backingTrackAudio);
  uint8_t released[4]={};handleBackingTrackButtons(released);
  tap(2);assert(backingBrowser);while(backingScanning)serviceBackingTrack();
  button(3);assert(!strcmp(backingBrowserPath,"/set"));while(backingScanning)serviceBackingTrack();
@@ -91,9 +105,9 @@ int main() {
  // Touch 2 is intentionally inactive in this exclusive mode.
  tap(1);assert(currentMode==&backingTrackMode);
  tick();tap(2);assert(backingBrowser && backingTrackAudio.paused());
- tap(0);assert(currentMode==&draw && !backingTrackAudio.loaded());
+ tap(0);assert(currentMode==&draw && !backingTrackAudio.loaded() && !connectedStream);
  // An overfull folder must never produce a silently truncated playlist.
- currentMode=&backingTrackMode;std::vector<std::string> many;
+ currentMode=&backingTrackMode;onBackingTrackEnter();std::vector<std::string> many;
  for(int i=0;i<129;i++) { auto p="/large/"+std::to_string(i)+".wav";file(p.c_str(),wav(1,128));many.push_back(p); }
  dir("/large",many);strcpy(backingFolder,"/large");backingStartScan(true);
  while(backingScanning)serviceBackingTrack();
@@ -121,7 +135,7 @@ int main() {
  backingBrowser=true;backingScanning=false;backingMessage=nullptr;backingFolderCount=1;
  strcpy(backingBrowserPath,"/set");strcpy(backingFolders[0],"band");backingFolderIndex=0;
  pixels.clear();showBackingTrackMode();bool yellowPath=false,yellowName=false,greenUse=false;
- for(auto p:pixels){if(p.color==4 && p.y>=12)yellowPath=true;if(p.color==4 && p.x<=16 && p.y>=6 && p.y<=10)yellowName=true;if(p.color==2 && p.x>=19 && p.y>=6 && p.y<=10)greenUse=true;}
+ for(auto p:pixels){if(p.color==UI_YELLOW.value && p.y>=12)yellowPath=true;if(p.color==UI_YELLOW.value && p.x<=16 && p.y>=6 && p.y<=10)yellowName=true;if(p.color==UI_GREEN.value && p.x>=19 && p.y>=6 && p.y<=10)greenUse=true;}
  assert(yellowPath && yellowName && greenUse);
  // No scrub icon over encoder 2 in player view.
  backingBrowser=false;pixels.clear();showBackingTrackMode();

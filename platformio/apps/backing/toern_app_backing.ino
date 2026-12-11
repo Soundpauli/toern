@@ -1,5 +1,10 @@
+#include "toern_app_api.h"
+#include "src/toern_audio_runtime.h"
 // BACK: standalone SD transport. No sample lane or PSRAM sample slot is borrowed.
 #if !defined(TOERN_APP_BACK) || TOERN_APP_BACK
+#include "play_backing_track.h"
+static AudioPlayBackingTrack backingTrackAudio;
+Mode backingTrackMode = { "BACK", {0, 0, 0, 0}, {0, 0, 0, 65535}, {0, 0, 0, 32768}, {0x404040, 0x404040, 0x007F20, 0x404040} };
 static constexpr unsigned backingMaxEntries = 128;
 static constexpr unsigned backingNameSize = 128;
 DMAMEM static char backingTracks[backingMaxEntries][backingNameSize];
@@ -51,7 +56,7 @@ static FLASHMEM void backingPlay(unsigned index) {
 
 FLASHMEM void serviceBackingTrack() {
   backingTrackAudio.service();
-  if (currentMode != &backingTrackMode) return;
+
   if (backingScanning) {
     toern_audio::StateGuard sdGuard;
     File entry = backingDirectory.openNextFile();
@@ -96,23 +101,17 @@ FLASHMEM void serviceBackingTrack() {
 }
 
 FLASHMEM void onBackingTrackEnter() {
-  pause(true);
-  allOff();
-  for (int ch=1;ch<=8;ch++) samplePolyNoteOffAll(ch);
-  releaseAllPolySynthVoices();
-  stopSynthChannel(13); stopSynthChannel(14);
-  subpatternSelector = subpatternReady = false;
-  pulseClockForceIdle();
-  waitForFourBars = false;
-  stopSdPreviewForSdAccess();
-  backingBrowser = false;
-  backingEntryHeld = true; // Consume the menu click that opened BACK.
-  backingBrowsePosition = backingTrackMode.pos[3];
-  for (int i=0;i<5;i++) backingTouches[i] = readDebouncedTouch(i);
+  appPrepareStandaloneAudio();
+  if (!appConnectStereoOutput(backingTrackAudio)) backingMessage="BUS!";
+  backingBrowser=false;
+  backingEntryHeld=true;
+  backingBrowsePosition=appGetEncoder(3);
+  for(int pad=0;pad<5;++pad)backingTouches[pad]=appReadTouch(pad);
 }
 
 FLASHMEM void onBackingTrackExit() {
   backingTrackAudio.stop();
+  appDisconnectStereoOutput(backingTrackAudio);
   backingDirectory.close();
   if (backingScanning && backingScanTracks) backingTrackCount = 0;
   backingScanning = false;
@@ -128,12 +127,12 @@ static FLASHMEM void backingUpFolder() {
 FLASHMEM void handleBackingTrackButtons(const uint8_t *states) {
   if (backingEntryHeld) {
     bool held = false;
-    for (int i=0;i<4;i++) held |= isPressed[i] || states[i] != 0;
+    for (int i=0;i<4;i++) held |= appButtonHeld(i) || states[i] != 0;
     if (!held) backingEntryHeld = false;
     return;
   }
   for (int i=0;i<4;i++) {
-    if (states[i] != 1 || oldButtons[i] == 1) continue;
+    if (states[i] != 1 || appButtonWas(i,1)) continue;
     if (backingBrowser) {
       if (i==0) backingUpFolder();
       else if (i==2 && !backingScanning) {
@@ -160,13 +159,13 @@ FLASHMEM void handleBackingTrackButtons(const uint8_t *states) {
 
 FLASHMEM void checkBackingTrackTouches() {
   for (int i=0;i<5;i++) {
-    const bool held = readDebouncedTouch(i), tap = held && !backingTouches[i];
+    const bool held = appReadTouch(i), tap = held && !backingTouches[i];
     backingTouches[i] = held;
-    if (i<4) touchState[i] = lastTouchState[i] = held;
+    appSyncTouch(i,held);
     if (!tap) continue;
-    noteUserActivity();
+    appNoteActivity();
     if (i==0) {
-      switchMode(&draw); return;
+      appExitToDraw(); return;
     } else if (i==1) { /* Reserved: BACK is exclusive. */ }
     else if (i==2) {
       // Cancel an in-progress scan before opening/closing the folder picker.
@@ -197,7 +196,7 @@ static FLASHMEM void backingText(const char *text, int left, int right, int y, C
   uint32_t key = 2166136261u;
   for (const unsigned char *p=(const unsigned char *)text;*p;p++) {
     key = (key ^ *p) * 16777619u;
-    width += *p>=32 && *p<=126 ? alphabet[*p-32][0] : 3;
+    width += *p>=32 && *p<=126 ? appGlyphWidth(*p) : 3;
     if (p[1] && !(clock && (*p==':' || p[1]==':'))) ++width;
   }
   int offset = 0;
@@ -222,10 +221,10 @@ static FLASHMEM void backingText(const char *text, int left, int right, int y, C
   int x = clock ? right-width+1 : left-offset;
   for (const unsigned char *p=(const unsigned char *)text;*p;p++) {
     const unsigned char c = *p;
-    const int w = c>=32 && c<=126 ? alphabet[c-32][0] : 3;
+    const int w = c>=32 && c<=126 ? appGlyphWidth(c) : 3;
     if (c>=32 && c<=126) for (int col=0;col<w;col++) {
       if (x+col<left || x+col>right) continue;
-      for (int row=0;row<5;row++) if (alphabet[c-32][col+1] & (1<<row)) light(x+col,y+4-row,color);
+      for (int row=0;row<5;row++) if (appGlyphColumn(c,col) & (1<<row)) appSetPixel(x+col,y+4-row,color);
     }
     x += w;
     if (p[1] && !(clock && (c==':' || p[1]==':'))) ++x;
@@ -233,54 +232,54 @@ static FLASHMEM void backingText(const char *text, int left, int right, int y, C
 }
 
 static FLASHMEM void backingIcon(int encoder, const uint8_t *rows, CRGB color, int width) {
-  int x,x2,x3; getIndicatorXPositions(encoder,x,x2,x3);
+  int x,x2,x3; appIndicatorPositions(encoder,x,x2,x3);
   x -= (width-5)/2;
   for(int row=0;row<5;row++) for(int col=0;col<width;col++)
-    if(rows[row] & (1<<(width-1-col))) light(x+col,5-row,color);
+    if(rows[row] & (1<<(width-1-col))) appSetPixel(x+col,5-row,color);
 }
 
 FLASHMEM void showBackingTrackMode() {
-  const int browse = int(backingTrackMode.pos[3])-int(backingBrowsePosition);
-  backingBrowsePosition = backingTrackMode.pos[3];
+  const int browse = int(appGetEncoder(3))-int(backingBrowsePosition);
+  backingBrowsePosition = appGetEncoder(3);
   if (backingBrowser && browse && backingFolderCount) {
     backingFolderIndex = constrain(int(backingFolderIndex)+browse,0,int(backingFolderCount)-1);
   }
   static elapsedMillis frame;
   if (frame<33) return;
   frame=0;
-  FastLEDclear();
+  appClearLeds();
   static const uint8_t prev[5]={17,51,119,51,17}, next[5]={68,102,119,102,68};
   static const uint8_t play[5]={8,12,14,12,8}, pause[5]={27,27,27,27,27};
   static const uint8_t up[5]={4,14,21,4,4};
   static const uint8_t folder[5]={24,31,17,17,31}, check[5]={0,1,2,20,8};
   if (backingBrowser) {
-    backingText(backingBrowserPath,1,maxX,12,UI_YELLOW,1);
+    backingText(backingBrowserPath,1,appMatrixWidth(),12,UI_YELLOW,1);
     const bool status = backingScanning || backingMessage;
     backingText(backingScanning ? "SCAN" : backingMessage ? backingMessage : backingFolderCount ? backingFolders[backingFolderIndex] : "",1,16,6,status ? (backingMessage ? UI_RED : UI_WHITE) : UI_YELLOW,2);
-    if (maxX>16) backingText("USE",19,maxX,6,UI_GREEN,255);
+    if (appMatrixWidth()>16) backingText("USE",19,appMatrixWidth(),6,UI_GREEN,255);
     backingIcon(1,up,UI_WHITE,5); backingIcon(3,check,UI_GREEN,5); backingIcon(4,folder,UI_YELLOW,5);
   } else {
     const char *title = backingScanning ? "SCAN" : backingMessage ? backingMessage : backingTrackCount ? backingTracks[backingTrackIndex] : "T3:SD";
     backingText(title,1,16,12,backingMessage ? UI_RED : UI_GREEN,0);
-    if (maxX>16) {
+    if (appMatrixWidth()>16) {
       const uint32_t ms = backingRemaining ? backingTrackAudio.lengthMillis()-backingTrackAudio.positionMillis() : backingTrackAudio.positionMillis();
       const unsigned seconds = (ms + (backingRemaining ? 999 : 0))/1000;
       // Remove only the colon's side bearings: MM:SS fits 15 columns, fixed.
       // For tracks beyond 99 minutes, switch to H:MM and show the H unit below.
       const bool hours = seconds >= 6000;
       char time[20]; snprintf(time,sizeof(time),"%u:%02u",hours ? seconds/3600 : seconds/60,hours ? (seconds/60)%60 : seconds%60);
-      backingText(time,17,maxX,12,UI_WHITE,3);
+      backingText(time,17,appMatrixWidth(),12,UI_WHITE,3);
       if (backingRemaining) backingText("-",17,19,6,UI_WHITE,255);
       if (hours) backingText("H",21,23,6,UI_WHITE,255);
     }
     // Distinct loop arrow and next arrow indicators in the middle band.
-    if (backingLoop) { light(2,9,UI_GREEN); light(3,9,UI_GREEN); light(4,9,UI_GREEN); light(2,8,UI_GREEN); light(4,8,UI_GREEN); light(3,7,UI_GREEN); light(4,7,UI_GREEN); }
-    if (backingAutoNext) { light(maxX-3,9,UI_WHITE); light(maxX-2,8,UI_WHITE); light(maxX-3,7,UI_WHITE); light(maxX-1,9,UI_WHITE); light(maxX-1,8,UI_WHITE); light(maxX-1,7,UI_WHITE); }
+    if (backingLoop) { appSetPixel(2,9,UI_GREEN); appSetPixel(3,9,UI_GREEN); appSetPixel(4,9,UI_GREEN); appSetPixel(2,8,UI_GREEN); appSetPixel(4,8,UI_GREEN); appSetPixel(3,7,UI_GREEN); appSetPixel(4,7,UI_GREEN); }
+    if (backingAutoNext) { appSetPixel(appMatrixWidth()-3,9,UI_WHITE); appSetPixel(appMatrixWidth()-2,8,UI_WHITE); appSetPixel(appMatrixWidth()-3,7,UI_WHITE); appSetPixel(appMatrixWidth()-1,9,UI_WHITE); appSetPixel(appMatrixWidth()-1,8,UI_WHITE); appSetPixel(appMatrixWidth()-1,7,UI_WHITE); }
     backingIcon(1,prev,UI_WHITE,7);
     backingIcon(3,backingTrackAudio.loaded() && !backingTrackAudio.paused() ? pause : play,UI_GREEN,5);
     backingIcon(4,next,UI_WHITE,7);
   }
-  FastLEDshow();
+  appShowLeds();
 }
 
 // --- Register BACK as a ToernApp ---

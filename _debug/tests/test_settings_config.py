@@ -58,7 +58,7 @@ void pause(bool){isNowPlaying=false;}
 void allOff(){}void stopAllSetWavPreviewAudio(){}
 bool sdIoAudioSettled(){return quiet;}
 void serviceSettingsBackup(){}
-void setTouchyEnabled(bool){}
+void appDisableHome(){}
 void loadMenuFromEEPROM(){reloaded=true;}
 void loadColorSchemeAndBrightness(){}
 void applyAudioSettingsFromGlobals(){applied=true;}

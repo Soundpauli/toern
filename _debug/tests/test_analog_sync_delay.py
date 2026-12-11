@@ -23,8 +23,10 @@ struct IntervalTimer {
 toern_clock::AnalogSyncQueue analogSyncQueue;
 uint32_t analogPlaybackPeriodUs=0,analogClockPeriodUs=0;
 bool analogInEnabled=true,analogExtClock=true,isNowPlaying=false,pendingStartOnBar=true,touchyEnabled=false,SMP_PATTERN_MODE=false;
+bool toernAppPausesSequencer(){return touchyEnabled;}
 int8_t transportSendDelayMs=0,transportRcveDelayMs=0;
 int clockMode=0,mode=0,backingTrackMode=1,*currentMode=&mode,patternMode=0;
+bool toernAppIsExclusive(){return currentMode==&backingTrackMode;}
 struct {unsigned page=1,edit=1;}GLOB;
 unsigned maxX=32,beat=1;unsigned long playStartTime=0;
 bool fillHasTriggered=false,fillRunning=false;

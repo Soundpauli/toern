@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
+#include <arm_math.h> // CMSIS barriers, also when included outside the sketch TU.
 
 namespace toern_audio {
 constexpr uint8_t kAudioPriority = 208;

@@ -142,7 +142,8 @@ void releasePolyVoice(int i){Senvelope1[i]->noteOff();Senvelope2[i]->noteOff();S
 bool MIDI_CLOCK_SEND=false,MIDI_TRANSPORT_SEND=false;
 namespace midi{const int Stop=0;}
 struct {void sendRealTime(int){}} MIDI;
-void stopAutogen(){}void applyStereoChannelRouting(){}
+namespace toern_midi {void sendRealtimeByte(uint8_t){}}
+void appStopPerformance(){}void applyStereoChannelRouting(){}
 void samplePolyNoteOffAll(int ch){env[ch].noteOff();}
 bool samplePolyAnyEnvelopeActive(int ch){return env[ch].active;}
 bool samplePolyAnyPlaying(int ch){return readers[ch].playing;}

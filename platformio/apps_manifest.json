@@ -8,7 +8,7 @@
       "kind": "instrument",
       "flag": "TOERN_APP_TCHY",
       "defaultEnabled": true,
-      "source": "platformio/toern_app_touchy.ino",
+      "source": "platformio/apps/touchy/toern_app_touchy.ino",
       "description": "Five-pad live sample instrument with velocity, octave, reverb, lowcut, and quick fast-record."
     },
     {
@@ -17,7 +17,7 @@
       "kind": "player",
       "flag": "TOERN_APP_BACK",
       "defaultEnabled": true,
-      "source": "platformio/toern_app_backing.ino",
+      "source": "platformio/apps/backing/toern_app_backing.ino",
       "description": "Standalone SD card WAV backing-track player with folder browser, loop, and auto-next. Disabling frees ~32 KB RAM2."
     },
     {
@@ -26,7 +26,7 @@
       "kind": "sequencer",
       "flag": "TOERN_APP_SONG",
       "defaultEnabled": true,
-      "source": "platformio/toern_app_song.ino",
+      "source": "platformio/apps/song/toern_app_song.ino",
       "description": "64-step pattern chain arranger for full song playback."
     },
     {
@@ -35,7 +35,7 @@
       "kind": "generator",
       "flag": "TOERN_APP_AGEN",
       "defaultEnabled": true,
-      "source": "platformio/toern_app_agen.ino",
+      "source": "platformio/apps/agen/toern_app_agen.ino",
       "description": "Continuous live pattern evolution and generative performance mode."
     },
     {
@@ -44,7 +44,7 @@
       "kind": "generator",
       "flag": "TOERN_APP_AUTO",
       "defaultEnabled": true,
-      "source": "platformio/toern_app_auto.ino",
+      "source": "platformio/apps/auto/toern_app_auto.ino",
       "description": "One-shot multi-page song generator from your current base pages."
     },
     {
@@ -55,7 +55,7 @@
       "defaultEnabled": true,
       "extraFlags": ["-D TOERN_LAUNCHPAD_HOST=1"],
       "disabledExtraFlags": ["-D TOERN_LAUNCHPAD_HOST=0"],
-      "source": "platformio/toern_app_launchpad.ino",
+      "source": "platformio/apps/launchpad/toern_app_launchpad.ino",
       "description": "USB-host Novation Launchpad mixer & grid controller. Disabling frees significant RAM1/ITCM headroom."
     }
   ]

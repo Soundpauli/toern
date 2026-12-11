@@ -53,7 +53,7 @@ static bool serviceLaunchpadSlotMasks();
 
 FLASHMEM static void resetFileSubpattern() {
   subpatternPageCopyBusy=false;
-  stopAutogen();
+  appStopPerformance();
   cancelLaunchpadSlotMasks();
   subpatternWriteJob.abandon(SD);subpatternWritingSlot=255;
   subpatternReady=false;subpatternApplied=false;subpatternSelector=false;
@@ -297,7 +297,7 @@ FLASHMEM static void subpatternShowVisible(uint8_t slot) {
   subpatternSelectedPage=page;subpatternViewPage=page;subpatternViewSlot=slot;subpatternViewOn=true;subpatternViewDirty=false;
 }
 FLASHMEM static bool subpatternTurn(int delta) {
-  stopAutogen();
+  appStopPerformance();
   if(!subpatternsEnabled||subpatternPageCopyBusy||fastRecordActive||isRecording||childLockEnabled||imageMode||subpatternReady
       ||subpatternApplied||patternFamilyBusy()||subpatternFile>999||loadedPatternFile()<1)return true;
   if(!subpatternSelector){
@@ -343,10 +343,10 @@ FLASHMEM static void drawSubpatternOverlay() {
   for(unsigned x=1;x<=maxX;++x)for(unsigned y=1;y<=maxY;++y)light(x,y,CRGB(0,0,0));
   drawText(text,2,7,labelColor);
   const unsigned pageBase=((page-1)/8)*8+1;
-  const unsigned currentPage=isNowPlaying?launchpadPlayheadPage():std::max(GLOB.edit,1u);
+  const unsigned currentPage=isNowPlaying?appControllerPlayheadPage():std::max(GLOB.edit,1u);
   const uint32_t now=millis();
   for(uint8_t slot=0;slot<toern_pattern_slots::count;++slot) {
-    const uint16_t mask=launchpadSubpatternPageMask(slot);
+    const uint16_t mask=appControllerSubpatternPageMask(slot);
     for(unsigned col=0;col<8;++col) {
       const unsigned p=pageBase+col;
       if(p>maxPg)continue;
@@ -366,8 +366,8 @@ FLASHMEM static bool subpatternFnRelease() {
     const unsigned maxPg=std::min((unsigned)std::max(effectivePageCount(),1),(unsigned)maxPages);
     const unsigned page=subpatternSelectedPage;
     if(page>=1&&page<=maxPg&&page!=GLOB.edit){
-      extern void launchpadSetEditPage(unsigned page);
-      launchpadSetEditPage(page);
+      extern void appControllerSetEditPage(unsigned page);
+      appControllerSetEditPage(page);
       subpatternCancelPreview();return true;
     }
     subpatternCancelPreview();return false;
@@ -518,11 +518,11 @@ FLASHMEM static void stageSelectedSubpattern() {
   subpatternPendingSlot=target;subpatternPendingPage=subpatternSelectedPage;__DMB();subpatternReady=true;
   if(!isNowPlaying)subpatternCommitAtStepStart();
 }
-bool autogenStorageReady(){
+bool appPatternStorageReady(){
   return !subpatternPageCopyBusy&&!patternFamilyBusy()&&!subpatternWriteJob.busy()&&!subpatternWriteJob.incompleteTemporary()&&!subpatternSelector&&!subpatternSwitchArmed&&!subpatternReady;
 }
 FLASHMEM static void serviceSubpatterns() {
-  if(autogenActive())return;
+  if(appPerformanceActive())return;
   if(currentMode!=&loadSaveTrack&&subpatternContentReading){cancelSubpatternContentRead();return;}
   if(patternFamilyBusy()){servicePatternFamilyJob();return;}
   if(subpatternPageCopyBusy){serviceSubpatternPageCopy();return;}
@@ -975,10 +975,10 @@ static void cancelLaunchpadSlotMasks() {
 }
 
 static bool serviceLaunchpadSlotMasks() {
-  extern bool launchpadKeysViewActive();
-  extern void launchpadNotifyStateChanged();
+  extern bool appControllerKeysViewActive();
+  extern void appControllerStateChanged();
   const bool deviceOverview=currentMode==&draw&&(subpatternSelector||subpatternSwitchArmed||subpatternReady);
-  if ((!launchpadKeysViewActive()&&!deviceOverview) || !subpatternsEnabled || fastRecordActive || isRecording) {
+  if ((!appControllerKeysViewActive()&&!deviceOverview) || !subpatternsEnabled || fastRecordActive || isRecording) {
     if (lpMaskReading) { lpMaskReader.cancel(); lpMaskReading = false; }
     return false;
   }
@@ -1003,7 +1003,7 @@ static bool serviceLaunchpadSlotMasks() {
       const uint16_t mask = lpMaskReader.pageMask();
       if (lpMaskPages[lpMaskScanSlot] != mask) {
         lpMaskPages[lpMaskScanSlot] = mask;
-        launchpadNotifyStateChanged();
+        appControllerStateChanged();
       }
       lpMaskKnown |= (uint8_t)(1u << lpMaskScanSlot);
       lpMaskReading = false;
@@ -1055,9 +1055,9 @@ FLASHMEM static bool subpatternCellHasNotes(uint8_t slot, unsigned page) {
   return false;
 }
 
-uint8_t launchpadCurrentSubpatternSlot() { return subpatternSlot; }
+uint8_t appControllerCurrentSubpatternSlot() { return subpatternSlot; }
 
-uint8_t launchpadCurrentFileLetterMask() {
+uint8_t appControllerCurrentFileLetterMask() {
   const unsigned file = loadedPatternFile();
   if (file < 1) return 1u;  // show main row even with no file
   uint8_t mask = savedSubpatternMask(file);
@@ -1073,7 +1073,7 @@ uint8_t launchpadCurrentFileLetterMask() {
   return mask;
 }
 
-uint16_t launchpadSubpatternPageMask(uint8_t slot) {
+uint16_t appControllerSubpatternPageMask(uint8_t slot) {
   if (slot >= toern_pattern_slots::count) return 0;
   if (slot == subpatternSlot || subpatternCache[slot])
     return subpatternRamPageMask(slot==subpatternSlot?note:subpatternCache[slot]);
@@ -1084,8 +1084,8 @@ uint16_t launchpadSubpatternPageMask(uint8_t slot) {
   return 0;
 }
 
-bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page) {
-  extern unsigned launchpadPlayheadPage();
+bool appControllerCuedKeysCell(uint8_t &slot, unsigned &page) {
+  extern unsigned appControllerPlayheadPage();
   if (!isNowPlaying) return false;
   const unsigned maxPg = std::min((unsigned)std::max(effectivePageCount(), 1), (unsigned)maxPages);
   if (subpatternSwitchArmed || subpatternReady) {
@@ -1107,7 +1107,7 @@ bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page) {
       return true;
     }
   }
-  const unsigned playPage = launchpadPlayheadPage();
+  const unsigned playPage = appControllerPlayheadPage();
   if (pendingPage >= 1 && pendingPage <= maxPg && pendingPage != playPage) {
     slot = subpatternSlot;
     page = pendingPage;
@@ -1116,7 +1116,7 @@ bool launchpadCuedKeysCell(uint8_t &slot, unsigned &page) {
   return false;
 }
 
-void launchpadSelectKeysCell(uint8_t slot, unsigned page) {
+void appControllerSelectKeysCell(uint8_t slot, unsigned page) {
   if (slot >= toern_pattern_slots::count) return;
   if (childLockEnabled || imageMode || fastRecordActive || isRecording) return;
   const unsigned maxPg = std::min((unsigned)std::max(effectivePageCount(), 1), (unsigned)maxPages);
@@ -1137,7 +1137,7 @@ void launchpadSelectKeysCell(uint8_t slot, unsigned page) {
   subpatternCancelPreview(); // File cleanup stays outside the IRQ guard.
   if(sameSlot){
     subpatternSelected=slot;
-    if(clampedPage>=1)launchpadSetEditPage(clampedPage);
+    if(clampedPage>=1)appControllerSetEditPage(clampedPage);
     return;
   }
   // Different letter: prepare the exact requested pair, then commit at boundary.
@@ -1204,19 +1204,19 @@ FLASHMEM static void serviceSubpatternPageCopy() {
   subpatternEmptyMask&=~(1u<<target);deletedSubpatternSlots&=~(1u<<target);
   subpatternPageCopyBusy=false;subpatternCancelPreview();
   if(target==subpatternSlot)updateLastPage();
-  ++patternStorageRevision;launchpadNotifyStateChanged();
-  launchpadNotifyPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,subpatternPageCopyPage);
+  ++patternStorageRevision;appControllerStateChanged();
+  appControllerPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,subpatternPageCopyPage);
 }
 
-bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
+bool appControllerCopyKeysCell(uint8_t target,unsigned page) {
   if(target>=toern_pattern_slots::count||page<1||page>(unsigned)effectivePageCount()||maxX<1||maxX>32)return false;
-  if(!subpatternsEnabled||childLockEnabled||imageMode||fastRecordActive||isRecording||autogenActive()||patternFamilyBusy()||subpatternPageCopyBusy||loadedPatternFile()<1)return false;
+  if(!subpatternsEnabled||childLockEnabled||imageMode||fastRecordActive||isRecording||appPerformanceActive()||patternFamilyBusy()||subpatternPageCopyBusy||loadedPatternFile()<1)return false;
   bool samePage;
   {
     // Freeze the source at the pad press, before any file/encoder cleanup.
     toern_audio::StateGuard guard;
     subpatternReady=false;subpatternSwitchArmed=false;pendingPage=0;
-    unsigned sourcePage=isNowPlaying?launchpadPlayheadPage():(subpatternApplied?subpatternAppliedPage:std::max(GLOB.edit,1u));
+    unsigned sourcePage=isNowPlaying?appControllerPlayheadPage():(subpatternApplied?subpatternAppliedPage:std::max(GLOB.edit,1u));
     sourcePage=std::min(std::max(sourcePage,1u),(unsigned)effectivePageCount());
     subpatternPageCopySourceSlot=subpatternSlot;subpatternPageCopySourcePage=sourcePage;
     samePage=target==subpatternSlot&&page==sourcePage;
@@ -1228,7 +1228,7 @@ bool launchpadCopyKeysCell(uint8_t target,unsigned page) {
   }
   applyCommittedSubpatternUi();
   subpatternSelector=false;subpatternCancelPreview();
-  if(samePage){launchpadNotifyPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,page);return true;}
+  if(samePage){appControllerPageCopied(subpatternPageCopySourceSlot,subpatternPageCopySourcePage,target,page);return true;}
   if(!prepareManualPatternSave())return false;
   cancelSubpatternContentRead();cancelLaunchpadSlotMasks();
   if(!subpatternFile)subpatternFile=loadedPatternFile();

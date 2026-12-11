@@ -1,19 +1,30 @@
 #pragma once
 
 // =============================================================================
-// Toern Single-File .ino App API
+// Toern Standalone App API
 // =============================================================================
-// Drop any `toern_app_<name>.ino` file into `platformio/` that defines a
-// `ToernApp` struct and calls `TOERN_REGISTER_APP(myApp);` at file scope.
+// Drop a folder under `platformio/apps/<name>/` with `toern_app_<name>.ino`
+// that defines a `ToernApp` struct and calls `TOERN_REGISTER_APP(myApp);`
+// at file scope. Add an `app.cpp` beside it that includes the .ino. App modules
+// compile separately via `apps/**/*.cpp`; the core never includes app sources.
 // It will automatically appear in the APPS menu and plug into Toern's audio,
 // LED matrix, encoders, touch pads, sample browser, and filter screens.
 // =============================================================================
 
 #include <Arduino.h>
 #include <FastLED.h>
+#include "toern_app_palette.h"
 #include "toern_apps_config.h"
+#include "toern_app_types.h"
+#include "toern_app_performance.h"
 
-struct Mode;
+struct Mode {
+  const char *name;
+  unsigned int minValues[4];
+  unsigned int maxValues[4];
+  unsigned int pos[4];
+  uint32_t knobcolor[4];
+};
 extern Mode appsLauncherMode;
 
 // Capability flags for ToernApp::flags (combine with |)
@@ -34,7 +45,9 @@ enum ToernAppFlags : uint16_t {
   // Show in the APPS browser menu (set for all user/LLM apps).
   APP_FLAG_SHOW_IN_APPS_MENU   = 1u << 6,
   // Runs onBackgroundLoop() every loop() tick even while another screen is active (e.g. Launchpad).
-  APP_FLAG_BACKGROUND_SERVICE  = 1u << 7
+  APP_FLAG_BACKGROUND_SERVICE  = 1u << 7,
+  // Settings/editor for the currently running performance provider.
+  APP_FLAG_KEEP_PERFORMANCE    = 1u << 8
 };
 
 struct ToernApp {
@@ -121,15 +134,74 @@ void appExitToDraw();
 void appStartFastRecord(int voice);
 void appStopFastRecord();
 
-// --- Sequencer, Transport, Song & Generation ---
+// --- Sequencer, transport and arrangement data ---
 bool appIsPlaying();
 void appPlay(bool fromStart = true);
 void appPause();
 void appSetSongMode(bool enabled);
 void appSetSongStep(int pos0Based, uint8_t pattern);
 uint8_t appGetSongStep(int pos0Based);
-void appGenerateSong();
-bool appToggleAutogen();
-void appStopAutogen();
-bool appIsAutogenActive();
-void appOpenModeSetting(int settingId);
+// --- Basic screen/input/audio services ---
+void appSetEncoderRange(int enc, int minimum, int maximum, int value);
+bool appButtonHeld(int enc);
+bool appButtonWas(int enc, uint8_t state);
+void appSyncTouch(int pad, bool held);
+void appNoteActivity();
+void appPrepareStandaloneAudio();
+class AudioStream;
+// Connect the app's stereo stream to headphone and USB output; release on exit.
+bool appConnectStereoOutput(AudioStream &source);
+void appDisconnectStereoOutput(AudioStream &source);
+void appDrawIndicator(char size, char color, int encoderNumber);
+void appIndicatorPositions(int encoderNumber, int &x1, int &x2, int &x3);
+int appGlyphWidth(unsigned char character);
+uint8_t appGlyphColumn(unsigned char character, int column);
+void appDisableHome();
+void appOpenMainMenu();
+void appInvalidateGenerationUndo();
+
+// A scoped performance can redirect the working grid without touching bank storage.
+// Mutate this view only from a sequencer callback or under StateGuard.
+struct ToernPatternAccess {
+  ToernNoteGrid &grid;
+  unsigned &edit, &page, &cursor, &step, &stepForUI;
+  uint16_t &loop;
+  int &editorPage;
+};
+ToernPatternAccess &appPattern();
+unsigned appPatternWidth();
+float appBpm();
+bool appCanPerform();
+bool appInPatternEditor();
+bool appMuteNext();
+void appClearPaint();
+void appSyncEditorCursor();
+void appRequestRedraw();
+void appShowFailure();
+void appUpdatePatternLength();
+void appProtectPatternEdit(bool protect);
+bool appPageMutesEnabled();
+void appCopyPageMutes(int fromPage,int toPage);
+int appSynthTranspose(int voice);
+bool appVoiceDisabled(int voice);
+bool appVoiceMuted(int voice,bool forEditor=false);
+bool appVoiceFaderMuted(int voice);
+void appSetControlVolume(int voice,int volume,int previousVolume);
+void appStopVoiceAudio(int voice);
+struct ToernVoiceLevel {
+  unsigned volume, mute;
+  uint8_t lastVolume;
+  bool volumeOnReader;
+};
+ToernVoiceLevel appGetVoiceLevel(int voice);
+void appRestoreVoiceLevel(int voice,const ToernVoiceLevel &level);
+int appGetVoiceVolume(int voice);
+int appGetVoiceFilter(int voice,int filterType);
+void appSelectVoice(int voice);
+int appVoicePitchRow(int voice);
+CRGB appVoiceColor(int voice);
+void appCancelTransportStart();
+bool appSongModeActive();
+int appSongPosition();
+float appMarqueePosition();
+bool appButtonsMatch(const uint8_t states[4],uint8_t a,uint8_t b,uint8_t c,uint8_t d);

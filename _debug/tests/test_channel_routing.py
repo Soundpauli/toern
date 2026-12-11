@@ -44,6 +44,7 @@ code=r'''
 #define O_CREAT 2
 #define O_TRUNC 4
 #define FILE_READ 0
+#include "toern_settings_snapshot.h"
 #define constrain(x,a,b) std::clamp(x,a,b)
 constexpr unsigned SETTINGS_EEPROM_BLOCK_LEN=60,EEPROM_SP0_STATE_COUNT=8,EEPROM_SP0_STATE_ADDR=200,EEPROM_SAMPLEPACK_ADDR=0,EEPROM_DATA_START=43,EEPROM_CHANNEL_ROUTES=62;
 constexpr unsigned MIX_GAIN_MAX=20,MIX_GAIN_UNITY=10;
@@ -55,14 +56,14 @@ struct File {
  operator bool()const{return data;}
  bool available(){return data&&pos<data->size();}
  int read(){return available()?uint8_t((*data)[pos++]):-1;}
- void close(){}
+ void close(){}void flush(){}size_t write(const uint8_t *bytes,size_t n){data->append((const char*)bytes,n);return n;}
  void print(const char *s){*data+=s;}
  void println(const char *s){print(s);*data+='\n';}
  void println(unsigned n,int base=10){char b[32];snprintf(b,sizeof(b),base==16?"%X":"%u",n);println(b);}
 };
 struct Card {
  bool exists(const char *p){return files.count(p);}
- void remove(const char *p){files.erase(p);}
+ bool remove(const char *p){return files.erase(p)>0;}
  bool rename(const char *a,const char *b){if(!files.count(a))return false;files[b]=files[a];files.erase(a);return true;}
  File open(const char *p,int mode){if(mode){files[p].clear();return {&files[p]};}return exists(p)?File{&files[p]}:File{};}
 }SD;
@@ -96,6 +97,11 @@ struct EncoderMock {
 }Encoder[3];
 struct Mode {unsigned pos[4]{};}mode,backingTrackMode,set_Wav,*currentMode=&mode;
 bool stereoChMenuFirstEnter=true;int lastStereoCh=-1,setting=36;
+bool toernAppMutesMainBus(){return currentMode==&backingTrackMode;}
+uint8_t restoredLedStripSettings[3]={},restoredOutputDrive=0,outputDriveDb=0;
+unsigned getLedStripPulseLength(){return 6;}unsigned getLedStripGap(){return 0;}
+bool getLedStripMixEnabled(){return true;}unsigned getLedStripMode(){return 0;}
+bool validLedStripSettings(const uint8_t *bytes){return bytes[0]>=1&&bytes[0]<=32&&bytes[1]<=64&&bytes[2]<=5;}
 FUNCTIONS
 void menuTick(){auto redrawMain=[](int){};switch(36){UI}}
 int main(){
@@ -135,15 +141,24 @@ int main(){
  assert(writeSettingsBackupToSD());auto original=files["settings.txt"];
  uint8_t block[60],sp0[8];unsigned pack=0;uint32_t routes=0;
  assert(readSettingsBackupFromSD(pack,block,60,sp0,8,routes));assert(routes==wanted&&block[23]==3);
+ // Construct a historical V1 file, then exercise the actual legacy migration reader.
+ uint8_t payload[72]={};memcpy(payload,&pack,4);memcpy(payload+4,block,60);memcpy(payload+64,sp0,8);
+ char hexPayload[145];encodeHexBytes(payload,72,hexPayload,sizeof(hexPayload));
+ char legacy[512];snprintf(legacy,sizeof(legacy),"TOERN_SETTINGS_V1\nLEN=72\nCRC=%08X\nDATA=%s\n",crc32_compute(payload,72),hexPayload);
+ std::string base=legacy;
+ uint8_t routeBytes[4];for(unsigned i=0;i<4;++i)routeBytes[i]=wanted>>(8*i);
+ char routeHex[9];encodeHexBytes(routeBytes,4,routeHex,sizeof(routeHex));
+ char extension[80];snprintf(extension,sizeof(extension),"ROUTE=%s\nRCRC=%08X\n",routeHex,crc32_compute(routeBytes,4));
+ original=base+extension;
  auto offset=original.find("ROUTE=");assert(offset!=std::string::npos);
  files["settings.txt"]=original.substr(0,offset); // Historical backup: default mapping.
- assert(readSettingsBackupFromSD(pack,block,60,sp0,8,routes)&&routes==0xffffffffu);
+ assert(readLegacySettingsSnapshot("settings.txt",pack,block,60,sp0,8,routes)&&routes==0xffffffffu);
  files["settings.txt"]=original;files["settings.txt"][offset+6]=original[offset+6]=='0'?'1':'0';
- assert(readSettingsBackupFromSD(pack,block,60,sp0,8,routes)&&routes==0xffffffffu); // Bad extension CRC never changes routing.
- files["settings.txt"]=original;auto payload=original.find("DATA=")+5;files["settings.txt"][payload]='Z';
- assert(!readSettingsBackupFromSD(pack,block,60,sp0,8,routes));
+ assert(readLegacySettingsSnapshot("settings.txt",pack,block,60,sp0,8,routes)&&routes==0xffffffffu); // Bad extension CRC never changes routing.
+ files["settings.txt"]=original;auto dataAt=original.find("DATA=")+5;files["settings.txt"][dataAt]='Z';
+ assert(!readLegacySettingsSnapshot("settings.txt",pack,block,60,sp0,8,routes));
 }
-'''.replace('FUNCTIONS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','readLine','hexNibble','decodeHexBytes','encodeHexBytes','writeSettingsBackupToSD','readSettingsBackupFromSD','flushChannelRouteSettings'])+'\n'+main_function('FLASHMEM void selectChannelOutputRouting() {')+'\n'+main_function('FLASHMEM void applyStereoChannelRouting() {')).replace('UI',ui)
+'''.replace('FUNCTIONS','\n'.join(function(n) for n in ['crc32_update','crc32_compute','readLine','hexNibble','decodeHexBytes','encodeHexBytes','readLegacySettingsSnapshot','normalizeLegacyMenu','readSettingsSnapshot','recoverSettingsSnapshot','saveSettingsSnapshot','captureSettingsSnapshot','writeSettingsBackupToSD','readSettingsBackupFromSD','flushChannelRouteSettings'])+'\n'+main_function('FLASHMEM void selectChannelOutputRouting() {')+'\n'+main_function('FLASHMEM void applyStereoChannelRouting() {')).replace('UI',ui)
 with tempfile.TemporaryDirectory(prefix='toern-channel-routing-') as tmp:
  p=Path(tmp);(p/'test.cpp').write_text(code)
  flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
