@@ -66,6 +66,7 @@ const sidebars = {
         'hardware/overview',
         'hardware/board-explorer',
         'hardware/connectors',
+        'hardware/settings-presets',
         'hardware/power',
         'hardware/firmware-pins',
         'hardware/fabrication',

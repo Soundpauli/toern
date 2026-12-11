@@ -31,7 +31,7 @@ MODE, ETC and ETC → ADV share `inEtcSubmenu` and `currentEtcPage`; `currentSys
 
 - **SETT:** VIEW, CTRL, DRAW, MUTE, SWAP, SUBP. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD, IMG, PONG, SONG, TCHY, AUTO, AGEN. MODE occupies the former SONG root slot and retains its icon and colour. Press encoder 4 on SONG to open the existing arranger.
-- **ETC:** INFO, SD, BATT, ADV, RSET. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
+- **ETC:** INFO, SD, BATT, ADV, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
 - **ETC → ADV:** CRSR, LEDS, RAM, LGHT, COLR, EYES, FIRE, 2-CH, USBP, HFC. Press encoder 4 on ADV to enter.
 - **VOL → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETT → PREV leaf is removed.
 

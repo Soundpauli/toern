@@ -3697,6 +3697,7 @@ FLASHMEM void startNew() {
   EEPROM.write(EEPROM_DATA_START + 14, 1);    // ctrlMode (VOL)
   EEPROM.write(EEPROM_DATA_START + 15, 13);   // lineOutLevelSetting (loudest clean)
   EEPROM.write(EEPROM_AUDIO_TWEAK_ADDR, 0);   // preview/line-out scale already current
+  EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,0);
   EEPROM.write(EEPROM_DATA_START + 16, 8);    // lineInLevel
   EEPROM.write(EEPROM_DATA_START + 17, 70);   // GLOB.vol
   EEPROM.write(EEPROM_DATA_START + 18, 0);    // cursorType

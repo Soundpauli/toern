@@ -33,8 +33,8 @@
     <!-- GSAP -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <link rel="stylesheet" href="styles.css?v=20261105-build-collapsed">
-    <link rel="stylesheet" href="/board-explorer/section.css?v=20261123-overlay">
+    <link rel="stylesheet" href="styles.css?v=20261209-preview-layout">
+    <link rel="stylesheet" href="/board-explorer/section.css?v=20261209-preview-layout">
 
 <style>
         /* PayPal result states + celebration overlay */
@@ -279,6 +279,7 @@
                 <p>Start with the <a href="https://handbook.toern.live/first-beat.html" target="_blank" rel="noopener noreferrer">first beat guide</a>, or explore the simulator. Its controls illustrate the workflow; browser sound and timing are approximate.</p>
                 <p class="about-sim-cta">
                     <a class="about-sim-btn" href="https://sim.toern.live/" target="_blank" rel="noopener noreferrer">Try the browser simulator</a>
+                    <a class="about-sim-btn about-3d-btn" href="#board-explorer">View in 3D</a>
                 </p>
 
             </div>
@@ -331,9 +332,30 @@
                     <div>
                         <h3>Build while it plays</h3>
                         <p>TŒRN is designed around the running clock. Mute, solo and transpose voices without stopping. Change samples, load or save a pattern, or switch an entire sample pack while the sequence keeps moving.</p>
-                        <p>Probability and conditional triggers add controlled variation. A 64-slot page chain turns individual pages into complete arrangements.</p>
+                        <p>Probability, conditional triggers and 2 / 4 / 8-hit ratchets add controlled variation. Trigger a live fill without rewriting the grid. A 64-slot page chain turns individual pages into complete arrangements.</p>
+                        <p>A–H subpatterns give you eight variations with up to 256 steps each. Queue a variation while playing and it takes over at the next page boundary.</p>
                         <p>Voice mode gives each voice its own pattern length. A voice loops the pages that contain its notes, including pitches on other rows, while every other voice keeps its own cycle.</p>
                         <p>There is no separate preparation mode. Building, editing and performing are the same workflow.</p>
+                    </div>
+                </div>
+
+                <div class="bento-card tile-04" id="feature-usb-host">
+                    <span class="mono">USB HOST + LAUNCHPAD</span>
+                    <div>
+                        <h3>More hands on the pattern</h3>
+                        <p>Connect a Novation Launchpad Mini MK3 to TŒRN’s dedicated USB host connection and perform without a computer.</p>
+                        <p>Control voice levels, mute and solo, edit notes on the pad grid, and launch pattern pages or A–H subpatterns with colour feedback. Copy the playing page to another destination without interrupting the music.</p>
+                        <p>Use a fitted host connection and host-enabled firmware. The separate device USB connection handles power, USB audio output and serial access.</p>
+                    </div>
+                </div>
+
+                <div class="bento-card tile-06" id="feature-generation">
+                    <span class="mono">GENERATIVE PERFORMANCE</span>
+                    <div>
+                        <h3>Let your patterns develop</h3>
+                        <p>AUTO writes editable continuations from your existing pages. Generate complementary parts for empty voices, or rewrite a selected voice, with one-level generation undo.</p>
+                        <p>AGEN turns a motif into a temporary performance through Groove, Variation, Break, Build and Drop. Pausing or turning AGEN off restores the original notes.</p>
+                        <p>Generation runs on the device, without a network connection.</p>
                     </div>
                 </div>
 
@@ -344,6 +366,7 @@
                         <p>Load WAV files from MicroSD or record directly into one of the eight sample voices. Browse samples by folder and hear them before loading.</p>
                         <p>Every sample voice holds up to 12 seconds of 44.1 kHz, 16-bit mono audio. Trim the start and end points, reverse the sample, set its level, shape its envelope, filter it or reduce its bit depth and sample rate.</p>
                         <p><strong>TIME</strong> stretches or shortens a sample without the usual pitch shift from speeding it up — useful for fitting hits and loops to the groove.</p>
+                        <p><strong>BACK</strong> is a separate backing-track player for mono or stereo WAV files streamed directly from SD. Browse folders, loop a track or play the next automatically. BACK pauses the sequencer while you use it.</p>
                     </div>
                 </div>
 
@@ -382,7 +405,7 @@
                         <h3>Clock your setup</h3>
                         <p>TŒRN can lead a setup or follow one.</p>
                         <p>MIDI input and output carry clock, notes or both over 3.5 mm TRS Type A connections. Use the internal BPM clock, sync TŒRN to an external MIDI clock or send its timing to other instruments.</p>
-                        <p>A dedicated analog PPQN pulse output follows the same clock (1–32 PPQN). JST headers also bring out analog clock in (3–5&nbsp;V), buffered 5&nbsp;V clock out, and a 5&nbsp;V sidechain / gate out — digital pulses only, no CV. USB-C carries power, serial data and USB audio output. Use the TRS ports for MIDI notes, clock and transport.</p>
+                        <p>A dedicated analog PPQN pulse output follows the same clock (1–32 PPQN). JST headers also bring out analog clock in (3–5&nbsp;V), buffered 5&nbsp;V clock out, and a 5&nbsp;V sidechain / gate out — digital pulses only, no CV. Device USB-C carries power, serial data and USB audio output. A separate USB host connection supports Launchpad Mini MK3 control with host-enabled firmware. Use the TRS ports for MIDI notes, clock and transport.</p>
                     </div>
                 </div>
 
@@ -392,6 +415,7 @@
                         <h3>Audio in and out</h3>
                         <p>TŒRN’s audio system is built around the SGTL5000 codec, providing onboard sampling, monitoring and playback.</p>
                         <p>Connect headphones, a mixer, an external microphone or a line-level source using full-size 6.35 mm connections. A built-in microphone is available whenever you want to capture something without setting up additional equipment.</p>
+                        <p>Route individual sample and synth voices to the left output, right output or both. The selected sidechain voice can send a silent trigger to external gear. Headphones, line output and USB audio share the selected routing.</p>
                     </div>
                 </div>
 
@@ -426,7 +450,7 @@
                 <figure class="platform-board-visual">
                     <img src="assets/img/pcb.png" alt="The TŒRN PCB with audio connections, expansion headers, and microcontroller sockets" loading="eager" width="640" height="480">
                     <figcaption><span>THE FOUNDATION</span><span>YOU DECIDE WHAT HAPPENS NEXT</span></figcaption>
-                    <div class="platform-connections" aria-label="Building blocks"><span>AUDIO</span><span>MIDI</span><span>TOUCH</span><span>LIGHT</span><span>I²C</span><span>ANALOG + DIGITAL I/Os</span><span>SD CARD</span><span>USB-C</span><span>JST</span><span>WS2812</span><span>BATTERY CHARGER</span><span>INTERNAL MIC</span><span title="PAM8403D class-D speaker amplifier; up to 3 W per channel into 4 Ω at 5 V, at 10% THD">AMPLIFIER · PAM8403 · UP TO 3 W</span></div>
+                    <div class="platform-connections" aria-label="Building blocks"><span>AUDIO</span><span>MIDI</span><span>TOUCH</span><span>LIGHT</span><span>I²C</span><span>ANALOG + DIGITAL I/Os</span><span>SD CARD</span><span>USB-C</span><span>USB HOST</span><span>JST</span><span>WS2812</span><span>BATTERY CHARGER</span><span>INTERNAL MIC</span><span title="PAM8403D class-D speaker amplifier; up to 3 W per channel into 4 Ω at 5 V, at 10% THD">AMPLIFIER · PAM8403 · UP TO 3 W</span></div>
                     <div class="platform-board-aside">
                         <p>Sound, MIDI, light, touch, storage, and control on one board. Start with the instrument, or use the PCB as the foundation for your own project.</p>
                         <p class="platform-statement">The PCB already has the building blocks you might need.<br>Less time assembling the basics.<br>More time making your idea work.</p>
@@ -518,12 +542,16 @@
                         <li><span>16×16 layout</span> <span>16 steps × 16 pages</span></li>
                         <li><span>32×16 layout</span> <span>32 steps × 8 pages</span></li>
                         <li><span>Pattern slots</span> <span>999 + session recovery</span></li>
+                        <li><span>Subpatterns</span> <span>A–H, up to 256 steps each; queued live switching</span></li>
                         <li><span>Sample kits</span> <span>999 numbered folders + scratch kit 0</span></li>
                         <li><span>Song mode</span> <span>64-slot page chain</span></li>
                         <li><span>Voice mode</span> <span>Per-voice pattern length</span></li>
                         <li><span>FIRE</span> <span>Playhead sparks (ETC menu)</span></li>
                         <li><span>Trigger probability</span> <span>0%, 25%, 50%, 75% or 100%</span></li>
-                        <li><span>Trigger conditions</span> <span>Supported</span></li>
+                        <li><span>Trigger conditions</span> <span>Supported, including 2 / 4 / 8-hit and random ratchets</span></li>
+                        <li><span>Live fills</span> <span>Temporary performance fills leave the grid unchanged</span></li>
+                        <li><span>Pattern generation</span> <span>AUTO continuations; complementary parts; one-level generation undo</span></li>
+                        <li><span>Evolving arrangements</span> <span>AGEN temporary performance; original notes restored on stop</span></li>
                         <li><span>Performance controls</span> <span>Mute, solo and transpose</span></li>
                         <li><span>Live saving</span> <span>Patterns and sample packs without stopping playback</span></li>
                         <li><span>Sample browser</span> <span>MicroSD folders with live preview</span></li>
@@ -542,6 +570,7 @@
                         <li><span>Bit depth</span> <span>16-bit</span></li>
                         <li><span>Channels</span> <span>Mono</span></li>
                         <li><span>Maximum sample length</span> <span>12 seconds per voice</span></li>
+                        <li><span>BACK player</span> <span>Streams mono/stereo 44.1 kHz, 16-bit PCM WAV from SD; separate from sequencing</span></li>
                         <li><span>Editing</span> <span>Trim, reverse and TIME stretch</span></li>
                         <li><span>Level control</span> <span>Per sample voice</span></li>
                         <li><span>Per-voice processing</span> <span>ADSR, multimode filter, bitcrusher and WSOLA time-stretch</span></li>
@@ -616,7 +645,9 @@
                         <li><span>Sidechain / gate out</span> <span>5 V logic (J27, rev H+)</span></li>
                         <li><span>CV</span> <span>Not provided (digital pulse / gate only)</span></li>
                         <li><span>Clock routing</span> <span>PPQN output follows the active internal or external clock</span></li>
-                        <li><span>USB-C</span> <span>Power, USB audio output and serial data</span></li>
+                        <li><span>Device USB-C</span> <span>Power, USB audio output and serial data</span></li>
+                        <li><span>Dedicated USB host</span> <span>Launchpad Mini MK3; fitted host connection and host-enabled firmware</span></li>
+                        <li><span>Launchpad controls</span> <span>Voice levels, mute/solo, note grid, page/subpattern launching and page copy</span></li>
                     </ul>
                 </article>
                 <article class="tech-spec-row" role="button" tabindex="0" aria-expanded="false" aria-label="Audio – expand specifications">
@@ -632,6 +663,8 @@
                         <li><span>Microphone input</span> <span>6.35 mm</span></li>
                         <li><span>Line input</span> <span>6.35 mm</span></li>
                         <li><span>Built-in microphone</span> <span>Yes</span></li>
+                        <li><span>CH output routing</span> <span>Individual sample/synth voices to left, right or both</span></li>
+                        <li><span>Silent sidechain</span> <span>Selected TRIG voice can send J27 pulses without its audio in CH mode</span></li>
                     </ul>
                 </article>
                 <article class="tech-spec-row" role="button" tabindex="0" aria-expanded="false" aria-label="Platform and expansion – expand specifications">
@@ -882,7 +915,7 @@
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">6.35mm JACK</span>
-                                <p class="spec-component-desc">Headphone monitoring on a 6.35 mm jack. The main mix is mono, so both ears hear the same signal. 2-channel mode can send voices 1–4 to the left and 5–8 to the right.</p>
+                                <p class="spec-component-desc">Headphone monitoring on a 6.35 mm jack. The normal mix is centred in both ears. CH mode routes each sample or synth voice independently to left, right or both; line output and USB audio follow the same assignments. The selected sidechain voice can generate trigger pulses without sounding in CH mode.</p>
                                 <span class="spec-component-price"><span class="highlight">INCLUDED</span></span>
                             </div>
                         </div>
@@ -891,8 +924,8 @@
                 <div class="spec-row" role="button" tabindex="0" aria-expanded="false" aria-label="USB – expand for component details">
                     <div class="spec-row-head">
                         <span class="spec-label">USB</span>
-                        <span class="spec-val">USB-C</span>
-                        <span class="spec-extra">POWER & DATA</span>
+                        <span class="spec-val">USB-C + USB host</span>
+                        <span class="spec-extra">POWER · AUDIO · CONTROL</span>
                     </div>
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
@@ -901,7 +934,7 @@
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">POWER & DATA</span>
-                                <p class="spec-component-desc">Charging, firmware updates, USB audio output and serial access for the SD tool. Connect USB-C with a data cable and select TŒRN’s USB audio input in your DAW to record two channels. USB audio follows the same ETC → ADV → 2-CH routing as the headphone and line outputs. Use the separate TRS ports for musical MIDI. USB MIDI and USB host operation are not implemented on this connector in the current firmware.</p>
+                                <p class="spec-component-desc">The device USB-C connection handles charging, firmware updates, two-channel USB audio output and serial access for the SD tool. USB audio follows the same ETC → ADV → 2-CH routing as the headphone and line outputs. A separate USB host connection supports the Novation Launchpad Mini MK3 with host-enabled firmware and the host connection fitted. Control levels, mute/solo, edit the note grid, launch pages and subpatterns, or copy pages without a computer. Use the separate TRS ports for musical MIDI.</p>
                                 <span class="spec-component-price"><span class="highlight">INCLUDED</span></span>
                             </div>
                         </div>
@@ -1110,7 +1143,7 @@
         </section>
 
         <!-- Beauty shot 3 (after Specs) -->
-        <div class="beauty-shot">
+        <div class="beauty-shot beauty-shot--open">
             <img src="assets/img/open-hackable.jpg" alt="Open TŒRN with the LED matrix and circuit board" loading="eager">
             <div class="beauty-shot-caption">
                 <h2 class="beauty-headline">Open & Hackable.</h2>
@@ -1119,9 +1152,9 @@
         </div>
 
         <!-- Interactive revJ board, directly after Open & Hackable -->
-        <section id="board-explorer" class="board-explorer-section" aria-label="Explore the TŒRN circuit board in 3D">
+        <section id="board-explorer" class="board-explorer-section" aria-label="Explore the TŒRN Desktop and Modular models in 3D">
             <div class="board-explorer-container">
-                <iframe src="/board-explorer/index.html?v=20261123-overlay#J13" title="Interactive TŒRN revJ board and component inspector" loading="lazy" allow="fullscreen"></iframe>
+                <iframe src="/board-explorer/index.html?v=20261208-host-generation-blue&layout=desktop" title="Interactive TŒRN Desktop and Modular 3D models" loading="lazy" allow="fullscreen"></iframe>
             </div>
         </section>
 
@@ -2938,6 +2971,6 @@
         })();
     </script>
     <script src="platform.js" defer></script>
-    <script src="/board-explorer/section.js?v=20261123-overlay" defer></script>
+    <script src="/board-explorer/section.js?v=20261208-host-generation-blue" defer></script>
 </body>
 </html>

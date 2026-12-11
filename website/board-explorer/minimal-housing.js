@@ -144,11 +144,12 @@ export function addMinimalHousing({scene,origin,encoderCenters,byRef,objects,box
  return {group,knobsGroup,matrixGroup,touchGroup,updateMatrixLeds:matrix.updateLeds,parts,updateLeds:now=>{for(const update of updates)update?.(now);},report:{insideWidthMm:x1-x0-2*thickness,insideDepthMm:z1-z0-2*thickness,boundsMm:{min:[x0,bottom,z0],max:[x1,top,z1]},widthMm:x1-x0,depthMm:z1-z0,shellHeightMm:top-bottom,panelThicknessMm:thickness,material:'black anodized aluminium',feet:{count:4,diameterMm:feetDiameter,heightMm:feetHeight,caseWithFeetHeightMm:top-bottom+feetHeight},insideBendRadiusMm:bendRadius,formedParts:2,pcbOffsetMm,knobBushingClearanceMm:top+2.1+2.05-(Math.max(...encoderCenters.map(c=>c.topY))+pcbOffsetMm+14.81),rearBranding:{text:'warft_labs',logo:true,panel:'rear beside Touch 3',heightMm:logo?.warft?.height||0,engravingDepthMm:.15},touches:touchSpecs,logo:{panel:'front fascia',leftInsetMm:12,heightMm:7.5,depthMm:.15,microHeightMm:3,microText:'micro'},matrix:{pcbGapMm:2.44,movedTowardPcbMm:6,columns:32,rows:16,widthMm:159.2,depthMm:79.6,ledTopMm:matrixLedTop,windowTopMm:top,coverThicknessMm:coverThickness,airGapMm:.4},insideHeightMm:top-bottom-2*thickness,topPanelUndersideMm:top-thickness,bottomPanelInsideMm:bottom+thickness,overallWithKnobsMm:full.max.y-full.min.y,openings}};
 }
 
-export function addCaseDimensions({scene,origin,bounds}){
- const group=new THREE.Group();group.name='Aluminium case dimensions';scene.add(group);
+export function addCaseDimensions({scene,origin,bounds,frontPlane=false}){
+ const group=new THREE.Group();group.name='Housing dimensions';scene.add(group);
  const [x0,y0,z0]=bounds.min,[x1,y1,z1]=bounds.max;
  const material=new THREE.LineBasicMaterial({color:0x9de8ef,depthTest:true,depthWrite:false,transparent:true,opacity:.9});
- const points=[];
+ const points=[],planeY=frontPlane?y1:y0;
+ const mm=value=>`${Number(value.toFixed(2))} mm`;
  const point=p=>new THREE.Vector3(...p).sub(origin);
  const segment=(a,b)=>points.push(point(a),point(b));
  function label(text,position){
@@ -160,18 +161,18 @@ export function addCaseDimensions({scene,origin,bounds}){
  }
  // Width and depth run beside the bottom edges; height spans the sheet envelope.
  const front=z1+15,left=x0-15,right=x1+15;
- for(const x of [x0,x1])segment([x,y0,z1],[x,y0,front+4]);
- segment([x0,y0,front],[x1,y0,front]);
- for(const [x,sign] of [[x0,1],[x1,-1]])for(const off of [-1.4,1.4])segment([x,y0,front],[x+sign*3.4,y0,front+off]);
- label(`${x1-x0} mm`,[(x0+x1)/2,y0,front+4]);
- for(const z of [z0,z1])segment([x0,y0,z],[left-4,y0,z]);
- segment([left,y0,z0],[left,y0,z1]);
- for(const [z,sign] of [[z0,1],[z1,-1]])for(const off of [-1.4,1.4])segment([left,y0,z],[left+off,y0,z+sign*3.4]);
- label(`${z1-z0} mm`,[left-3,y0,(z0+z1)/2]);
+ for(const x of [x0,x1])segment([x,planeY,z1],[x,planeY,front+4]);
+ segment([x0,planeY,front],[x1,planeY,front]);
+ for(const [x,sign] of [[x0,1],[x1,-1]])for(const off of [-1.4,1.4])segment([x,planeY,front],[x+sign*3.4,planeY,front+off]);
+ label(mm(x1-x0),[(x0+x1)/2,planeY,front+4]);
+ for(const z of [z0,z1])segment([x0,planeY,z],[left-4,planeY,z]);
+ segment([left,planeY,z0],[left,planeY,z1]);
+ for(const [z,sign] of [[z0,1],[z1,-1]])for(const off of [-1.4,1.4])segment([left,planeY,z],[left+off,planeY,z+sign*3.4]);
+ label(mm(z1-z0),[left-3,planeY,(z0+z1)/2]);
  for(const y of [y0,y1])segment([x1,y,z1],[right+4,y,z1]);
  segment([right,y0,z1],[right,y1,z1]);
  for(const [y,sign] of [[y0,1],[y1,-1]])for(const off of [-1.4,1.4])segment([right,y,z1],[right+off,y+sign*3.4,z1]);
- label(`${y1-y0} mm`,[right+7,(y0+y1)/2,z1]);
+ label(mm(y1-y0),[right+7,(y0+y1)/2,z1]);
  const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),material);group.add(lines);
  group.userData.caseSizeMm=[x1-x0,z1-z0,y1-y0];return group;
 }

@@ -1,16 +1,18 @@
+import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addEncoderAssemblies } from './encoder-assemblies.js?v=usb-large-panel-icons-20261208';
-import { addHousingAssembly } from './housing-assembly.js?v=usb-large-panel-icons-20261208';
+import { addEncoderAssemblies } from './encoder-assemblies.js?v=branding-strip-center-20261209';
+import { addHousingAssembly } from './housing-assembly.js?v=branding-strip-center-20261209';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js';
-import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=usb-large-panel-icons-20261208';
-import { applyMinimalPcb } from './minimal-pcb.js?v=usb-large-panel-icons-20261208';
-import { addModularAssembly } from './modular-assembly.js?v=usb-large-panel-icons-20261208';
+import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=branding-strip-center-20261209';
+import { applyMinimalPcb } from './minimal-pcb.js?v=branding-strip-center-20261209';
+import { addModularAssembly } from './modular-assembly.js?v=branding-strip-center-20261209';
 
 const $ = (id) => document.getElementById(id);
+$('dimensions-toggle').closest('label').hidden=false;
 const embedded = document.body.classList.contains('embedded');
 const requestedLayout=new URLSearchParams(location.search).get('layout');
 const layout=['modular','minimal'].includes(requestedLayout)?requestedLayout:'desktop';
@@ -43,7 +45,6 @@ if(minimal){
  document.querySelector('[data-view="side"]').hidden=false;
  for(const id of ['speaker','foam','battery','pj'])$(id+'-toggle')?.closest('label').setAttribute('hidden','');
  $('encoders-toggle').closest('label').lastChild.textContent='Encoders';
- $('dimensions-toggle').closest('label').hidden=false;
  $('concept-note').hidden=false;
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,7 +59,11 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+// Static hardware needs a shadow refresh only when its layer/background changes.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+$('layers-rail').addEventListener('change',()=>{renderer.shadowMap.needsUpdate=true;});
 const lightRenderer=createLightRenderer(renderer);
 
 function createStudioEnvironment(renderer){
@@ -76,6 +81,7 @@ function createStudioEnvironment(renderer){
   m.scale.set(sx, sy, 1);
   envScene.add(m);
  };
+ if(modular){
  // Overhead main diffuser softbox
  addCard(0xfffaf2, 2.6, [0, 14, 2], [Math.PI/2, 0, 0], 18, 12);
  // Front-left warm key softbox
@@ -86,6 +92,11 @@ function createStudioEnvironment(renderer){
  addCard(0xe6ecf5, 1.1, [-15, 4, 4], [0, Math.PI/2, 0], 10, 6);
  // Soft neutral studio floor bounce
  addCard(0xc8ccd2, 0.45, [0, -10, 0], [-Math.PI/2, 0, 0], 28, 28);
+ }else{
+ // One large daylight window and the room's soft wall/floor bounce.
+ addCard(0xf1f5ff,3.0,[-12,9,-7],[0,Math.PI/2,0],14,18);
+ addCard(0xc9c5b9,.35,[0,-10,0],[-Math.PI/2,0,0],28,28);
+ }
  const env = pmrem.fromScene(envScene, 0.045);
  panelGeo.dispose();
  envScene.traverse(o => { if (o.material) o.material.dispose(); });
@@ -95,6 +106,8 @@ function createStudioEnvironment(renderer){
 
 scene.environment = createStudioEnvironment(renderer);
 scene.environmentIntensity = .72;
+// Modular orbits around the panel's vertical axis rather than its face normal.
+if(modular)camera.up.set(0,0,-1);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 if(embedded){
@@ -109,10 +122,10 @@ controls.target.set(0, 2, 0);
 
 // Camera-relative soft studio rig: key comes from the viewer's side, angled up-left enough
 // to sculpt 3D form and cast a visible soft shadow beside the housing (not hidden directly behind it).
-scene.add(new THREE.HemisphereLight(0xf4f7fb, 0x484e57, .52));
-const keyLight = new THREE.DirectionalLight(0xfff9f2, 1.72);
+scene.add(new THREE.HemisphereLight(0xf4f7fb, 0x484e57, modular?.52:.9));
+const keyLight = new THREE.DirectionalLight(0xfff9f2, modular?1.72:1.4);
 keyLight.position.set(62, 190, 92);
-keyLight.castShadow = true;
+keyLight.castShadow = !modular;
 keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.near = 40;
 keyLight.shadow.camera.far = 520;
@@ -122,52 +135,56 @@ keyLight.shadow.camera.top = 145;
 keyLight.shadow.camera.bottom = -145;
 keyLight.shadow.bias = -0.0005;
 keyLight.shadow.normalBias = 0.45;
-keyLight.shadow.radius = 6;
+keyLight.shadow.radius = 4;
+keyLight.shadow.blurSamples = 8;
 scene.add(keyLight);
 scene.add(keyLight.target);
 
-const fillLight = new THREE.DirectionalLight(0xe2ecf8, .62);
+const fillLight = new THREE.DirectionalLight(0xe2ecf8, modular?.62:.35);
 fillLight.position.set(-145, 95, -65);
 scene.add(fillLight);
 scene.add(fillLight.target);
 
-const rimLight = new THREE.DirectionalLight(0xeef4ff, .78);
+const rimLight = new THREE.DirectionalLight(0xeef4ff, modular?.78:.15);
 rimLight.position.set(-35, 85, -170);
 scene.add(rimLight);
 scene.add(rimLight.target);
 
 const _lightForward = new THREE.Vector3(), _lightRight = new THREE.Vector3(), _lightUp = new THREE.Vector3();
 function updateCameraLights(){
- _lightForward.subVectors(camera.position, controls.target);
- if(_lightForward.lengthSq() < 1e-6) return;
- _lightForward.normalize();
- const worldUp = Math.abs(_lightForward.y) > 0.96 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
- _lightRight.crossVectors(worldUp, _lightForward).normalize();
- _lightUp.crossVectors(_lightForward, _lightRight).normalize();
- const R = 230;
- // Viewer-perspective key light: mostly from camera direction with a gentle up-left offset for soft depth & floor shadow
- keyLight.position.copy(controls.target)
-  .addScaledVector(_lightForward, R * 0.88)
-  .addScaledVector(_lightRight, -R * 0.24)
-  .addScaledVector(_lightUp, R * 0.40);
- keyLight.target.position.copy(controls.target);
- fillLight.position.copy(controls.target)
-  .addScaledVector(_lightForward, R * 0.84)
-  .addScaledVector(_lightRight, R * 0.45)
-  .addScaledVector(_lightUp, R * 0.18);
- fillLight.target.position.copy(controls.target);
- rimLight.position.copy(controls.target)
-  .addScaledVector(_lightForward, -R * 0.72)
-  .addScaledVector(_lightRight, R * 0.25)
-  .addScaledVector(_lightUp, R * 0.58);
- rimLight.target.position.copy(controls.target);
+ if(modular){
+  _lightForward.subVectors(camera.position,controls.target).normalize();
+  _lightRight.set(1,0,0).applyQuaternion(camera.quaternion);
+  _lightUp.set(0,1,0).applyQuaternion(camera.quaternion);
+  keyLight.position.copy(controls.target).addScaledVector(_lightForward,230*.88).addScaledVector(_lightRight,-230*.24).addScaledVector(_lightUp,230*.40);
+  fillLight.position.copy(controls.target).addScaledVector(_lightForward,230*.84).addScaledVector(_lightRight,230*.45).addScaledVector(_lightUp,230*.18);
+  rimLight.position.copy(controls.target).addScaledVector(_lightForward,-230*.72).addScaledVector(_lightRight,230*.25).addScaledVector(_lightUp,230*.58);
+  for(const light of [keyLight,fillLight,rimLight])light.target.position.copy(controls.target);
+  return;
+ }
+ // Fixed daylight for the desktop and minimal layouts. Orbiting does not move
+ // the window or make the tabletop highlights follow the camera.
+ keyLight.position.set(-180,280,-90);keyLight.target.position.set(0,0,0);
+ fillLight.position.set(180,120,100);fillLight.target.position.set(0,0,0);
+ rimLight.position.set(0,150,-180);rimLight.target.position.set(0,0,0);
 }
 
 // Grounded studio shadow catcher + subtle radial contact AO (auto-hides in bottom view)
-let studioFloorGroup = null, studioFloorY = -10;
+let studioFloorGroup = null, studioFloorY = -10, deskSetting=null;
+let deskPreset='blue';
+try{deskPreset=localStorage.getItem(modular?'toern-modular-background-v2':'toern-desk-setting-v2')||deskPreset;}catch{}
+const allowedSettings=deskScenes.filter(p=>!modular||p.id!=='oak');
+if(!allowedSettings.some(p=>p.id===deskPreset))deskPreset='blue';
+$('desk-scene').replaceChildren(...allowedSettings.map(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.name;return option;}));
+$('desk-scene').value=deskPreset;
+$('desk-scene').onchange=e=>{
+ deskPreset=e.target.value;deskSetting?.setPreset(deskPreset);
+ try{localStorage.setItem(modular?'toern-modular-background-v2':'toern-desk-setting-v2',deskPreset);}catch{}
+};
 function buildStudioFloor(bounds){
+ deskSetting=addDeskScene({scene,bounds,preset:deskPreset,workspace:$('workspace')});
  const g = new THREE.Group();
- const y = bounds.min.y - 0.15;
+ const y = deskSetting.floorY;
  studioFloorY = y;
  const center = bounds.getCenter(new THREE.Vector3());
  const size = bounds.getSize(new THREE.Vector3());
@@ -199,7 +216,7 @@ function buildStudioFloor(bounds){
  aoPlane.position.set(center.x, y + 0.04, center.z);
  g.add(aoPlane);
  scene.add(g);
- studioFloorGroup = g;
+ studioFloorGroup = deskSetting.group;studioFloorGroup.userData.contactShadows=g;
 }
 const modelGroup = new THREE.Group();
 modelGroup.scale.setScalar(1000);
@@ -251,13 +268,13 @@ let data, parts=[], byRef, boardRoot, selected, selectedPin=null, category='Conn
 let origin = new THREE.Vector3(), animation=null, pointerDown=null, currentView='iso';
 let moduleVisible=true, ready=false;
 let encodersVisible=true, encoderGroup, setEncoderColor;
-let housingVisible=!embedded, knobsVisible=!embedded, touchVisible=!embedded;
-let matrixVisible=!embedded, foamVisible=!embedded, batteryVisible=!embedded, pjVisible=!embedded;
-let speakerVisible=!embedded,speakerGroup;
-let audioJacksVisible=!embedded,housingAudioGroup;
-let usbPortVisible=!embedded,housingUsbGroup;
-let dinVisible=!embedded,housingDinGroup;
-let cablesVisible=!embedded,housingCableGroups=[];
+let housingVisible=true, knobsVisible=true, touchVisible=true;
+let matrixVisible=true, foamVisible=true, batteryVisible=true, pjVisible=true;
+let speakerVisible=true,speakerGroup;
+let audioJacksVisible=true,housingAudioGroup;
+let usbPortVisible=true,housingUsbGroup;
+let dinVisible=true,housingDinGroup;
+let cablesVisible=true,housingCableGroups=[];
 let housingGroup, endCapsGroup, housingKnobsGroup, housingTouchGroup, housingMatrixGroup, housingFoamGroup, housingBatteryGroup, housingPjGroup;
 let updateMatrixLeds=null;
 const encoderLightUpdates=[];
@@ -449,6 +466,7 @@ function setInspectorOpen(open){
  el.classList.toggle('is-open',open);
  el.setAttribute('aria-hidden', open?'false':'true');
  if(!open && mobileMq.matches && document.body.dataset.panel==='inspector') closePanel();
+ if(!open&&embedded)document.dispatchEvent(new CustomEvent('board-explorer:inspector-closed'));
 }
 function renderInspector(){
  const p=selected;
@@ -483,7 +501,10 @@ function select(ref,{openDetails=true}={}){
  selected=p;selectedPin=null;clearPins();renderList();renderInspector();
  updateSelection();
  history.replaceState(null,'',`#${encodeURIComponent(p.ref)}`);
- if(openDetails && mobileMq.matches) openPanel('inspector');
+ if(openDetails){
+  if(embedded)document.dispatchEvent(new CustomEvent('board-explorer:part-selected',{detail:{ref:p.ref}}));
+  else if(mobileMq.matches)openPanel('inspector');
+ }
 }
 function clearSelection(){
  if(!selected && $('inspector')?.hidden)return;
@@ -603,7 +624,7 @@ function fit(view='iso',focus=false){
   const offset=new THREE.Vector3(x,y,z).sub(target),depth=offset.dot(direction);
   distance=Math.max(distance,depth+Math.abs(offset.dot(right))/(tangent*camera.aspect),depth+Math.abs(offset.dot(up))/tangent);
  }
- distance*=focus?1.28:(camera.aspect<1?1.06:1.04);
+ distance*=focus?1.28:(view==='iso'?1.23:(camera.aspect<1?1.06:1.04));
  animation={start:performance.now(),fromPosition:camera.position.clone(),fromTarget:controls.target.clone(),toPosition:target.clone().addScaledVector(direction,distance),toTarget:target};
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)animation.start-=500;
  for(const b of $('views').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.view===view);
@@ -724,7 +745,7 @@ async function init(){
   modular?null:new GLTFLoader().loadAsync('./assets/encoder-module.glb'),
   modular?null:new GLTFLoader().loadAsync('./assets/rgb-encoder.glb'),
   minimal?null:fetch(`./assets/housing-${modular?'modular':'32_16'}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('Could not load housing geometry');return r.json();}),
-  minimal?fetch('./assets/minimal-logo.json?v=warft-20261207').then(r=>{if(!r.ok)throw new Error('Could not load logo contours');return r.json();}):null
+  (minimal||modular)?fetch('./assets/minimal-logo.json?v=warft-20261207').then(r=>{if(!r.ok)throw new Error('Could not load logo contours');return r.json();}):null
  ]);
  boardRoot=gltf.scene;
  lowerSwitchHandle(boardRoot);
@@ -815,7 +836,7 @@ async function init(){
  if($('module-toggle'))$('module-toggle').checked=moduleVisible;
  if(modular){
   setPcbColor('black');
-  const housing=addModularAssembly({scene,housingData,byRef,objects,boxes,pickMeshes,boardPoint:point});
+  const housing=addModularAssembly({scene,housingData,byRef,objects,boxes,pickMeshes,boardPoint:point,branding:minimalLogo?.warft});
   housingGroup=housing.group;housingMatrixGroup=housing.matrixGroup;housingPjGroup=housing.pjGroup;updateMatrixLeds=housing.updateMatrixLeds;
   housingAudioGroup=housing.audioGroup;housingAudioGroup.visible=audioJacksVisible;
   housingCableGroups=housing.cableGroups;for(const group of housingCableGroups)group.visible=cablesVisible;
@@ -898,11 +919,35 @@ async function init(){
   if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  }
  }
+ if(!minimal){
+  if(modular){
+   const envelope=new THREE.Box3(),cables=new Set(housingCableGroups);
+   // Harnesses are nested inside connector/matrix groups; skip their entire subtrees.
+   const includeSolid=object=>{
+    if(cables.has(object))return;
+    if(object.geometry){
+     if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+     envelope.union(object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));
+    }
+    for(const child of object.children)includeSolid(child);
+   };
+   for(const g of [modelGroup,housingGroup,housingMatrixGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup])if(g){g.updateWorldMatrix(true,true);includeSolid(g);}
+   dimensionsGroup=addCaseDimensions({scene,origin:new THREE.Vector3(),frontPlane:true,bounds:{min:[-housingData.width/2,envelope.min.y,-housingData.height/2],max:[housingData.width/2,envelope.max.y,housingData.height/2]}});
+  }else{
+   const envelope=new THREE.Box3();
+   for(const plate of housingData.plates)for(const [u,v] of plate.outer)for(const w of [0,housingData.thickness]){
+    envelope.expandByPoint(new THREE.Vector3(...plate.origin).addScaledVector(new THREE.Vector3(...plate.ux),u).addScaledVector(new THREE.Vector3(...plate.uy),v).addScaledVector(new THREE.Vector3(...plate.uz),w));
+   }
+   dimensionsGroup=addCaseDimensions({scene,origin,bounds:{min:envelope.min.toArray(),max:envelope.max.toArray()}});
+  }
+  dimensionsGroup.visible=$('dimensions-toggle').checked;
+ }
  // Grounded studio shadow plane underneath the lowest housing/board point
  const floorBox=new THREE.Box3().setFromObject(modelGroup);
  if(housingGroup)floorBox.expandByObject(housingGroup);
  if(speakerGroup)floorBox.expandByObject(speakerGroup);
  buildStudioFloor(floorBox);
+ renderer.shadowMap.needsUpdate=true;
  // Missing / paper-thin solids get a selectable pad-sized volume (invisible) so pick + red box always work.
  for(const p of parts){
   const box=ensureSelectionBox(p.ref); if(!box)continue;
@@ -937,7 +982,7 @@ function animate(now){
  requestAnimationFrame(animate);
  if(!canvasVisible)return;
  if(animation){const t=Math.max(0,Math.min((now-animation.start)/500,1)),e=t*t*(3-2*t);camera.position.lerpVectors(animation.fromPosition,animation.toPosition,e);controls.target.lerpVectors(animation.fromTarget,animation.toTarget,e);if(t===1)animation=null;}
- if(studioFloorGroup)studioFloorGroup.visible=camera.position.y>studioFloorY+1;
+ if(studioFloorGroup){const above=camera.position.y>studioFloorY+1;studioFloorGroup.visible=above&&studioFloorGroup.userData.enabled;studioFloorGroup.userData.contactShadows.visible=above;}
  if(matrixVisible&&updateMatrixLeds)updateMatrixLeds(now);
  for(const update of encoderLightUpdates)update?.(now);
  controls.update();updateCameraLights();updateCameraDepth();

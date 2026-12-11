@@ -16,7 +16,7 @@ valid=block('static bool validLedStripSettings(')
 save=block('void saveLedStripSettings()')
 flush=block('FLASHMEM void flushLedStripSettings()')
 a=s.index('  // Load ledStripEnabled from EEPROM');b=s.index('  // Load spkrEnabled',a);load=s[a:b]
-backup_reader=block('FLASHMEM static bool readSettingsBackupFromSD(')
+backup_reader=block('FLASHMEM static bool readLegacySettingsSnapshot(')
 backup_helpers='\n'.join(block(prefix) for prefix in ['static inline uint32_t crc32_update(', 'static uint32_t crc32_compute(', 'static int hexNibble(', 'static bool decodeHexBytes(', 'static void encodeHexBytes('])
 code=r'''
 #include <cassert>
@@ -35,10 +35,11 @@ struct CRGB{int r=0,g=0,b=0;};
 CRGB UI_GREEN{0,255,0},UI_RED{255,0,0},UI_YELLOW{255,255,0},UI_CYAN{0,255,255};
 constexpr int EEPROM_DATA_START=43,EEPROM_LGHT=66;
 struct{uint8_t data[256];unsigned writes=0;uint8_t read(int a){return data[a];}void update(int a,uint8_t v){data[a]=v;++writes;}}EEPROM;
-uint8_t length=12,gap=0;bool enabled=true,mix=true,whole=false;
+uint8_t length=12,gap=0;bool enabled=true,mix=true,whole=false;uint8_t stripMode=0;
 uint8_t getLedStripPulseLength(){return length;}uint8_t getLedStripGap(){return gap;}
 uint16_t getLedStripFadeTimeMs(){return length*33;}
-bool getLedStripWholePulse(){return whole;}void setLedStripWholePulse(bool v){whole=v;}
+uint8_t getLedStripMode(){return stripMode;}void setLedStripMode(uint8_t v){stripMode=v;whole=v==1;}
+bool getLedStripWholePulse(){return whole;}void setLedStripWholePulse(bool v){setLedStripMode(v?1:0);}
 bool getLedStripEnabled(){return enabled;}bool getLedStripMixEnabled(){return mix;}
 void setLedStripEnabled(bool v){enabled=v;}
 void setLedStripPulseLength(uint8_t v){if(v)length=min(v,uint8_t(32));enabled=v!=0;}
@@ -71,15 +72,15 @@ void checkBackup(){
  std::string base=std::string("TOERN_SETTINGS_V1\nLEN=72\nCRC=")+crc+"\nDATA="+hex+"\n";
  uint8_t routes[]={1,2,3,4};char rh[9];encodeHexBytes(routes,4,rh,sizeof(rh));snprintf(crc,sizeof(crc),"%08X",crc32_compute(routes,4));
  base+=std::string("ROUTE=")+rh+"\nRCRC="+crc+"\n";
- uint8_t light[]={5,17,2};char lh[7];encodeHexBytes(light,3,lh,sizeof(lh));snprintf(crc,sizeof(crc),"%08X",crc32_compute(light,3));
+ uint8_t light[]={5,17,5};char lh[7];encodeHexBytes(light,3,lh,sizeof(lh));snprintf(crc,sizeof(crc),"%08X",crc32_compute(light,3));
  uint8_t settings[60],sp0[8];unsigned restored=0;uint32_t r=0;
  SD.content=base+"LGHT="+lh+"\nLCRC="+crc+"\n";
- assert(readSettingsBackupFromSD(restored,settings,60,sp0,8,r));
+ assert(readLegacySettingsSnapshot("settings.txt",restored,settings,60,sp0,8,r));
  assert(restored==7&&r==0x04030201&&!memcmp(light,restoredLedStripSettings,3));
- SD.content=base;assert(readSettingsBackupFromSD(restored,settings,60,sp0,8,r));
+ SD.content=base;assert(readLegacySettingsSnapshot("settings.txt",restored,settings,60,sp0,8,r));
  assert(restoredLedStripSettings[0]==6&&restoredLedStripSettings[1]==0&&restoredLedStripSettings[2]==1);
  SD.content=base+"LGHT="+lh+"\nLCRC=00000000\n";
- assert(readSettingsBackupFromSD(restored,settings,60,sp0,8,r));assert(restoredLedStripSettings[0]==6);
+ assert(readLegacySettingsSnapshot("settings.txt",restored,settings,60,sp0,8,r));assert(restoredLedStripSettings[0]==6);
 }
 TOGGLE_MODE
 void load(){LOAD}
@@ -106,7 +107,11 @@ int main(){
  whole=false;mix=true;toggleLedStripModeFromMenu();assert(whole&&ledStripMenuFocus==3&&enabled);
  maxX=16;render();assert(labels[0]=="TIME"&&labels[1]=="165");maxX=32;render();flushLedStripSettings();assert(EEPROM.data[111]==3);
  whole=false;mix=false;load();assert(whole&&mix);
- toggleLedStripModeFromMenu();assert(!whole);
+ toggleLedStripModeFromMenu();assert(!whole&&getLedStripMode()==2);
+ flushLedStripSettings();assert(EEPROM.data[111]==5);
+ setLedStripMode(0);load();assert(getLedStripMode()==2&&mix);
+ maxX=16;render();maxX=32;render();
+ toggleLedStripModeFromMenu();assert(getLedStripMode()==0);
  // Invalid/uninitialised extension bytes migrate without changing legacy ON/OFF.
  for(unsigned index=0;index<4;++index){
   EEPROM.data[109]=4;EEPROM.data[110]=9;EEPROM.data[111]=0;EEPROM.data[112]=0xA5;

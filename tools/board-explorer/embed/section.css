@@ -1,5 +1,5 @@
-.board-explorer-section{width:100%;background:var(--bg-0,#ebebeb);padding:0;scroll-margin-top:80px}
+.board-explorer-section{width:100%;background:var(--bg-0,#ebebeb);padding:0;margin-top:0;scroll-margin-top:80px}
 .board-explorer-container{width:100%;max-width:none;margin:0;overflow:hidden;background:var(--bg-0,#ebebeb)}
-.board-explorer-container iframe{display:block;width:100%;height:clamp(480px,75svh,820px);border:0;background:var(--bg-0,#ebebeb)}
+.board-explorer-container iframe{display:block;width:100%;height:clamp(576px,90svh,984px);border:0;background:var(--bg-0,#ebebeb)}
 body.board-explorer-visible .bottom-cta-bar{visibility:hidden;pointer-events:none}
-@media(max-width:600px){.board-explorer-container iframe{height:clamp(430px,72svh,650px)}}
+@media(max-width:600px){.board-explorer-container iframe{height:clamp(516px,86.4svh,780px)}}

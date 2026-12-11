@@ -139,6 +139,16 @@ int main(){
  for(int n=0;n<5;++n)frame();black();onNoteTriggered(1);assert(activeCount()==0);
  for(int n=0;n<5;++n)frame();onNoteTriggered(1);assert(activeCount()==1);
  setLedStripWholePulse(false);black();assert(activeCount()==0);setLedStripGap(0);setLedStripPulseLength(12);
+ // BOTH: full-bright ripples over a dim, uniform, voice-coloured pulse.
+ initLedStrip();setLedStripMode(2);setLedStripPulseLength(6);onNoteTriggered(1);frame();
+ assert(stripLeds[0].r==255&&stripLeds[255].r>0&&stripLeds[255].r<=64);
+ unsigned bg=stripLeds[255].r;frame();assert(stripLeds[255].r<bg);
+ for(int n=0;n<6;++n)frame();assert(stripLeds[255].r==0);
+ bool travelling=false;for(int j=5;j<30;++j)travelling|=stripLeds[j].r>0;assert(travelling);
+ onNoteTriggered(1);frame();assert(stripLeds[255].r>0);
+ initLedStrip();onNoteTriggered(2);onNoteTriggered(3);frame();
+ assert(stripLeds[255].r<10&&stripLeds[255].g>0&&stripLeds[255].b>0);
+ setLedStripMode(0);black();assert(getLedStripMode()==0);
  // White is still allowed when it is the actual assigned voice colour.
  onNoteTriggered(11);frame();assert(stripLeds[0].r==255 && stripLeds[0].g==255 && stripLeds[0].b==255);
 }
@@ -153,4 +163,4 @@ with tempfile.TemporaryDirectory(prefix='toern-strip-animation-') as tmp:
         command += ['-isystem', str(sdk)]
     subprocess.run(command + ['-I', str(tmp), str(tmp / 'strip.cpp'), '-o', str(tmp / 'strip')], check=True)
     subprocess.run([str(tmp / 'strip')], check=True)
-print('PASS: every LED, 90% full colour / 10% fade, no idle white glow, palette bounds, hue-mixed voices, whole-strip pulses/retriggers/gaps and restart clearing.')
+print('PASS: every LED, 90% full colour / 10% fade, no idle white glow, palette bounds, hue-mixed voices, whole-strip pulses, combined coloured background/ripples, retriggers/gaps and restart clearing.')

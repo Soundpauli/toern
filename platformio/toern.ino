@@ -91,6 +91,8 @@ volatile uint16_t isrDbgLoopCountValue = 0;
 #include "notes.h"
 #include "colors.h"
 #include "audioinit.h"
+#include <SD.h>
+#include "src/toern_settings_snapshot.h"
 #include "font_3x5.h"
 #include "icons.h"
 
@@ -3375,7 +3377,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
         mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 68 || mainSetting == 71)) ||
         (inMidiSubmenu && (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 || mainSetting == 44 || mainSetting == 45 || mainSetting == 50 || mainSetting == 51 || mainSetting == 58 || mainSetting == 59 || mainSetting == 60)) ||
         (inVolSubmenu && (mainSetting == 43 || mainSetting == 46 || mainSetting == 53)) ||
-        (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 55)));
+        (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 55 || mainSetting == 72)));
     if(mainSetting==69){toggleAutogen();menuRequestFullRedraw();return;}
     if (!encoder2ValuePage) {
       switchMenu(mainSetting);
@@ -3719,6 +3721,10 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       return;
     }
     extern bool inEtcSubmenu;
+    if (inEtcSubmenu && (mainSetting == 40 || mainSetting == 72)) {
+      switchMenu(mainSetting);
+      return;
+    }
     if (inEtcSubmenu && mainSetting == 55) {
       extern void cycleFireMenuFocus();
       cycleFireMenuFocus();

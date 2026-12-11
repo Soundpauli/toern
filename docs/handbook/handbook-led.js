@@ -1133,9 +1133,30 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "ON", 2, 3, 0, 120, 0);
       m.indL(4, "G");
     },
+    et_sets(m) {
+      m.clear(); m.menuColors = true;
+      largeInd4Parent(m, 14);
+      drawSubmenuDots16(m, 4, 6, 14);
+      const tc = menuTextFromCol(14);
+      drawText(m, m.w >= 24 ? "SETS" : "S01", 2, 10, ...(m.w >= 24 ? tc : [0, 120, 0]));
+      if (m.w >= 24) drawText(m, "01", 2, 3, 0, 120, 0);
+      drawText(m, "SAVE", m.w >= 24 ? 12 : 2, 3, 0, 120, 0);
+      m.indL(1, "G"); m.indL(2, "G"); m.indL(3, "G");
+    },
     et_lght(m) {
-      etcSubFrame(m, 4, "LGHT", "", "", "G");
-      drawText(m, "ON", 2, 3, 0, 120, 0);
+      m.clear(); m.menuColors = true;
+      largeInd4Parent(m, 14);
+      drawSubmenuDots16(m, 3, 10, 14);
+      const tc = menuTextFromCol(14);
+      drawText(m, m.w >= 24 ? "LGHT" : "LEN", 2, 10, ...tc);
+      drawText(m, "6", 2, 3, 0, 120, 0);
+      if (m.w >= 24) {
+        drawText(m, "LEN", 20, 10, ...tc);
+        drawText(m, "0", 12, 3, 120, 120, 0);
+        drawText(m, "ON", 21, 3, 0, 120, 120);
+      }
+      m.indL(1, "G"); m.indL(2, "Y");
+      indLrgb(m, 3, 0, 120, 120);
     },
     et_colr(m) {
       etcSubFrame(m, 5, "COLR", "", "", "G");

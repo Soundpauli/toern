@@ -17,7 +17,7 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261205routing"></script>
+  <script src="handbook-language.js?v=20261209sets"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
 
@@ -591,7 +591,7 @@
 
                     <li id="etc">
                       <a href="reference.html#etc"><span class="node">ETC</span></a>
-                      <span class="desc" data-hb-copy="menus.078">INFO, SD connection status, battery, ADV display settings and RSET. ADV contains cursor, LED/RAM diagnostics, palette, idle eyes and FIRE controls.</span>
+                      <span class="desc" data-hb-copy="menus.078">INFO, SD connection status, battery, ADV display settings, SETS presets and RSET. ADV contains cursor, LED/RAM diagnostics, external strip lighting, palette, idle eyes and FIRE controls.</span>
                       <ul>
 <li>
                           <span class="node">INFO</span>
@@ -671,6 +671,11 @@
                           </span>
                         </li>
 
+<li id="lght">
+                          <span class="node">LGHT</span>
+                          <span class="desc" data-hb-copy="menus.lght-desc">External LED-strip lighting in the triggered voice’s current colour. Press encoder 1 to cycle travelling ripples → whole-strip pulses → BOTH.</span>
+                          <span class="sub"><div data-hb-copy="menus.lght-controls"><ul class="sub-opts"><li><strong>Encoder 1 turn:</strong> ripple length 1–32 LEDs; 0 switches LGHT off. In whole-strip mode it sets fade time, 33–1056 ms.</li><li><strong>Encoder 2 turn:</strong> clear gap between ripples, 0–64 LEDs. Zero permits immediate retriggering while earlier pulses travel. In whole-strip mode the gap uses 33 ms steps.</li><li><strong>Encoder 3 turn or press:</strong> MIX ON/OFF. Encoder 4 keeps menu navigation.</li><li><strong>BOTH:</strong> full-brightness ripples over a dim, voice-coloured whole-strip pulse that fades away.</li></ul></div><p class="how" data-hb-copy="menus.lght-mix">MIX ON blends overlapping pulses and same-beat voices by hue. MIX OFF retains individual voice colours. Ripples keep full colour over the first 90% of the strip, fading across the final 10%. Whole-strip pulses fade smoothly to black. Length, gap, mix and mode persist with the global settings.</p></span>
+                        </li>
 <li>
                           <span id="colr-menu" class="node">COLR</span>
                           <span class="desc" data-hb-copy="menus.092">Voice palette / scheme.</span>
@@ -744,6 +749,16 @@
                           </span>
                         </li>
 </ul></li>
+<li id="sets">
+                          <span class="node">SETS</span>
+                          <span class="desc" data-hb-copy="menus.sets-desc">Save and recall global settings in 99 SD slots, restore the automatic backup, or reset global preferences.</span>
+                          <span class="sub">
+                            <div data-hb-copy="menus.sets-controls"><strong>Encoder 1 turn:</strong> choose slot 01–99. Saved slots and encoder 1’s indicator are green; empty slots are yellow. <strong>Encoder 2 turn:</strong> select an action. Its indicator matches the action colour. <strong>Encoder 3 press:</strong> execute. Encoder 4 keeps menu navigation.</div>
+                            <div data-hb-copy="menus.sets-actions"><ul class="sub-opts"><li><strong>SAVE — green:</strong> write current settings to the selected slot. Saving to an occupied slot replaces it and retains the preceding version as <code>.bak</code>.</li><li><strong>LOAD — cyan:</strong> validate and apply the selected preset.</li><li><strong>RSTR — orange:</strong> recover the latest valid automatic SD settings backup, even when EEPROM is already initialized.</li><li><strong>DFLT — red:</strong> restore factory global preferences. The physical matrix layout stays as configured; sample and pattern files remain on the card.</li></ul></div>
+                            <p class="how" data-hb-copy="menus.sets-status">Actions stop playback and wait for audio to settle. <strong>WAIT</strong> means pending, <strong>DONE</strong> confirms success, <strong>ERR</strong> means failure, and <strong>BUSY</strong> means recording is active. LOAD/RSTR/DFLT leave playback stopped.</p>
+                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRV) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
+                          </span>
+                        </li>
 <li id="rset">
                           <a href="troubleshooting.html#reset"><span class="node">RSET</span></a>
                           <span class="desc" data-hb-copy="menus.097">Eight reset choices. Pick with encoder&nbsp;3, confirm with encoder&nbsp;2. Most finish with a green checkmark. RAM shows RAM / OK and restarts.</span>
@@ -775,7 +790,7 @@
           <a class="hb-pager__link hb-pager__link--next" href="reference.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Screen index</span></a>
         </nav>
       </div>
-      <script src="handbook-led.js?v=20261205routing" defer></script>
+      <script src="handbook-led.js?v=20261209sets" defer></script>
     </div>
   </div>
 </div>

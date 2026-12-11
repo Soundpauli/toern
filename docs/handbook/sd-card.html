@@ -17,7 +17,7 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261205routing"></script>
+  <script src="handbook-language.js?v=20261209sets"></script>
   <script src="handbook-icons.js"></script>
   <script src="handbook-nav.js?v=20261109agen"></script>
   <div class="hb-main"><div id="hb-content" class="hb-main__scroll" tabindex="-1"><div class="wrap">
@@ -38,10 +38,18 @@
 
             <p data-hb-copy="sd-card.010">If the sample browser does not reflect new card content after power-up or after using the SD tool, run <a href="menus.html#rset">ETC → RSET → SD</a> to rescan.</p>
           </section>
+
+          <section class="hb-sub" id="settings-backup">
+            <h2 data-hb-copy="sd-card.settings-title">Settings backups and presets</h2>
+            <p data-hb-copy="sd-card.settings-persist">Global settings normally load from EEPROM. Changes are queued during playback or recording; once stopped and audio is idle, they are written and the automatic <code>/settings.txt</code> backup is refreshed after about 1.5 seconds. Wait before switching off. Output drive (DRV) and all LGHT controls are included.</p>
+            <p data-hb-copy="sd-card.settings-files">Use <a href="menus.html#sets">ETC → SETS</a> to SAVE and LOAD independent presets in <code>/settings/preset-01.txt</code> through <code>preset-99.txt</code>. Automatic saves do not overwrite these numbered slots. Before LOAD, RSTR or DFLT, <code>/settings-before-load.txt</code> records the settings being replaced; ordinary automatic saves leave it alone.</p>
+            <p data-hb-copy="sd-card.settings-recover">Backups and presets are versioned and checked before use. Each save verifies a temporary <code>.tmp</code> file and retains the previous valid version as <code>.bak</code>. Recovery tries the main file, temporary file, then previous file. An uninitialized EEPROM restores from SD automatically. With initialized EEPROM, choose <strong>SETS → RSTR</strong> to restore explicitly: replacing <code>settings.txt</code> alone does not force a restore.</p>
+            <div class="hb-tip" data-hb-copy="sd-card.settings-limit"><strong>Back up the entire SD card too.</strong> Settings presets select preferences and the sample pack; patterns, per-voice sounds, sample audio and custom colour definitions remain separate. Removing power while changes are pending can lose the latest edits. A settings backup cannot recover a lost or corrupted card.</div>
+          </section>
     </section>
     <nav class="hb-pager" aria-label="Next chapter">
           <a class="hb-pager__link hb-pager__link--next" href="samples.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Samples</span></a>
         </nav>
-  </div><script src="handbook-led.js?v=20261205routing" defer></script></div></div>
+  </div><script src="handbook-led.js?v=20261209sets" defer></script></div></div>
 </body>
 </html>

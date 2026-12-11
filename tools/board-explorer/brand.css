@@ -145,3 +145,9 @@ input[type=checkbox]{accent-color:var(--accent)}
 
 .concept-note summary{cursor:pointer;font-size:12px;font-weight:600;pointer-events:auto}
 .concept-note[open] summary{margin-bottom:8px}
+
+.desk-picker{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;color:#cdd3da;font-size:11px;border-bottom:1px solid #ffffff29;margin-bottom:4px}
+.desk-picker select{max-width:100%;width:100%;padding:6px 4px;border:1px solid #ffffff38;border-radius:3px;background:#282c2e;color:#f4f4f2;font:inherit;cursor:pointer}
+
+.workspace[data-background="oak"]{background:#403a30}
+.workspace[data-background="white"]{background:#d7d6d2 url('./assets/background-grain.webp') center/512px 512px repeat}

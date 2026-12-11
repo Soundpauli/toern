@@ -55,9 +55,9 @@ input[type=checkbox]{accent-color:var(--mint)}
 
 /* Floating inspector bubble inside the canvas — height follows content */
 .inspector{
- position:absolute;top:58px;right:14px;bottom:auto;z-index:4;
+ position:absolute;top:5%;right:14px;bottom:auto;z-index:4;
  width:min(320px,calc(100% - 28px));
- height:auto;max-height:calc(100% - 72px);
+ height:auto;max-height:90%;
  display:flex;flex-direction:column;min-height:0;
  padding:14px 16px 14px;
  border:1px solid rgba(255,255,255,.16);border-radius:12px;
@@ -66,7 +66,7 @@ input[type=checkbox]{accent-color:var(--mint)}
  overflow:auto;pointer-events:auto;
 }
 .inspector[hidden]{display:none!important}
-.inspector-body{min-height:0}
+.inspector-body{min-height:0;flex:0 0 auto}
 .inspector-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:2px}
 .inspector-head .eyebrow{margin:0;padding-top:4px}
 .inspector-close{
@@ -173,7 +173,7 @@ button:disabled{opacity:.45;cursor:default}
   backdrop-filter:none;
  }
  .catalog{border-right:0}
- .inspector{border-left:0;display:block}
+ .inspector{position:absolute;bottom:0;max-height:90%;border-left:0;display:block}
  .catalog.is-open,.inspector.is-open{transform:translateY(0)}
  body.panel-open{overflow:hidden}
  .navigation-hint--desktop{display:none}

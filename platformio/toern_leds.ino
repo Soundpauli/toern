@@ -28,13 +28,14 @@ static bool ledStripEnabled = true;
 static uint8_t ledStripPulseLength = LED_STRIP_DEFAULT_PULSE_LENGTH;
 static uint8_t ledStripGap = 0;
 static bool ledStripMixEnabled = true;
-static bool ledStripWholePulse = false;
+static uint8_t ledStripMode = 0; // 0 ripples, 1 whole-strip pulse, 2 both.
 static bool ledStripHasPulseTime = false;
 static unsigned long ledStripLastPulseTime = 0;
 
 // Ripple structure
 struct Ripple {
   bool active;
+  uint16_t age;         // Rendered frames since trigger (background fade).
   float position;      // Position along strip (0.0 to stripLength)
   uint8_t channels[4]; // Up to 4 channels that triggered this ripple (for color blending)
   uint8_t channelCount; // Number of active channels in this ripple
@@ -100,15 +101,18 @@ bool getLedStripEnabled() {
 uint8_t getLedStripPulseLength() { return ledStripPulseLength; }
 uint8_t getLedStripGap() { return ledStripGap; }
 bool getLedStripMixEnabled() { return ledStripMixEnabled; }
-bool getLedStripWholePulse() { return ledStripWholePulse; }
+bool getLedStripWholePulse() { return ledStripMode == 1; }
+uint8_t getLedStripMode() { return ledStripMode; }
 uint16_t getLedStripFadeTimeMs() { return (uint16_t)ledStripPulseLength * LED_STRIP_FRAME_MS; }
-void setLedStripWholePulse(bool enabled) {
-  if (enabled == ledStripWholePulse) return;
-  ledStripWholePulse = enabled;
+void setLedStripMode(uint8_t mode) {
+  mode = min(mode, (uint8_t)2);
+  if (mode == ledStripMode) return;
+  ledStripMode = mode;
   ledStripHasPulseTime = false;
   for (int i=0;i<MAX_RIPPLES;++i) ripples[i].active=false;
   for (int j=0;j<ledStripLength;++j) stripLeds[j]=CRGB::Black;
 }
+void setLedStripWholePulse(bool enabled) { setLedStripMode(enabled ? 1 : 0); }
 void setLedStripPulseLength(uint8_t length) {
   if (!length) { setLedStripEnabled(false); return; }
   ledStripPulseLength = min(length, (uint8_t)32);
@@ -172,9 +176,9 @@ void triggerLedStripRipple(uint8_t channel) {
   }
   
   // GAP is clear space between pulse edges; zero never suppresses a retrigger.
-  if (ledStripWholePulse && ledStripGap && ledStripHasPulseTime &&
+  if (getLedStripWholePulse() && ledStripGap && ledStripHasPulseTime &&
       now-ledStripLastPulseTime < (unsigned long)(ledStripPulseLength+ledStripGap)*LED_STRIP_FRAME_MS) return;
-  if (!ledStripWholePulse && ledStripGap) {
+  if (!getLedStripWholePulse() && ledStripGap) {
     for (int i = 0; i < MAX_RIPPLES; i++) {
       if (ripples[i].active && ripples[i].position < ledStripPulseLength + ledStripGap) return;
     }
@@ -200,6 +204,7 @@ void triggerLedStripRipple(uint8_t channel) {
 
   // Initialize new ripple with fixed speed
   ripples[slot].active = true;
+  ripples[slot].age = 0;
   ripples[slot].position = 0.0f;  // Start at beginning of strip
   ripples[slot].channels[0] = channel;
   ripples[slot].channelCount = 1;
@@ -289,7 +294,7 @@ void updateLedStrip() {
     if (!ripples[i].active) continue;
     
     // Let the complete wave pass the final pixel before retiring it.
-    if (ripples[i].position >= (ledStripWholePulse ? (float)ledStripPulseLength : ledStripLength + ledStripPulseLength * 0.5f)) {
+    if (ripples[i].position >= (getLedStripWholePulse() ? (float)ledStripPulseLength : ledStripLength + ledStripPulseLength * 0.5f)) {
       ripples[i].active = false;
       ripples[i].channelCount = 0;
       continue;
@@ -328,23 +333,31 @@ void updateLedStrip() {
     const float coreWidth = min(speed * 0.5f, width);
     const float fadeStart = ledStripLength * RIPPLE_FADE_START;
     
+    float background = 0.0f;
+    if (ledStripMode == 2 && ripples[i].age < ledStripPulseLength) {
+      const float fade = 1.0f - (float)ripples[i].age / ledStripPulseLength;
+      background = 0.25f * fade * fade;
+    }
     for (int j = 0; j < ledStripLength; j++) {
       float dist = abs((float)j - ripples[i].position);
       
-      if (ledStripWholePulse || dist < width) {
+      if (getLedStripWholePulse() || dist < width || background > 0.0f) {
         // Calculate brightness based on distance from center
         // A flat peak covers the 1.5-pixel frame step, so no LED is
         // skipped between frames. Fade by strip position, not ripple age.
-        float brightness = ledStripWholePulse ?
+        float brightness = getLedStripWholePulse() ?
           1.0f - ripples[i].position / ledStripPulseLength :
-          (dist <= coreWidth ? 1.0f : 1.0f - (dist - coreWidth) / (width - coreWidth));
+          (dist >= width ? 0.0f : dist <= coreWidth ? 1.0f : 1.0f - (dist - coreWidth) / (width - coreWidth));
         brightness = brightness * brightness;  // Square for smoother falloff
         brightness = constrain(brightness * audioBoost, 0.0f, 1.0f);
-        if (!ledStripWholePulse && j > fadeStart) {
+        if (!getLedStripWholePulse() && j > fadeStart) {
           // Keep the final LED nonzero; the wave itself fades as it exits.
           brightness *= (ledStripLength - j) / (ledStripLength - fadeStart);
         }
         
+        // A dim whole-strip pulse sits behind the full-brightness travelling wave.
+        brightness = max(brightness, background);
+
         // Apply to LED
         if (j < ledStripLength) {
           CRGB pixelColor = baseColor;
@@ -368,7 +381,8 @@ void updateLedStrip() {
       }
     }
     // Render position zero on the first frame; advance only after drawing.
-    ripples[i].position += ledStripWholePulse ? 1.0f : speed;
+    ripples[i].position += getLedStripWholePulse() ? 1.0f : speed;
+    ++ripples[i].age;
   }
   
   // Strip LEDs will be shown by FastLEDshow() in main loop

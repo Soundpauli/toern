@@ -10,7 +10,7 @@ extern const char *autogenAssignmentLabel(unsigned);
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
-#define ETC_PAGES_COUNT 5
+#define ETC_PAGES_COUNT 6
 #define MODE_PAGES_COUNT 12
 #define ADV_PAGES_COUNT 10
 
@@ -179,6 +179,7 @@ MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"SD", 49, false, nullptr},
   {"BATT", 42, false, nullptr},
   {"ADV", 62, false, nullptr},
+  {"SETS", 72, false, nullptr},
   {"RSET", 16, true, "MODE"}
 };
 MenuPage modePages[MODE_PAGES_COUNT] = {
@@ -493,6 +494,14 @@ static const char *SETTINGS_BACKUP_PATH = "settings.txt";
 static const char *SETTINGS_BACKUP_TMP_PATH = "settings.tmp";
 static const char *SETTINGS_BACKUP_HEADER = "TOERN_SETTINGS_V1";
 static bool channelRoutesPending=false;
+static bool outputDrivePending=false;
+static uint8_t restoredOutputDrive=0;
+static uint8_t setsSlot=1,setsAction=0;
+static bool setsPending=false,setsLimitsDirty=true;
+static bool setsSlotExists=false;
+static uint8_t setsPendingSlot=1,setsPendingAction=0;
+static const char *setsStatus="";
+EXTMEM static toern_settings::Snapshot setsWorkingSnapshot;
 static const uint16_t SETTINGS_EEPROM_BLOCK_LEN = 60; // [59]=PQ-I OFF/polarity; [58]=TRIG SENS-default migrate; [57]=USB SMP preview; [56]=REC HPF; [55]=SPKR polarity marker; [54]=MIDI WRTE
 static const uint16_t EEPROM_SAMPLEPACK_ADDR = 0;
 static const uint16_t EEPROM_SP0_STATE_ADDR = 200;
@@ -611,7 +620,7 @@ void markSettingsBackupDirty() {
 }
 
 static bool validLedStripSettings(const uint8_t *bytes) {
-  return bytes[0] >= 1 && bytes[0] <= 32 && bytes[1] <= 64 && bytes[2] <= 3;
+  return bytes[0] >= 1 && bytes[0] <= 32 && bytes[1] <= 64 && bytes[2] <= 5;
 }
 void saveLedStripSettings() {
   ledStripSettingsPending = true;
@@ -619,76 +628,15 @@ void saveLedStripSettings() {
 }
 FLASHMEM void flushLedStripSettings() {
   if (!ledStripSettingsPending) return;
-  const uint8_t bytes[] = {getLedStripPulseLength(), getLedStripGap(), (uint8_t)((getLedStripMixEnabled()?1:0)|(getLedStripWholePulse()?2:0))};
+  const uint8_t bytes[] = {getLedStripPulseLength(), getLedStripGap(), (uint8_t)((getLedStripMixEnabled()?1:0)|(getLedStripMode()<<1))};
   for (unsigned i=0;i<3;++i) EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,bytes[i]);
   EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
   ledStripSettingsPending = false;
 }
 
-FLASHMEM static bool writeSettingsBackupToSD() {
-  extern void stopSdPreviewIfPlaying();
-  stopSdPreviewIfPlaying();
-
-  // payload = samplePackID (4 bytes, 0 = SP0 fallback) + settings block + SP0 override flags
-  unsigned int spid = 1;
-  EEPROM.get(EEPROM_SAMPLEPACK_ADDR, spid);
-  if (spid > 999) {
-    spid = 0;
-  }
-
-  uint8_t block[SETTINGS_EEPROM_BLOCK_LEN];
-  for (uint16_t i = 0; i < SETTINGS_EEPROM_BLOCK_LEN; i++) {
-    block[i] = (uint8_t)EEPROM.read(EEPROM_DATA_START + i);
-  }
-
-  uint8_t sp0Block[EEPROM_SP0_STATE_COUNT];
-  for (uint8_t i = 0; i < EEPROM_SP0_STATE_COUNT; i++) {
-    sp0Block[i] = (uint8_t)EEPROM.read(EEPROM_SP0_STATE_ADDR + 1 + i);
-  }
-
-  uint8_t payload[sizeof(unsigned int) + SETTINGS_EEPROM_BLOCK_LEN + EEPROM_SP0_STATE_COUNT];
-  memcpy(payload, &spid, sizeof(unsigned int));
-  memcpy(payload + sizeof(unsigned int), block, SETTINGS_EEPROM_BLOCK_LEN);
-  memcpy(payload + sizeof(unsigned int) + SETTINGS_EEPROM_BLOCK_LEN, sp0Block, EEPROM_SP0_STATE_COUNT);
-  uint32_t crc = crc32_compute(payload, sizeof(payload));
-
-  // Write atomically: settings.tmp -> rename to settings.txt
-  if (SD.exists(SETTINGS_BACKUP_TMP_PATH)) SD.remove(SETTINGS_BACKUP_TMP_PATH);
-  File f = SD.open(SETTINGS_BACKUP_TMP_PATH, O_WRITE | O_CREAT | O_TRUNC);
-  if (!f) return false;
-
-  f.println(SETTINGS_BACKUP_HEADER);
-  f.print("LEN=");
-  f.println((unsigned int)sizeof(payload));
-  f.print("CRC=");
-  f.println(crc, HEX);
-  f.print("DATA=");
-  char hex[(sizeof(payload) * 2) + 1];
-  encodeHexBytes(payload, sizeof(payload), hex, sizeof(hex));
-  f.println(hex);
-  uint8_t routeBytes[4];
-  for(unsigned i=0;i<4;++i)routeBytes[i]=EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i);
-  char routeHex[9];encodeHexBytes(routeBytes,4,routeHex,sizeof(routeHex));
-  f.print("ROUTE=");f.println(routeHex);
-  f.print("RCRC=");f.println(crc32_compute(routeBytes,4),HEX);
-  uint8_t lightBytes[3];
-  for(unsigned i=0;i<3;++i)lightBytes[i]=EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+i);
-  char lightHex[7];encodeHexBytes(lightBytes,3,lightHex,sizeof(lightHex));
-  f.print("LGHT=");f.println(lightHex);
-  f.print("LCRC=");f.println(crc32_compute(lightBytes,3),HEX);
-  f.close();
-
-  if (SD.exists(SETTINGS_BACKUP_PATH)) SD.remove(SETTINGS_BACKUP_PATH);
-  if (!SD.rename(SETTINGS_BACKUP_TMP_PATH, SETTINGS_BACKUP_PATH)) {
-    // Fallback: if rename fails, keep tmp as evidence
-    return false;
-  }
-  return true;
-}
-
-FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uint8_t *outBlock, size_t outBlockLen, uint8_t *outSp0Block, size_t outSp0BlockLen, uint32_t &outRoutes) {
-  if (!SD.exists(SETTINGS_BACKUP_PATH)) return false;
-  File f = SD.open(SETTINGS_BACKUP_PATH, FILE_READ);
+FLASHMEM static bool readLegacySettingsSnapshot(const char *path, unsigned int &outSamplePackID, uint8_t *outBlock, size_t outBlockLen, uint8_t *outSp0Block, size_t outSp0BlockLen, uint32_t &outRoutes) {
+  if (!SD.exists(path)) return false;
+  File f = SD.open(path, FILE_READ);
   if (!f) return false;
 
   char *const line = g_settingsBackupReadLine;
@@ -786,6 +734,141 @@ FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID, uin
   return true;
 }
 
+
+// Normalize old backup bytes individually; new V2 files are validated strictly.
+static void normalizeLegacyMenu(uint8_t *menu) {
+  const auto factory=toern_settings::defaults();
+  for(unsigned i=0;i<60;++i){
+    auto trial=factory;trial.menu[i]=menu[i];
+    if(!toern_config::valid(trial.menu))menu[i]=factory.menu[i];
+  }
+}
+FLASHMEM static bool readSettingsSnapshot(const char *path,toern_settings::Snapshot& out) {
+  if(toern_settings::read(SD,path,out))return true;
+  toern_settings::Snapshot legacy=toern_settings::defaults();
+  unsigned int pack=1;
+  if(!readLegacySettingsSnapshot(path,pack,legacy.menu,60,legacy.sp0,8,legacy.routes))return false;
+  legacy.pack=pack;memcpy(legacy.light,restoredLedStripSettings,3);
+  normalizeLegacyMenu(legacy.menu);
+  for(auto& flag:legacy.sp0)flag=flag?1:0;
+  if(!toern_settings::valid(legacy))return false;
+  out=legacy;return true;
+}
+FLASHMEM static bool recoverSettingsSnapshot(const char *path,toern_settings::Snapshot& out) {
+  return toern_settings::recover(SD,path,out,[](auto&,const char *name,toern_settings::Snapshot& value){return readSettingsSnapshot(name,value);});
+}
+FLASHMEM static bool saveSettingsSnapshot(const char *path,const toern_settings::Snapshot& value) {
+  return toern_settings::save(SD,path,value,[](auto&,const char *name,toern_settings::Snapshot& snapshot){return readSettingsSnapshot(name,snapshot);});
+}
+FLASHMEM static toern_settings::Snapshot captureSettingsSnapshot() {
+  auto value=toern_settings::defaults();unsigned int pack=1;EEPROM.get(EEPROM_SAMPLEPACK_ADDR,pack);value.pack=pack<=999?pack:0;
+  for(unsigned i=0;i<60;++i)value.menu[i]=EEPROM.read(EEPROM_DATA_START+i);
+  normalizeLegacyMenu(value.menu);
+  for(unsigned i=0;i<8;++i)value.sp0[i]=EEPROM.read(EEPROM_SP0_STATE_ADDR+1+i)==1?1:0;
+  value.routes=channelOutputRoutes;
+  value.light[0]=getLedStripPulseLength();value.light[1]=getLedStripGap();
+  value.light[2]=(getLedStripMixEnabled()?1:0)|(getLedStripMode()<<1);
+  value.drive=outputDriveDb;value.audioMigration=0;
+  return value;
+}
+FLASHMEM static bool writeSettingsBackupToSD() {
+  stopSdPreviewIfPlaying();
+  return saveSettingsSnapshot(SETTINGS_BACKUP_PATH,captureSettingsSnapshot());
+}
+FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID,uint8_t *outBlock,size_t outBlockLen,uint8_t *outSp0Block,size_t outSp0BlockLen,uint32_t &outRoutes) {
+  if(outBlockLen<60||outSp0BlockLen<8)return false;
+  toern_settings::Snapshot value;
+  if(!recoverSettingsSnapshot(SETTINGS_BACKUP_PATH,value))return false;
+  toern_settings::keepDeviceLayout(value,EEPROM.read(EEPROM_DATA_START+13),value.menu[13]);
+  outSamplePackID=value.pack;memcpy(outBlock,value.menu,60);memcpy(outSp0Block,value.sp0,8);outRoutes=value.routes;
+  memcpy(restoredLedStripSettings,value.light,3);restoredOutputDrive=value.drive;
+  return true;
+}
+FLASHMEM static void flushAllPendingSettings() {
+  flushChannelRouteSettings();flushLedStripSettings();
+  if(outputDrivePending){EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,outputDriveDb);outputDrivePending=false;markSettingsBackupDirty();}
+  if(g_pendingKitEeprom){g_pendingKitEeprom=false;EEPROM.put(EEPROM_SAMPLEPACK_ADDR,samplePackID);markSettingsBackupDirty();}
+  if(g_pendingMixGainMask){
+    if(g_pendingMixGainMask&1)EEPROM.update(EEPROM_DATA_START+EEPROM_MIX_GAIN_14,mixGain14);
+    if(g_pendingMixGainMask&2)EEPROM.update(EEPROM_DATA_START+EEPROM_MIX_GAIN_58,mixGain58);
+    if(g_pendingMixGainMask&4)EEPROM.update(EEPROM_DATA_START+EEPROM_MIX_GAIN_SYN,mixGainSynth);
+    if(g_pendingMixGainMask&8)EEPROM.update(EEPROM_DATA_START+EEPROM_MIX_GAIN_ALL,mixGainMaster);
+    g_pendingMixGainMask=0;markSettingsBackupDirty();
+  }
+  if(g_pendingEepromAny){flushPendingEepromWrites();markSettingsBackupDirty();}
+  if(g_pendingSp0Eeprom){g_pendingSp0Eeprom=false;saveSp0StateToEEPROM();}
+}
+FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
+  // User profiles never change physical panel configuration.
+  const uint8_t layout=EEPROM.read(EEPROM_DATA_START+13);
+  toern_settings::keepDeviceLayout(value,layout,DEFAULT_LED_MODE);
+  if(!toern_settings::valid(value))return false;
+  // Desired state must be recoverable before starting the EEPROM transaction.
+  if(!saveSettingsSnapshot(SETTINGS_BACKUP_PATH,value))return false;
+  EEPROM.update(EEPROM_MAGIC_ADDR,0);
+  EEPROM.put(EEPROM_SAMPLEPACK_ADDR,(unsigned int)value.pack);
+  for(unsigned i=0;i<60;++i)EEPROM.update(EEPROM_DATA_START+i,value.menu[i]);
+  for(unsigned i=0;i<8;++i)EEPROM.update(EEPROM_SP0_STATE_ADDR+1+i,value.sp0[i]);
+  for(unsigned i=0;i<4;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(value.routes>>(8*i))&255);
+  for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,value.light[i]);
+  EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
+  EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,value.drive);EEPROM.update(EEPROM_AUDIO_TWEAK_ADDR,0);
+  // Verify every field before committing the initialization marker.
+  bool ok=true;unsigned int pack=0;EEPROM.get(EEPROM_SAMPLEPACK_ADDR,pack);ok=pack==value.pack;
+  for(unsigned i=0;i<60;++i)ok&=EEPROM.read(EEPROM_DATA_START+i)==value.menu[i];
+  for(unsigned i=0;i<8;++i)ok&=EEPROM.read(EEPROM_SP0_STATE_ADDR+1+i)==value.sp0[i];
+  for(unsigned i=0;i<4;++i)ok&=EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i)==((value.routes>>(8*i))&255);
+  for(unsigned i=0;i<3;++i)ok&=EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+i)==value.light[i];
+  ok&=EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR)==value.drive&&EEPROM.read(EEPROM_AUDIO_TWEAK_ADDR)==0;
+  if(!ok)return false;
+  EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
+  setTouchyEnabled(false);loadMenuFromEEPROM();
+  GLOB.vol=value.menu[17];micGain=value.menu[9];previewVol=value.menu[7];
+  lineOutLevelSetting=value.menu[15];outputDriveDb=value.drive;
+  samplePackID=value.pack;SMP.pack=value.pack;loadSp0StateFromEEPROM();
+  loadSamplePack(value.pack,false,true);
+  pendingPage=0;lastFlowPage=0;unmuteAllChannels();applyMutesAfterPMODSwitch();
+  sgtl5000_1.inputSelect(recInput);loadColorSchemeAndBrightness();applyAudioSettingsFromGlobals();resetMidiClockState();
+  bypassModeSwitchDebounce=true;switchMode(&menu);bypassModeSwitchDebounce=false;
+  currentSystemMenuGroup=SystemMenuGroup::Etc;inEtcSubmenu=true;currentMenuPage=4;
+  currentMode->pos[3]=4;Encoder[3].writeMin((int32_t)0);Encoder[3].writeMax((int32_t)(ETC_PAGES_COUNT-1));Encoder[3].writeCounter((int32_t)4);
+  setsLimitsDirty=true;markSettingsBackupDirty();return true;
+}
+// Cache presence on selection/action changes; rendering never touches the SD card.
+static void refreshSettingsSlotExists() {
+  char path[48];snprintf(path,sizeof(path),"settings/preset-%02u.txt",setsSlot);
+  setsSlotExists=SD.exists(path);
+  if(!setsSlotExists){snprintf(path,sizeof(path),"settings/preset-%02u.tmp",setsSlot);setsSlotExists=SD.exists(path);}
+  if(!setsSlotExists){snprintf(path,sizeof(path),"settings/preset-%02u.bak",setsSlot);setsSlotExists=SD.exists(path);}
+}
+
+void requestSettingsPresetAction() {
+  if(setsPending)return;
+  if(isRecording||fastRecordActive){setsStatus="BUSY";menuRequestFullRedraw();return;}
+  setsPendingAction=setsAction;setsPendingSlot=setsSlot;setsPending=true;setsStatus="WAIT";
+  if(isNowPlaying)pause(true);
+  allOff();stopAllSetWavPreviewAudio();menuRequestFullRedraw();
+}
+FLASHMEM static void serviceSettingsPresetAction() {
+  if(!setsPending||isNowPlaying||isRecording||fastRecordActive||!sdIoAudioSettled())return;
+  flushAllPendingSettings();
+  bool ok=false;char path[48];snprintf(path,sizeof(path),"settings/preset-%02u.txt",setsPendingSlot);
+  if(setsPendingAction==0){
+    if(SD.exists("settings")||SD.mkdir("settings"))ok=saveSettingsSnapshot(path,captureSettingsSnapshot());
+  }else{
+    if(setsPendingAction==1)ok=recoverSettingsSnapshot(path,setsWorkingSnapshot);
+    else if(setsPendingAction==2)ok=recoverSettingsSnapshot(SETTINGS_BACKUP_PATH,setsWorkingSnapshot);
+    else{setsWorkingSnapshot=toern_settings::defaults();ok=true;}
+    if(ok){
+      // A separate rollback copy is never overwritten by ordinary auto-saves.
+      ok=saveSettingsSnapshot("settings-before-load.txt",captureSettingsSnapshot());
+      if(ok)ok=applySettingsSnapshot(setsWorkingSnapshot);
+    }
+  }
+  refreshSettingsSlotExists();
+  setsPending=false;setsStatus=ok?"DONE":"ERR";menuRequestFullRedraw();
+}
+
 FLASHMEM void flushChannelRouteSettings() {
   if(!channelRoutesPending||isNowPlaying||fastRecordActive||isRecording)return;
   for(unsigned i=0;i<4;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(channelOutputRoutes>>(8*i))&255);
@@ -803,31 +886,9 @@ FLASHMEM void serviceSettingsBackup() {
   extern uint8_t mixGain58;
   extern uint8_t mixGainSynth;
   extern uint8_t mixGainMaster;
-  if (audioQuiet) {
-    flushChannelRouteSettings();
-    flushLedStripSettings();
-    if (g_pendingKitEeprom) {
-      g_pendingKitEeprom = false;
-      EEPROM.put(EEPROM_SAMPLEPACK_ADDR, samplePackID);
-      markSettingsBackupDirty();
-    }
-    if (g_pendingMixGainMask) {
-      if (g_pendingMixGainMask & 0x01) EEPROM.write(EEPROM_DATA_START + EEPROM_MIX_GAIN_14, mixGain14);
-      if (g_pendingMixGainMask & 0x02) EEPROM.write(EEPROM_DATA_START + EEPROM_MIX_GAIN_58, mixGain58);
-      if (g_pendingMixGainMask & 0x04) EEPROM.write(EEPROM_DATA_START + EEPROM_MIX_GAIN_SYN, mixGainSynth);
-      if (g_pendingMixGainMask & 0x08) EEPROM.write(EEPROM_DATA_START + EEPROM_MIX_GAIN_ALL, mixGainMaster);
-      g_pendingMixGainMask = 0;
-      markSettingsBackupDirty();
-    }
-    if (g_pendingEepromAny) {
-      flushPendingEepromWrites();
-      markSettingsBackupDirty();
-    }
-    // SP0 voice flags deferred while playing (same flash/bus-fault class as mix-gain).
-    if (g_pendingSp0Eeprom) {
-      g_pendingSp0Eeprom = false;
-      saveSp0StateToEEPROM();
-    }
+  if(audioQuiet){
+    flushAllPendingSettings();
+    if(setsPending){serviceSettingsPresetAction();return;}
   }
 
   if (!settingsBackupDirty) return;
@@ -847,7 +908,8 @@ FLASHMEM void flushSettingsBackupNow() {
   if (!settingsBackupDirty) return;
   extern bool isNowPlaying;
   if (isNowPlaying || fastRecordActive || isRecording || !sdIoAudioSettled()) return;
-  flushLedStripSettings();
+  if(setsPending)return;
+  flushAllPendingSettings();
   if (writeSettingsBackupToSD()) {
     settingsBackupDirty = false;
   }
@@ -897,8 +959,9 @@ FLASHMEM void loadMenuFromEEPROM() {
       if (restoredPack > 999) {
         restoredPack = 0;
       }
-      EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC);
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, restoredPack);
+      EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,restoredOutputDrive);
+      EEPROM.update(EEPROM_AUDIO_TWEAK_ADDR,0);
       for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,restoredLedStripSettings[i]);
       EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
       for(unsigned i=0;i<4;++i)EEPROM.write(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i,(restoredRoutes>>(8*i))&255);
@@ -909,13 +972,14 @@ FLASHMEM void loadMenuFromEEPROM() {
         EEPROM.write(EEPROM_SP0_STATE_ADDR + 1 + i, restoredSp0Block[i]);
       }
 
+      EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
+
       // Keep runtime in sync for the rest of boot (loadSamplePack uses samplePackID)
       extern unsigned int samplePackID;
       samplePackID = restoredPack;
       SMP.pack = restoredPack;
     } else {
       // first run! write magic + defaults
-      EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC);
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, (unsigned int)1);            // samplePackID default (1)
       EEPROM.write(EEPROM_DATA_START + 0,  1);   // recMode default (MIC)
       EEPROM.write(EEPROM_DATA_START + 1,  1);   // clockMode default (INT)
@@ -987,10 +1051,22 @@ FLASHMEM void loadMenuFromEEPROM() {
         EEPROM.write(EEPROM_SP0_STATE_ADDR + 1 + i, 0);
       }
 
+      EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,0);
+      EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
+
       // Create/refresh SD backup for defaults (debounced)
       markSettingsBackupDirty();
     }
   }
+
+  outputDriveDb=min(EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR),(uint8_t)OUTPUT_DRIVE_DB_MAX);
+  if(EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR)>OUTPUT_DRIVE_DB_MAX)outputDriveDb=0;
+
+  // Boot reads these before SD recovery; resynchronize them after a restore too.
+  const uint8_t mainVolume=EEPROM.read(EEPROM_DATA_START+17);
+  GLOB.vol=mainVolume<=100?mainVolume:70;
+  const uint8_t lineOut=EEPROM.read(EEPROM_DATA_START+15);
+  lineOutLevelSetting=lineOut>=LINEOUT_MIN&&lineOut<=LINEOUT_MAX?lineOut:LINEOUT_MIN;
 
   // now pull them in with validation for corrupted EEPROM values
   recMode       = (int8_t) EEPROM.read(EEPROM_DATA_START + 0);
@@ -1255,7 +1331,7 @@ FLASHMEM void loadMenuFromEEPROM() {
   setLedStripPulseLength(lightBytes[0]);
   setLedStripGap(lightBytes[1]);
   setLedStripMixEnabled((lightBytes[2]&1)!=0);
-  setLedStripWholePulse((lightBytes[2]&2)!=0);
+  setLedStripMode(lightBytes[2]>>1);
   setLedStripEnabled(ledStripEnabled);
 
   // Load spkrEnabled from EEPROM (stored at EEPROM_DATA_START + 27).
@@ -2742,6 +2818,25 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
       
+    case 72: { // Global settings presets; encoder 3 press executes.
+      const char *actions[]={"SAVE","LOAD","RSTR","DFLT"};
+      const CRGB actionColors[]={UI_GREEN,UI_CYAN,UI_ORANGE,UI_RED};
+      const CRGB actionColor=actionColors[setsAction];
+      const CRGB slotColor=setsSlotExists?UI_GREEN:UI_YELLOW;
+      if(maxX>=24)drawMenuText("SETS",2,10,currentMenuParentTextColor());
+      else{char slot[5];snprintf(slot,sizeof(slot),"S%02u",setsSlot);drawMenuText(slot,2,10,slotColor);}
+      const CRGB statusColor=!strcmp(setsStatus,"DONE")?UI_GREEN:!strcmp(setsStatus,"WAIT")?UI_YELLOW:UI_RED;
+      if(maxX>=24){
+        char slot[4];snprintf(slot,sizeof(slot),"%02u",setsSlot);drawMenuValue(slot,2,3,slotColor);
+        drawMenuValue(setsStatus[0]?setsStatus:actions[setsAction],12,3,setsStatus[0]?statusColor:actionColor);
+      }else{
+        char slot[4];snprintf(slot,sizeof(slot),"%02u",setsSlot);
+        drawMenuValue(setsStatus[0]?setsStatus:actions[setsAction],2,3,setsStatus[0]?statusColor:actionColor);
+      }
+      drawLargeIndicatorCustom(slotColor,1);drawLargeIndicatorCustom(actionColor,2);drawMenuIndicator('L','G',3);
+      break;
+    }
+
     case 40: { // LGHT: E1 length/off, E2 clear gap, E3 hue mix.
       const bool enabled=getLedStripEnabled(),mix=getLedStripMixEnabled();
       const CRGB tc=currentMenuParentTextColor();
@@ -2759,7 +2854,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
           if(focus!=2&&enabled)drawMenuText("MS",24,3,UI_YELLOW);
         }
       }else if(maxX>=24){
-        drawMenuText(getLedStripWholePulse()?"PULS":"LGHT",2,10,tc);
+        drawMenuText(getLedStripMode()==2?"BOTH":"LGHT",2,10,tc);
         drawMenuText(ledStripMenuFocus<3?names[ledStripMenuFocus]:"MOD",20,10,tc);
         snprintf(value,sizeof(value),"%u",enabled?getLedStripPulseLength():0);
         drawMenuValue(value,2,3,enabled?UI_GREEN:UI_RED);
@@ -2767,7 +2862,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         drawMenuValue(mix?"ON":"OFF",21,3,mix?UI_CYAN:UI_RED);
       }else{
         drawMenuText(ledStripMenuFocus<3?names[ledStripMenuFocus]:"MODE",2,10,tc);
-        if(ledStripMenuFocus==3)snprintf(value,sizeof(value),"%s",getLedStripWholePulse()?"PULS":"RIPL");
+        if(ledStripMenuFocus==3)snprintf(value,sizeof(value),"%s",getLedStripMode()==2?"BOTH":"RIPL");
         else if(ledStripMenuFocus==2)snprintf(value,sizeof(value),"%s",mix?"ON":"OFF");
         else if(ledStripMenuFocus==0&&!enabled)snprintf(value,sizeof(value),"OFF");
         else snprintf(value,sizeof(value),"%u",ledStripMenuFocus==0?getLedStripPulseLength():getLedStripGap());
@@ -3416,7 +3511,7 @@ void cycleFireMenuFocus() {
 }
 
 void toggleLedStripModeFromMenu() {
-  setLedStripWholePulse(!getLedStripWholePulse());
+  setLedStripMode((getLedStripMode()+1)%3);
   ledStripMenuFocus=3;saveLedStripSettings();menuRequestFullRedraw();
 }
 
@@ -3457,7 +3552,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       Encoder[1].writeCounter((int32_t)0);
       currentMode->pos[1] = 0;
     }
-    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36 || lastSetting == 40) {
+    if (lastSetting == 47 || lastSetting == 50 || lastSetting == 53 || lastSetting == 55 || lastSetting == 36 || lastSetting == 40 || lastSetting == 72) {
       extern uint8_t fireFocus;
       if (lastSetting == 55) fireFocus = 0;
       Encoder[0].writeMin((int32_t)1);
@@ -3968,6 +4063,19 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         currentMode->pos[2] = (unsigned int)encVal;
         menuRequestFullRedraw();
         redrawMain(setting);
+      }
+      break;
+    }
+
+    case 72: {
+      if(menuFirstEnter||setsLimitsDirty){
+        const int values[]={setsSlot,setsAction,0},minimum[]={1,0,0},maximum[]={99,3,0};
+        for(int i=0;i<3;++i){Encoder[i].writeMin((int32_t)minimum[i]);Encoder[i].writeMax((int32_t)maximum[i]);Encoder[i].writeCounter((int32_t)values[i]);currentMode->pos[i]=values[i];}
+        menuFirstEnter=false;setsLimitsDirty=false;refreshSettingsSlotExists();
+      }
+      if(!setsPending){
+        uint8_t slot=constrain((int)currentMode->pos[0],1,99),action=constrain((int)currentMode->pos[1],0,3);
+        if(slot!=setsSlot||action!=setsAction){if(slot!=setsSlot){setsSlot=slot;refreshSettingsSlotExists();}setsAction=action;setsStatus="";menuRequestFullRedraw();redrawMain(setting);}
       }
       break;
     }
@@ -4978,7 +5086,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       if (currentMode->pos[2] != lastDrive) {
         int encoderPos = constrain(currentMode->pos[2], 0, OUTPUT_DRIVE_DB_MAX);
         outputDriveDb = (uint8_t)encoderPos;
-        EEPROM.write(EEPROM_OUTPUT_DRIVE_ADDR, outputDriveDb);
+        outputDrivePending=true;markSettingsBackupDirty();
         applyStereoChannelRouting();
         redrawMain(setting);
         lastDrive = encoderPos;
@@ -5829,6 +5937,8 @@ FLASHMEM void switchMenu(int menuPosition){
         drawMainSettingStatus(menuPosition);
         break;
       }
+
+      case 72: {requestSettingsPresetAction();break;}
 
       case 40: {
         // Encoder 3 press also toggles MIX, never switches LGHT off.

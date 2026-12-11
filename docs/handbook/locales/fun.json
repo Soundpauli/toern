@@ -570,7 +570,12 @@
       "sd-card.007": "Leave the unit on the screen you are playing. Opening the serial port can reboot the Teensy; connect again after it returns. Desktop browsers are required; Android/Pixel Chrome usually cannot see this USB serial port. After substantial transfers, use <a href=\"menus.html#rset\">ETC → RSET → SD</a> if the browser list is stale. Do this before concluding that the computer has eaten your files. It may merely be describing an earlier and, from its point of view, perfectly satisfactory arrangement of them.",
       "sd-card.008": "Returning to the beginning",
       "sd-card.009": "If you need the original contents, open the <a href=\"https://audioconvert.tyng.app/\" rel=\"noopener\" target=\"_blank\"><span class=\"hb-brand\">TŒRN</span> Sample converter</a> at <code>audioconvert.tyng.app</code>. Under <strong>SD CARD</strong>, download <strong>SD-CARD-CONTENT.zip</strong>. Extract it and copy every file and folder to the card’s <strong>root</strong>, rather than into a new enclosing folder. The full instructions are there. File systems have an innocent-looking ability to contain a perfectly complete copy of the right thing one level too deep to be any use. The distinction is small enough to miss and large enough to occupy the rest of the afternoon.",
-      "sd-card.010": "If the new contents do not appear after boot or SD-tool use, run <a href=\"menus.html#rset\">ETC → RSET → SD</a>. The rescan asks the instrument to reconsider the actual card instead of continuing to explain what it remembers. This is sound advice for people too, though regrettably they have no corresponding menu item."
+      "sd-card.010": "If the new contents do not appear after boot or SD-tool use, run <a href=\"menus.html#rset\">ETC → RSET → SD</a>. The rescan asks the instrument to reconsider the actual card instead of continuing to explain what it remembers. This is sound advice for people too, though regrettably they have no corresponding menu item.",
+      "sd-card.settings-title": "Settings backups and presets",
+      "sd-card.settings-persist": "Global settings normally load from EEPROM. Changes are queued during playback or recording; once stopped and audio is idle, they are written and the automatic <code>/settings.txt</code> backup is refreshed after about 1.5 seconds. Wait before switching off. Output drive (DRV) and all LGHT controls are included.",
+      "sd-card.settings-files": "Use <a href=\"menus.html#sets\">ETC → SETS</a> to SAVE and LOAD independent presets in <code>/settings/preset-01.txt</code> through <code>preset-99.txt</code>. Automatic saves do not overwrite these numbered slots. Before LOAD, RSTR or DFLT, <code>/settings-before-load.txt</code> records the settings being replaced; ordinary automatic saves leave it alone.",
+      "sd-card.settings-recover": "Backups and presets are versioned and checked before use. Each save verifies a temporary <code>.tmp</code> file and retains the previous valid version as <code>.bak</code>. Recovery tries the main file, temporary file, then previous file. An uninitialized EEPROM restores from SD automatically. With initialized EEPROM, choose <strong>SETS → RSTR</strong> to restore explicitly: replacing <code>settings.txt</code> alone does not force a restore.",
+      "sd-card.settings-limit": "<strong>Back up the entire SD card too.</strong> Settings presets select preferences and the sample pack; patterns, per-voice sounds, sample audio and custom colour definitions remain separate. Removing power while changes are pending can lose the latest edits. A settings backup cannot recover a lost or corrupted card."
     },
     "sample-packs.html": {
       "sample-packs.001": "The same notes, inhabited by different noises",
@@ -811,7 +816,7 @@
       "menus.075": "Five pads play five sample voices. Encoder&nbsp;3 selects OFF/ON; touch&nbsp;1 leaves the menu. A cat becomes involved for reasons which need not affect the music.",
       "menus.076": "Write variations after a source range. Orange marks source pages; green marks destination pages, which will be replaced.",
       "menus.077": "AUTO writes ordinary editable notes. Save important destination pages first; AUTO has no dedicated undo. See <a href=\"generation.html#auto\">AUTO</a> for range calculations and empty-source behaviour.",
-      "menus.078": "INFO, SD connection status, battery, ADV display settings and RSET. ADV contains cursor, LED/RAM diagnostics, palette, idle eyes and FIRE controls.",
+      "menus.078": "INFO, SD connection status, battery, ADV display settings, SETS presets and RSET. ADV looks after the display and external lights; SETS remembers how you like the instrument to behave.",
       "menus.079": "Version first, then scrolling thanks. There were people behind all these lights.",
       "menus.080": "Check the build before reporting a problem. An accurate version can spare somebody a long search through a bug’s previous lives.",
       "menus.081": "Serial connection status. The screen shows <strong>SCON</strong>. The card server answers from any screen, so this page can be left.",
@@ -833,7 +838,15 @@
       "menus.098": "PATT and KIT delete saved material. These are poor buttons to press merely to see what happens.",
       "menus.099": "If the shape of the screen is more familiar than its name, try the <a href=\"reference.html\">Screen index</a>. It is the other way of navigating the instrument: by recognising what is there, rather than remembering what you thought you were going to do.",
       "menus.agen-desc": "Temporary evolving playback from the current edit page, with related chords, section changes and voice-level moves.",
-      "menus.agen-how": "Two working pages alternate. Build plays each once, then Drop arrives on the next downbeat. Turning AGEN off or pausing restores the original note bank and starting automated levels. See <a href=\"generation.html\">AUTO &amp; AGEN</a> for the full musical system."
+      "menus.agen-how": "Two working pages alternate. Build plays each once, then Drop arrives on the next downbeat. Turning AGEN off or pausing restores the original note bank and starting automated levels. See <a href=\"generation.html\">AUTO &amp; AGEN</a> for the full musical system.",
+      "menus.sets-desc": "Save and recall global settings in 99 SD slots, restore the automatic backup, or reset global preferences.",
+      "menus.sets-controls": "<strong>Encoder 1 turn:</strong> choose slot 01–99. Saved slots and encoder 1’s indicator are green; empty slots are yellow. <strong>Encoder 2 turn:</strong> select an action. Its indicator matches the action colour. <strong>Encoder 3 press:</strong> execute. Encoder 4 keeps menu navigation.",
+      "menus.sets-actions": "<ul class=\"sub-opts\"><li><strong>SAVE — green:</strong> write current settings to the selected slot. Saving to an occupied slot replaces it and retains the preceding version as <code>.bak</code>.</li><li><strong>LOAD — cyan:</strong> validate and apply the selected preset.</li><li><strong>RSTR — orange:</strong> recover the latest valid automatic SD settings backup, even when EEPROM is already initialized.</li><li><strong>DFLT — red:</strong> restore factory global preferences. The physical matrix layout stays as configured; sample and pattern files remain on the card.</li></ul>",
+      "menus.sets-status": "Actions stop playback and wait for audio to settle. <strong>WAIT</strong> means pending, <strong>DONE</strong> confirms success, <strong>ERR</strong> means failure, and <strong>BUSY</strong> means recording is active. LOAD/RSTR/DFLT leave playback stopped.",
+      "menus.sets-backup": "Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRV) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href=\"sd-card.html#settings-backup\">settings backups and recovery</a> before moving settings between devices.",
+      "menus.lght-desc": "External LED-strip lighting in the triggered voice’s current colour. Press encoder 1 to cycle travelling ripples → whole-strip pulses → BOTH.",
+      "menus.lght-controls": "<ul class=\"sub-opts\"><li><strong>Encoder 1 turn:</strong> ripple length 1–32 LEDs; 0 switches LGHT off. In whole-strip mode it sets fade time, 33–1056 ms.</li><li><strong>Encoder 2 turn:</strong> clear gap between ripples, 0–64 LEDs. Zero permits immediate retriggering while earlier pulses travel. In whole-strip mode the gap uses 33 ms steps.</li><li><strong>Encoder 3 turn or press:</strong> MIX ON/OFF. Encoder 4 keeps menu navigation.</li><li><strong>BOTH:</strong> full-brightness ripples over a dim, voice-coloured whole-strip pulse that fades away.</li></ul>",
+      "menus.lght-mix": "MIX ON blends overlapping pulses and same-beat voices by hue. MIX OFF retains individual voice colours. Ripples keep full colour over the first 90% of the strip, fading across the final 10%. Whole-strip pulses fade smoothly to black. Length, gap, mix and mode persist with the global settings."
     },
     "reference.html": {
       "reference.001": "The illustrated field guide",
@@ -917,7 +930,7 @@
       "reference.079": "A more recognisable cursor.",
       "reference.080": "The actual arrangement of panels.",
       "reference.081": "Room remaining for audio work.",
-      "reference.082": "An optional glow around the chassis.",
+      "reference.082": "External LED strip",
       "reference.083": "The colours of the voices.",
       "reference.084": "The idle instrument appears asleep.",
       "reference.085": "A visual afterlife for a lit note.",
@@ -938,7 +951,8 @@
       "reference.100": "The saved pattern at this number.",
       "reference.101": "A new pattern is being invented.",
       "reference.102": "The order in which pages return.",
-      "reference.agen": "temporary evolving arrangements"
+      "reference.agen": "temporary evolving arrangements",
+      "reference.sets": "Settings presets / restore"
     },
     "generation.html": {
       "generation.001": "AUTO &amp; AGEN",

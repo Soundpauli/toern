@@ -3,8 +3,8 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>TŒRN revJ · Board explorer</title>
- <link rel="stylesheet" href="style.css?v=warft-front-smaller-left-20261202">
- <link rel="stylesheet" href="brand.css?v=usb-large-panel-icons-20261208">
+ <link rel="stylesheet" href="style.css?v=branding-strip-center-20261209">
+ <link rel="stylesheet" href="brand.css?v=branding-strip-center-20261209">
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
@@ -34,7 +34,6 @@
     <div class="segmented" id="layouts" aria-label="Assembly version">
      <button data-layout="desktop" aria-pressed="true">Desktop</button>
      <button data-layout="modular" aria-pressed="false">Modular · 36 HP</button>
-     <button data-layout="minimal" aria-pressed="false">Minimal PCB</button>
     </div>
     <div class="segmented" id="views">
      <button data-view="iso" aria-pressed="true">Perspective</button>
@@ -42,6 +41,13 @@
      <button data-view="bottom" aria-pressed="false" hidden>Rear</button>
      <button data-view="side" aria-pressed="false" hidden>Side</button>
     </div>
+     <label class="desk-picker" for="desk-scene">Setting
+      <select id="desk-scene" aria-label="Desk setting">
+       <option value="oak">Dark oak · window light</option>
+       <option value="blue">Blue sketch</option>
+       <option value="white">Grainy white-grey</option>
+      </select>
+     </label>
      <div class="toggles">
       <label hidden><input id="dimensions-toggle" type="checkbox" checked>Case dimensions</label>
       <label><input id="housing-toggle" type="checkbox" checked>Housing</label>
@@ -86,6 +92,6 @@
   <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
   <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
  </nav>
- <script type="module" src="app.js?v=usb-large-panel-icons-20261208"></script>
+ <script type="module" src="app.js?v=branding-strip-center-20261209"></script>
 </body>
 </html>

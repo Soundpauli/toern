@@ -1,6 +1,6 @@
 # TŒRN revJ board explorer
 
-Standalone Three.js explorer with the complete component catalog, 3D board, pin connections and inspector. `website/board-explorer/` contains the embedded version used immediately after **Open & Hackable.** on the homepage. The embedded model spans the website width. Its inspector is closed by default and opens as a section-height overlay using the chevron on the right; its component selector provides keyboard access. Color/module controls and the bottom selection/status strip are omitted from the website embed.
+Standalone Three.js explorer with the complete component catalog, 3D board, pin connections and inspector. `website/board-explorer/` contains the embedded version used immediately after **Open & Hackable.** on the homepage. The embedded model spans the website width. Its inspector is closed by default and opens as a section-height overlay using the chevron on the right; its component selector provides keyboard access. The website embed starts with the complete housing, matrix, knobs and accessories visible, matching the standalone layouts. The bottom selection/status strip is omitted.
 
 ## Run and check
 
@@ -58,7 +58,7 @@ Do not upload `website/board-explorer/` to this host: that directory is the mark
 
 For the standalone tool, use a separate Netlify project with this folder as its publish directory and no build command. Do not publish this directory over the marketing site's root.
 
-The marketing website target supplied for this task is `shiny-sherbet-23986f`. Once signed into an account with access, publish the complete existing `website/` directory to that project, including its existing functions and assets. The current CLI account could not access that project, so no production deployment was performed as part of this change.
+The marketing website is Netlify project `shiny-sherbet-23986f` (`105afde4-cfa5-4d76-b3a6-269f6726fac4`), serving `https://toern.live`. Use the account `jpkuntoff+ni404@gmail.com`. On 8 December 2026, the homepage and current viewer were published as deploy `6b18367fbdf42a2bf96e4e97` after draft validation. The deployment preserved all existing production paths and changed only `index.html` and `board-explorer/`. That production baseline had no deployed functions; do not bundle the local macOS ffmpeg binary into a Linux function when making a frontend-only deployment.
 
 The modular PHONES, LINE-OUT and LINE-IN positions include selectable 6.35 mm TRS socket visualizations with their own layer. Their black bodies, threaded barrels, washers, hex nuts and solder lugs follow the [Dunia product reference](https://www.dunia.com.bd/product/6-35mm-mic-socket-female-stereo-microphone-jack-panel-mount/). The listing gives only nominal 16 × 22 mm dimensions and an approximate 12 mm thread, not a mechanical drawing. Model proportions are illustrative; Ø12.5 mm fabrication holes allow clearance around the nominal 12 mm barrel; verify the purchased part before cutting.
 
@@ -122,3 +122,11 @@ USB markings are icons only: home on the upper J34 socket and lightning on the l
 
 
 USB markings are icons only on the front plate: a 2.2 mm home icon beside the upper J34 port and a 2.2 mm lightning icon beside the lower J35 port. Each sits beyond the bezel at the same lower-right angle, offset +7.9/−4.655 mm from its port centre. These are panel engravings, with no text or markings on the components.
+
+All three layouts offer the same compact, depth-tested dimension annotations under Case dimensions. Desktop dimensions use the CAD plate envelope (166.4 × 166 × 31 mm), excluding controls and connectors. Modular dimensions show the 182.5 × 128.5 mm panel and total installed depth, including the PCB and connector bodies, excluding cable harnesses; width/height lines sit on the front plane for front-view readability. Values round to two decimals.
+
+The Minimal mechanical concept remains available at `?layout=minimal` but is omitted from layout navigation. Background choices are Dark oak / window light, Blue sketch and Grainy white-grey; Modular offers only Blue sketch and Grainy white-grey. Settings persist separately for Modular. A low-resolution photographic sphere surrounds the oak scene, with far-depth projection so adaptive CAD clipping never cuts it off. A real textured desk receives the device's shadows. Textures load only when oak is selected; the scene uses one fixed daylight rig, no additional shadow maps, postprocessing or animated props. Modular orbit uses panel-vertical −Z as its rotation axis. A small filled native warft_labs logo/wordmark is rotated 90° clockwise on the frontplate's exposed upper-left strip, clear of the matrix cover (viewer model only).
+
+Modular inspection restores the pre-scene studio environment, 0.72 environment intensity, 0.52 hemisphere light, and original 1.72 / 0.62 / 0.78 key / fill / rim intensities and offsets. The rig follows the camera through front/rear/edge orbits; the additional ambient flood has been removed. Its moving rig casts no dynamic shadows, avoiding stale cached shadows and per-frame shadow-map updates. Desktop and Minimal retain the fixed window-light setup.
+
+Blue sketch is the default in standalone and embedded views. Background preferences use v2 keys so earlier oak defaults migrate to blue once; subsequent explicit selections persist independently for Modular.
