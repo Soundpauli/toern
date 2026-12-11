@@ -1836,627 +1836,300 @@ FLASHMEM void showMenu() {
   }
 }
 
-FLASHMEM void showLookMenu() {
-  static uint32_t lastPosHash = 0;
-  // Redraw only when page/setting changes (or a value changed).
-  int pageIndex = currentLookPage;
-  MenuPage* currentPageInfo = &lookPages[pageIndex];
-  int mainSetting = currentPageInfo->mainSetting;
-
-  static int lastRenderedLookPage = -1;
-  static int lastRenderedLookSetting = -1;
-  const bool fullRedraw = takeMenuForceFullRedraw() || (pageIndex != lastRenderedLookPage) || (mainSetting != lastRenderedLookSetting);
-
-  if (fullRedraw) {
-    FastLEDclear();
-
-  // Submenu indicator (encoder 4) should always match submenu text color.
-  drawLargeIndicatorCustom(currentMenuParentTextColor(), 4);
-
-  // Get current page info
-  // (pageIndex/currentPageInfo already computed above)
-  
-  // Draw page indicator as a line at y=maxY (right-aligned)
-  // Match the parent menu color (SETTINGS).
-  const CRGB parent = currentMenuParentTextColor();
-  const CRGB parentDim = dimIconColorFromText(parent);
-  int startX = (int)maxX - LOOK_PAGES_COUNT + 1;
-  if (startX < 1) startX = 1;
-  for (int i = 0; i < LOOK_PAGES_COUNT; i++) {
-    CRGB indicatorColor = (i == pageIndex) ? parent : parentDim;
-    light(startX + i, maxY, indicatorColor);
-  }
-
-  // Handle the main setting for this page
-  // (mainSetting already computed above)
-  
-  // SETTINGS submenu: encoder 2 = value on toggle pages
-  CRGB indicatorColor = currentMenuParentTextColor();
-  const bool playValuePage = (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
-      mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
-      mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 47 ||
-      mainSetting == 54 || mainSetting == 68 || mainSetting == 71);
-  Encoder[0].writeRGBCode(0x000000);
-  Encoder[1].writeRGBCode(0x000000);
-  Encoder[2].writeRGBCode(playValuePage ? (indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
-  Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-
-  // Draw the main setting status
-  drawMainSettingStatus(mainSetting);
-  
-  // Draw additional features if this page has them
-  if (currentPageInfo->hasAdditionalFeatures) {
-    drawAdditionalFeatures(mainSetting);
-  }
-
-  // FastLED.setBrightness(ledBrightness);
-  FastLEDshow();
-
-  lastRenderedLookPage = pageIndex;
-  lastRenderedLookSetting = mainSetting;
-  }
-
-  // Handle page navigation with encoder 3
-  static int lastLookPagePosition = -1;
-  static bool lookMenuFirstEnter = true;
-  
-  // Reset tracking when entering submenu (currentLookPage is 0 and mode pos doesn't match)
-  if (currentLookPage == 0 && currentMode->pos[3] != 0 && lastLookPagePosition != 0) {
-    lastLookPagePosition = -1;
-    lookMenuFirstEnter = true;
-  }
-  
-  if (lookMenuFirstEnter) {
-    Encoder[3].writeCounter((int32_t)currentLookPage);
-    lastLookPagePosition = currentLookPage;
-    lookMenuFirstEnter = false;
-  }
-  
-  ensureEnc3Range(0, (int)(LOOK_PAGES_COUNT - 1));
-  
-  if (currentMode->pos[3] != lastLookPagePosition) {
-    currentLookPage = currentMode->pos[3];
-    if (currentLookPage >= LOOK_PAGES_COUNT) currentLookPage = LOOK_PAGES_COUNT - 1;
-    if (currentLookPage < 0) currentLookPage = 0;
-    lastLookPagePosition = currentLookPage;
-  }
-  
-  // Handle encoder changes for pages with adjustable values.
-  const bool didRedraw = handleAdditionalFeatureControls(mainSetting);
-  if (!fullRedraw && didRedraw) {
-    // FastLED.setBrightness(ledBrightness);
-    FastLEDshow();
-  }
-
-  // Mark render dirty on any encoder movement while in submenu.
-  // Skip if controls already redrew this frame (avoids re-I2C RGB on every tick).
-  uint32_t h = hashEncoderPositions(currentMode);
-  if (h != lastPosHash) {
-    if (!didRedraw) menuRequestFullRedraw();
-    lastPosHash = h;
-  }
-}
-
-FLASHMEM void showRecsMenu() {
-  static uint32_t lastPosHash = 0;
-  // Redraw only when page/setting changes (or a value changed).
-  int pageIndex = currentRecsPage;
-  MenuPage* currentPageInfo = &recsPages[pageIndex];
-  int mainSetting = currentPageInfo->mainSetting;
-
-  static int lastRenderedRecsPage = -1;
-  static int lastRenderedRecsSetting = -1;
-  const bool fullRedraw = takeMenuForceFullRedraw() || (pageIndex != lastRenderedRecsPage) || (mainSetting != lastRenderedRecsSetting);
-
-  if (fullRedraw) {
-    FastLEDclear();
-
-  // Submenu indicator (encoder 4) should always match submenu text color.
-  drawLargeIndicatorCustom(currentMenuParentTextColor(), 4);
-
-  // Get current page info
-  // (pageIndex/currentPageInfo already computed above)
-  
-  // Show header only on MIC/LINE toggle page
-  if (currentPageInfo->mainSetting == 4) {
-    drawText("INPT", 2, 10, menuTextColorFromCol(7));
-  }
-  
-  // Draw page indicator as a line at y=maxY (right-aligned)
-  // Match the parent menu color (RECS).
-  const CRGB parent = currentMenuParentTextColor();
-  const CRGB parentDim = dimIconColorFromText(parent);
-  int startX = (int)maxX - RECS_PAGES_COUNT + 1;
-  if (startX < 1) startX = 1;
-  for (int i = 0; i < RECS_PAGES_COUNT; i++) {
-    CRGB indicatorColor = (i == pageIndex) ? parent : parentDim;
-    light(startX + i, maxY, indicatorColor);
-  }
-
-  // Handle the main setting for this page
-  // (mainSetting already computed above)
-  
-  // Set encoder colors based on main setting
-  if (mainSetting == 11 || mainSetting == 4 || mainSetting == 12 || mainSetting == 64) {
-    // TRIG, INPT, CLR: encoder 2 = value, encoder 3 = page nav
-    CRGB indicatorColor = currentMenuParentTextColor();
-    Encoder[0].writeRGBCode(0x000000);
-    Encoder[1].writeRGBCode(0x000000);
-    Encoder[2].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  } else {
-    // Default: encoder 4 ring matches submenu text color
-    CRGB indicatorColor = currentMenuParentTextColor();
-    Encoder[0].writeRGBCode(0x000000); // Black (no indicator)
-    Encoder[1].writeRGBCode(0x000000); // Black (no indicator)
-    Encoder[2].writeRGBCode(0x000000); // Black (no indicator)
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  }
-
-  // Draw the main setting status
-  drawMainSettingStatus(mainSetting);
-  
-  // Draw additional features if this page has them
-  if (currentPageInfo->hasAdditionalFeatures) {
-    drawAdditionalFeatures(mainSetting);
-  }
-
-  // FastLED.setBrightness(ledBrightness);
-  FastLEDshow();
-
-  lastRenderedRecsPage = pageIndex;
-  lastRenderedRecsSetting = mainSetting;
-  }
-
-  // Handle page navigation with encoder 3
-  static int lastRecsPagePosition = -1;
-  static bool recsMenuFirstEnter = true;
-  
-  // Reset tracking when entering submenu (currentRecsPage is 0 and mode pos doesn't match)
-  if (currentRecsPage == 0 && currentMode->pos[3] != 0 && lastRecsPagePosition != 0) {
-    lastRecsPagePosition = -1;
-    recsMenuFirstEnter = true;
-  }
-  
-  if (recsMenuFirstEnter) {
-    Encoder[3].writeCounter((int32_t)currentRecsPage);
-    lastRecsPagePosition = currentRecsPage;
-    recsMenuFirstEnter = false;
-  }
-  
-  ensureEnc3Range(0, (int)(RECS_PAGES_COUNT - 1));
-  
-  if (currentMode->pos[3] != lastRecsPagePosition) {
-    currentRecsPage = currentMode->pos[3];
-    if (currentRecsPage >= RECS_PAGES_COUNT) currentRecsPage = RECS_PAGES_COUNT - 1;
-    if (currentRecsPage < 0) currentRecsPage = 0;
-    lastRecsPagePosition = currentRecsPage;
-  }
-  
-  // Handle encoder changes for pages with adjustable values.
-  const bool didRedraw = handleAdditionalFeatureControls(mainSetting);
-  if (!fullRedraw && didRedraw) {
-    // FastLED.setBrightness(ledBrightness);
-    FastLEDshow();
-  }
-
-  // Mark render dirty on any encoder movement while in submenu.
-  // Skip if controls already redrew this frame (avoids re-I2C RGB on every tick).
-  uint32_t h = hashEncoderPositions(currentMode);
-  if (h != lastPosHash) {
-    if (!didRedraw) menuRequestFullRedraw();
-    lastPosHash = h;
-  }
-}
-
-FLASHMEM void showMidiMenu() {
-  static uint32_t lastPosHash = 0;
-  // Redraw only when page/setting changes (or a value changed).
-  int pageIndex = currentMidiPage;
-  MenuPage* currentPageInfo = &midiPages[pageIndex];
-  int mainSetting = currentPageInfo->mainSetting;
-
-  static int lastRenderedMidiPage = -1;
-  static int lastRenderedMidiSetting = -1;
-  const bool fullRedraw = takeMenuForceFullRedraw() || (pageIndex != lastRenderedMidiPage) || (mainSetting != lastRenderedMidiSetting);
-
-  if (fullRedraw) {
-    FastLEDclear();
-
-  // Submenu page-nav indicator (encoder 4)
-  drawLargeIndicatorCustom(currentMenuParentTextColor(), 4);
-
-  // Get current page info
-  // (pageIndex/currentPageInfo already computed above)
-  
-  // Draw page indicator as a line at y=maxY (right-aligned)
-  // Match the parent menu color (MIDI).
-  const CRGB parent = currentMenuParentTextColor();
-  const CRGB parentDim = dimIconColorFromText(parent);
-  int startX = (int)maxX - MIDI_PAGES_COUNT + 1;
-  if (startX < 1) startX = 1;
-  for (int i = 0; i < MIDI_PAGES_COUNT; i++) {
-    CRGB indicatorColor = (i == pageIndex) ? parent : parentDim;
-    light(startX + i, maxY, indicatorColor);
-  }
-
-  // Handle the main setting for this page
-  // (mainSetting already computed above)
-  
-  // MIDI: encoder 2 = value on CH/TRAN/SEND/RCVE/CLMP/SIDE; enc1+2 = SYNC;
-  // PPQN: enc1=width, enc2=STOP/CONT, enc3=OFF/rate (click=POL); enc4 = page nav
-  CRGB indicatorColor = currentMenuParentTextColor();
-  const bool midiValuePage = (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 || mainSetting == 44 || mainSetting == 51 || mainSetting == 45 || mainSetting == 50 || mainSetting == 58 || mainSetting == 59 || mainSetting == 60);
-  Encoder[0].writeRGBCode(0x000000);
-  if (mainSetting == 50) {
-    extern bool getPulseClockPolarityPositive();
-    extern bool getPulseClockStopWithPlay();
-    const bool polPos = getPulseClockPolarityPositive();
-    const bool stopPlay = getPulseClockStopWithPlay();
-    Encoder[0].writeRGBCode(0xFFFFFF);
-    Encoder[1].writeRGBCode(stopPlay ? 0xFF0000 : 0x00FF00);
-    Encoder[2].writeRGBCode(polPos ? 0x00FF00 : 0xFF0000);
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  } else if (mainSetting == 45) {
-    Encoder[1].writeRGBCode(0xFFFF00);
-    Encoder[2].writeRGBCode(0xFFFFFF);
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  } else if (mainSetting == 59) {
-    extern bool getAnalogInPolarityPositive();
-    Encoder[0].writeRGBCode(0xFFFFFF);
-    Encoder[1].writeRGBCode(0x000000);
-    Encoder[2].writeRGBCode(getAnalogInPolarityPositive() ? 0x00FF00 : 0xFF0000);
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  } else {
-    Encoder[1].writeRGBCode(mainSetting == 45 ? (indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
-    Encoder[2].writeRGBCode(midiValuePage ? (indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
-    Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-  }
-
-  // Draw the main setting status
-  drawMainSettingStatus(mainSetting);
-  
-  // Draw additional features if this page has them
-  if (currentPageInfo->hasAdditionalFeatures) {
-    drawAdditionalFeatures(mainSetting);
-  }
-
-  // FastLED.setBrightness(ledBrightness);
-  FastLEDshow();
-
-  lastRenderedMidiPage = pageIndex;
-  lastRenderedMidiSetting = mainSetting;
-  }
-
-  // Handle page navigation with encoder 4
-  static int lastMidiPagePosition = -1;
-  static bool midiMenuFirstEnter = true;
-  
-  // Reset tracking when entering submenu (currentMidiPage is 0 and mode pos doesn't match)
-  if (currentMidiPage == 0 && currentMode->pos[3] != 0 && lastMidiPagePosition != 0) {
-    lastMidiPagePosition = -1;
-    midiMenuFirstEnter = true;
-  }
-  
-  if (midiMenuFirstEnter) {
-    Encoder[3].writeCounter((int32_t)currentMidiPage);
-    lastMidiPagePosition = currentMidiPage;
-    midiMenuFirstEnter = false;
-  }
-  
-  ensureEnc3Range(0, (int)(MIDI_PAGES_COUNT - 1));
-  
-  if (currentMode->pos[3] != lastMidiPagePosition) {
-    currentMidiPage = currentMode->pos[3];
-    if (currentMidiPage >= MIDI_PAGES_COUNT) currentMidiPage = MIDI_PAGES_COUNT - 1;
-    if (currentMidiPage < 0) currentMidiPage = 0;
-    lastMidiPagePosition = currentMidiPage;
-  }
-  
-  // Handle encoder changes for pages with adjustable values.
-  const bool didRedraw = handleAdditionalFeatureControls(mainSetting);
-  if (!fullRedraw && didRedraw) {
-    // FastLED.setBrightness(ledBrightness);
-    FastLEDshow();
-  }
-
-  // Mark render dirty on any encoder movement while in submenu.
-  // Skip if controls already redrew this frame (avoids re-I2C RGB on every tick).
-  uint32_t h = hashEncoderPositions(currentMode);
-  if (h != lastPosHash) {
-    if (!didRedraw) menuRequestFullRedraw();
-    lastPosHash = h;
-  }
-}
+// --- Unified submenu helpers & renderer (replaces 5 duplicated show*Menu functions) ---
 
 static bool previewModeLabelVisible = false;
 static unsigned long previewModeLabelChangedAt = 0;
 static constexpr unsigned long PREVIEW_MODE_LABEL_MS = 2500;
 static uint8_t g_mainVolFocus = 2; // 1 = encoder 2 PREV, 2 = encoder 3 MAIN
 
-FLASHMEM void showVolMenu() {
-  static uint32_t lastPosHash = 0;
-  // Redraw only when page/setting changes (or a value changed).
-  int pageIndex = currentVolPage;
-  MenuPage* currentPageInfo = &volPages[pageIndex];
-  int mainSetting = currentPageInfo->mainSetting;
+enum SubmenuKind : uint8_t {
+  SUBMENU_LOOK = 0,
+  SUBMENU_RECS = 1,
+  SUBMENU_MIDI = 2,
+  SUBMENU_VOL  = 3,
+  SUBMENU_ETC  = 4,
+  SUBMENU_COUNT = 5
+};
 
-  static int lastRenderedVolPage = -1;
-  static int lastRenderedVolSetting = -1;
-  bool fullRedraw = takeMenuForceFullRedraw() || (pageIndex != lastRenderedVolPage) || (mainSetting != lastRenderedVolSetting);
-  if (mainSetting == 29 && previewModeLabelVisible &&
-      millis() - previewModeLabelChangedAt >= PREVIEW_MODE_LABEL_MS) {
-    previewModeLabelVisible = false;
-    fullRedraw = true;
-  }
-  if (mainSetting != 29 || pageIndex != lastRenderedVolPage || mainSetting != lastRenderedVolSetting) {
-    previewModeLabelVisible = false;
-  }
+FLASHMEM void clearAllSubmenus() {
+  inLookSubmenu = false;
+  inRecsSubmenu = false;
+  inMidiSubmenu = false;
+  inVolSubmenu  = false;
+  inEtcSubmenu  = false;
+}
 
-  if (fullRedraw) {
-    FastLEDclear();
+FLASHMEM bool inAnySubmenu() {
+  return inLookSubmenu || inRecsSubmenu || inMidiSubmenu || inVolSubmenu || inEtcSubmenu;
+}
 
-  // VOL submenu: page-nav indicator should always match VOL text color (e.g. "MAIN")
-  drawLargeIndicatorCustom(currentMenuParentTextColor(), 4);
+// Exits whichever submenu is active, restores parent main-menu page, and returns true if one was active.
+FLASHMEM bool exitActiveSubmenuToParentPage() {
+  if (!inAnySubmenu()) return false;
+  int parentPage = 0;
+  if (inLookSubmenu) parentPage = 5;
+  else if (inRecsSubmenu) parentPage = 6;
+  else if (inMidiSubmenu) parentPage = 7;
+  else if (inVolSubmenu) parentPage = 4;
+  else if (inEtcSubmenu) parentPage = systemMenuParentPage();
+  clearAllSubmenus();
+  currentMenuPage = parentPage;
+  menu.pos[3] = parentPage;
+  if (currentMode) currentMode->pos[3] = parentPage;
+  Encoder[3].writeCounter((int32_t)parentPage);
+  return true;
+}
 
-  // Get current page info
-  // (pageIndex/currentPageInfo already computed above)
-  
-  // Draw page indicator as a line at y=maxY (right-aligned)
-  // Match the parent menu color (VOL).
-  const CRGB parent = currentMenuParentTextColor();
+static inline uint32_t rgbToU32(CRGB c) {
+  return ((uint32_t)c.r << 16) | ((uint32_t)c.g << 8) | (uint32_t)c.b;
+}
+
+FLASHMEM static void drawSubmenuPageBar(int pageCount, int pageIndex, CRGB parent) {
   const CRGB parentDim = dimIconColorFromText(parent);
-  int startX = (int)maxX - VOL_PAGES_COUNT + 1;
+  int startX = (int)maxX - pageCount + 1;
   if (startX < 1) startX = 1;
-  for (int i = 0; i < VOL_PAGES_COUNT; i++) {
-    CRGB indicatorColor = (i == pageIndex) ? parent : parentDim;
-    light(startX + i, maxY, indicatorColor);
-  }
-
-  // Handle the main setting for this page
-  // (mainSetting already computed above)
-  
-  // VOL: encoder 3 = value on SPKR; GAIN uses enc1–3
-  CRGB indicatorColor = currentMenuParentTextColor();
-  const bool volGainPage = (mainSetting == 53);
-  const bool volValuePage = (mainSetting == 43);
-  const bool volMainPage = (mainSetting == 27);
-  Encoder[0].writeRGBCode(volGainPage ? 0x00C8C8 : 0x000000); // 1-4 cyan
-  Encoder[1].writeRGBCode(volGainPage ? 0xC86400 : (volMainPage ? 0x00FF00 : 0x000000));
-  if (volGainPage) {
-    Encoder[2].writeRGBCode(g_gainEnc3IsAll ? 0x00FF00 : 0xC828C8); // ALL green / SYN magenta
-  } else if (volMainPage) {
-    Encoder[2].writeRGBCode(0xFF8000);
-  } else {
-    Encoder[2].writeRGBCode(volValuePage ? (indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
-  }
-  Encoder[3].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-
-  // Draw the main setting status
-  drawMainSettingStatus(mainSetting);
-  
-  // Draw additional features if this page has them
-  if (currentPageInfo->hasAdditionalFeatures) {
-    drawAdditionalFeatures(mainSetting);
-  }
-
-  // FastLED.setBrightness(ledBrightness);
-  FastLEDshow();
-
-  lastRenderedVolPage = pageIndex;
-  lastRenderedVolSetting = mainSetting;
-  }
-
-  // Handle page navigation with encoder 3
-  static int lastVolPagePosition = -1;
-  static bool volMenuFirstEnter = true;
-  
-  // Reset tracking when entering submenu (currentVolPage is 0 and mode pos doesn't match)
-  if (currentVolPage == 0 && currentMode->pos[3] != 0 && lastVolPagePosition != 0) {
-    lastVolPagePosition = -1;
-    volMenuFirstEnter = true;
-  }
-  
-  if (volMenuFirstEnter) {
-    Encoder[3].writeCounter((int32_t)currentVolPage);
-    lastVolPagePosition = currentVolPage;
-    volMenuFirstEnter = false;
-  }
-  
-  ensureEnc3Range(0, (int)(VOL_PAGES_COUNT - 1));
-  
-  if (currentMode->pos[3] != lastVolPagePosition) {
-    currentVolPage = currentMode->pos[3];
-    if (currentVolPage >= VOL_PAGES_COUNT) currentVolPage = VOL_PAGES_COUNT - 1;
-    if (currentVolPage < 0) currentVolPage = 0;
-    lastVolPagePosition = currentVolPage;
-  }
-  
-  // Handle encoder changes for pages with adjustable values.
-  const bool didRedraw = handleAdditionalFeatureControls(mainSetting);
-  if (!fullRedraw && didRedraw) {
-    // FastLED.setBrightness(ledBrightness);
-    FastLEDshow();
-  }
-
-  // Mark render dirty on any encoder movement while in submenu.
-  // Skip if controls already redrew this frame (GAIN used to double-redraw + re-I2C).
-  uint32_t h = hashEncoderPositions(currentMode);
-  if (h != lastPosHash) {
-    if (!didRedraw) menuRequestFullRedraw();
-    lastPosHash = h;
+  for (int i = 0; i < pageCount; i++) {
+    light(startX + i, maxY, (i == pageIndex) ? parent : parentDim);
   }
 }
 
-FLASHMEM void showEtcMenu() {
-  static uint32_t lastPosHash = 0;
-  // Redraw only when page/setting changes, except INFO which animates continuously.
-  const int pageCount = activeSystemPageCount();
-  int pageIndex = constrain(currentEtcPage, 0, pageCount - 1);
-  MenuPage* currentPageInfo = &activeSystemPages()[pageIndex];
-  int mainSetting = currentPageInfo->mainSetting;
-
-  static int lastRenderedEtcPage = -1;
-  static int lastRenderedEtcSetting = -1;
-  bool fullRedraw = (pageIndex != lastRenderedEtcPage) || (mainSetting != lastRenderedEtcSetting);
-  if (takeMenuForceFullRedraw()) fullRedraw = true;
-  if (mainSetting == 39) fullRedraw = true;  // INFO animates
-  // RAM (52): live audio/reverb/free dashboard
-  if (mainSetting == 52) {
-    static elapsedMillis ramMenuRedraw;
-    if (ramMenuRedraw >= 200) {
-      ramMenuRedraw = 0;
-      fullRedraw = true;
-    }
+FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSetting, int pageIndex, CRGB parent) {
+  const uint32_t parentRgb = rgbToU32(parent);
+  if (kind != SUBMENU_ETC) {
+    drawLargeIndicatorCustom(parent, 4);
   }
-  if (mainSetting == 49) {
-    // SCON: refresh when the host link flips between WAIT and OK
-    extern bool sdSerialServerClientConnected();
-    static bool lastSdClient = false;
-    bool nowClient = sdSerialServerClientConnected();
-    if (nowClient != lastSdClient) {
-      lastSdClient = nowClient;
-      fullRedraw = true;
-    }
-  }
-  // BATT (42): redraw every 200 ms for live updates
-  if (mainSetting == 42) {
-    static elapsedMillis battMenuRedraw;
-    if (battMenuRedraw >= 200) {
-      battMenuRedraw = 0;
-      fullRedraw = true;
-    }
+  if (kind == SUBMENU_RECS && mainSetting == 4) {
+    drawText("INPT", 2, 10, menuTextColorFromCol(7));
   }
 
-  if (fullRedraw) {
-    FastLEDclear();
-
-    // Draw page indicator as a line at y=maxY (right-aligned)
-    // Match the parent menu color (ETC).
-    const CRGB parent = currentMenuParentTextColor();
-    const CRGB parentDim = dimIconColorFromText(parent);
-    int startX = (int)maxX - pageCount + 1;
-    if (startX < 1) startX = 1;
-    for (int i = 0; i < pageCount; i++) {
-      CRGB indicatorColor = (i == pageIndex) ? parent : parentDim;
-      light(startX + i, maxY, indicatorColor);
+  switch (kind) {
+    case SUBMENU_LOOK: {
+      const bool playValuePage = (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
+          mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
+          mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 47 ||
+          mainSetting == 54 || mainSetting == 68 || mainSetting == 71);
+      Encoder[0].writeRGBCode(0x000000);
+      Encoder[1].writeRGBCode(0x000000);
+      Encoder[2].writeRGBCode(playValuePage ? parentRgb : 0x000000);
+      Encoder[3].writeRGBCode(parentRgb);
+      break;
     }
-
-    // Indicators / encoder ring colors
-    // For AUTO (mainSetting 15): encoder(0) is the green "generate" trigger; no blue exit indicator on encoder(3).
-    // Otherwise keep ETC parent-colored encoder(3) ring (page nav).
-    // Cache RGB: INFO/RAM/BATT force fullRedraw periodically — repeating identical
-    // Duppa writes every frame stalls while playing.
-    static uint32_t lastEtcRGB[4] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
-    static int lastEtcRgbPage = -1;
-    if (pageIndex != lastEtcRgbPage) {
-      for (int i = 0; i < 4; i++) lastEtcRGB[i] = 0xFFFFFFFFu;
-      lastEtcRgbPage = pageIndex;
+    case SUBMENU_RECS: {
+      const bool recsValuePage = (mainSetting == 11 || mainSetting == 4 || mainSetting == 12 || mainSetting == 64);
+      Encoder[0].writeRGBCode(0x000000);
+      Encoder[1].writeRGBCode(0x000000);
+      Encoder[2].writeRGBCode(recsValuePage ? parentRgb : 0x000000);
+      Encoder[3].writeRGBCode(parentRgb);
+      break;
     }
-    auto setEtcRGB = [&](int enc, uint32_t rgb) {
-      if (enc < 0 || enc > 3) return;
-      if (lastEtcRGB[enc] == rgb) return;
-      lastEtcRGB[enc] = rgb;
-      Encoder[enc].writeRGBCode(rgb);
-    };
-    if (mainSetting == 15) {
-      drawMenuIndicator('L', 'G', 1, false, false);  // Encoder(0): Large Green (generate)
-      // Keep encoder(1)/(2) indicators from AI page itself (drawMainSettingStatus/drawAdditionalFeatures)
-      setEtcRGB(0, 0x00FF00);
-      CRGB y = getIndicatorColor('Y');
-      CRGB w = getIndicatorColor('W');
-      setEtcRGB(1, (uint32_t)y.r << 16 | (uint32_t)y.g << 8 | y.b);
-      setEtcRGB(2, (uint32_t)w.r << 16 | (uint32_t)w.g << 8 | w.b);
-      // Page-nav indicator (encoder 4) should always match ETC text color (e.g. "RSET")
-      {
-        CRGB c = currentMenuParentTextColor();
-        drawLargeIndicatorCustom(c, 4);
-        // drawLargeIndicatorCustom writes RGB — re-cache so later frames skip
-        lastEtcRGB[3] = (uint32_t)c.r << 16 | (uint32_t)c.g << 8 | c.b;
+    case SUBMENU_MIDI: {
+      const bool midiValuePage = (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 ||
+          mainSetting == 44 || mainSetting == 51 || mainSetting == 45 || mainSetting == 50 ||
+          mainSetting == 58 || mainSetting == 59 || mainSetting == 60);
+      Encoder[0].writeRGBCode(0x000000);
+      if (mainSetting == 50) {
+        extern bool getPulseClockPolarityPositive();
+        extern bool getPulseClockStopWithPlay();
+        Encoder[0].writeRGBCode(0xFFFFFF);
+        Encoder[1].writeRGBCode(getPulseClockStopWithPlay() ? 0xFF0000 : 0x00FF00);
+        Encoder[2].writeRGBCode(getPulseClockPolarityPositive() ? 0x00FF00 : 0xFF0000);
+      } else if (mainSetting == 45) {
+        Encoder[1].writeRGBCode(0xFFFF00);
+        Encoder[2].writeRGBCode(0xFFFFFF);
+      } else if (mainSetting == 59) {
+        extern bool getAnalogInPolarityPositive();
+        Encoder[0].writeRGBCode(0xFFFFFF);
+        Encoder[1].writeRGBCode(0x000000);
+        Encoder[2].writeRGBCode(getAnalogInPolarityPositive() ? 0x00FF00 : 0xFF0000);
+      } else {
+        Encoder[1].writeRGBCode(0x000000);
+        Encoder[2].writeRGBCode(midiValuePage ? parentRgb : 0x000000);
       }
-    } else {
-      // ETC submenu: encoder 3 = value on RSET(16), LGHT(40), COLR(41), CHLD(48), RAM(52), FIRE(55), IMG(56), EYES(57)
-      CRGB indicatorColor = currentMenuParentTextColor();
-      const bool etcValuePage =
-          (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 ||
-           mainSetting == 24 || mainSetting == 32 || mainSetting == 36 || mainSetting == 46 || mainSetting == 54 || mainSetting == 63 || mainSetting == 16 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 ||
-           mainSetting == 52 || mainSetting == 55 || mainSetting == 56 ||
-           mainSetting == 57 || mainSetting == 65);
-      // Matrix chrome without I2C; rings via cache
-      {
+      Encoder[3].writeRGBCode(parentRgb);
+      break;
+    }
+    case SUBMENU_VOL: {
+      const bool volGainPage = (mainSetting == 53);
+      const bool volValuePage = (mainSetting == 43);
+      const bool volMainPage = (mainSetting == 27);
+      Encoder[0].writeRGBCode(volGainPage ? 0x00C8C8 : 0x000000);
+      Encoder[1].writeRGBCode(volGainPage ? 0xC86400 : (volMainPage ? 0x00FF00 : 0x000000));
+      if (volGainPage) {
+        Encoder[2].writeRGBCode(g_gainEnc3IsAll ? 0x00FF00 : 0xC828C8);
+      } else if (volMainPage) {
+        Encoder[2].writeRGBCode(0xFF8000);
+      } else {
+        Encoder[2].writeRGBCode(volValuePage ? parentRgb : 0x000000);
+      }
+      Encoder[3].writeRGBCode(parentRgb);
+      break;
+    }
+    case SUBMENU_ETC: {
+      // Cache RGB writes: INFO/RAM/BATT force periodic redraws and repeating identical
+      // Duppa writes every frame stalls while playing.
+      static uint32_t lastEtcRGB[4] = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
+      static int lastEtcRgbPage = -1;
+      if (pageIndex != lastEtcRgbPage) {
+        for (int i = 0; i < 4; i++) lastEtcRGB[i] = 0xFFFFFFFFu;
+        lastEtcRgbPage = pageIndex;
+      }
+      auto setEtcRGB = [&](int enc, uint32_t rgb) {
+        if (enc < 0 || enc > 3 || lastEtcRGB[enc] == rgb) return;
+        lastEtcRGB[enc] = rgb;
+        Encoder[enc].writeRGBCode(rgb);
+      };
+      if (mainSetting == 15) {
+        drawMenuIndicator('L', 'G', 1, false, false);
+        setEtcRGB(0, 0x00FF00);
+        setEtcRGB(1, rgbToU32(getIndicatorColor('Y')));
+        setEtcRGB(2, rgbToU32(getIndicatorColor('W')));
+        drawLargeIndicatorCustom(parent, 4);
+        lastEtcRGB[3] = parentRgb;
+      } else {
+        const bool etcValuePage =
+            (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 ||
+             mainSetting == 24 || mainSetting == 32 || mainSetting == 36 || mainSetting == 46 ||
+             mainSetting == 54 || mainSetting == 63 || mainSetting == 16 || mainSetting == 40 ||
+             mainSetting == 41 || mainSetting == 48 || mainSetting == 52 || mainSetting == 55 ||
+             mainSetting == 56 || mainSetting == 57 || mainSetting == 65);
         extern void getIndicatorXPositions(int encoderNum, int &x1, int &x2, int &x3);
         extern int ledModules;
         int x1, x2, x3;
         getIndicatorXPositions(4, x1, x2, x3);
         const bool isWide = (ledModules == 2 && maxX > 16);
         const int x4 = isWide ? min((int)maxX, x3 + 1) : x3;
-        light(x1, 1, indicatorColor);
-        light(x2, 1, indicatorColor);
-        light(x3, 1, indicatorColor);
-        if (isWide) light(x4, 1, indicatorColor);
+        light(x1, 1, parent);
+        light(x2, 1, parent);
+        light(x3, 1, parent);
+        if (isWide) light(x4, 1, parent);
+        if (mainSetting == 40) {
+          const CRGB colours[] = {
+            getLedStripEnabled() ? UI_GREEN : UI_RED,
+            UI_YELLOW,
+            getLedStripMixEnabled() ? UI_CYAN : UI_RED
+          };
+          for (int i = 0; i < 3; ++i) setEtcRGB(i, rgbToU32(colours[i]));
+        } else {
+          setEtcRGB(0, 0x000000);
+          setEtcRGB(1, 0x000000);
+          setEtcRGB(2, etcValuePage ? parentRgb : 0x000000);
+        }
+        setEtcRGB(3, parentRgb);
       }
-      if(mainSetting==40){
-        const CRGB colours[]={getLedStripEnabled()?UI_GREEN:UI_RED,UI_YELLOW,getLedStripMixEnabled()?UI_CYAN:UI_RED};
-        for(int i=0;i<3;++i)setEtcRGB(i,(uint32_t)colours[i].r<<16|(uint32_t)colours[i].g<<8|colours[i].b);
-      }else{
-      setEtcRGB(0, 0x000000);
-      setEtcRGB(1, 0x000000);
-      setEtcRGB(2, etcValuePage ? ((uint32_t)indicatorColor.r << 16 | (uint32_t)indicatorColor.g << 8 | indicatorColor.b) : 0x000000);
-      }
-      setEtcRGB(3, (uint32_t)indicatorColor.r << 16 | (uint32_t)indicatorColor.g << 8 | indicatorColor.b);
+      break;
     }
+    default: break;
+  }
+}
 
+FLASHMEM static void showSubmenu(SubmenuKind kind) {
+  struct SubmenuUiState {
+    uint32_t lastPosHash = 0;
+    int lastRenderedPage = -1;
+    int lastRenderedSetting = -1;
+    int lastPagePosition = -1;
+    bool firstEnter = true;
+  };
+  static SubmenuUiState ui[SUBMENU_COUNT];
+  SubmenuUiState &st = ui[kind];
+
+  MenuPage *pages = nullptr;
+  int pageCount = 0;
+  int *pagePtr = nullptr;
+  switch (kind) {
+    case SUBMENU_LOOK: pages = lookPages; pageCount = LOOK_PAGES_COUNT; pagePtr = &currentLookPage; break;
+    case SUBMENU_RECS: pages = recsPages; pageCount = RECS_PAGES_COUNT; pagePtr = &currentRecsPage; break;
+    case SUBMENU_MIDI: pages = midiPages; pageCount = MIDI_PAGES_COUNT; pagePtr = &currentMidiPage; break;
+    case SUBMENU_VOL:  pages = volPages;  pageCount = VOL_PAGES_COUNT;  pagePtr = &currentVolPage;  break;
+    case SUBMENU_ETC:  pages = activeSystemPages(); pageCount = activeSystemPageCount(); pagePtr = &currentEtcPage; break;
+    default: return;
+  }
+
+  int pageIndex = constrain(*pagePtr, 0, pageCount - 1);
+  MenuPage *currentPageInfo = &pages[pageIndex];
+  int mainSetting = currentPageInfo->mainSetting;
+
+  bool fullRedraw = takeMenuForceFullRedraw() || (pageIndex != st.lastRenderedPage) || (mainSetting != st.lastRenderedSetting);
+
+  if (kind == SUBMENU_VOL) {
+    if (mainSetting == 29 && previewModeLabelVisible &&
+        millis() - previewModeLabelChangedAt >= PREVIEW_MODE_LABEL_MS) {
+      previewModeLabelVisible = false;
+      fullRedraw = true;
+    }
+    if (mainSetting != 29 || pageIndex != st.lastRenderedPage || mainSetting != st.lastRenderedSetting) {
+      previewModeLabelVisible = false;
+    }
+  } else if (kind == SUBMENU_ETC) {
+    if (mainSetting == 39) fullRedraw = true;  // INFO animates
+    if (mainSetting == 52) {
+      static elapsedMillis ramMenuRedraw;
+      if (ramMenuRedraw >= 200) { ramMenuRedraw = 0; fullRedraw = true; }
+    }
+    if (mainSetting == 49) {
+      extern bool sdSerialServerClientConnected();
+      static bool lastSdClient = false;
+      bool nowClient = sdSerialServerClientConnected();
+      if (nowClient != lastSdClient) { lastSdClient = nowClient; fullRedraw = true; }
+    }
+    if (mainSetting == 42) {
+      static elapsedMillis battMenuRedraw;
+      if (battMenuRedraw >= 200) { battMenuRedraw = 0; fullRedraw = true; }
+    }
+  }
+
+  if (fullRedraw) {
+    FastLEDclear();
+    const CRGB parent = currentMenuParentTextColor();
+    drawSubmenuPageBar(pageCount, pageIndex, parent);
+    applySubmenuChromeAndRings(kind, mainSetting, pageIndex, parent);
     drawMainSettingStatus(mainSetting);
     if (currentPageInfo->hasAdditionalFeatures) {
       drawAdditionalFeatures(mainSetting);
     }
-
-    // FastLED.setBrightness(ledBrightness);
     FastLEDshow();
-
-    lastRenderedEtcPage = pageIndex;
-    lastRenderedEtcSetting = mainSetting;
+    st.lastRenderedPage = pageIndex;
+    st.lastRenderedSetting = mainSetting;
   }
 
   // Handle page navigation with encoder 3
-  static int lastEtcPagePosition = -1;
-  static bool etcMenuFirstEnter = true;
-  
-  // Reset tracking when entering submenu (currentEtcPage is 0 and mode pos doesn't match)
-  if (currentEtcPage == 0 && currentMode->pos[3] != 0 && lastEtcPagePosition != 0) {
-    lastEtcPagePosition = -1;
-    etcMenuFirstEnter = true;
+  if (*pagePtr == 0 && currentMode->pos[3] != 0 && st.lastPagePosition != 0) {
+    st.lastPagePosition = -1;
+    st.firstEnter = true;
   }
-  
-  if (etcMenuFirstEnter) {
-    Encoder[3].writeCounter((int32_t)currentEtcPage);
-    lastEtcPagePosition = currentEtcPage;
-    etcMenuFirstEnter = false;
+  if (st.firstEnter) {
+    Encoder[3].writeCounter((int32_t)(*pagePtr));
+    st.lastPagePosition = *pagePtr;
+    st.firstEnter = false;
   }
-  
-  ensureEnc3Range(0, (int)(pageCount - 1));
-  if (currentMode->pos[3] != lastEtcPagePosition) {
-    currentEtcPage = currentMode->pos[3];
-    if (currentEtcPage >= pageCount) currentEtcPage = pageCount - 1;
-    if (currentEtcPage < 0) currentEtcPage = 0;
-    lastEtcPagePosition = currentEtcPage;
+  ensureEnc3Range(0, pageCount - 1);
+  if ((int)currentMode->pos[3] != st.lastPagePosition) {
+    *pagePtr = constrain((int)currentMode->pos[3], 0, pageCount - 1);
+    st.lastPagePosition = *pagePtr;
   }
 
   const bool didRedraw = handleAdditionalFeatureControls(mainSetting);
   if (!fullRedraw && didRedraw) {
-    // FastLED.setBrightness(ledBrightness);
     FastLEDshow();
   }
 
-  // Mark render dirty on any encoder movement while in submenu (except INFO which animates).
-  // Skip if controls already redrew this frame (avoids re-I2C RGB on every tick).
-  if (mainSetting != 39) {
+  if (!(kind == SUBMENU_ETC && mainSetting == 39)) {
     uint32_t h = hashEncoderPositions(currentMode);
-    if (h != lastPosHash) {
+    if (h != st.lastPosHash) {
       if (!didRedraw) menuRequestFullRedraw();
-      lastPosHash = h;
+      st.lastPosHash = h;
     }
   }
+}
+
+FLASHMEM void showActiveMenu() {
+  if (inLookSubmenu)      showSubmenu(SUBMENU_LOOK);
+  else if (inRecsSubmenu) showSubmenu(SUBMENU_RECS);
+  else if (inMidiSubmenu) showSubmenu(SUBMENU_MIDI);
+  else if (inVolSubmenu)  showSubmenu(SUBMENU_VOL);
+  else if (inEtcSubmenu)  showSubmenu(SUBMENU_ETC);
+  else                    showMenu();
 }
 
 static inline CRGB dimIconColorFromText(CRGB textColor) {

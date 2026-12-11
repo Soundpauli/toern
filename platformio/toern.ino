@@ -2430,16 +2430,7 @@ void refreshCtrlEncoderConfig() {
 
 // After a RAM pattern exchange, show the grid. Skip the SD OK page.
 void showDrawAfterPatternTransfer() {
-  extern bool inLookSubmenu;
-  extern bool inRecsSubmenu;
-  extern bool inMidiSubmenu;
-  extern bool inVolSubmenu;
-  extern bool inEtcSubmenu;
-  inLookSubmenu = false;
-  inRecsSubmenu = false;
-  inMidiSubmenu = false;
-  inVolSubmenu = false;
-  inEtcSubmenu = false;
+  clearAllSubmenus();
   if (currentMode == &draw) {
     applyDrawSingleYEncoderLimits();
     return;
@@ -3234,38 +3225,17 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
   }
 
   if (currentMode == &menu && match_buttons(currentButtonStates, 1, 0, 0, 0)) {  // "1000"
-    extern bool inLookSubmenu;
-    extern bool inRecsSubmenu;
-    extern bool inMidiSubmenu;
-    extern bool inVolSubmenu;
     extern bool inEtcSubmenu;
     extern bool menuEnteredFromSingleMode;
 
     // If in any submenu, exit directly to draw/single (not to parent), restoring previous mode
-    if (inLookSubmenu || inRecsSubmenu || inMidiSubmenu || inVolSubmenu || inEtcSubmenu) {
+    if (inAnySubmenu()) {
       // ETC submenu on AUTO (mainSetting 15): encoder(0) press should start generation (not exit)
-      if (inEtcSubmenu) {
-        extern int getCurrentMenuMainSetting();
-        int etcSetting = getCurrentMenuMainSetting();
-        if (etcSetting == 15) {
-          switchMenu(15);  // AUTO generate
-          return;
-        }
+      if (inEtcSubmenu && getCurrentMenuMainSetting() == 15) {
+        switchMenu(15);  // AUTO generate
+        return;
       }
-      int parentPage = 0;
-      if (inLookSubmenu) parentPage = 5;
-      else if (inRecsSubmenu) parentPage = 6;
-      else if (inMidiSubmenu) parentPage = 7;
-      else if (inVolSubmenu) parentPage = 4;
-      else if (inEtcSubmenu) { extern int systemMenuParentPage(); parentPage = systemMenuParentPage(); }
-      inLookSubmenu = false;
-      inRecsSubmenu = false;
-      inMidiSubmenu = false;
-      inVolSubmenu = false;
-      inEtcSubmenu = false;
-      currentMenuPage = parentPage;
-      currentMode->pos[3] = parentPage;
-      Encoder[3].writeCounter((int32_t)parentPage);
+      exitActiveSubmenuToParentPage();
       if (menuEnteredFromSingleMode) {
         extern bool imageMode;
         if (imageMode) {
@@ -6465,33 +6435,8 @@ void checkButtons() {
 }
 
 void exitMenuFromTouchInput() {
-  extern bool inLookSubmenu;
-  extern bool inRecsSubmenu;
-  extern bool inMidiSubmenu;
-  extern bool inVolSubmenu;
-  extern bool inEtcSubmenu;
   extern bool menuEnteredFromSingleMode;
-  extern int currentMenuPage;
-
-  // If in any submenu, restore parent page before returning to draw/single.
-  if (inLookSubmenu || inRecsSubmenu || inMidiSubmenu || inVolSubmenu || inEtcSubmenu) {
-    int parentPage = 0;
-    if (inLookSubmenu) parentPage = 5;
-    else if (inRecsSubmenu) parentPage = 6;
-    else if (inMidiSubmenu) parentPage = 7;
-    else if (inVolSubmenu) parentPage = 4;
-    else if (inEtcSubmenu) { extern int systemMenuParentPage(); parentPage = systemMenuParentPage(); }
-
-    inLookSubmenu = false;
-    inRecsSubmenu = false;
-    inMidiSubmenu = false;
-    inVolSubmenu = false;
-    inEtcSubmenu = false;
-
-    currentMenuPage = parentPage;
-    menu.pos[3] = parentPage;
-    Encoder[3].writeCounter((int32_t)parentPage);
-  }
+  exitActiveSubmenuToParentPage();
 
   // On main menu (or after submenu unwind), exit to draw/single based on entry mode.
   if (menuEnteredFromSingleMode && !imageMode) {
@@ -8443,29 +8388,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
   } else if (currentMode == &loadSavePreset) {
     showPresetLoadSave();
   } else if (currentMode == &menu) {
-    extern bool inLookSubmenu;
-    extern bool inRecsSubmenu;
-    extern bool inMidiSubmenu;
-    extern bool inVolSubmenu;
-    extern bool inEtcSubmenu;
-    extern void showLookMenu();
-    extern void showRecsMenu();
-    extern void showMidiMenu();
-    extern void showVolMenu();
-    extern void showEtcMenu();
-    if (inLookSubmenu) {
-      showLookMenu();
-    } else if (inRecsSubmenu) {
-      showRecsMenu();
-    } else if (inMidiSubmenu) {
-      showMidiMenu();
-    } else if (inVolSubmenu) {
-      showVolMenu();
-    } else if (inEtcSubmenu) {
-      showEtcMenu();
-    } else {
-      showMenu();
-    }
+    showActiveMenu();
   } else if (currentMode == &set_SamplePack) {
     showSamplePack();
   } else if (currentMode == &set_Wav) {
