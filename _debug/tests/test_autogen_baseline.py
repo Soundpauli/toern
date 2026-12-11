@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess
 root=Path(__file__).resolve().parents[2]
-p='platformio/toern_helpers.ino'
+p='platformio/toern_generate.ino'
 current=(root/p).read_text();baseline=subprocess.check_output(['git','show',f'9671a48:{p}'],cwd=root,text=True)
 def function(text,name):
  start=text.index(name+'(');start=text.rfind('\n',0,start)+1

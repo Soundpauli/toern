@@ -120,7 +120,7 @@ for body in (preview,load):
     assert body.index('endChannelSampleReload(0)') > body.index('previewFile.read(&sampled[0]')
 assert 'min(LPREVIEW_CHUNK, (size_t)(maxToRead - plen))' in load
 assert 'sdPreviewFade.fadeIn(2);' in function(sample,'static void startSdPreviewNow(')
-assert 'stopSdPreviewForSdAccess();' in function((root/'toern_helpers.ino').read_text(),'FLASHMEM void sampleBrowserRefreshList(')
+assert 'stopSdPreviewForSdAccess();' in function((root/'toern_browser.ino').read_text(),'FLASHMEM void sampleBrowserRefreshList(')
 player=(root/'src'/'play_sd_wav_preview.cpp').read_text()
 open_body=player[player.index('bool AudioPlaySdWavPreview::play(const char *filename)'):player.index('void AudioPlaySdWavPreview::stop(void)')]
 assert open_body.index('SD.open(filename)') < open_body.index('NVIC_DISABLE_IRQ')

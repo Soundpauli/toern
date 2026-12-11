@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess, sys, tempfile
 root=Path(__file__).resolve().parents[2]/'platformio'
 sample=(root/'toern_sample.ino').read_text()
-helpers=(root/'toern_helpers.ino').read_text()
+helpers=(root/'toern_browser.ino').read_text()
 def function(text,signature):
     start=text.index(signature);end=text.index('{',start)+1;depth=1
     while depth:

@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess,tempfile,sys
 root=Path(__file__).resolve().parents[2]/'platformio'
-s=(root/'toern_helpers.ino').read_text();a=s.rindex('FLASHMEM static int autogenReferenceMidi(');b=s.index('{',a)+1;depth=1
+s=(root/'toern_generate.ino').read_text();a=s.rindex('FLASHMEM static int autogenReferenceMidi(');b=s.index('{',a)+1;depth=1
 while depth:
  depth+=(s[b]=='{')-(s[b]=='}');b+=1
 code=r'''

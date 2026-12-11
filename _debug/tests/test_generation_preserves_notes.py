@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess,tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
-source=(root/'toern_helpers.ino').read_text()
+source=(root/'toern_generate.ino').read_text()
 def function(signature, text=source):
     start=text.index(signature);end=text.index('{',start)+1;depth=1
     while depth:
