@@ -1,0 +1,166 @@
+---
+title: Build an app
+description: A complete minimal app, build instructions, lifecycle callbacks, and capability flags.
+---
+
+# Build an app
+
+Create an independent module under `platformio/apps/`. Keep its UI, icons, controls, state, and behavior in that folder. Include public framework headers rather than private sketch globals or another app's implementation.
+
+```text
+platformio/apps/mypad/
+  app.cpp
+  toern_app_mypad.ino
+  README.md
+```
+
+`app.cpp` makes the entry point a normal C++ translation unit. PlatformIO's existing `apps/**/*.cpp` source filter discovers it automatically:
+
+```cpp title="app.cpp"
+#include "toern_app_mypad.ino"
+```
+
+Unlike the main Arduino sketch, this file does not receive Arduino's generated function prototypes. Define functions before use or declare them in an app-owned header.
+
+## Working example: five sample pads
+
+Encoder 1 sets velocity. Pads 0–4 trigger loaded sample voices 1–5 at their natural pitch. A long press on encoder 4 exits. The app supplies its own label, velocity bar, and last-pad marker. It pauses the sequencer while active and does not change voice volume or filter settings.
+
+```cpp title="toern_app_mypad.ino"
+#include "toern_app_api.h"
+
+#ifndef TOERN_APP_MYPAD
+#define TOERN_APP_MYPAD 1
+#endif
+
+#if TOERN_APP_MYPAD
+static Mode myPadMode = {
+  "MPAD",
+  {1, 0, 0, 0},             // encoder minimums
+  {127, 0, 0, 0},           // encoder maximums
+  {100, 0, 0, 0},           // initial positions
+  {0x00FFFF, 0, 0, 0xFF0000}
+};
+static bool previousTouch[5] = {};
+static int lastPad = 0;
+
+static FLASHMEM void enterPad() {
+  // Avoid triggering a pad that was already held when the app opened.
+  for (int pad = 0; pad < 5; ++pad)
+    previousTouch[pad] = appReadTouch(pad);
+}
+
+static FLASHMEM void touchPad() {
+  for (int pad = 0; pad < 5; ++pad) {
+    const bool held = appReadTouch(pad);
+    if (held && !previousTouch[pad]) {
+      lastPad = pad;
+      const int voice = pad + 1;
+      appPlayVoice(voice, appVoicePitchRow(voice), appGetEncoder(0));
+    }
+    previousTouch[pad] = held;
+  }
+}
+
+static FLASHMEM void buttonPad(const uint8_t states[4]) {
+  if (states[3] == 2) appExitToMenu();
+}
+
+static FLASHMEM void drawPad() {
+  static elapsedMillis frame;
+  if (frame < 33) return;
+  frame = 0;
+  appClearLeds();
+  appDrawText("PAD", 2, 10, UI_CYAN);
+  const int width = 1 + (appGetEncoder(0) - 1)
+      * (appMatrixWidth() - 1) / 126;
+  for (int x = 1; x <= width; ++x) appSetPixel(x, 2, UI_GREEN);
+  appSetPixel(lastPad + 1, 4, UI_WHITE);
+  appShowLeds();
+}
+
+static ToernApp myPadApp = {
+  "MPAD", "MPAD", UI_CYAN, &myPadMode,
+  APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_OWN_TOUCH_PADS
+      | APP_FLAG_SHOW_IN_APPS_MENU,
+  nullptr,       // onLaunch: use the default mode launch
+  nullptr,       // onEnable
+  enterPad,      // onEnter
+  nullptr,       // onExit
+  nullptr,       // onLoop
+  drawPad,       // onDraw
+  buttonPad,     // onButtons
+  nullptr,       // onConsumeButton
+  touchPad,      // onTouches
+  nullptr,       // onAllowFastRecordHold
+  nullptr        // onBackgroundLoop
+};
+TOERN_REGISTER_APP(myPadApp);
+#endif
+```
+
+This example uses existing voice levels and loaded samples; muted, disabled, unloaded, or quiet voices may be inaudible. It triggers on touch-down and lets the sample voice's normal playback/release behavior finish. Add an explicit note-off policy for sustained instruments. It does not automatically resume transport on exit.
+
+## Build and install
+
+From the repository root:
+
+```bash
+# Existing apps disabled; the new module above enables itself by default.
+pio run -d platformio -e teensy41-base
+
+# Flash the connected instrument when ready.
+pio run -d platformio -e teensy41-base -t upload
+```
+
+Open the firmware's APPS launcher and select `MPAD`. `APP_FLAG_SHOW_IN_APPS_MENU` supplies its launcher entry; keep app controls in its folder. This guide adds no separate menu shortcut. For the existing apps, `teensy41` includes all six, `teensy41-base` disables all six, and `teensy41-app-agen`, `-backing`, `-auto`, `-song`, `-touchy`, and `-launchpad` select individual apps. These profiles contain explicit flags for the built-in apps; a custom app needs its own flag if it should also be excluded from a build.
+
+To make a reusable custom profile, extend `env:teensy41-base`, inherit its `build_flags`, and add `-D TOERN_APP_MYPAD=0` or `=1` as needed. Guard the entire implementation, including its registration and companion compilation units, so disabling the app removes its code and state. No app-specific UI code needs to be added to the framework.
+
+Write a README listing controls, APIs, introduced graphics/functions, resources, and build flags. Check [build setup](../contributing/build-setup) and [memory](../contributing/memory) before adding a large engine. Verify the app both alone and in the intended combined profile, then check physical controls/audio on the instrument.
+
+## Mode and app descriptor
+
+`Mode` contains `name`, four unsigned `minValues`, `maxValues`, `pos`, and four `knobcolor` values in `0xRRGGBB`. Encoder APIs operate on the **current** mode. Use nonnegative ranges; convert an encoder position to a signed musical parameter inside your app if necessary.
+
+`ToernApp` starts with `id`, `menuLabel`, `accentColor`, `mode`, and `flags`, followed by the callbacks in the example's order. Use short four-character labels and a unique ID. Both the descriptor and its `Mode` must outlive registration. The registration macro creates a static `ToernAppRegistrar`; do not access hardware in static constructors. Initialize hardware in a lifecycle callback.
+
+Registration requires a non-null ID and at least one of `mode`, `onLaunch`, or `onBackgroundLoop`. Re-registering the same pointer succeeds; duplicate ID strings are not rejected. A headless service can use a null mode, a background callback/flag, and omit the launcher flag.
+
+## Lifecycle callbacks
+
+All callbacks are optional; use `nullptr` for unused fields. Ordinary app callbacks run through foreground/background loop dispatch, not at a fixed frame rate. Rate-limit animation in your app.
+
+| Field / signature | When it runs / responsibility |
+| --- | --- |
+| `void onLaunch()` | Overrides default launching completely. A custom launcher must arrange its own mode/home behavior; the normal `STAY_HOME` launch is skipped |
+| `void onEnable(bool enabled)` | Home-app enable/disable notification. Release persistent state and resources when disabled |
+| `void onEnter()` | Transition into this app's `Mode`; initialize screen/input state |
+| `void onExit()` | Transition away from its mode, including opening a child screen. This is different from disabling a persistent home app |
+| `void onLoop()` | Foreground service work before drawing |
+| `void onDraw()` | Foreground render dispatch; inspect encoders and flush LEDs when a frame is due |
+| `void onButtons(const uint8_t states[4])` | Encoder events: `1` short, `2` long, `9` release. Handle your exit action; the active callback consumes framework button dispatch |
+| `bool onConsumeButton(const uint8_t states[4])` | Home-app fallback when no active app button callback handles the event. Return true to consume, e.g. an entry-hold release |
+| `void onTouches()` | Poll debounced pads with `appReadTouch`. Detect edges yourself. Nonexclusive dispatch also services the shared fill-chord hook |
+| `bool onAllowFastRecordHold(int encoderIndex)` | Whether a hold on encoder 0–3 can arm the shared fast-record gesture; home callback takes precedence |
+| `void onBackgroundLoop()` | Service tick for registered apps with `BACKGROUND_SERVICE`, even when their screen is inactive, whenever the host reaches background dispatch |
+
+Default launch enables a `STAY_HOME` app, disables a different home app as needed, and switches modes. Entering sample/filter screens calls `onExit`; a home app can remain enabled until it returns or is explicitly disabled. Separate foreground cleanup from permanent shutdown when using child screens. Default mode transitions can stop an active performance when entering another app unless that app has `KEEP_PERFORMANCE`.
+
+## Capability flags
+
+Combine flags with `|`. `APP_FLAG_NONE` is zero.
+
+| Flag | Effect |
+| --- | --- |
+| `APP_FLAG_SHOW_IN_APPS_MENU` | Include the app in the APPS launcher. Set for apps with a UI |
+| `APP_FLAG_PAUSE_SEQUENCER` | Pause sequencing and block sequencer/MIDI transport while the app/home app requires it |
+| `APP_FLAG_EXCLUSIVE_LOOP` | Own the foreground path; ordinary sequencer, MIDI-clock, and SD-server servicing is suspended. This is not a separate thread; do not rely on ordinary background dispatch continuing |
+| `APP_FLAG_STAY_HOME` | Keep this app as the return destination from shared sample/filter screens while enabled |
+| `APP_FLAG_OWN_TOUCH_PADS` | Give pads 0–4 to the foreground app and disable normal FN/touch shortcuts |
+| `APP_FLAG_ALLOW_CHILD_SCREENS` | Permit sample/filter child screens even with child lock enabled |
+| `APP_FLAG_MUTE_MAIN_BUS` | Mute the main sequencer mix while foreground; useful with app-owned stereo audio |
+| `APP_FLAG_BACKGROUND_SERVICE` | Opt into `onBackgroundLoop`; the callback must check its own enabled/service state |
+| `APP_FLAG_KEEP_PERFORMANCE` | Allow a settings/editor app to coexist with the currently running performance provider |
+
+For UI and voice functions, continue to the [core API reference](./api-reference). Advanced engines can add a [performance provider](./performance-and-generation) or [controller integration](./controller-api).

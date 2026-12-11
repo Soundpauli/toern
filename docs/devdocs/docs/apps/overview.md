@@ -1,0 +1,65 @@
+---
+title: What apps can do
+description: Available app capabilities, public headers, limitations, and examples.
+---
+
+# Build your own TŒRN app
+
+An app can own its complete screen, graphics, controls, musical behavior, and audio engine while using the framework for hardware input, matrix drawing, voices, transport, and shared sequencer operations. This section documents the public app interfaces in this checkout, including all functions declared in the four service headers below.
+
+Apps are C++ modules compiled into the Teensy firmware. Adding an app requires rebuilding and flashing firmware; there is no runtime app installer, scripting VM, process isolation, or desktop-style window system. App UI belongs in its app folder. Reusable sample/filter screens remain framework services.
+
+## Available capabilities
+
+| Build this | What is available | Boundary / app responsibility |
+| --- | --- | --- |
+| An instrument, drum pad, or custom control screen | Four encoders with RGB indicators and buttons; five debounced touch inputs; lifecycle callbacks | Define the screen, gestures, touch edge detection, state, and exit action yourself |
+| Graphics, animations, meters, icons, and scrolling labels | Matrix pixels, text, font columns, standard colors, voice colors, indicator drawing | Logical coordinates start at 1; query dimensions for 32×16 and legacy 16×16 layouts. Animation and icon assets belong to the app |
+| A sample/synth instrument | Trigger loaded sample voices 1–8, poly synth 11, mono synths 13–14; adjust volume and stored filter parameters | Voices and settings are shared with the sequencer. Audition pitch is a grid row, not a MIDI-note argument |
+| Recording and sample selection | Open the sample browser or filter screen; arm/stop fast recording into sample voices 1–8 | Recording is asynchronous and uses the existing framework capture flow |
+| A transport or song arranger | Start/pause, inspect BPM, read/write the 64 song slots, enable song mode | No public app BPM setter or generic project save/load function. Song slot writes update RAM; they do not themselves save a file |
+| A pattern editor, generator, or continuation tool | Working note-grid access, editor synchronization, page mutes, harmony/groove analysis, generation and evolution primitives | Validate indices and coordinate with timer callbacks; own generation rules, settings, undo, and workspace |
+| A live generative performance | Optional separate editable/output grids, record-step mapping, per-voice volume/mute policy, step callbacks, overlays | One registered performance provider; AGEN uses it in the full build. Buffers and musical scheduling belong to the provider |
+| A standalone audio player, looper, or DSP source | Connect one app-owned stereo `AudioStream` to headphone and USB output; prepare exclusive playback; mute the sequencer mix | Own the decoder, files, buffering, audio graph, transport, and all player UI. Only one app stereo output reservation at a time |
+| A USB/external controller integration | Shared cursor/note/transport/mute/volume/subpattern operations and optional controller events/overlay | Own the hardware protocol and feedback. One controller provider; LPAD uses it in the full build |
+| A background service without a screen | `onBackgroundLoop` and `APP_FLAG_BACKGROUND_SERVICE` | Omit `APP_FLAG_SHOW_IN_APPS_MENU` for a headless service. Keep work short; background ticks depend on the host loop path |
+| App-owned files, MIDI, hardware peripherals, or custom synthesis | Arduino/Teensy SDK and configured libraries, such as `SD`/`File`, Teensy Audio, and USB host support in suitable builds | These are lower-level SDKs, not additional app-service wrappers. Respect existing SD, MIDI, I²C, timer, pin, and audio ownership |
+
+## Pick an interface
+
+| Header in `platformio/` | Use it for | Reference |
+| --- | --- | --- |
+| `toern_app_api.h` | `Mode`, `ToernApp`, flags, registration, UI/input, voices, screens, transport, pattern access, custom stereo output | [Lifecycle and example](./build-an-app), [complete core API](./api-reference) |
+| `toern_app_performance.h` | `ToernNoteGrid`, `ToernPerformance`, optional playback/edit layer and fill requests | [Performance API](./performance-and-generation#performance-provider) |
+| `toern_app_generation.h` | Analysis, harmony, groove, placement, and page evolution | [Generation API](./performance-and-generation#generation-api) |
+| `toern_app_controller.h` | External-controller operations, `ToernController` events, and overlays | [Controller API](./controller-api) |
+| `toern_app_types.h` | Packed `Note`, condition constants, `FilterType`, grid dimensions | [Data and indexing](./api-reference#data-and-indexing) |
+| `toern_app_palette.h` | `CRGB` UI color constants | [Palette](./api-reference#palette) |
+| `toern_apps_config.h` | Built-in app enable flags | [Build profiles](./build-an-app#build-and-install) |
+
+`toern_app_api.h` already includes the types, palette, config, and performance headers. Include generation/controller headers explicitly when needed. The callback and function references distinguish app operations from host dispatch helpers: a declaration being public does not mean an app should call the host's dispatcher every frame.
+
+## Current limits
+
+- The registry holds at most 16 apps. Use a unique short ID and stable, static objects. ID uniqueness is an author responsibility.
+- There is no generic app callback for incoming MIDI notes, CC, clock, USB packets, or SD completion. A controller/backend may implement its own polling or driver, with shared-resource coordination. Do not independently drain the firmware's MIDI input stream.
+- There are no public app wrappers for arbitrary project/sample loading by path, preset management, synth-envelope configuration, tempo changes, app preferences, network requests, or persistent app settings. Use the existing screen services where appropriate; a new reusable capability should get an explicit framework API.
+- `appSetVoiceFilter` is a low-level stored-parameter operation, not a typed synth/effect API. Its index/value bounds are the caller's responsibility; see [filter constraints](./api-reference#voices-and-parameters).
+- Framework calls use shared state and are not generally reentrant. Playback-timer callbacks must remain bounded. SD access, allocation, I²C, rendering, and LED flushing belong outside timer/audio callbacks.
+- RAM, ITCM, audio blocks, SD bandwidth, and USB-host support depend on the build. Do not assume a provider slot or large workspace is free just because an app registers successfully.
+
+## Complete app examples
+
+Each app has its own README explaining behavior, APIs, functions, and graphics. The [source app index](https://github.com/Soundpauli/toern/tree/main/platformio/apps) lists their independent build profiles.
+
+| Example | Useful when building |
+| --- | --- |
+| [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
+| [TCHY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
+| [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
+| [SONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/song/README.md) | A song-arrangement editor with its own UI and transport controls |
+| [AUTO](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
+| [AGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
+| [LPAD](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
+
+Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).

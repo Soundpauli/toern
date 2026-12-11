@@ -30,6 +30,8 @@ Arduino concatenates all `.ino` files in the sketch folder; headers and `platfor
 
 ## Start here
 
+Building your own app? Start with **[APPS: capabilities and available APIs](./apps/overview)**, then follow the working example and API reference.
+
 1. [Architecture overview](./architecture/overview) — mental model of the whole system
 2. [File map](./architecture/file-map) — which file owns which concern
 3. [Main loop](./architecture/main-loop) — ISR vs loop work (timing-critical path)

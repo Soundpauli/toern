@@ -6,6 +6,18 @@ const sidebars = {
     'intro',
     {
       type: 'category',
+      label: 'APPS',
+      collapsed: false,
+      items: [
+        'apps/overview',
+        'apps/build-an-app',
+        'apps/api-reference',
+        'apps/performance-and-generation',
+        'apps/controller-api',
+      ],
+    },
+    {
+      type: 'category',
       label: 'Architecture',
       collapsed: false,
       items: [
