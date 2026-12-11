@@ -106,7 +106,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
   {"MODES", 61, false, nullptr},         // Sequencer behavior settings
-  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATT, RAM, SETS, RSET)
+  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATT, RAM, SETS, RESET)
   {"APPS", 73, false, nullptr}          // All registered app screens
 };
 
@@ -164,7 +164,7 @@ MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"BATT", 42, false, nullptr},
   {"RAM", 52, false, nullptr},
   {"SETS", 72, false, nullptr},
-  {"PRESET", 16, true, "MODE"}
+  {"RESET", 16, true, "MODE"}
 };
 MenuPage modePages[] = {
   {"FLOW", 10, false, nullptr},
@@ -2349,7 +2349,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       
 
     case 16: // RST - Reset
-      drawMenuText("PRESET", 2, 10, currentMenuParentTextColor());
+      drawMenuText("RESET", 2, 10, currentMenuParentTextColor());
       /*if (resetMenuOption == 0) {
         drawMenuText("EFX", 2, 3, CRGB(100, 0, 0));  // Dark Red
       } else {

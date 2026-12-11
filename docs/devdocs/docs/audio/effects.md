@@ -51,7 +51,7 @@ network's impulse-response energy; this is a change in reflection density, not
 an intentional volume boost.
 
 `roomsize(0)` bypasses wet processing and clears history on the next update.
-Nonzero settings keep natural tails after Pause. `ETC → PRESET → RVRB` still
+Nonzero settings keep natural tails after Pause. `ETC → RESET → RVRB` still
 bypasses reverb and bitcrusher across voices. Buffers remain in RAM1. The balanced
 historical MCP build left **43,360 bytes** free for local variables; the preceding light build
 left about 91.9 KB. RAM2 allocation is unchanged. Restoring the full eight-comb
@@ -146,4 +146,4 @@ Sample readers and standard Teensy envelopes are unchanged. Sampler registration
 
 Sustain is clamped to 0–32 for sample voices 1–8 and 1–32 for synth voices in parameter application and slider editing, including CH11 preset/reset defaults. `toern_audio::sustainSliderMin()` centralizes the lower bound. Other ADSR minima are unchanged. LOUT displays 1–19 from quietest to loudest; codec values run in reverse from 31 to 13 and are passed directly to the codec at boot and during menu editing.
 
-`ETC → PRESET → RVRB` zeros only reverb and bitcrusher on all playable voices, immediately applying those two settings. Other patch parameters and note data remain intact. SWAP is under SETT after MUTE. BPM places its decimal row at y=4 with a white point and violet fraction/encoder-1 indicator; CTRL=PAGE feedback no longer depends on CHNR.
+`ETC → RESET → RVRB` zeros only reverb and bitcrusher on all playable voices, immediately applying those two settings. Other patch parameters and note data remain intact. SWAP is under SETT after MUTE. BPM places its decimal row at y=4 with a white point and violet fraction/encoder-1 indicator; CTRL=PAGE feedback no longer depends on CHNR.
