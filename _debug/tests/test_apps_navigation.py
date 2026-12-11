@@ -21,7 +21,7 @@ assert '{"MATRIX", 23' in advanced and '{"LEDS", 23' not in advanced
 assert '{"FIRE"' not in advanced
 etc = menu.split('MenuPage etcPages',1)[1].split('};',1)[0]
 assert '{"ADVANCED", 62' in look and '{"ADV"' not in etc
-assert '{"RAM", 52' in etc and '{"RAM"' not in advanced
+assert '{"CPU+MEM", 52' in etc and '{"RAM"' not in advanced
 assert '{"WEB", 49' in etc and '"SCON"' not in menu
 
 

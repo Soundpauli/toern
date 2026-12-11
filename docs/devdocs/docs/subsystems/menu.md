@@ -18,7 +18,7 @@ Top-level pages fan into submenus flagged by booleans such as:
 - `inVolSubmenu`
 - `inEtcSubmenu`
 
-MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODES, SETTINGS or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
+MODES, ETC and PREFS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODES, PREFS or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
 
 ## Notable ETC behavior
 
@@ -29,15 +29,15 @@ MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; 
 - **VOLUME:** MAIN, GAIN, LINE-OUT, DRIVE, PREVIEW, SPEAKER. DRIVE is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETTINGS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness and displays only its numeric value, without a brightness bar. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **PREFS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness and displays only its numeric value, without a brightness bar. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **REC:** INPUT, MIC, HP-FILT, LINE-IN, TRIGGER, CLEAR.
 - **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDE-CH, REPLACE. Encoder 2 edits the green/red SYNC timing value and holds for play/pause; encoder 3 selects the yellow >/< direction in the first-row SYNC title. Each indicator matches its control.
 - **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILD. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TOUCHYCAT, AUTOGEN, AGENT, MP3-PLAY, NOVATION, PAINT, PONG, and DEMO-BTN (last) in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
-- **ETC:** INFO, WEB, BATTERY, RAM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
-- **SETTINGS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is archived as inactive `.bak` source. Press encoder 4 on ADVANCED to enter.
-- **SETTINGS → SWAP:** press encoder 1 (green) to apply the selected channel/octave exchange. Encoders 2/3 select the voices; hold-turn edits octave shifts. Encoder 4 and its indicator are blue and retain menu navigation; its press does not apply the swap.
-- **VOLUME → PREVIEW:** encoder 3 selects ON / PRSS / SYNC and carries its state indicator. Preview volume remains on VOLUME → MAIN, encoder 2 (0–100; default 70). The former SETTINGS → PREVIEW leaf is removed.
+- **ETC:** INFO, WEB, BATTERY, CPU+MEM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
+- **PREFS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. CPU+MEM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is archived as inactive `.bak` source. Press encoder 4 on ADVANCED to enter.
+- **PREFS → SWAP:** press encoder 1 (green) to apply the selected channel/octave exchange. Encoders 2/3 select the voices; hold-turn edits octave shifts. Encoder 4 and its indicator are blue and retain menu navigation; its press does not apply the swap.
+- **VOLUME → PREVIEW:** encoder 3 selects ON / PRSS / SYNC and carries its state indicator. Preview volume remains on VOLUME → MAIN, encoder 2 (0–100; default 70). The former PREFS → PREVIEW leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
 
@@ -51,7 +51,7 @@ The file list and the EEPROM offset table are in [Firmware edits](../contributin
 
 ## Current labels
 
-Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **CHANNEL**, **FOLD**, **REPLACE** and **SIDE-CH** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIGGER is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
+Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, PREFS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **CHANNEL**, **FOLD**, **REPLACE** and **SIDE-CH** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIGGER is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
 
 A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATTERN slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
 
@@ -248,15 +248,15 @@ refresh for a source edit or section transition. Drum/form timing stays active.
 Plain FN view taps perform no encoder-counter writes or subpattern-release
 rewinds; they update only view state and redraw flags.
 
-### SETTINGS → ADVANCED → MUTES and SETTINGS → MUTE
+### PREFS → ADVANCED → MUTES and PREFS → MUTE
 
-Under **SETTINGS → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
+Under **PREFS → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
 the custom mute-group mask. Click it to toggle the green ON/red MUTE membership. The top line reads MUTE; the second line shows CH1–CH16 followed immediately by ON/MUTE. Smaller panels clip overflow without scrolling.
 Channel selection runs in the reverse encoder direction; row-9 dots show the
 complete group. Encoder 3 is inactive on this page. The mask retains its existing
 EEPROM mapping and CH16-to-internal-bit-0 convention.
 
-Under **SETTINGS → MUTE**, encoder 3 independently selects global mute timing:
+Under **PREFS → MUTE**, encoder 3 independently selects global mute timing:
 **INST** cuts the currently sounding voice; **NEXT** blocks new notes while
 letting current samples and envelopes finish. Individual, solo and full-mute
 operations use the same behavior, including manual AGENT mutes. Normal note-off
@@ -268,3 +268,22 @@ The behavior defaults to INST and is saved with DRAW in EEPROM byte 21
 (bit 0 = DRAW, bit 1 = NEXT), preserving the existing 60-byte settings format.
 
 Menu labels use the full names on every panel. Smaller displays simply clip text at the matrix edge; labels do not scroll or switch to abbreviations. KIT is unchanged. Setting IDs and stored values retain their existing mappings.
+
+## CPU+MEM dashboard
+
+ETC → CPU+MEM (setting 52) uses encoder 3 to select five measurements. The upper
+row shows the full metric name and the lower row its value; narrow panels clip
+text without scrolling. The entry and selector index remain compatible with the
+former RAM page. Press encoder 4 to reset the audio peak counters.
+
+| Metric | Value |
+| --- | --- |
+| AUDIO | Audio block pool usage in percent; the peak is shown when more than five percentage points above live usage |
+| REVERB | Average configured reverb-send level across the seven reverb-equipped voices, in percent |
+| FREE | Unused audio blocks (`BLK`) |
+| CPU | Audio-processing interrupt load, in percent; overload values above 100 remain visible |
+| RAM1 FREE | Free RAM1 headroom in `KB` (1,024 bytes each), after instruction-bank allocation, static data and the current stack |
+
+RAM1 uses the actual linked data end and stack limit rather than RAM2/PSRAM heap
+statistics. See [RAM1 accounting](../contributing/memory#cpumem-dashboard).
+Firmware version for this branch is **v3.10**, shown by ETC → INFO and serial status.

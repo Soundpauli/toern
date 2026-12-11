@@ -102,7 +102,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"SAMPLE", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
   {"BPM", 5, false, nullptr},           // Tempo / clock / brightness
   {"VOLUME", 26, false, nullptr},          // VOLUME submenu (MAIN, GAIN, LINE-OUT, PREVIEW, SPEAKER)
-  {"SETTINGS", 19, false, nullptr},         // SETTINGS submenu (VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP)
+  {"PREFS", 19, false, nullptr},         // PREFS submenu (VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP)
   {"REC", 20, false, nullptr},         // REC submenu (INPUT, MIC, LINE-IN, TRIGGER, CLEAR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHANNEL, TRANSPORT)
   {"MODES", 61, false, nullptr},         // Sequencer behavior settings
@@ -110,7 +110,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"APPS", 73, false, nullptr}          // All registered app screens
 };
 
-// LOOK/SETTINGS submenu pages (SETTINGS menu uses LOOK submenu)
+// LOOK/PREFS submenu pages (PREFS menu uses LOOK submenu)
 MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"VIEW", 17, false, nullptr},
   {"CONTROL", 25, false, nullptr},
@@ -162,7 +162,7 @@ MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"INFO", 39, false, nullptr},
   {"WEB", 49, false, nullptr},
   {"BATTERY", 42, false, nullptr},
-  {"RAM", 52, false, nullptr},
+  {"CPU+MEM", 52, false, nullptr},
   {"SETS", 72, false, nullptr},
   {"RESET", 16, true, "MODE"}
 };
@@ -269,7 +269,7 @@ FLASHMEM void resetEtcInfoPageAnimation() {
 #define TOERN_AUDIO_MEMORY_BLOCKS 96
 #endif
 
-static int etcRamMetric = 0;  // 0=AUD%, 1=REV%, 2=FREE blocks, 3=CPU%
+static int etcRamMetric = 0;  // 0=AUDIO%, 1=REVERB%, 2=FREE blocks, 3=CPU%, 4=RAM1 KB
 static int lastEtcRamEnc = -1;
 
 static int computeReverbUsagePercent() {
@@ -298,46 +298,67 @@ static int computeAudioFreeBlocks() {
   return freeBlocks < 0 ? 0 : freeBlocks;
 }
 
+// RAM1 is shared between 32-KB instruction banks and DTCM data/stack.
+// The unoccupied DTCM gap is the only free part of those physical 512 KB.
+static unsigned ram1HeadroomKilobytes(uintptr_t dataEnd,uintptr_t stackTop,uintptr_t stackPointer) {
+  constexpr uintptr_t base=0x20000000u,total=512u*1024u;
+  if(dataEnd<base||dataEnd>stackTop||stackTop>base+total)return 0;
+  if(stackPointer<dataEnd)stackPointer=dataEnd;
+  if(stackPointer>stackTop)stackPointer=stackTop;
+  return unsigned((stackPointer-dataEnd)/1024u);
+}
+FLASHMEM static unsigned computeRam1HeadroomKB() {
+  extern uint8_t _ebss, _estack;
+  return ram1HeadroomKilobytes((uintptr_t)&_ebss,(uintptr_t)&_estack,
+      (uintptr_t)__builtin_frame_address(0));
+}
+
 FLASHMEM static void drawEtcRamPage() {
   const CRGB tc = currentMenuParentTextColor();
-  drawText("RAM", 2, 10, tc);
-
-  char line[8];
+  const char *label="AUDIO";
+  char line[16];
   CRGB valueColor = UI_GREEN;
   switch (etcRamMetric) {
     case 1: {
-      int rev = computeReverbUsagePercent();
-      snprintf(line, sizeof(line), "R%d", rev);
+      label="REVERB";
+      const int rev = computeReverbUsagePercent();
+      snprintf(line, sizeof(line), "%d%%", rev);
       valueColor = rev > 70 ? UI_YELLOW : UI_GREEN;
       break;
     }
     case 2: {
-      int freeBlocks = computeAudioFreeBlocks();
-      snprintf(line, sizeof(line), "F%d", freeBlocks);
+      label="FREE";
+      const int freeBlocks = computeAudioFreeBlocks();
+      snprintf(line, sizeof(line), "%d BLK", freeBlocks);
       valueColor = freeBlocks < 12 ? UI_RED : (freeBlocks < 24 ? UI_YELLOW : UI_GREEN);
       break;
     }
     case 3: {
-      int cpu = constrain((int)lroundf(AudioProcessorUsage()), 0, 99);
-      snprintf(line, sizeof(line), "C%d", cpu);
+      label="CPU";
+      const int cpu = constrain((int)lroundf(AudioProcessorUsage()), 0, 999);
+      snprintf(line, sizeof(line), "%d%%", cpu);
       valueColor = cpu > 80 ? UI_RED : (cpu > 55 ? UI_YELLOW : UI_GREEN);
       break;
     }
+    case 4: {
+      label="RAM1";
+      const unsigned freeKB=computeRam1HeadroomKB();
+      snprintf(line,sizeof(line),"%uKB",freeKB);
+      valueColor=freeKB<26?UI_RED:freeKB<77?UI_YELLOW:UI_GREEN;
+      break;
+    }
     default: {
-      int used = computeAudioUsedPercent();
-      int peak = constrain(
+      const int used = computeAudioUsedPercent();
+      const int peak = constrain(
           ((int)AudioMemoryUsageMax() * 100) / max(1, TOERN_AUDIO_MEMORY_BLOCKS),
           0, 100);
-      // Prefer live usage; show peak when it is clearly higher.
-      if (peak > used + 5) {
-        snprintf(line, sizeof(line), "A%d", peak);
-      } else {
-        snprintf(line, sizeof(line), "A%d", used);
-      }
+      snprintf(line,sizeof(line),"%d%%",peak>used+5?peak:used);
       valueColor = used > 85 ? UI_RED : (used > 65 ? UI_YELLOW : UI_GREEN);
       break;
     }
   }
+  drawText(label,2,10,tc);
+  if(etcRamMetric==4)drawText("FREE",2+textPixelWidth_3x5("RAM1"),10,tc);
   drawMenuValue(line, 2, 3, valueColor);
   drawMenuIndicator('L', 'G', 3, false, false);
 }
@@ -361,7 +382,7 @@ FLASHMEM static void drawEtcInfoPage() {
 
   // Phase 2: scroll version left while scrolling in the thank-you text from the right
   static const char *kMsg =
-    "   Thank you for using TOERN. Shout out to Matzesampler, Sabrina, Hairy and all others for supporting me. Jan";
+    "   Thank you for using TOERN. Shout out to Matzesampler, Hairy and all others for supporting me. Jan";
 
   const uint32_t scrollStartMs = infoPageEnterMs + holdMs;
   const uint32_t elapsedMs = (now >= scrollStartMs) ? (now - scrollStartMs) : 0;
@@ -2391,7 +2412,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawEtcInfoPage();
       break;
 
-    case 52: // RAM - live audio memory / reverb / free blocks dashboard
+    case 52: // CPU+MEM - live audio/reverb/CPU/RAM1 dashboard
       drawEtcRamPage();
       break;
 
@@ -2520,12 +2541,12 @@ FLASHMEM void drawMainSettingStatus(int setting) {
 
 
 
-    case 19: // SETTINGS - Submenu
-      // SETTINGS = settings icon
+    case 19: // PREFS - Submenu
+      // PREFS = settings icon
       {
         const CRGB tc = menuTextColorFromCol(6);
         showIcons(ICON_SETTINGS_BIG, dimIconColorFromText(tc));
-        drawMenuText("SETTINGS", 2, 3, tc);
+        drawMenuText("PREFS", 2, 3, tc);
       }
       break;
       
@@ -3483,16 +3504,16 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 52: { // RAM - encoder 2 selects metric; click resets audio peak counters
+    case 52: { // CPU+MEM - encoder 3 selects metric; click resets audio peak counters
       if (menuFirstEnter) {
         Encoder[2].writeCounter((int32_t)etcRamMetric);
-        Encoder[2].writeMax((int32_t)3);
+        Encoder[2].writeMax((int32_t)4);
         Encoder[2].writeMin((int32_t)0);
         currentMode->pos[2] = (unsigned int)etcRamMetric;
         lastEtcRamEnc = etcRamMetric;
         menuFirstEnter = false;
       }
-      int encVal = constrain((int)currentMode->pos[2], 0, 3);
+      int encVal = constrain((int)currentMode->pos[2], 0, 4);
       if (encVal != lastEtcRamEnc) {
         etcRamMetric = encVal;
         lastEtcRamEnc = encVal;
@@ -4832,7 +4853,7 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         
         case 19:
-        // Enter LOOK/SETTINGS submenu at first page
+        // Enter LOOK/PREFS submenu at first page
         inLookSubmenu = true;
         currentLookPage = 0;
         currentMode->pos[3] = 0;  // Set mode position to match
@@ -5035,7 +5056,7 @@ FLASHMEM void switchMenu(int menuPosition){
       }
 
       case 52: {
-        // RAM dashboard: encoder press resets audio peak counters
+        // CPU+MEM dashboard: encoder 4 press resets audio peak counters
         AudioMemoryUsageMaxReset();
         AudioProcessorUsageMaxReset();
         menuRequestFullRedraw();

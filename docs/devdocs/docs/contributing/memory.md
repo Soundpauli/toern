@@ -48,3 +48,14 @@ Ask: does this buffer need single-cycle DTCM access every sample? If not, prefer
 Canonical `teensy41` enables Launchpad host, excludes MCP and selects light Treeverb. `teensy41-mcp` reverses those I/O switches and uses balanced Treeverb. Do not extrapolate old “MCP excluded” headroom to a build that also adds USBHost_t36.
 
 `DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1]` holds eight resident A–H grids and one staging grid. `note` points at the active bank. `tmp`, `original`, PCM, delay storage and `SMP` have their own EXTMEM placement. Recheck `teensy_size` after layout changes; compile-time profile and linked code alter RAM1 instruction-bank allocation as well as static data.
+
+## CPU+MEM dashboard
+
+ETC → CPU+MEM → RAM1 displays live free headroom in KB (1,024-byte units,
+rounded down). Instruction banks (including bank padding), DTCM static data and
+the stack in use while rendering the readout all reduce that headroom. Linker symbols
+`_ebss` and `_estack` define the data end and DTCM stack limit; the current frame
+address samples the stack. Free space is the remaining gap between data and stack,
+which is the available RAM1 headroom. Exhausted stack space reports zero free KB.
+This is a current stack sample, not a stack high-water measurement. RAM2 heap and
+external PSRAM allocations are separate and do not enter this value.

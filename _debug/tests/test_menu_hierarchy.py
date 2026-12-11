@@ -64,7 +64,7 @@ int main(){
  assert(exitActiveSubmenuToParentPage());assert(!inAnySubmenu()&&currentMenuPage==5&&menu.pos[3]==5);
  openGroup(34);assert(currentSystemMenuGroup==SystemMenuGroup::Etc&&currentMenuParentTextColor().r==14);
  assert(std::string(etcPages[1].name)=="WEB"&&etcPages[1].mainSetting==49);
- assert(std::string(etcPages[3].name)=="RAM"&&etcPages[3].mainSetting==52);
+ assert(std::string(etcPages[3].name)=="CPU+MEM"&&etcPages[3].mainSetting==52);
  for(const auto &page:etcPages)assert(page.mainSetting!=62);
  currentEtcPage=3;assert(getCurrentMenuMainSetting()==52);
  for(unsigned width:{16u,32u}){
