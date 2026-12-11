@@ -8,14 +8,14 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 menu = (root / 'platformio/toern_menu.ino').read_text()
 mode_pages = menu.split('MenuPage modePages[] = {', 1)[1].split('};', 1)[0]
-assert re.findall(r'\{"([A-Z]+)"', mode_pages) == ['FLOW', 'PMOD', 'LOOP', 'VMOD', 'CHLD']
+assert re.findall(r'\{"([A-Z-]+)"', mode_pages) == ['FLOW', 'P-MODE', 'LOOP', 'V-MODE', 'CHILDSAFE']
 root_pages = menu.split('MenuPage menuPages[MENU_PAGES_COUNT] = {', 1)[1].split('};', 1)[0]
 assert re.findall(r'\{"([A-Z]+)"', root_pages).count('APPS') == 1
 assert not any(f'{{"{name}"' in root_pages for name in ['AUTO','AGEN','SONG','BACK','TCHY','IMG','PONG','LPAD'])
 assert '"OPEN"' not in menu
 look = menu.split('MenuPage lookPages',1)[1].split('};',1)[0]
 advanced = menu.split('MenuPage advancedPages',1)[1].split('};',1)[0]
-assert '{"CRSR", 32' in look and '{"CRSR"' not in advanced
+assert '{"CURSOR", 32' in look and '{"CURSOR"' not in advanced
 assert '{"MUTE", 74' in look and '{"MUTES", 47' in advanced
 assert '{"MATRIX", 23' in advanced and '{"LEDS", 23' not in advanced
 assert '{"FIRE"' not in advanced

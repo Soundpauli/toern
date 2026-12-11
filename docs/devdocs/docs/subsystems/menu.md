@@ -26,15 +26,17 @@ MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; 
 
 ## Menu hierarchy
 
-- **VOLUME:** MAIN, GAIN, LOUT, DRV, PREV, SPKR. DRV is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
+- **VOLUME:** MAIN, GAIN, LINE-OUT, DRIVE, PREVIEW, SPEAKER. DRIVE is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETTINGS:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
-- **MODES:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
+- **SETTINGS:** VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **REC:** INPUT, MIC, HP-FILT, LINE-IN, TRIGGER, CLEAR.
+- **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDECH-CH, OVERWRITE. The SYNC page title shows SYNC > for send timing and SYNC < for receive timing.
+- **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILDSAFE. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
-- **ETC:** INFO, WEB, BATT, RAM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
-- **SETTINGS → ADVANCED:** MATRIX, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter.
-- **VOLUME → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETTINGS → PREV leaf is removed.
+- **ETC:** INFO, WEB, BATTERY, RAM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
+- **SETTINGS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter.
+- **VOLUME → PREVIEW:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETTINGS → PREVIEW leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
 
@@ -48,7 +50,7 @@ The file list and the EEPROM offset table are in [Firmware edits](../contributin
 
 ## Current labels
 
-Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **SEL**, **FOLD**, **OVWR** and **TRIG** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIG is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
+Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **CHANNEL**, **FOLD**, **OVERWRITE** and **SIDECH-CH** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIGGER is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
 
 A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATTERN slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
 
@@ -71,7 +73,7 @@ On device, **MENU → APPS → AGEN → encoder 4 click** toggles self-playing e
 **MENU → APPS → AUTO** remains the separate one-shot generator with its existing
 base-range and additional-page controls; encoder 1 generates. In AGEN, turning
 encoders 1–3 edits scale, density and motion; the lower label follows the knob
-(`SCAL`, `DENS`, `MOVE`) and the upper row shows its value, as in VOLUME → MAIN/PREV.
+(`SCAL`, `DENS`, `MOVE`) and the upper row shows its value, as in VOLUME → MAIN/PREVIEW.
 Click encoder 3 to toggle channel assignments. Encoder 1 selects ALL (0),
 channels 1–8, or synth channels 11, 13 and 14. Encoder 2 selects the displayed
 kind: OFF, KICK, SNAR, HAT, CLAP, TOM, BASS, KEYS, VOIC or LEAD. ALL applies the
@@ -140,7 +142,7 @@ as live or invite them as guests; those mutes restore on exit. Companion additio
 are bounded to seven active voices unless the original already contains more.
 
 AGEN also performs per-voice volume moves through `applyChannelControlVolume`,
-the same DSP path used by physical encoder 2 in CTRL=VOLUME. A source bass, harmonic voice or kick is retained as an audible foundation through breaks and builds at no less than three quarters of its starting level. If no such unmuted, nonzero-level source exists, those transitions fall back to Groove. Muted voices are not introduced to manufacture a foundation. Supporting levels rise through the buildup, and all voice levels return together on the drop. Moves stay at or below each voice's user
+the same DSP path used by physical encoder 2 in CONTROL=VOLUME. A source bass, harmonic voice or kick is retained as an audible foundation through breaks and builds at no less than three quarters of its starting level. If no such unmuted, nonzero-level source exists, those transitions fall back to Groove. Muted voices are not introduced to manufacture a foundation. Supporting levels rise through the buildup, and all voice levels return together on the drop. Moves stay at or below each voice's user
 ceiling and advance in small steps; muted starting voices remain muted. A manual
 encoder-2 turn updates that voice's ceiling and holds automation for two seconds.
 External moves synchronize the selected volume counter without being mistaken
@@ -202,7 +204,7 @@ Native tests inject NACKs and short reads into the actual patched driver
 ### Live AGEN motif editing
 
 The selected source page is the editable motif, highlighted pink. Normal cursor
-and CTRL=PAGE navigation select a different motif without moving playback.
+and CONTROL=PAGE navigation select a different motif without moving playback.
 A full editable session copy retains edits on every source page. A separate
 three-page grid contains playback buffers 1/2 (displayed as 10/11) and a private
 source snapshot on page 3. Main-loop generation and timer playback use scoped

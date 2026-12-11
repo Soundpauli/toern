@@ -101,89 +101,89 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"KIT", 2, false, nullptr},           // Sample Pack
   {"SAMPLE", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
   {"BPM", 5, false, nullptr},           // Tempo / clock / brightness
-  {"VOLUME", 26, false, nullptr},          // VOL submenu (MAIN, GAIN, LOUT, PREV, SPKR)
-  {"SETTINGS", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, CRSR, DRAW, MUTE, SWAP)
-  {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
-  {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
+  {"VOLUME", 26, false, nullptr},          // VOLUME submenu (MAIN, GAIN, LINE-OUT, PREVIEW, SPEAKER)
+  {"SETTINGS", 19, false, nullptr},         // SETTINGS submenu (VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP)
+  {"REC", 20, false, nullptr},         // REC submenu (INPUT, MIC, LINE-IN, TRIGGER, CLEAR)
+  {"MIDI", 21, false, nullptr},         // MIDI submenu (CHANNEL, TRANSPORT)
   {"MODES", 61, false, nullptr},         // Sequencer behavior settings
-  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATT, RAM, SETS, RESET)
+  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATTERY, RAM, SETS, RESET)
   {"APPS", 73, false, nullptr}          // All registered app screens
 };
 
 // LOOK/SETTINGS submenu pages (SETTINGS menu uses LOOK submenu)
 MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"VIEW", 17, false, nullptr},
-  {"CTRL", 25, false, nullptr},
-  {"CRSR", 32, false, nullptr},
+  {"CONTROL", 25, false, nullptr},
+  {"CURSOR", 32, false, nullptr},
   {"DRAW", 38, false, nullptr},
   {"MUTE", 74, false, nullptr},
   {"SWAP", 67, false, nullptr},
-  {"SUBP", 68, false, nullptr},
+  {"SUB-PATT", 68, false, nullptr},
   {"LEDS", 71, false, nullptr},
   {"ADVANCED", 62, false, nullptr}
 };
 
 // RECS submenu pages
 MenuPage recsPages[RECS_PAGES_COUNT] = {
-  {"INPT", 4, true, "GAIN"},            // Recording Mode (MIC/LINE)
+  {"INPUT", 4, true, "GAIN"},            // Recording Mode (MIC/LINE)
   {"MIC", 30, false, nullptr},          // Microphone gain
-  {"HPF", 64, false, nullptr},          // library high-pass on the record path
-  {"L-IN", 31, false, nullptr},         // Line input level
-  {"TRIG", 11, false, nullptr},         // Fast Rec Mode (On-The-fly Recording)
-  {"CLR", 12, false, nullptr}           // Rec Channel Clear
+  {"HP-FILT", 64, false, nullptr},          // library high-pass on the record path
+  {"LINE-IN", 31, false, nullptr},         // Line input level
+  {"TRIGGER", 11, false, nullptr},         // Fast Rec Mode (On-The-fly Recording)
+  {"CLEAR", 12, false, nullptr}           // Rec Channel Clear
 };
 
 // MIDI submenu pages
 MenuPage midiPages[MIDI_PAGES_COUNT] = {
-  {"CH", 7, false, nullptr},            // MIDI Voice Select (Channel)
-  {"TRAN", 8, false, nullptr},          // MIDI Transport
+  {"CHANNEL", 7, false, nullptr},            // MIDI Voice Select (Channel)
+  {"TRANSPORT", 8, false, nullptr},          // MIDI Transport
   {"SEND", 13, false, nullptr},         // MIDI Send (CLCK, NOTE, BOTH)
-  {"RCVE", 44, false, nullptr},         // MIDI Note Receive (OFF/NOTE)
+  {"RECEIVE", 44, false, nullptr},         // MIDI Note Receive (OFF/NOTE)
   {"FOLD", 51, false, nullptr},         // Fold incoming pitch into the visible grid (ON/OFF)
   {"SYNC", 45, false, nullptr},         // Transport delay: SNC1/SNC2 −127..+127 ms (+ = this path, − = other path)
-  {"PQ-I", 59, false, nullptr},         // CLK-IN: enc1 hold-off, enc3 OFF/rate + click polarity
-  {"PQ-O", 50, false, nullptr},         // CLK-OUT: enc1 width, enc2 STOP/CONT, enc3 OFF/rate + click polarity
-  {"TRIG", 58, false, nullptr},         // Sidechain out: which voice pulses J27
-  {"OVWR", 60, false, nullptr},         // MIDI grid write: overwrite occupied cells
+  {"PPQN-IN", 59, false, nullptr},         // CLK-IN: enc1 hold-off, enc3 OFF/rate + click polarity
+  {"PPQN-OUT", 50, false, nullptr},         // CLK-OUT: enc1 width, enc2 STOP/CONT, enc3 OFF/rate + click polarity
+  {"SIDECH-CH", 58, false, nullptr},         // Sidechain out: which voice pulses J27
+  {"OVERWRITE", 60, false, nullptr},         // MIDI grid write: overwrite occupied cells
 };
 
 // VOL submenu pages
 MenuPage volPages[VOL_PAGES_COUNT] = {
   {"MAIN", 27, false, nullptr},         // Headphone output volume
   {"GAIN", 53, false, nullptr},         // Mix bus / synth / master trim (0.0x–2.0x, 1.0x = unity)
-  {"LOUT", 28, false, nullptr},         // Line output volume
-  {"DRV", 66, false, nullptr},          // Output drive, 0–6 dB, default 0
-  {"PREV", 29, false, nullptr},         // Preview volume
-  {"SPKR", 43, false, nullptr}           // Speaker toggle (ON/OFF)
+  {"LINE-OUT", 28, false, nullptr},         // Line output volume
+  {"DRIVE", 66, false, nullptr},          // Output drive, 0–6 dB, default 0
+  {"PREVIEW", 29, false, nullptr},         // Preview volume
+  {"SPEAKER", 43, false, nullptr}           // Speaker toggle (ON/OFF)
 };
 
 // ETC submenu pages
 MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"INFO", 39, false, nullptr},
   {"WEB", 49, false, nullptr},
-  {"BATT", 42, false, nullptr},
+  {"BATTERY", 42, false, nullptr},
   {"RAM", 52, false, nullptr},
   {"SETS", 72, false, nullptr},
   {"RESET", 16, true, "MODE"}
 };
 MenuPage modePages[] = {
   {"FLOW", 10, false, nullptr},
-  {"PMOD", 9, false, nullptr},
+  {"P-MODE", 9, false, nullptr},
   {"LOOP", 18, false, nullptr},
-  {"VMOD", 54, false, nullptr},
-  {"CHLD", 48, false, nullptr},
+  {"V-MODE", 54, false, nullptr},
+  {"CHILDSAFE", 48, false, nullptr},
 
 };
 #define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
   {"MATRIX", 23, false, nullptr},
   {"LGHT", 40, false, nullptr},
-  {"COLR", 41, false, nullptr},
+  {"COLORS", 41, false, nullptr},
   {"EYES", 57, false, nullptr},
   {"MUTES", 47, false, nullptr},
   {"2-CH", 36, false, nullptr},         // Stereo routing: OFF, M+P, or L+R
-  {"USBP", 65, false, nullptr},         // SMP audition (voice 0) also on USB
-  {"HFC", 46, false, nullptr}           // HF cut 0..256 (step 10, MAX=256) → GEQ treble band only
+  {"USB-PREV", 65, false, nullptr},         // SMP audition (voice 0) also on USB
+  {"HF-CUT", 46, false, nullptr}           // HF cut 0..256 (step 10, MAX=256) → GEQ treble band only
 };
 
 // These groups share the existing setting renderer/control handlers. IDs and
@@ -1830,7 +1830,7 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
     drawLargeIndicatorCustom(parent, 4);
   }
   if (kind == SUBMENU_RECS && mainSetting == 4) {
-    drawText("INPT", 2, 10, menuTextColorFromCol(7));
+    drawText("INPUT", 2, 10, menuTextColorFromCol(7));
   }
 
   switch (kind) {
@@ -2172,7 +2172,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
       
     case 4: // REC - Recording Mode (menu/mic) - encoder 3: MIC/LINE
-      drawMenuText("INPT", 2, 10, currentMenuParentTextColor());
+      drawMenuText("INPUT", 2, 10, currentMenuParentTextColor());
       drawRecMode();
       drawMenuIndicator('L', recMode == 1 ? 'W' : 'X', 3);  // White=MIC, Blue=LINE
       break;
@@ -2187,13 +2187,13 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
       
     case 7: // CHN - MIDI Voice Select - encoder 3: YPOS/MIDI/KEYS
-      drawMenuText("CH", 2, 10, currentMenuParentTextColor());
+      drawMenuText("CHANNEL", 2, 10, currentMenuParentTextColor());
       drawMidiVoiceSelect();
       drawMenuIndicator('L', voiceSelect == 1 ? 'X' : (voiceSelect == 2 ? 'M' : 'G'), 3);
       break;
       
     case 8: // TRN - MIDI Transport - encoder 3: OFF/GET/SEND
-      drawMenuText("TRAN", 2, 10, currentMenuParentTextColor());
+      drawMenuText("TRANSPORT", 2, 10, currentMenuParentTextColor());
       drawMidiTransport();
       drawMenuIndicator('L', transportMode == 0 ? 'R' : (transportMode == 1 ? 'G' : 'X'), 3);
       break;
@@ -2210,7 +2210,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 44: // RCVE - MIDI Note Receive (OFF/NOTE) - encoder 3
       {
         extern bool MIDI_NOTE_RECEIVE;
-        drawMenuText("RCVE", 2, 10, currentMenuParentTextColor());
+        drawMenuText("RECEIVE", 2, 10, currentMenuParentTextColor());
         drawMenuValue(MIDI_NOTE_RECEIVE ? "NOTE" : "OFF", 2, 3, MIDI_NOTE_RECEIVE ? UI_GREEN : UI_RED);
         drawMenuIndicator('L', MIDI_NOTE_RECEIVE ? 'G' : 'R', 3);
       }
@@ -2218,7 +2218,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
 
     case 60: { // WRTE - MIDI overwrite occupied grid cells
         extern bool MIDI_WRITE_OVERWRITE;
-        drawMenuText("OVWR", 2, 10, currentMenuParentTextColor());
+        drawMenuText("OVERWRITE", 2, 10, currentMenuParentTextColor());
         drawMenuValue(MIDI_WRITE_OVERWRITE ? "ON" : "OFF", 2, 3, MIDI_WRITE_OVERWRITE ? UI_GREEN : UI_RED);
         drawMenuIndicator('L', MIDI_WRITE_OVERWRITE ? 'G' : 'R', 3);
       }
@@ -2239,7 +2239,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         extern int8_t transportRcveDelayMs;
         const CRGB tc = currentMenuParentTextColor();
         int syncEdit = (currentMode->pos[1] == 0) ? 0 : 1;
-        drawMenuText(syncEdit == 0 ? "SYC>" : "SYC<", 2, 10, tc);
+        drawMenuText(syncEdit == 0 ? "SYNC >" : "SYNC <", 2, 10, tc);
         int val = (syncEdit == 0) ? (int)transportSendDelayMs : (int)transportRcveDelayMs;
         char buf[10];
         extern bool getAnalogExtClock();
@@ -2261,7 +2261,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       extern uint8_t getPulseClockPpqn();
       extern uint8_t getPulseClockWidthMs();
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("PQ-O", 2, 10, tc);
+      drawMenuText("PPQN-OUT", 2, 10, tc);
       bool on = getPulseClockEnabled();
       bool polPos = getPulseClockPolarityPositive();
       bool stopPlay = getPulseClockStopWithPlay();
@@ -2288,7 +2288,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       extern uint8_t getSidechainVoice();
       extern CRGB col[];
       const uint8_t ch = getSidechainVoice();
-      drawMenuText("TRIG", 2, 10, currentMenuParentTextColor());
+      drawMenuText("SIDECH-CH", 2, 10, currentMenuParentTextColor());
       if (!ch) {
         drawMenuValue("OFF", 2, 3, UI_RED);
         drawMenuIndicator('L', 'R', 3);
@@ -2306,7 +2306,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       extern bool getAnalogInPolarityPositive();
       extern uint8_t getAnalogInPpqn();
       extern uint8_t getAnalogInHoldMs();
-      drawMenuText("PQ-I", 2, 10, currentMenuParentTextColor());
+      drawMenuText("PPQN-IN", 2, 10, currentMenuParentTextColor());
       const bool positive = getAnalogInPolarityPositive();
       char buf[8];
       if (g_cinFocus == 2) {
@@ -2324,7 +2324,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
 
     case 9: // PMD - Pattern Mode - encoder 3
-      drawMenuText("PMODE", 2, 10, currentMenuParentTextColor());
+      drawMenuText("P-MODE", 2, 10, currentMenuParentTextColor());
       drawPatternMode();
       drawMenuIndicator('L', patternMode == -1 ? 'R' : (patternMode == 1 ? 'G' : (patternMode == 2 ? 'Y' : 'N')), 3);
       break;
@@ -2336,13 +2336,13 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
       
     case 11: // OTR - Fast Rec Mode
-      drawMenuText("TRIG", 2, 10, currentMenuParentTextColor());
+      drawMenuText("TRIGGER", 2, 10, currentMenuParentTextColor());
       drawFastRecMode();
       drawMenuIndicator('L', fastRecMode == 0 ? 'R' : (fastRecMode == 1 ? 'G' : (fastRecMode == 2 ? 'N' : (fastRecMode == 3 ? 'Y' : 'X'))), 3);
       break;
       
     case 12: // CLR - Rec Channel Clear - encoder 3
-      drawMenuText("CLR", 2, 10, currentMenuParentTextColor());
+      drawMenuText("CLEAR", 2, 10, currentMenuParentTextColor());
       drawRecChannelClear();
       drawMenuIndicator('L', imageMode ? 'Y' : (recChannelClear == 0 ? 'R' : (recChannelClear == 1 ? 'G' : (recChannelClear == 2 ? 'Y' : (recChannelClear == 3 ? 'N' : 'M')))), 3);
       break;
@@ -2438,7 +2438,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 41: // COLR - Color scheme selection (0=default, 1, 2, 3=custom) - encoder 3
       {
         const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("COLR", 2, 10, tc);
+        drawMenuText("COLORS", 2, 10, tc);
         char schemeText[2];
         snprintf(schemeText, sizeof(schemeText), "%d", currentColorScheme);
         drawMenuValue(schemeText, 2, 3, UI_GREEN);
@@ -2450,7 +2450,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         extern int getBatteryPercent();
         const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("BATT", 2, 10, tc);
+        drawMenuText("BATTERY", 2, 10, tc);
         
         int pct = getBatteryPercent();
         pct = constrain(pct, 0, 100);
@@ -2470,7 +2470,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         extern bool getChildLockEnabled();
         const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("CHLD", 2, 10, tc);
+        drawMenuText("CHILDSAFE", 2, 10, tc);
         bool enabled = getChildLockEnabled();
         drawMenuValue(enabled ? "ON" : "OFF", 2, 3, enabled ? UI_GREEN : UI_RED);
         drawMenuIndicator('L', enabled ? 'G' : 'R', 3);
@@ -2542,7 +2542,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       extern bool voiceMode;
       extern bool imageMode;
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("VMOD", 2, 10, tc);
+      drawMenuText("V-MODE", 2, 10, tc);
       // VMOD locked off while IMG is on.
       const bool on = voiceMode && !imageMode;
       drawMenuValue(on ? "ON" : "OFF", 2, 3, on ? UI_GREEN : UI_RED);
@@ -2596,7 +2596,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       
     case 68: { // SUBP - File subpatterns (OFF/ON)
       extern bool subpatternsEnabled;
-      drawMenuText("SUBP", 2, 10, currentMenuParentTextColor());
+      drawMenuText("SUB-PATT", 2, 10, currentMenuParentTextColor());
       drawMenuValue(subpatternsEnabled ? "ON" : "OFF", 2, 3, subpatternsEnabled ? UI_GREEN : UI_RED);
       drawMenuIndicator('L', subpatternsEnabled ? 'G' : 'R', 3);
       break;
@@ -2656,7 +2656,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
 
     case 25: { // CTRL - encoder behaviour
-      drawMenuText("CTRL", 2, 10, currentMenuParentTextColor());
+      drawMenuText("CONTROL", 2, 10, currentMenuParentTextColor());
       drawMenuValue(ctrlMode == 0 ? "PAGE" : ("VOLUME"), 2, 3, ctrlMode == 0 ? UI_GREEN : UI_ORANGE);
       // Enc3 edits PAGE/VOL — green for PAGE, orange for VOL (ring + row-1 indicator).
       drawMenuIndicator('L', ctrlMode == 0 ? 'G' : 'O', 3);
@@ -2675,7 +2675,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 27: { // MAIN - headphone volume on encoder 3, PREV level on encoder 2
       extern unsigned int previewVol;
       const bool prev = g_mainVolFocus == 1;
-      drawMenuText(prev ? "PREV" : "MAIN", 2, 10, currentMenuParentTextColor());
+      drawMenuText(prev ? "PREVIEW" : "MAIN", 2, 10, currentMenuParentTextColor());
       char volText[8];
       snprintf(volText, sizeof(volText), "%u",
                prev ? previewVol : (unsigned)constrain((int)GLOB.vol, 0, 100));
@@ -2686,7 +2686,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
     
     case 28: { // LOUT - Line output volume - encoder 3
-      drawMenuText("LOUT", 2, 10, currentMenuParentTextColor());
+      drawMenuText("LINE-OUT", 2, 10, currentMenuParentTextColor());
       extern uint8_t lineOutLevelSetting;
       char levelText[8];
       // Codec values decrease as volume rises: UI 1=quietest, 19=loudest.
@@ -2702,7 +2702,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
 
     case 66: { // DRV - extra output drive, 0–6 dB
-      drawMenuText("DRV", 2, 10, currentMenuParentTextColor());
+      drawMenuText("DRIVE", 2, 10, currentMenuParentTextColor());
       extern uint8_t outputDriveDb;
       char driveText[8];
       snprintf(driveText, sizeof(driveText), "+%u", (unsigned)outputDriveDb);
@@ -2718,7 +2718,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
           (previewTriggerMode == PREVIEW_MODE_SYNC ? 'Y' : 'G');
       const CRGB valueColor = previewTriggerMode == PREVIEW_MODE_PRESS ? UI_RED :
           (previewTriggerMode == PREVIEW_MODE_SYNC ? UI_YELLOW : UI_GREEN);
-      drawMenuText("PREV", 2, 10, currentMenuParentTextColor());
+      drawMenuText("PREVIEW", 2, 10, currentMenuParentTextColor());
       drawMenuText(trigger, 2, 3, valueColor);
       drawMenuIndicator('L', code, 2);
       Encoder[1].writeRGBCode(CRGBToUint32(valueColor));
@@ -2740,7 +2740,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
     
     case 31: { // L-IN - Line input level - encoder 3
-      drawMenuText("L-IN", 2, 10, currentMenuParentTextColor());
+      drawMenuText("LINE-IN", 2, 10, currentMenuParentTextColor());
       extern unsigned int lineInLevel;
       char levelText[8];
       snprintf(levelText, sizeof(levelText), "%d", lineInLevel);
@@ -2772,7 +2772,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 43: { // SPKR - Speaker toggle - encoder 3
       extern bool getSpkrEnabled();
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("SPKR", 2, 10, tc);
+      drawMenuText("SPEAKER", 2, 10, tc);
       bool speakerOn = getSpkrEnabled();
       drawMenuValue(speakerOn ? "ON" : "OFF", 2, 3, speakerOn ? UI_GREEN : UI_RED);
       drawMenuIndicator('L', speakerOn ? 'G' : 'R', 3);
@@ -2782,7 +2782,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 64: { // HPF - library high-pass on the record path
       extern bool getAdcHpfEnabled();
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("HPF", 2, 10, tc);
+      drawMenuText("HP-FILT", 2, 10, tc);
       bool on = getAdcHpfEnabled();
       drawMenuValue(on ? "ON" : "OFF", 2, 3, on ? UI_GREEN : UI_RED);
       drawMenuIndicator('L', on ? 'G' : 'R', 3);
@@ -2792,7 +2792,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 65: { // USBP - SMP voice 0 also on USB
       extern bool getUsbSmpPreview();
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("USBP", 2, 10, tc);
+      drawMenuText("USB-PREV", 2, 10, tc);
       bool on = getUsbSmpPreview();
       drawMenuValue(on ? "ON" : "OFF", 2, 3, on ? UI_GREEN : UI_RED);
       drawMenuIndicator('L', on ? 'G' : 'R', 3);
@@ -2800,7 +2800,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
 
     case 46: { // HFC — 0, 10..250, 256 (encoder 3)
-      drawMenuText("HFC", 2, 10, currentMenuParentTextColor());
+      drawMenuText("HF-CUT", 2, 10, currentMenuParentTextColor());
       extern uint16_t codecHfCut;
       char valText[8];
       unsigned disp = (unsigned)codecHfCut;
@@ -2853,7 +2853,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
     
     case 32: { // CRSR - Cursor type - encoder 3
-      drawMenuText("CRSR", 2, 10, currentMenuParentTextColor());
+      drawMenuText("CURSOR", 2, 10, currentMenuParentTextColor());
       extern bool showChannelNr;
       const char* lbl = showChannelNr ? "CHNR" : "NORM";
       CRGB col = UI_GREEN;
@@ -2864,7 +2864,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     }
 
     case 33: { // PREV - Preview trigger mode - encoder 3
-      drawMenuText("PREV", 2, 10, currentMenuParentTextColor());
+      drawMenuText("PREVIEW", 2, 10, currentMenuParentTextColor());
       const char* prevLbl = "ON";
       CRGB prevCol = UI_GREEN;
       if (previewTriggerMode == PREVIEW_MODE_PRESS) {

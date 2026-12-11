@@ -50,7 +50,7 @@ int main(){
    else active=clock?receive:(!analog||enabled);
    for(auto &m:marks)m=0;
    render();
-   assert(label==(edit==0?"SYC>":"SYC<"));
+   assert(label==(edit==0?"SYNC >":"SYNC <"));
    assert(value==(active?std::to_string(offset):"0"));
    assert(valueColor==(!active||edit==1?UI_RED:UI_GREEN));
    assert(marks[1]==0&&marks[2]==1&&marks[3]==1);
@@ -68,4 +68,4 @@ with tempfile.TemporaryDirectory(prefix='toern-sync-menu-') as tmp:
         cmd += ['-isystem', str(sdk)]
     subprocess.run(cmd + [str(cpp), '-o', str(exe)], check=True)
     subprocess.run([str(exe)], check=True)
-print('PASS: SYC>/SYC< labels, signed offsets, zero for inactive paths and correct encoder markers, and saved values across all clock/transport modes.')
+print('PASS: SYNC >/SYNC < labels, signed offsets, zero for inactive paths and correct encoder markers, and saved values across all clock/transport modes.')
