@@ -9,7 +9,7 @@
 //      It compiles independently; no changes to the core are needed.
 //   4. Optional: add companion `.cpp`/`.h` files beside the `.ino`.
 //   5. Build & flash (`pio run -d platformio -e teensy41 -t upload`).
-//   6. Open `MODE -> APPS` on Toern to launch your app!
+//   6. Open `MENU -> APPS` on Toern to launch your app!
 //
 // Available beginner-friendly App API (see `platformio/toern_app_api.h`):
 //   LEDs:      appClearLeds(), appSetPixel(x, y, color), appDrawText(txt, x, y, color), appShowLeds()
@@ -79,7 +79,7 @@ static FLASHMEM void myAppOnDraw() {
 
 static ToernApp myApp = {
   "MYAP",                                // Unique 4-char ID
-  "MYAP",                                // Menu label in MODE -> APPS
+  "MYAP",                                // Menu label in MENU -> APPS
   CRGB(64, 220, 255),                    // Accent color in APPS menu
   &myAppMode,
   APP_FLAG_PAUSE_SEQUENCER | APP_FLAG_STAY_HOME | APP_FLAG_OWN_TOUCH_PADS

@@ -1,0 +1,28 @@
+# IMG — image paint settings
+
+IMG owns the image-paint settings screen and input handling. Launch it only from
+**MENU → APPS → IMG**. Encoder 3 turns image painting OFF/ON or toggles it on a
+short press; encoder 4 or touch 1 returns to the drawing grid. Opening the app
+does not toggle the setting. The setting persists across reboot.
+
+Image painting uses the framework's shared grid editor: empty cells use the brush,
+painting occupied cells cycles sample voices/colors, and the background is black.
+Enabling it forces VMOD off, locks record-clear to FIX, and leaves SINGLE mode.
+Those constraints remain in the shared editor rather than being duplicated here.
+
+| App-owned function | Behavior |
+| --- | --- |
+| `enterImageApp()` | Synchronize encoder position and held inputs on entry |
+| `syncImageApp()` | Apply encoder changes through the framework image-mode API |
+| `drawImageApp()` | Draw cyan IMG title, green ON/red OFF value, encoder-3 state indicator and blue encoder-4 return indicator, at about 30 FPS |
+| `imageAppButtons()` / `imageAppTouches()` | Entry-release guard, toggle and return gestures |
+
+APIs: `ToernApp`, `Mode`, `TOERN_REGISTER_APP`, `appImageModeEnabled`,
+`appSetImageMode`, `appSetEncoder`, `appGetEncoder`, `appButtonHeld`, `appReadTouch`,
+`appSyncTouch`, `appExitToDraw`, `appClearLeds`, `appDrawText`, `appDrawIndicator`,
+and `appShowLeds`. Uses `elapsedMillis` and the shared UI palette. It introduces
+no private audio engine or persistent file format.
+
+Build only this app: `pio run -d platformio -e teensy41-app-img`.
+`TOERN_APP_IMG=0` removes its registration/UI and prevents a stored IMG setting
+from enabling the shared image editor in that build.

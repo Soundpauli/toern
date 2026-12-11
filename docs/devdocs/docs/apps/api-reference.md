@@ -101,6 +101,7 @@ These operations act on shared instrument voices. App ownership does not allocat
 | `void appPlayVoice(int voice, int pitch, int velocity = 100)` | Select the voice and audition it. **Pitch is the internal grid row**, not a MIDI-note number; use `appVoicePitchRow(voice)` for natural pitch |
 | `void appStopVoice(int voice)` | Send the existing base-pitch stop operation; not an all-notes-off/panic for a polyphonic voice |
 | `int appVoicePitchRow(int voice)` | Natural grid row (`voice + 1` for supported voices), or `-1` for unsupported voices |
+| `void appTriggerGridNote(unsigned step, unsigned row, bool allowMuted = false)` | Audition a stored grid cell, preserving its note properties. Validates steps `1..256` and rows `1..16`; `allowMuted` permits explicit retriggering of muted cells, as PONG does |
 | `void appSelectVoice(int voice)` | Update current selected channel and its home cursor row |
 | `void appSetVoiceVolume(int voice, int vol)` | Clamp stored volume to `0..16` and apply voice gain |
 | `int appGetVoiceVolume(int voice)` | Stored channel volume; invalid voice returns zero |
@@ -133,7 +134,7 @@ These operations act on shared instrument voices. App ownership does not allocat
 | `void appExitToMenu()` | Exit through the registry menu helper, disabling home ownership |
 | `void appExitToDraw()` | Disable home and return to DRAW or the previously selected SINGLE context |
 | `void appDisableHome()` | Disable the current home app without navigating |
-| `void appOpenMainMenu()` | Open the root menu with MODE selected; does not itself disable the home app |
+| `void appOpenMainMenu()` | Open the root menu with APPS selected; does not itself disable the home app |
 | `void appRequestRedraw()` | Invalidate the menu's render cache; does not draw/flush the app's LED frame |
 | `void appShowFailure()` | Show the framework failure animation without forcing a menu return |
 
@@ -172,6 +173,8 @@ Use `STAY_HOME` when the framework sample/filter screen should return to your ap
 | `bool appPageMutesEnabled()` | Whether page-pattern mute mode is enabled |
 | `void appCopyPageMutes(int fromPage, int toPage)` | Copy page mute state using one-based pages |
 | `void appInvalidateGenerationUndo()` | Invalidate the shared generation undo state after replacing/editing generated material |
+| `bool appImageModeEnabled()` | Query shared image-paint editor policy |
+| `void appSetImageMode(bool enabled)` | Persist image-paint policy and enforce VMOD-off, record-clear FIX, and leaving SINGLE when enabled. Builds without IMG keep it disabled |
 
 Multi-field note writes must not race playback. Use a short `toern_audio::StateGuard` from `src/toern_audio_runtime.h` around the mutation, or perform the mutation in the appropriate bounded sequencer callback. Do not retain a grid pointer across bank/performance changes. For bulk generation, work in app-owned RAM and publish/swap state in a short guarded transaction; do not hold audio/timer interrupts off through a whole analysis/generation pass. See [performance safety](./performance-and-generation#buffers-timing-and-safety).
 

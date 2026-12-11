@@ -64,7 +64,7 @@ Pointer comparison against the global mode objects is the canonical check — do
 
 ## Operator labels and gestures
 
-Menu labels are **PATT, KIT, SMP, BPM, VOL, SETT, REC, MIDI, MODE, ETC**. The BPM screen uses internal mode `bpmMode` with the name `BPM`; output volume is handled separately by VOL. Tap touch 1 to toggle DRAW/SINGLE on a sound voice; tap touch 2 to open the menu. The short touch-1 chord grace period lets the second pad join a sample-browser/filter gesture; it is not a hold requirement. Note detail maps encoders 1–4 to velocity, probability, condition/ratchet and whole-voice volume.
+Menu labels are **PATT, KIT, SMP, BPM, VOL, SETT, REC, MIDI, MODE, ETC, APPS**. The BPM screen uses internal mode `bpmMode` with the name `BPM`; output volume is handled separately by VOL. Tap touch 1 to toggle DRAW/SINGLE on a sound voice; tap touch 2 to open the menu. The short touch-1 chord grace period lets the second pad join a sample-browser/filter gesture; it is not a hold requirement. Note detail maps encoders 1–4 to velocity, probability, condition/ratchet and whole-voice volume.
 
 In DRAW or SINGLE, FN + encoder 2 long press generates a companion part. This does not require SETT → SUBP and is not limited to the page row. SINGLE regenerates the selected channel on the current page while preserving other channels. DRAW preserves every populated channel on the current page, including note metadata, and generates only selected empty channels. Existing notes inform harmonic and groove analysis; other pages remain unchanged. A full step is left intact when there is no free row. FN + encoder 2 short press undoes the last generation on that page (one level), restoring the pre-generate notes. SUBP still uses FN + encoder 2 *turn* in DRAW to pick A–H.
 
@@ -72,7 +72,7 @@ Every playable voice uses matrix home row `channel + 1`, and that row sounds C4 
 
 See the [handbook controls](https://handbook.toern.live/controls.html) and [note detail](https://handbook.toern.live/note-detail.html) for complete gestures.
 
-TOUCHY is enabled with MODE → TCHY, is OFF after reboot, and stops sequencer playback. Touch 1–5 trigger voices 1–5 without writing notes. Encoders 1–4 edit the last pad-triggered voice’s pitch, velocity, reverb (where available), and highpass. Channel volumes stay full while enabled and are restored on disable. Short presses open SMP for voices 1–4. Hold encoder 1 to fast-record into the last pad-triggered voice and release to stop; recording does not change pattern notes. Hold encoder 3 for the last pad-triggered voice’s FILTER, and encoder 4 for the main menu. Existing browser/filter exits return to TOUCHY until its MODE toggle is OFF.
+TOUCHY is launched with MENU → APPS → TCHY, is OFF after reboot, and stops sequencer playback. Touch 1–5 trigger voices 1–5 without writing notes. Encoders 1–4 edit the last pad-triggered voice’s pitch, velocity, reverb (where available), and highpass. Channel volumes stay full while enabled and are restored on disable. Short presses open SMP for voices 1–4. Hold encoder 1 to fast-record into the last pad-triggered voice and release to stop; recording does not change pattern notes. Hold encoder 3 for the last pad-triggered voice’s FILTER, and encoder 4 for the main menu. Existing browser/filter exits return to TOUCHY while it is the enabled home app.
 
 ## Performance-fill arbitration
 
@@ -90,7 +90,7 @@ The centered FILL overlay stores the requesting voice and expires after 1000 ms.
 
 ## BACK: exclusive SD backing-track player
 
-`MODE → BACK` (setting 70, encoder 4 click) enters the standalone player in
+`MENU → APPS → BACK` (encoder 4 click) enters the standalone player in
 `toern_backing.ino`. Entry pauses the sequencer, stops preview/voices and mutes
 all instrument buses. A dedicated early branch in `loop()` polls only BACK
 controls and its browser/display. MIDI input is discarded; MIDI clock output

@@ -17,6 +17,8 @@ voices, shared pattern operations, transport, storage and audio output.
 | [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
 | [TCHY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
 | [LPAD](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
+| [IMG](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
+| [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` |
 
 For example, build the framework plus AGEN only:
 
@@ -45,8 +47,11 @@ app modules using the framework, not firmware for different hardware.
   source on the headphone and USB output buses. BACK owns the source and decoder;
   the framework owns only the output connections and mixer lanes.
 
-MODE menu entries are compatibility shortcuts into the registry. App controls and
-rendering do not live in `toern_menu.ino`, `toern_ui.ino` or `audioinit.h`.
+All UI apps appear only under **MENU → APPS**. Turn encoder 4 to select an app,
+short-press to launch, or hold to return. Launcher entries show the app name and
+one navigation indicator; no extra launch prompt. MODE contains only sequencing
+settings. App controls and rendering do not live in `toern_menu.ino`,
+`toern_ui.ino` or `audioinit.h`.
 Sample browsing and filter editing remain framework services.
 
 ## Adding an app
@@ -61,11 +66,12 @@ Do not add private `extern` declarations or app-specific branches to core files.
 
 ## Validation
 
-Build the full firmware, base and all six app profiles, then run:
+Build the full firmware, base and all eight app profiles, then run:
 
 ```sh
 python3 _debug/tests/test_app_builds.py
 python3 _debug/tests/test_app_performance.py
+python3 _debug/tests/test_apps_navigation.py
 python3 _debug/tests/test_autogen.py
 python3 _debug/tests/test_autogen_menu.py
 python3 _debug/tests/test_backing_track.py

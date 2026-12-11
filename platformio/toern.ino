@@ -367,9 +367,6 @@ void drawIndicator(char size, char colorCode, int encoderNum, bool highlight = f
 void drawFullMuteBorder();
 void drawFullMuteIndicators();
 void getIndicatorXPositions(int encoderNum, int &x1, int &x2, int &x3);
-void updatePongBall();
-void drawPongBall();
-void resetPongGame();
 void showSaveSuccessAnimation(bool returnToDraw = true);
 void showSaveFailureAnimation(bool returnToDraw = true);
 void showCanceledAnimation(bool returnToDraw = true);
@@ -693,7 +690,6 @@ int peakRecIndex = 0;
 
 uint8_t ledBrightness = 83;
 bool drawBaseColorMode = true;  // true = channel colors, false = black
-bool pong = false;
 const long ram = 14461440;                               // 15MB−1.21MB for 11×~1.3 s delay lines; ~18.2s/voice @ 44.1kHz mono 16-bit
 const unsigned int MAX_STEPS = MATRIX_WIDTH * maxPages;  // Fixed total steps (16 pages * 16 cols = 256)
 const unsigned int maxlen = MAX_STEPS + 1;               // Note array width (1-based)
@@ -7784,13 +7780,7 @@ void loop() {
     }
   }
 
-  bool pongActive = pong && currentMode == &draw;
-
-  if (pongActive) {
-    updatePongBall();
-  } else {
-    resetPongGame();
-  }
+  toernAppServiceEditorLoop();
 
   // UI render throttling (TargetFPS/RefreshTime). Input handling stays full speed below.
   // NOTE: FastLEDshow() has its own limiter; keep redraw and show timestamps separate.
@@ -7847,9 +7837,7 @@ void loop() {
         drawBatteryWarning();
       }
 
-      if (pongActive) {
-        drawPongBall();
-      }
+      toernAppDrawEditorOverlays();
 
       // Draw fast-filter overlay LAST so timer/base redraws can't overwrite it mid-window.
       if (filterDrawActive) {

@@ -1,5 +1,6 @@
 // Menu page system - completely independent from maxPages
-#define MENU_PAGES_COUNT 10
+#define MENU_PAGES_COUNT 11
+static constexpr int MENU_APPS_PAGE = 10;
 #define LOOK_PAGES_COUNT 7
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
@@ -29,8 +30,6 @@ static inline uint8_t mixGainStoredFromEnc0(int pos) {
 extern Mode *currentMode;
 extern int ctrlMode;
 void refreshCtrlEncoderConfig();
-extern bool pong;
-extern uint16_t pongUpdateInterval;
 extern bool MIDI_TRANSPORT_SEND;
 void updatePreviewVolume();
 extern int previewTriggerMode;
@@ -107,8 +106,9 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"SETT", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, DRAW, MUTE, SWAP)
   {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
-  {"MODE", 61, false, nullptr},         // Performance modes; inherits SONG icon/color
-  {"ETC", 34, false, nullptr}           // ETC submenu (INFO, SD, BATT, ADV, RSET)
+  {"MODE", 61, false, nullptr},         // Sequencer behavior settings
+  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, SD, BATT, ADV, RSET)
+  {"APPS", 73, false, nullptr}          // All registered app screens
 };
 
 // LOOK/SETTINGS submenu pages (SETTINGS menu uses LOOK submenu)
@@ -121,16 +121,6 @@ MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"SUBP", 68, false, nullptr},
   {"LEDS", 71, false, nullptr}
 };
-
-static inline uint16_t pongSpeedToInterval(int speed) {
-  speed = constrain(speed, 1, 99);
-  return static_cast<uint16_t>(mapf(speed, 1, 99, 300, 20));
-}
-
-static inline int pongIntervalToSpeed(uint16_t interval) {
-  interval = constrain(interval, 20, 300);
-  return static_cast<int>(mapf(interval, 300, 20, 1, 99));
-}
 
 // RECS submenu pages
 MenuPage recsPages[RECS_PAGES_COUNT] = {
@@ -181,24 +171,7 @@ MenuPage modePages[] = {
   {"LOOP", 18, false, nullptr},
   {"VMOD", 54, false, nullptr},
   {"CHLD", 48, false, nullptr},
-  {"IMG", 56, false, nullptr},
-  {"PONG", 24, false, nullptr},
-#if TOERN_APP_SONG
-  {"SONG", 22, false, nullptr},
-#endif
-#if TOERN_APP_TCHY
-  {"TCHY", 63, false, nullptr},
-#endif
-#if TOERN_APP_AUTO
-  {"AUTO", 15, false, nullptr},
-#endif
-#if TOERN_APP_AGEN
-  {"AGEN", 69, false, nullptr},
-#endif
-#if TOERN_APP_BACK
-  {"BACK", 70, false, nullptr},
-#endif
-  {"APPS", 73, false, nullptr}
+
 };
 #define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
@@ -1200,7 +1173,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       EEPROM.write(IMG_MIGRATE_ADDR, 0xA5);
     }
     uint8_t imageModeValue = EEPROM.read(EEPROM_DATA_START + 48);
-    imageMode = (imageModeValue == 1);
+    imageMode = TOERN_APP_IMG && (imageModeValue == 1);
     if (imageModeValue > 1) {
       imageMode = false;
       EEPROM.write(EEPROM_DATA_START + 48, 0);
@@ -1801,25 +1774,11 @@ FLASHMEM void showMenu() {
       light(startX + i, maxY, indicatorColor);
     }
 
-    // Encoder RGB defaults (only when page changes)
-    if (mainSetting == 15) {
-      // AI page: multiple indicators - L[G], L[Y], L[W], L[X]
-      CRGB greenColor = getIndicatorColor('G');
-      CRGB yellowColor = getIndicatorColor('Y');
-      CRGB whiteColor = getIndicatorColor('W');
-      CRGB blueColor = getIndicatorColor('X');
-      Encoder[0].writeRGBCode(greenColor.r << 16 | greenColor.g << 8 | greenColor.b);
-      Encoder[1].writeRGBCode(yellowColor.r << 16 | yellowColor.g << 8 | yellowColor.b);
-      Encoder[2].writeRGBCode(whiteColor.r << 16 | whiteColor.g << 8 | whiteColor.b);
-      Encoder[3].writeRGBCode(blueColor.r << 16 | blueColor.g << 8 | blueColor.b);
-    } else {
-      // Keep encoder 4 aligned with the visible menu-navigation indicator color.
-      CRGB menuNavColor = getIndicatorColor('G');
-      Encoder[0].writeRGBCode(0x000000);
-      Encoder[1].writeRGBCode(0x000000);
-      Encoder[2].writeRGBCode(0x000000);
-      Encoder[3].writeRGBCode(menuNavColor.r << 16 | menuNavColor.g << 8 | menuNavColor.b);
-    }
+    // Only the navigation encoder is active on a root-menu entry.
+    Encoder[0].writeRGBCode(0x000000);
+    Encoder[1].writeRGBCode(0x000000);
+    Encoder[2].writeRGBCode(0x000000);
+    Encoder[3].writeRGBCode(0x007800);
 
     drawMainSettingStatus(mainSetting);
     if (currentPageInfo->hasAdditionalFeatures) {
@@ -1981,20 +1940,13 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
         lastEtcRGB[enc] = rgb;
         Encoder[enc].writeRGBCode(rgb);
       };
-      if (mainSetting == 15) {
-        drawMenuIndicator('L', 'G', 1, false, false);
-        setEtcRGB(0, 0x00FF00);
-        setEtcRGB(1, rgbToU32(getIndicatorColor('Y')));
-        setEtcRGB(2, rgbToU32(getIndicatorColor('W')));
-        drawLargeIndicatorCustom(parent, 4);
-        lastEtcRGB[3] = parentRgb;
-      } else {
+      {
         const bool etcValuePage =
             (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 ||
-             mainSetting == 24 || mainSetting == 32 || mainSetting == 36 || mainSetting == 46 ||
-             mainSetting == 54 || mainSetting == 63 || mainSetting == 16 || mainSetting == 40 ||
+             mainSetting == 32 || mainSetting == 36 || mainSetting == 46 ||
+             mainSetting == 54 || mainSetting == 16 || mainSetting == 40 ||
              mainSetting == 41 || mainSetting == 48 || mainSetting == 52 || mainSetting == 55 ||
-             mainSetting == 56 || mainSetting == 57 || mainSetting == 65);
+             mainSetting == 57 || mainSetting == 65);
         extern void getIndicatorXPositions(int encoderNum, int &x1, int &x2, int &x3);
         extern int ledModules;
         int x1, x2, x3;
@@ -2420,17 +2372,6 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
       
 
-    case 69:
-      drawMenuText("AGEN", 2, 10, currentMenuParentTextColor());
-      drawMenuValue("OPEN", 2, 3, UI_GREEN);
-      drawMenuIndicator('L', 'G', 4);
-      break;
-    case 15:
-      drawMenuText("AUTO", 2, 10, currentMenuParentTextColor());
-      drawMenuValue("OPEN", 2, 3, UI_GREEN);
-      drawMenuIndicator('L', 'G', 4);
-      break;
-
     case 16: // RST - Reset
       drawMenuText("RSET", 2, 10, currentMenuParentTextColor());
       /*if (resetMenuOption == 0) {
@@ -2560,15 +2501,6 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
 
-    case 56: { // IMG - Image mode (OFF/ON)
-      extern bool imageMode;
-      const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("IMG", 2, 10, tc);
-      drawMenuValue(imageMode ? "ON" : "OFF", 2, 3, imageMode ? UI_GREEN : UI_RED);
-      drawMenuIndicator('L', imageMode ? 'G' : 'R', 3);
-      break;
-    }
-
     case 57: { // EYES - screensaver idle OFF / 1MIN / 5MIN / 15MIN
       extern uint8_t eyesMode;
       const CRGB tc = currentMenuParentTextColor();
@@ -2672,21 +2604,12 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       }
       break;
       
-    case 70:
-      drawMenuText("BACK", 2, 10, UI_GREEN);
+    case 73: {
+      showIcons(ICON_PATTERN, dimIconColorFromText(UI_CYAN));
+      drawMenuText("APPS", 2, 3, UI_CYAN);
       break;
+    }
 
-    case 73:
-      drawMenuText("APPS", 2, 10, UI_CYAN);
-      break;
-
-    case 22: // MODE > SONG: plain entry label
-      {
-        const CRGB tc = menuTextColorFromCol(13);
-        drawMenuText("SONG", 2, 10, tc);
-      }
-      break;
-      
     case 17: // VIEW - Simple Notes View - encoder 3
       drawMenuText("VIEW", 2, 10, currentMenuParentTextColor());
       drawSimpleNotesView();
@@ -2717,36 +2640,6 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawMenuIndicator('L', 'G', 3);
       break;
 
-    case 24: // PONG toggle
-      drawMenuText("PONG", 2, 10, currentMenuParentTextColor());
-      clearTextArea(2, 3, 8);
-      clearTextArea(6, 3, 8);
-      clearTextArea(10, 3, 8);
-      if (pong) {
-        drawMenuText("ON", 2, 3, UI_GREEN);
-      } else {
-        drawMenuValue("OFF", 2, 3, UI_RED);
-      }
-      if (pong) {
-        char speedText[6];
-        int speedValue = pongIntervalToSpeed(pongUpdateInterval);
-        snprintf(speedText, sizeof(speedText), "%02d", speedValue);
-        drawMenuText(speedText, 10, 3, CRGB(0, 150, 255));
-        {
-          CRGB indicatorColor = getIndicatorColor('B');
-          Encoder[2].writeRGBCode(indicatorColor.r << 16 | indicatorColor.g << 8 | indicatorColor.b);
-        }
-        drawMenuIndicator('L', 'B', 3);
-      } else {
-        Encoder[2].writeRGBCode(0x000000);
-      }
-      break;
-
-    case 63:
-      drawMenuText("TCHY",2,10,currentMenuParentTextColor());
-      drawMenuValue("OPEN",2,3,UI_GREEN);
-      drawMenuIndicator('L','G',4);
-      break;
     case 67: {
       const uint8_t from = swapVoices[swapFromChoice], to = swapVoices[swapToChoice];
       drawMenuText(swapHeld[0] || swapHeld[1] ? "OCT" : swapLastAt ? "OK" : "SWAP", 2, 10, currentMenuParentTextColor());
@@ -3150,7 +3043,6 @@ void toggleLedStripModeFromMenu() {
 
 FLASHMEM bool handleAdditionalFeatureControls(int setting) {
   static bool menuFirstEnter = true;
-  static bool pongMenuFirstEnter = true;
   static bool mainMenuFirstEnter = true;
   static bool lineMenuFirstEnter = true;
   static bool driveMenuFirstEnter = true;
@@ -3159,14 +3051,12 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
   static bool lvlMenuFirstEnter = true;
   static bool stereoChMenuFirstEnter = true;
   static int lastStereoCh = -1;
-  static int lastPongSpeed = -1;
   static int lastSetting = -1;
   bool didRedraw = false;
   
   // Reset first enter flags when switching to a different setting
   if (setting != lastSetting) {
     menuFirstEnter = true;
-    pongMenuFirstEnter = true;
     mainMenuFirstEnter = true;
     lineMenuFirstEnter = true;
     driveMenuFirstEnter = true;
@@ -3176,7 +3066,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
     stereoChMenuFirstEnter = true;
     lastStereoCh = -1;
     infoPageFirstEnter = true;
-    lastPongSpeed = -1;
     if (lastSetting == 27) {
       Encoder[1].writeMin((int32_t)0);
       Encoder[1].writeMax((int32_t)0);
@@ -3979,33 +3868,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
     }
 
 
-    case 56: { // IMG - Image mode (OFF/ON) via encoder 2
-      extern bool imageMode;
-      extern void enforceImageModeConstraints();
-      static int lastImgEnc = -1;
-      int encVal = imageMode ? 1 : 0;
-      if (menuFirstEnter) {
-        Encoder[2].writeCounter((int32_t)encVal);
-        Encoder[2].writeMax((int32_t)1);
-        Encoder[2].writeMin((int32_t)0);
-        currentMode->pos[2] = encVal;
-        lastImgEnc = encVal;
-        menuFirstEnter = false;
-      }
-      if (currentMode->pos[2] != lastImgEnc) {
-        imageMode = (currentMode->pos[2] == 1);
-        encVal = imageMode ? 1 : 0;
-        Encoder[2].writeCounter((int32_t)encVal);
-        currentMode->pos[2] = encVal;
-        lastImgEnc = encVal;
-        saveSingleModeToEEPROM(48, (int8_t)encVal);
-        if (imageMode) enforceImageModeConstraints();
-        menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      break;
-    }
-
     case 57: { // EYES - OFF/1MIN/5MIN/15MIN via encoder 2
       extern uint8_t eyesMode;
       static int lastEyesEnc = -1;
@@ -4472,73 +4334,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
     case 42: // BATT - read-only, no encoder control
       break;
     
-    case 24: { // PONG page - encoder 2: OFF/ON when !pong, speed when pong
-      if (!pong) {
-        static int lastPongEnc = -1;
-        int encVal = 0;  // OFF
-        if (pongMenuFirstEnter) {
-          Encoder[2].writeCounter((int32_t)0);
-          Encoder[2].writeMax((int32_t)1);
-          Encoder[2].writeMin((int32_t)0);
-          currentMode->pos[2] = 0;
-          lastPongEnc = 0;
-          pongMenuFirstEnter = false;
-        }
-        if (currentMode->pos[2] != lastPongEnc) {
-          if (currentMode->pos[2] == 1) {
-            pong = true;
-            pongMenuFirstEnter = true;
-            lastPongSpeed = -1;
-          }
-          encVal = constrain((int)currentMode->pos[2], 0, 1);
-          Encoder[2].writeCounter((int32_t)encVal);
-          currentMode->pos[2] = encVal;
-          lastPongEnc = encVal;
-          redrawMain(setting);
-        }
-        break;
-      }
-
-      const int pongSpeedMin = 1;
-      const int pongSpeedMax = 99;
-      // Encoder 2: 0=OFF, 1-99=speed (rotate down to 0 to turn off)
-
-      if (pongMenuFirstEnter) {
-        int currentSpeed = pongIntervalToSpeed(pongUpdateInterval);
-        Encoder[2].writeCounter(static_cast<int32_t>(currentSpeed));
-        Encoder[2].writeMax(static_cast<int32_t>(pongSpeedMax));
-        Encoder[2].writeMin(static_cast<int32_t>(0));
-        currentMode->pos[2] = currentSpeed;
-        lastPongSpeed = currentSpeed;
-        pongMenuFirstEnter = false;
-      }
-
-      if (currentMode->pos[2] != lastPongSpeed) {
-        int newVal = currentMode->pos[2];
-        if (newVal <= 0) {
-          pong = false;
-          pongMenuFirstEnter = true;
-          Encoder[2].writeCounter((int32_t)0);
-          currentMode->pos[2] = 0;
-          lastPongSpeed = -1;
-          redrawMain(setting);
-        } else {
-          int newSpeed = constrain(newVal, pongSpeedMin, pongSpeedMax);
-          if (newSpeed != lastPongSpeed) {
-            uint16_t newInterval = pongSpeedToInterval(newSpeed);
-            if (newInterval != pongUpdateInterval) {
-              pongUpdateInterval = newInterval;
-            }
-            redrawMain(setting);
-          }
-          lastPongSpeed = newSpeed;
-          Encoder[2].writeCounter(static_cast<int32_t>(newSpeed));
-          currentMode->pos[2] = newSpeed;
-        }
-      }
-      break;
-    }
-    
     case 27: { // MAIN on encoder 3, PREV level on encoder 2
       static int lastHpVol = -1;
       static int lastPrevOnMain = -1;
@@ -4868,8 +4663,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
          default:
        // Reset first enter flags when not on pages with additional features
        menuFirstEnter = true;
-       pongMenuFirstEnter = true;
-       break;
+          break;
   }
   return didRedraw;
 }
@@ -5069,18 +4863,6 @@ FLASHMEM void switchMenu(int menuPosition){
         drawMainSettingStatus(menuPosition);
         break;
         }
-
-        case 63:
-        toernLaunchAppById("TCHY");
-        break;
-
-        case 69:
-        toernLaunchAppById("AGEN");
-        break;
-
-        case 15:
-        toernLaunchAppById("AUTO");
-        break;
 
         case 16:
         if (resetMenuOption == 7) {
@@ -5332,25 +5114,12 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         }
         
-        case 70: {
-          inEtcSubmenu = false;
-          toernLaunchAppById("BACK");
-          break;
-        }
         case 73: {
-          inEtcSubmenu = false;
+          clearAllSubmenus();
           switchMode(&appsLauncherMode);
           break;
         }
 
-        case 22: {
-        // Enter SONG mode from MODE, without leaving stale submenu state.
-        inEtcSubmenu = false;
-        currentMenuPage = 8;
-        toernLaunchAppById("SONG");
-        break;
-        }
-        
         case 23: {
         // Cycle LED mode: 1 -> 1B -> 2 -> 2B -> 1
         extern int ledModules;
@@ -5398,12 +5167,6 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         }
 
-      case 24: {
-        pong = !pong;
-        drawMainSettingStatus(menuPosition);
-        break;
-      }
-
       case 68: {
         extern bool subpatternsEnabled;
         subpatternsEnabled = !subpatternsEnabled;
@@ -5437,16 +5200,6 @@ FLASHMEM void switchMenu(int menuPosition){
         const bool mix=!getLedStripMixEnabled();setLedStripMixEnabled(mix);
         currentMode->pos[2]=mix?1:0;Encoder[2].writeCounter((int32_t)(mix?1:0));
         ledStripMenuFocus=2;saveLedStripSettings();menuRequestFullRedraw();
-        break;
-      }
-
-      case 56: {
-        extern bool imageMode;
-        extern void enforceImageModeConstraints();
-        imageMode = !imageMode;
-        saveSingleModeToEEPROM(48, (int8_t)(imageMode ? 1 : 0));
-        if (imageMode) enforceImageModeConstraints();
-        menuRequestFullRedraw();
         break;
       }
 
@@ -5915,33 +5668,14 @@ FLASHMEM void drawMidiSend() {
   }
   FastLEDshow();
 }
-// Open the framework root menu at MODE.
+// Return apps to their single root-menu entry.
 FLASHMEM void appOpenMainMenu() {
   switchMode(&menu);
   if (currentMode != &menu) return;
   clearAllSubmenus();
-  currentMenuPage = 8;
-  menu.pos[3] = 8;
-  Encoder[3].writeCounter((int32_t)8);
-  invalidateEnc3RangeCache();
-  menuRequestFullRedraw();
-}
-
-FLASHMEM void openModeSubmenuSetting(int settingId) {
-  switchMode(&menu);
-  if (currentMode != &menu) return;
-  clearAllSubmenus();
-  currentSystemMenuGroup = SystemMenuGroup::Mode;
-  inEtcSubmenu = true;
-  currentEtcPage = 0;
-  for (int i = 0; i < MODE_PAGES_COUNT; i++) {
-    if (modePages[i].mainSetting == settingId) {
-      currentEtcPage = i;
-      break;
-    }
-  }
-  menu.pos[3] = currentEtcPage;
-  Encoder[3].writeCounter((int32_t)currentEtcPage);
+  currentMenuPage = MENU_APPS_PAGE;
+  menu.pos[3] = MENU_APPS_PAGE;
+  Encoder[3].writeCounter((int32_t)MENU_APPS_PAGE);
   invalidateEnc3RangeCache();
   menuRequestFullRedraw();
 }

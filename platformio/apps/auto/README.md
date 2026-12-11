@@ -42,7 +42,8 @@ SONG's arrangement list is not populated by this app.
 
 - Orange `AUTO` title and orange base-range pixels on row 8.
 - Green pixels preview additional destination pages, limited to reachable pages.
-- Green `+N` count and encoder indicators for generate/base-start/base-end.
+- Green `+N` count and encoder indicators for generate/base-start/base-end;
+  a blue encoder-4 indicator marks the return action. Ring colors match the bars.
 - A roughly 30 FPS app renderer, using framework text/LED/indicator primitives.
   There are no bitmap or image assets.
 

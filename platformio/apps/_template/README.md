@@ -13,7 +13,7 @@ screens and a minimal app-owned LED display.
 3. Add `apps/<name>/app.cpp` containing `#include "toern_app_<name>.ino"`.
 4. Add a compile flag around the complete app implementation and a build profile
    if it should be independently selectable. The example has no selection flag yet.
-5. Build with PlatformIO and open the registered app through MODE → APPS. Core
+5. Build with PlatformIO and open the registered app through MENU → APPS. Core
    files do not need an app-source include. Add an apps-manifest entry if the app
    should also appear in the firmware app-selection tooling.
 

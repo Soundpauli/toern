@@ -16,7 +16,7 @@ The core `.ino` tabs in `platformio/` share a sketch translation unit. Each opti
 | [`toern_ui.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_ui.ino) | LED matrix drawing: grid, cursor, status, BPM screen, overlays |
 | [`apps/touchy/toern_app_touchy.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/toern_app_touchy.ino) | TOUCHY input mapping and flying cat display; reuses voice audition, pitch/effects, Fastrec, SMP and FILTER |
 | [`apps/backing/toern_app_backing.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/toern_app_backing.ino) | Exclusive BACK player, SD folder picker, transport controls and display; `apps/backing/play_backing_track.*` adapts the existing WAV engine |
-| [`toern_menu.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_menu.ino) | Nested menu UI (PATT / KIT / SMP / BPM / VOL / SETT / REC / MIDI / MODE / ETC), settings persistence hooks |
+| [`toern_menu.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_menu.ino) | Nested menu UI (PATT / KIT / SMP / BPM / VOL / SETT / REC / MIDI / MODE / ETC / APPS), settings persistence hooks |
 | [`toern_helpers.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_helpers.ino) | Pattern generation helpers, sample browser lists, misc utilities |
 | [`toern_sample.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_sample.ino) | Sample preview, trim, load into voices, SD I/O yielding while audio runs |
 | [`toern_synths.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_synths.ino) | Poly/mono synth voice allocation, presets, `playSound` / `stopSound` |

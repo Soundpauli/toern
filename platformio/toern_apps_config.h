@@ -1,5 +1,12 @@
 #pragma once
 
+#ifndef TOERN_APP_IMG
+#define TOERN_APP_IMG 1
+#endif
+#ifndef TOERN_APP_PONG
+#define TOERN_APP_PONG 1
+#endif
+
 // =============================================================================
 // Toern Compile-Time App Selection Config
 // =============================================================================

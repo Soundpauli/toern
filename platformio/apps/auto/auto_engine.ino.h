@@ -1,4 +1,4 @@
-// MODE > AUTO: true continuation and variation engine.
+// MENU > APPS > AUTO: true continuation and variation engine.
 // Clones and evolves the user's base pages (baseStart..baseEnd) across a 4-page musical arc
 // (Groove A' -> Response B -> Lift/Development -> Turnaround/Fill) so every voice keeps its
 // tuned rows, MIDI pitches, and core pocket while developing naturally.

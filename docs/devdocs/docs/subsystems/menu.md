@@ -30,7 +30,8 @@ MODE, ETC and ETC → ADV share `inEtcSubmenu` and `currentEtcPage`; `currentSys
 
 
 - **SETT:** VIEW, CTRL, DRAW, MUTE, SWAP, SUBP. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
-- **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD, IMG, PONG, SONG, TCHY, AUTO, AGEN. MODE occupies the former SONG root slot and retains its icon and colour. Press encoder 4 on SONG to open the existing arranger.
+- **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
+- **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, and PONG in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
 - **ETC:** INFO, SD, BATT, ADV, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
 - **ETC → ADV:** CRSR, LEDS, RAM, LGHT, COLR, EYES, FIRE, 2-CH, USBP, HFC. Press encoder 4 on ADV to enter.
 - **VOL → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETT → PREV leaf is removed.
@@ -47,27 +48,27 @@ The file list and the EEPROM offset table are in [Firmware edits](../contributin
 
 ## Current labels
 
-Root families: **PATT, KIT, SMP, BPM, VOL, SETT, REC, MIDI, MODE, ETC**. MIDI uses **SEL**, **FOLD**, **OVWR** and **TRIG** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIG is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
+Root families: **PATT, KIT, SMP, BPM, VOL, SETT, REC, MIDI, MODE, ETC, APPS**. MIDI uses **SEL**, **FOLD**, **OVWR** and **TRIG** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIG is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
 
 A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATT slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
 
 ### TOUCHY performance mode
 
-MODE → TCHY (setting ID 63) is a runtime-only OFF/ON toggle on encoder 3; it does not add EEPROM fields. Enabling pauses the sequencer. Returning to DRAW/SINGLE is redirected to `touchyMode` until disabled. `toern_touchy.ino` maps touch pads 1–5 to existing voices 1–5 through `triggerCurrentVoiceAudition`, sets `GLOB.currentChannel` on each hit, and draws the flying pixel cat instead of the grid. Pad colours are fixed. Encoder rotations edit the last pad-triggered voice: 1 = OCTV pitch (−24…+24 semitones), 2 = per-voice runtime velocity (1…127), 3 = REVERB (disabled on voices 3/5), 4 = LOWCUT highpass. Existing filter setters and audition playback are reused. Voices 1–5 run at full channel volume while enabled; their prior volumes are restored on disable. Short presses open `set_Wav` for voices 1–4. Hold encoder 1 to start existing Fastrec on the last pad-triggered voice; release stops it. Capture skips pattern-note clearing/placement in TOUCHY. The capture loop polls only encoder 1 for release, without pad scans or LED updates. Long encoder 3 selects the last pad-triggered voice and opens `filterMode`; long encoder 4 opens the root at MODE. The entry hold is consumed until release. Returning from browser/filter restores controls for the last pad-triggered voice. Fastrec stays bound to its starting channel. Transport start and idle EYES are suppressed while performing in TOUCHY. Disable TOUCHY and exit the menu to return to the grid; playback stays stopped. Audio players, filters, sample loading and pattern storage are unchanged.
+MENU → APPS → TCHY launches the app-owned five-pad instrument through the registry. It pauses sequencing, borrows/restores voice levels, and uses the existing sample browser, filter and fast-record services. Its mode, renderer and controls live under `platformio/apps/touchy/`, not in the menu/UI core. A long encoder-4 press disables the home app and returns to the root APPS entry. The entry hold is consumed until release. See the [app guide](../apps/overview) and the [Touchy README](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) for all gestures and lifecycle details.
 
 TOUCHY pad input latches after a hit and rearms only after 60 ms continuously at or below the normal press threshold. The prior 70% release threshold was too low for some untouched pads and could leave them latched after one hit. Stable release timing still rejects brief held-pad noise. The display uses a dark 21×11 cat with a black face outline, a full leftward rainbow, and whole-pixel rendering without colour interpolation for crisp oscillation within the rightmost 20% of the panel.
 
 ### AGEN: autonomous temporary evolution
 
-The browser simulator exposes **AGEN** in its shortcut menu and at **MODE → AGEN**.
+The browser simulator currently exposes **AGEN** in its shortcut menu and at **MODE → AGEN**; this is its older navigation layout, distinct from the device APPS launcher.
 Click encoder 4 (Enter with device focus) to toggle it. It mirrors section order,
 BPM-limited page repeats, two working pages in call/answer pairs, a clock-shaped activity/progress icon, a single buildup pair followed directly by the drop, and section-driven volume automation. It uses the browser
 synth and reverb, so its sound and generation are approximations of the firmware.
 Stopping, loading, or importing restores the source notes; autosave serializes
 those source notes while AGEN is active. The animation demo is available from INFO with touch 3.
 
-On device, **MODE → AGEN → encoder 4 click** toggles self-playing evolution.
-**MODE → AUTO** remains the separate one-shot generator with its existing
+On device, **MENU → APPS → AGEN → encoder 4 click** toggles self-playing evolution.
+**MENU → APPS → AUTO** remains the separate one-shot generator with its existing
 base-range and additional-page controls; encoder 1 generates. In AGEN, turning
 encoders 1–3 edits scale, density and motion; the lower label follows the knob
 (`SCAL`, `DENS`, `MOVE`) and the upper row shows its value, as in VOL → MAIN/PREV.
@@ -169,7 +170,7 @@ as an enabled preference across reboot.
 
 `platformio/apps/agen/toern_autogen.h` owns boundary/repeat scheduling;
 `apps/agen/agen_engine.ino.h` owns the background builder and temporary-bank lifecycle.
-AGEN settings, assignments and status rendering are app-owned. MODE → AGEN launches
+AGEN settings, assignments and status rendering are app-owned. MENU → APPS → AGEN launches
 the app screen through the registry; the core only dispatches generic performance hooks. `_debug/tests/test_autogen.py` tests
 both 16- and 32-step pages, late jobs, randomized phrase lengths, source safety,
 empty starters, allocation failure/release, stable key, editable motif and restoration.

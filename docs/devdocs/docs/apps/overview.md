@@ -19,6 +19,7 @@ Apps are C++ modules compiled into the Teensy firmware. Adding an app requires r
 | Recording and sample selection | Open the sample browser or filter screen; arm/stop fast recording into sample voices 1–8 | Recording is asynchronous and uses the existing framework capture flow |
 | A transport or song arranger | Start/pause, inspect BPM, read/write the 64 song slots, enable song mode | No public app BPM setter or generic project save/load function. Song slot writes update RAM; they do not themselves save a file |
 | A pattern editor, generator, or continuation tool | Working note-grid access, editor synchronization, page mutes, harmony/groove analysis, generation and evolution primitives | Validate indices and coordinate with timer callbacks; own generation rules, settings, undo, and workspace |
+| An editor extension such as IMG or PONG | Image-editor policy, grid-note audition, app-owned editor loop/overlay callbacks | IMG owns its settings UI; the shared editor supplies painting behavior. PONG owns its complete physics, collision and tail engine |
 | A live generative performance | Optional separate editable/output grids, record-step mapping, per-voice volume/mute policy, step callbacks, overlays | One registered performance provider; AGEN uses it in the full build. Buffers and musical scheduling belong to the provider |
 | A standalone audio player, looper, or DSP source | Connect one app-owned stereo `AudioStream` to headphone and USB output; prepare exclusive playback; mute the sequencer mix | Own the decoder, files, buffering, audio graph, transport, and all player UI. Only one app stereo output reservation at a time |
 | A USB/external controller integration | Shared cursor/note/transport/mute/volume/subpattern operations and optional controller events/overlay | Own the hardware protocol and feedback. One controller provider; LPAD uses it in the full build |
@@ -61,5 +62,9 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [AUTO](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
 | [AGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
 | [LPAD](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
+| [IMG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
+| [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
+
+All eight UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return. App entries show a name and a single navigation indicator. MODE contains only FLOW, PMOD, LOOP, VMOD, and CHLD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).

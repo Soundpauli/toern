@@ -9,14 +9,16 @@ static constexpr int TOERN_MAX_APPS = 16;
 static ToernApp *g_registeredApps[TOERN_MAX_APPS] = {};
 static int g_registeredAppCount = 0;
 static ToernApp *g_homeApp = nullptr;
+static int appsLauncherLastSelection = -2;
+static bool appsLauncherEntryHeld = true;
 
-// APPS launcher mode (browse and open any registered app from MODE > APPS)
+// APPS launcher mode (the single MENU > APPS entry)
 Mode appsLauncherMode = {
   "APPS",
   { 0, 0, 0, 0 },
   { 0, 0, 0, TOERN_MAX_APPS - 1 },
   { 0, 0, 0, 0 },
-  { 0x00FF00, 0x000000, 0x000000, 0x00FFFF }
+  { 0x000000, 0x000000, 0x000000, 0x007800 }
 };
 
 bool toernRegisterApp(ToernApp *app) {
@@ -141,8 +143,7 @@ FLASHMEM void toernExitCurrentAppToMenu() {
   } else if (g_homeApp) {
     toernSetHomeApp(g_homeApp, false);
   }
-  clearAllSubmenus();
-  switchMode(&menu);
+  appOpenMainMenu();
 }
 
 // --- Core dispatch hooks called by toern.ino ---
@@ -170,6 +171,10 @@ FLASHMEM bool toernAppHandleTouches() {
 }
 
 FLASHMEM void toernAppOnModeSwitch(Mode *previousMode, Mode *nextMode) {
+  if (nextMode == &appsLauncherMode && previousMode != nextMode) {
+    appsLauncherLastSelection = -2;
+    appsLauncherEntryHeld = true;
+  }
   ToernApp *prevApp = toernFindAppByMode(previousMode);
   ToernApp *nextApp = toernFindAppByMode(nextMode);
   if (prevApp && prevApp != nextApp && prevApp->onExit) {
@@ -224,6 +229,16 @@ void toernAppServiceBackground() {
   }
 }
 
+// Apps may extend the shared editor without embedding their engines in core UI.
+void toernAppServiceEditorLoop() {
+  for (int i = 0; i < g_registeredAppCount; ++i)
+    if (g_registeredApps[i]->onEditorLoop) g_registeredApps[i]->onEditorLoop();
+}
+void toernAppDrawEditorOverlays() {
+  for (int i = 0; i < g_registeredAppCount; ++i)
+    if (g_registeredApps[i]->onEditorDraw) g_registeredApps[i]->onEditorDraw();
+}
+
 // =============================================================================
 // APPS Launcher Screen (browse & open any registered app)
 // =============================================================================
@@ -249,61 +264,43 @@ static ToernApp *appsLauncherAt(int visibleIdx) {
 
 FLASHMEM void showAppsLauncher() {
   const int count = appsLauncherCount();
-  static int lastSel = -2;
-  if (count <= 0) {
-    if (lastSel != -1) {
-      lastSel = -1;
-      FastLEDclear();
-      drawText("NONE", 2, 10, UI_RED);
-      drawText("EXIT", 2, 3, UI_WHITE);
-      Encoder[0].writeRGBCode(0x000000);
-      Encoder[1].writeRGBCode(0x000000);
-      Encoder[2].writeRGBCode(0x000000);
-      Encoder[3].writeRGBCode(0xFFFFFF);
-      FastLEDshow();
-    }
-    return;
+  const unsigned maximum = count > 0 ? (unsigned)(count - 1) : 0;
+  if (appsLauncherMode.maxValues[3] != maximum) {
+    appsLauncherMode.maxValues[3] = maximum;
+    Encoder[3].writeMax((int32_t)maximum);
   }
-  appsLauncherMode.maxValues[3] = (unsigned int)(count - 1);
-  const int sel = constrain((int)appsLauncherMode.pos[3], 0, count - 1);
-  ToernApp *app = appsLauncherAt(sel);
-  if (!app) return;
-
-  if (sel != lastSel) {
-    lastSel = sel;
-    FastLEDclear();
-    const CRGB col = app->accentColor;
-    drawText(app->menuLabel ? app->menuLabel : app->id, 2, 10, col);
-    drawText("OPEN", 2, 3, UI_GREEN);
-    // Page dots along top row
-    int startX = (int)maxX - count + 1;
-    if (startX < 1) startX = 1;
-    for (int i = 0; i < count; i++) {
-      light(startX + i, maxY, (i == sel) ? col : CRGB(24, 24, 24));
-    }
-    Encoder[0].writeRGBCode(0x00FF00);
-    Encoder[1].writeRGBCode(0x000000);
-    Encoder[2].writeRGBCode(0x000000);
-    Encoder[3].writeRGBCode(((uint32_t)col.r << 16) | ((uint32_t)col.g << 8) | col.b);
-    FastLEDshow();
-  }
+  const int sel = count > 0 ? constrain((int)appsLauncherMode.pos[3], 0, count - 1) : -1;
+  if (sel >= 0 && appsLauncherMode.pos[3] != (unsigned)sel) appSetEncoder(3, sel);
+  if (sel == appsLauncherLastSelection) return;
+  appsLauncherLastSelection = sel;
+  FastLEDclear();
+  ToernApp *app = sel >= 0 ? appsLauncherAt(sel) : nullptr;
+  const CRGB color = app ? app->accentColor : UI_RED;
+  drawText(app ? (app->menuLabel ? app->menuLabel : app->id) : "NONE", 2, 10, color);
+  const int startX = max(1, (int)maxX - count + 1);
+  for (int i = 0; i < count; ++i)
+    light(startX + i, maxY, i == sel ? color : CRGB(24, 24, 24));
+  // One control, as on other menu entries: turn/select, short press/launch,
+  // long press/back. Inactive encoder rings are explicitly dark.
+  for (int enc = 0; enc < 3; ++enc) Encoder[enc].writeRGBCode(0);
+  drawIndicator('L', 'G', 4, false, true, 120);
+  FastLEDshow();
 }
 
 FLASHMEM void handleAppsLauncherButtons(const uint8_t states[NUM_ENCODERS]) {
-  if (states[0] == 1) {
-    const int count = appsLauncherCount();
-    if (count > 0) {
-      const int sel = constrain((int)appsLauncherMode.pos[3], 0, count - 1);
-      ToernApp *app = appsLauncherAt(sel);
-      if (app) toernLaunchApp(app);
-    } else {
-      switchMode(&menu);
-    }
+  if (appsLauncherEntryHeld) {
+    bool held = false;
+    for (int enc = 0; enc < NUM_ENCODERS; ++enc)
+      held |= appButtonHeld(enc) || states[enc] != 0;
+    if (!held) appsLauncherEntryHeld = false;
     return;
   }
-  if (states[3] == 1 || states[3] == 2) {
-    switchMode(&menu);
-  }
+  if (states[3] == 2) { appOpenMainMenu(); return; }
+  if (states[3] != 1) return;
+  const int count = appsLauncherCount();
+  if (count <= 0) { appOpenMainMenu(); return; }
+  const int sel = constrain((int)appsLauncherMode.pos[3], 0, count - 1);
+  toernLaunchApp(appsLauncherAt(sel));
 }
 
 // =============================================================================
@@ -567,3 +564,15 @@ float appMarqueePosition() { return marqueePos; }
 bool appButtonsMatch(const uint8_t states[4],uint8_t a,uint8_t b,uint8_t c,uint8_t d) { return match_buttons(states,a,b,c,d); }
 
 // App modules compile independently from apps/**/app.cpp and self-register.
+
+// Shared grid audition and image-editor policy; app screens live in apps/.
+void appTriggerGridNote(unsigned step, unsigned row, bool allowMuted) {
+  if (step < 1 || step > APP_PATTERN_STEPS || row < 1 || row > APP_PATTERN_ROWS) return;
+  triggerGridNote(step, row, allowMuted);
+}
+bool appImageModeEnabled() { return imageMode; }
+void appSetImageMode(bool enabled) {
+  imageMode = TOERN_APP_IMG && enabled;
+  saveSingleModeToEEPROM(48, imageMode ? 1 : 0);
+  if (imageMode) enforceImageModeConstraints();
+}

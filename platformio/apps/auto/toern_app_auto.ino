@@ -4,7 +4,7 @@
 #include "toern_app_generation.h"
 static int aiTargetPage=6,aiBaseStartPage=1,aiBaseEndPage=1;
 static Mode autoMode = { "AUTO", {1,1,1,0}, {16,16,16,0}, {6,1,1,0},
-  {0x00FF00,0xFFAA00,0xFFFFFF,0x000000} };
+  {0x00FF00,0xFFFF00,0xFFFFFF,0x0000FF} };
 static bool autoEntryHeld=true,autoTouches[5]={};
 #include "auto_engine.ino.h"
 
@@ -39,7 +39,8 @@ static FLASHMEM void drawAutoSettings() {
     appSetPixel(page,8,page>=aiBaseStartPage&&page<=aiBaseEndPage?UI_ORANGE:
       page>aiBaseEndPage&&page<=aiBaseEndPage+aiTargetPage?UI_GREEN:CRGB::Black);
   char value[12];snprintf(value,sizeof(value),"+%d",aiTargetPage);appDrawText(value,2,3,UI_GREEN);
-  appDrawIndicator('L','G',1);appDrawIndicator('L','Y',2);appDrawIndicator('L','W',3);appShowLeds();
+  appDrawIndicator('L','G',1);appDrawIndicator('L','Y',2);
+  appDrawIndicator('L','W',3);appDrawIndicator('L','X',4);appShowLeds();
 }
 static FLASHMEM void handleAutoButtons(const uint8_t states[4]) {
   if(autoEntryHeld){bool held=false;for(int i=0;i<4;++i)held|=appButtonHeld(i)||states[i]!=0;if(!held)autoEntryHeld=false;return;}

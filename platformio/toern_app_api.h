@@ -69,6 +69,9 @@ struct ToernApp {
   void (*onTouches)();                                   // Poll touch pads 0..4 while foreground
   bool (*onAllowFastRecordHold)(int encoderIndex);       // Return true if holding encoderIndex arms fast-rec
   void (*onBackgroundLoop)();                            // Background service tick (when APP_FLAG_BACKGROUND_SERVICE is set)
+  // Optional shared-editor overlays. Apps own their state, drawing and policy.
+  void (*onEditorLoop)() = nullptr;                      // Loop tick; check editor context, reset when inactive
+  void (*onEditorDraw)() = nullptr;                      // Draw overlay into the editor frame; do not flush
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -199,6 +202,9 @@ int appGetVoiceVolume(int voice);
 int appGetVoiceFilter(int voice,int filterType);
 void appSelectVoice(int voice);
 int appVoicePitchRow(int voice);
+void appTriggerGridNote(unsigned step, unsigned row, bool allowMuted = false);
+bool appImageModeEnabled();
+void appSetImageMode(bool enabled);
 CRGB appVoiceColor(int voice);
 void appCancelTransportStart();
 bool appSongModeActive();
