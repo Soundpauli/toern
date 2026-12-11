@@ -1,8 +1,8 @@
 // =============================================================================
-// Toern Single-File App Template (rename to `app_<yourname>.ino` to enable!)
+// Toern Single-File App Template (copy to `toern_app_<yourname>.ino` to enable!)
 // =============================================================================
 // How it works:
-//   1. Copy this file to `platformio/app_myname.ino` (any `app_*.ino` name).
+//   1. Copy this file to `platformio/toern_app_myname.ino` (any `toern_app_*.ino` name).
 //   2. Rename the `myApp*` functions/structs so they are unique.
 //   3. Build & flash (`pio run -d platformio -e teensy41 -t upload`).
 //   4. Open `MODE -> APPS` on Toern to launch your app!

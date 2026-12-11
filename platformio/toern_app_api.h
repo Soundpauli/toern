@@ -3,8 +3,8 @@
 // =============================================================================
 // Toern Single-File .ino App API
 // =============================================================================
-// Drop any `app_<name>.ino` file into `platformio/` that defines a `ToernApp`
-// struct and calls `TOERN_REGISTER_APP(myApp);` at file scope.
+// Drop any `toern_app_<name>.ino` file into `platformio/` that defines a
+// `ToernApp` struct and calls `TOERN_REGISTER_APP(myApp);` at file scope.
 // It will automatically appear in the APPS menu and plug into Toern's audio,
 // LED matrix, encoders, touch pads, sample browser, and filter screens.
 // =============================================================================
@@ -85,7 +85,7 @@ struct ToernAppRegistrar {
 #define TOERN_APP_CONCAT_INNER(a, b) a##b
 #define TOERN_APP_CONCAT(a, b) TOERN_APP_CONCAT_INNER(a, b)
 #define TOERN_REGISTER_APP(appVar) \
-  static ToernAppRegistrar TOERN_APP_CONCAT(_toernAppReg_, __LINE__)(&(appVar))
+  static ToernAppRegistrar TOERN_APP_CONCAT(_toernAppReg_, appVar)(&(appVar))
 
 // =============================================================================
 // Beginner-Friendly App API (thin wrappers over Toern core)

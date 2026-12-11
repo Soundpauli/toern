@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
-source=(root/'toern_touchy.ino').read_text()
+source=(root/'toern_app_touchy.ino').read_text()
 function=source[source.index('FLASHMEM void checkTouchyTouches()'):source.index('\nFLASHMEM void handleTouchyButtons')].replace('FLASHMEM ','')
 reader=(root/'toern_touch_input.ino').read_text()
 harness=f'#include "{root / "toern_touch_input.h"}"\n'+r'''

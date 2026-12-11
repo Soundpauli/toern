@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 
 root = (Path(__file__).resolve().parents[2] / 'platformio')
-source = (root / 'toern_touchy.ino').read_text()
+source = (root / 'toern_app_touchy.ino').read_text()
 def function(name, next_marker):
     start = source.index(name)
     return source[start:source.index(next_marker, start)].replace('FLASHMEM ', '')
