@@ -19,6 +19,8 @@ def function(source, prefix):
 dispatch = '\n'.join(function(host, signature) for signature in [
     'bool toernAppClaimsTouch(', 'void toernAppServiceBackground()',
     'FLASHMEM bool toernAppHandleTouches()', 'bool appReadTouch(',
+    'bool toernAppCapturePreferences(', 'void toernAppRestorePreferences(',
+    'void toernAppPreferencesReady()', 'bool toernAppPreferencesBusy()',
 ])
 voice = '\n'.join([
     function(main, 'static inline int basePitchRowForChannel('),
@@ -130,6 +132,14 @@ int main(){
   enter();releaseEntry();appSetEncoder(2,1);registered->onDraw();assert(fourDemoEnabled);
   button(3);pad(3,true);assert(notes==4);
   appTriggerVoice(0,14,127);appTriggerVoice(15,14,127);assert(notes==4);
+  toern_app_preferences::Store saved;
+  assert(toernAppCapturePreferences(saved)&&!toernAppCapturePreferences(saved));
+  assert(saved.get("4DEM",1,1)&&saved.get("4DEM",1,1)[0]==1);
+  fourDemoEnabled=false;toernAppRestorePreferences(saved);toernAppPreferencesReady();
+  assert(fourDemoEnabled&&!toernAppPreferencesBusy());clockMs+=50;tick();assert(notes==4);
+  pad(3,false);pad(3,true);assert(notes==5);
+  toernAppRestorePreferences({});assert(!fourDemoEnabled);
+
 }
 '''.replace('READER', reader).replace('DISPATCH', dispatch).replace('VOICE', voice)
 with tempfile.TemporaryDirectory() as folder:

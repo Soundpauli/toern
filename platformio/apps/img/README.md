@@ -26,3 +26,7 @@ no private audio engine or persistent file format.
 Build only this app: `pio run -d platformio -e teensy41-app-img`.
 `TOERN_APP_IMG=0` removes its registration/UI and prevents a stored IMG setting
 from enabling the shared image editor in that build.
+
+## Saved preferences
+
+IMG enablement already uses global settings byte 42. It survives reboot and is included in ETC → SETS presets and automatic backup; no duplicate app record is needed.

@@ -86,3 +86,16 @@ The build check inspects linked ELF symbols, including absence of AGEN's workspa
 and BACK's audio source from other apps. Host tests exercise the actual engines,
 UI/input callbacks and framework dispatch with mocked hardware. Physical encoder,
 LED, SD and audio behavior still needs verification on an instrument after flash.
+
+## App preferences
+
+Apps register `TOERN_APP_PREFERENCES(app, version, byteCount, save, load, ready, busy)`
+with fixed-size, app-owned callbacks. The framework polls changed preferences,
+defers writes during audio/recording/SD activity, and saves them in the shared
+ETC → SETS snapshots and automatic backup. Records use stable app IDs; builds
+that omit an app preserve its saved record. Missing or incompatible records
+load defaults. Reboot restores enable switches; transport playback remains stopped.
+IMG and FIRE keep their existing allocated global-settings bytes.
+
+Run `python3 _debug/tests/test_app_preferences.py` for record/EEPROM fault checks;
+`test_settings_snapshots.py` and `test_settings_presets.py` cover snapshot and SETS integration.

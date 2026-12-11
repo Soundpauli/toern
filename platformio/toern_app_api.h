@@ -17,6 +17,16 @@
 #include "toern_apps_config.h"
 #include "toern_app_types.h"
 #include "toern_app_performance.h"
+#include "src/toern_app_preferences.h"
+
+struct ToernAppPreferences {
+  uint8_t version;
+  uint16_t size;
+  void (*save)(uint8_t *bytes);          // Pure, fixed-size serialization; no IO
+  void (*load)(const uint8_t *bytes);    // nullptr means factory defaults; no hardware IO
+  void (*ready)();                      // Apply after kit/audio initialization or SETS load
+  bool (*busy)() = nullptr;             // App audio/SD activity that defers EEPROM/SD writes
+};
 
 struct Mode {
   const char *name;
@@ -81,6 +91,7 @@ struct ToernApp {
   // Background input overlay: bit 0..4 reserves that pad from stock actions.
   // Return a mask from app state/context only; do not poll inputs in this callback.
   uint8_t (*onTouchMask)() = nullptr;
+  const ToernAppPreferences *preferences = nullptr;
 };
 
 // --- Registry & core dispatch (implemented in toern_apps.ino) ---
@@ -99,6 +110,10 @@ bool toernAppClaimsTouch(int pad);
 bool toernAppAllowsChildScreens();
 bool toernAppMutesMainBus();
 void toernAppServiceBackground();
+bool toernAppCapturePreferences(toern_app_preferences::Store &store);
+void toernAppRestorePreferences(const toern_app_preferences::Store &store);
+void toernAppPreferencesReady();
+bool toernAppPreferencesBusy();
 void toernLaunchApp(ToernApp *app);
 void toernLaunchAppById(const char *id);
 void toernSetHomeApp(ToernApp *app, bool enabled);
@@ -112,6 +127,13 @@ struct ToernAppRegistrar {
 #define TOERN_APP_CONCAT(a, b) TOERN_APP_CONCAT_INNER(a, b)
 #define TOERN_REGISTER_APP(appVar) \
   static ToernAppRegistrar TOERN_APP_CONCAT(_toernAppReg_, appVar)(&(appVar))
+
+struct ToernAppPreferencesRegistrar {
+  ToernAppPreferencesRegistrar(ToernApp &app,const ToernAppPreferences &prefs) { app.preferences=&prefs; }
+};
+#define TOERN_APP_PREFERENCES(appVar, version, size, save, load, ready, busy) \
+  static const ToernAppPreferences TOERN_APP_CONCAT(appVar, _preferences)={version,size,save,load,ready,busy}; \
+  static ToernAppPreferencesRegistrar TOERN_APP_CONCAT(appVar, _preferencesReg)(appVar,TOERN_APP_CONCAT(appVar, _preferences))
 
 // =============================================================================
 // Beginner-Friendly App API (thin wrappers over Toern core)

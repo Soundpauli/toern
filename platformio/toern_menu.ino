@@ -473,6 +473,8 @@ static bool outputDrivePending=false;
 static uint8_t restoredOutputDrive=0;
 static uint8_t setsSlot=1,setsAction=0;
 static bool setsPending=false,setsLimitsDirty=true;
+static toern_app_preferences::Store appPreferencesStore;
+static bool appPreferencesPending=false,appPreferencesInitialized=false;
 static bool setsSlotExists=false;
 static uint8_t setsPendingSlot=1,setsPendingAction=0;
 static const char *setsStatus="";
@@ -753,6 +755,7 @@ FLASHMEM static toern_settings::Snapshot captureSettingsSnapshot() {
   value.light[0]=getLedStripPulseLength();value.light[1]=getLedStripGap();
   value.light[2]=(getLedStripMixEnabled()?1:0)|(getLedStripMode()<<1);
   value.drive=outputDriveDb;value.audioMigration=0;
+  value.apps=appPreferencesStore;
   return value;
 }
 FLASHMEM static bool writeSettingsBackupToSD() {
@@ -766,9 +769,14 @@ FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID,uint
   toern_settings::keepDeviceLayout(value,EEPROM.read(EEPROM_DATA_START+13),value.menu[13]);
   outSamplePackID=value.pack;memcpy(outBlock,value.menu,60);memcpy(outSp0Block,value.sp0,8);outRoutes=value.routes;
   memcpy(restoredLedStripSettings,value.light,3);restoredOutputDrive=value.drive;
+  appPreferencesStore=value.apps;
+  toern_app_preferences::write(EEPROM,appPreferencesStore);
   return true;
 }
 FLASHMEM static void flushAllPendingSettings() {
+  if(appPreferencesPending&&toern_app_preferences::write(EEPROM,appPreferencesStore)){
+    appPreferencesPending=false;markSettingsBackupDirty();
+  }
   flushChannelRouteSettings();flushLedStripSettings();
   if(outputDrivePending){EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,outputDriveDb);outputDrivePending=false;markSettingsBackupDirty();}
   if(g_pendingKitEeprom){g_pendingKitEeprom=false;EEPROM.put(EEPROM_SAMPLEPACK_ADDR,samplePackID);markSettingsBackupDirty();}
@@ -797,6 +805,8 @@ FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
   for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,value.light[i]);
   EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
   EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,value.drive);EEPROM.update(EEPROM_AUDIO_TWEAK_ADDR,0);
+  if(!toern_app_preferences::write(EEPROM,value.apps))return false;
+  appPreferencesStore=value.apps;appPreferencesPending=false;
   // Verify every field before committing the initialization marker.
   bool ok=true;unsigned int pack=0;EEPROM.get(EEPROM_SAMPLEPACK_ADDR,pack);ok=pack==value.pack;
   for(unsigned i=0;i<60;++i)ok&=EEPROM.read(EEPROM_DATA_START+i)==value.menu[i];
@@ -813,6 +823,7 @@ FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
   loadSamplePack(value.pack,false,true);
   pendingPage=0;lastFlowPage=0;unmuteAllChannels();applyMutesAfterPMODSwitch();
   sgtl5000_1.inputSelect(recInput);loadColorSchemeAndBrightness();applyAudioSettingsFromGlobals();resetMidiClockState();
+  toernAppPreferencesReady();
   bypassModeSwitchDebounce=true;switchMode(&menu);bypassModeSwitchDebounce=false;
   currentSystemMenuGroup=SystemMenuGroup::Etc;inEtcSubmenu=true;currentMenuPage=4;
   currentMode->pos[3]=4;Encoder[3].writeMin((int32_t)0);Encoder[3].writeMax((int32_t)(ETC_PAGES_COUNT-1));Encoder[3].writeCounter((int32_t)4);
@@ -829,6 +840,7 @@ static void refreshSettingsSlotExists() {
 void requestSettingsPresetAction() {
   if(setsPending)return;
   if(isRecording||fastRecordActive){setsStatus="BUSY";menuRequestFullRedraw();return;}
+  if(toernAppCapturePreferences(appPreferencesStore))appPreferencesPending=true;
   setsPendingAction=setsAction;setsPendingSlot=setsSlot;setsPending=true;setsStatus="WAIT";
   if(isNowPlaying)pause(true);
   allOff();stopAllSetWavPreviewAudio();menuRequestFullRedraw();
@@ -860,12 +872,19 @@ FLASHMEM void flushChannelRouteSettings() {
 }
 
 FLASHMEM void serviceSettingsBackup() {
+  if(appPreferencesInitialized&&!setsPending){
+    static uint32_t lastCapture=0;
+    if(uint32_t(millis()-lastCapture)>=100){
+      lastCapture=millis();
+      if(toernAppCapturePreferences(appPreferencesStore)){appPreferencesPending=true;markSettingsBackupDirty();}
+    }
+  }
   extern bool midiTransportStartPending();
   if (midiTransportStartPending()) return;
   // Persist anything deferred while the sequencer was running.
   extern bool isNowPlaying;
   extern bool sdIoAudioSettled();
-  const bool audioQuiet = !isNowPlaying && !fastRecordActive && !isRecording && sdIoAudioSettled();
+  const bool audioQuiet = !isNowPlaying && !fastRecordActive && !isRecording && !toernAppPreferencesBusy() && sdIoAudioSettled();
   extern uint8_t mixGain14;
   extern uint8_t mixGain58;
   extern uint8_t mixGainSynth;
@@ -891,7 +910,7 @@ FLASHMEM void serviceSettingsBackup() {
 FLASHMEM void flushSettingsBackupNow() {
   if (!settingsBackupDirty) return;
   extern bool isNowPlaying;
-  if (isNowPlaying || fastRecordActive || isRecording || !sdIoAudioSettled()) return;
+  if (isNowPlaying || fastRecordActive || isRecording || toernAppPreferencesBusy() || !sdIoAudioSettled()) return;
   if(setsPending)return;
   flushAllPendingSettings();
   if (writeSettingsBackupToSD()) {
@@ -1585,6 +1604,13 @@ FLASHMEM void loadMenuFromEEPROM() {
   // drawFastRecMode();
   // drawRecChannelClear();
   toernAppSettingsLoaded();
+  if(!toern_app_preferences::read(EEPROM,appPreferencesStore)){
+    toern_settings::Snapshot recovered;
+    appPreferencesStore=recoverSettingsSnapshot(SETTINGS_BACKUP_PATH,recovered)?recovered.apps:toern_app_preferences::Store{};
+    appPreferencesPending=true;markSettingsBackupDirty();
+  }
+  toernAppRestorePreferences(appPreferencesStore);
+  appPreferencesInitialized=true;
 }
 
 // Apply all audio-related global variables to hardware

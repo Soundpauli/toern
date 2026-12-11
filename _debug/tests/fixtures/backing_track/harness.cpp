@@ -140,5 +140,13 @@ int main() {
  // No scrub icon over encoder 2 in player view.
  backingBrowser=false;pixels.clear();showBackingTrackMode();
  for(auto p:pixels)assert(!(p.y<=5 && p.x>=11 && p.x<=15));
+ // Preferences restore the filename and flags without autoplay.
+ strcpy(backingFolder,"/set");strcpy(backingTracks[0],"a.wav");strcpy(backingTracks[1],"b.wav");
+ backingTrackCount=2;backingTrackIndex=1;backingLoop=true;backingAutoNext=true;backingRemaining=true;
+ uint8_t preferences[385]={};backingApp.preferences->save(preferences);
+ backingApp.preferences->load(nullptr);assert(!backingLoop&&!backingAutoNext&&!strcmp(backingFolder,"/"));
+ backingApp.preferences->load(preferences);onBackingTrackEnter();while(backingScanning)serviceBackingTrack();
+ assert(backingLoop&&backingAutoNext&&backingRemaining&&backingTrackIndex==1);
+ assert(!strcmp(backingTracks[backingTrackIndex],"b.wav")&&!backingTrackAudio.loaded());onBackingTrackExit();
  std::cout << "Backing track audio and mode tests passed\n";
 }

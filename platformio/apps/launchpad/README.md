@@ -122,3 +122,9 @@ and `test_app_builds.py`.
 Relevant host checks under [`_debug/tests`](../../../_debug/tests): `test_launchpad_pmod.py`, `test_launchpad_subpatterns.py`.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
+
+## Saved preferences
+
+The enabled state survives reboot and ETC → SETS preset/backup restore; factory default is ON. Connection negotiation and held controller keys are transient. Payload: one byte, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

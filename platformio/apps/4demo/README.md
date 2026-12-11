@@ -1,7 +1,7 @@
 # 4Demo — minimal touch instrument
 
 Open **MENU → APPS → 4Demo** and turn or press encoder 3 to switch ON/OFF
-(OFF at boot). Press or hold encoder 4 to return to APPS. ON stays enabled when
+(OFF by default; last state restored at boot). Press or hold encoder 4 to return to APPS. ON stays enabled when
 leaving the app screen, so you can return to the stock grid, menus and controls.
 
 While ON, touch 4 plays channel 13 at its home pitch, C4,
@@ -47,3 +47,9 @@ pio run -d platformio -e teensy41-app-4demo
 
 The default `teensy41` build includes it. `TOERN_APP_4DEMO=0` removes the entire app;
 `teensy41-base` disables it along with the other optional apps.
+
+## Saved preferences
+
+The ON/OFF state survives reboot and participates in ETC → SETS SAVE, LOAD, RSTR and DFLT. Factory default is OFF. Restoring ON keeps touch 4 reserved and waits through startup/input settling; it does not start transport. Payload: one byte, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

@@ -5254,6 +5254,7 @@ FLASHMEM void setup() {
   lastUserActivityMs = millis();
 
   appControllerBegin();
+  toernAppPreferencesReady();
 
   // END SETUP
 }

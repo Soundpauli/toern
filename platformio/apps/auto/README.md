@@ -89,3 +89,9 @@ Relevant host checks under [`_debug/tests`](../../../_debug/tests): `test_genera
 That generation regression covers shared primitives; it is not a dedicated AUTO UI/end-to-end test.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
+
+## Saved preferences
+
+Additional-page count and both base-range endpoints survive reboot and ETC → SETS preset/backup restore. Restoring preferences does not generate notes. Values are validated and clamped to the current panel's page capacity when opening the app. Payload: three bytes, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

@@ -41,5 +41,10 @@ ToernApp launchpadApp={
   nullptr,nullptr,launchpadAppEnter,nullptr,nullptr,launchpadAppDraw,launchpadAppButtons,
   nullptr,launchpadAppTouches,nullptr,launchpadAppBackgroundTick
 };
+
+static void saveLaunchpadPreferences(uint8_t *b){b[0]=g_launchpadAppEnabled;}
+static void loadLaunchpadPreferences(const uint8_t *b){g_launchpadAppEnabled=!b||b[0]!=0;}
+TOERN_APP_PREFERENCES(launchpadApp,1,1,saveLaunchpadPreferences,loadLaunchpadPreferences,nullptr,nullptr);
+
 TOERN_REGISTER_APP(launchpadApp);
 #endif

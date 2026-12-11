@@ -90,3 +90,9 @@ dedicated SONG UI host test; verify slot editing, playback and both display widt
 on hardware.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
+
+## Saved preferences
+
+Selected pattern and arrangement cursor survive reboot and ETC → SETS preset/backup restore (two-byte version-1 payload). SONG enablement already uses the shared P-MODE setting and is included in SETS. Arrangement contents stay in the existing kit/pattern files; they are musical content, not copied into global settings presets. Loading settings does not start playback.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

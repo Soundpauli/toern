@@ -125,3 +125,9 @@ and `test_app_builds.py`.
 Relevant host checks under [`_debug/tests`](../../../_debug/tests): `test_autogen.py`, `test_autogen_menu.py`, `test_autogen_register.py`, `test_autogen_visual_music.py`, `test_autogen_status_parity.py`.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
+
+## Saved preferences
+
+Scale, density, motion and all automatic/manual role assignments survive reboot and ETC → SETS preset/backup restore. A saved enabled performance is restored armed (green indicator), without starting playback; it starts on the next stock Play. Pausing keeps AGEN armed; encoder 4 turns it OFF. Generated playback buffers and the current musical phase are transient. Payload: twenty bytes, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

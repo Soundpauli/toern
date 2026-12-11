@@ -130,5 +130,14 @@ ToernApp songApp = {
   nullptr,
   nullptr
 };
+
+static void saveSongPreferences(uint8_t *b){b[0]=songMode.pos[1];b[1]=songMode.pos[3];}
+static void loadSongPreferences(const uint8_t *b){
+  songMode.pos[1]=b&&b[0]>=1&&b[0]<=16?b[0]:1;
+  songMode.pos[3]=b&&b[1]>=1&&b[1]<=64?b[1]:1;
+}
+static void readySongPreferences(){if(toernActiveApp()==&songApp){appSetEncoder(1,songMode.pos[1]);appSetEncoder(3,songMode.pos[3]);}}
+TOERN_APP_PREFERENCES(songApp,1,2,saveSongPreferences,loadSongPreferences,readySongPreferences,nullptr);
+
 TOERN_REGISTER_APP(songApp);
 #endif

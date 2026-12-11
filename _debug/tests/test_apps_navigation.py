@@ -52,7 +52,7 @@ std::vector<int> indicators;
 void switchMode(Mode*);
 void clearAllSubmenus(){}
 namespace toern_midi {unsigned rxTail=0,rxHead=0;}
-void checkEncoders(){}void checkButtons(){}void checkTouchInputs(){}void yield(){}
+void checkEncoders(){}void checkButtons(){}void checkTouchInputs(){}void yield(){}void serviceSettingsBackup(){}
 void handleTouchFillChord(bool,bool){}
 void FastLEDclear(){++clears;labels.clear();indicators.clear();}
 void FastLEDshow(){++flushes;}
@@ -152,8 +152,19 @@ int main(){
  appExitToApps();assert(currentMode==&appsLauncherMode&&toernHomeApp()==nullptr&&homes==0&&departures==1);
  assert(appsLauncherMode.pos[3]==3&&!bypassModeSwitchDebounce);
 
+ // App preferences restore actual PONG/AUTO settings, preserve absent app IDs,
+ // and do not write hardware or resume transport while loading.
+ toern_app_preferences::Store saved;const uint8_t absent[]={42};
+ assert(saved.put("TEST",1,absent,1));pongEnabled=true;pongUpdateInterval=123;
+ aiTargetPage=7;aiBaseStartPage=2;aiBaseEndPage=4;
+ assert(toernAppCapturePreferences(saved));pongEnabled=false;pongUpdateInterval=70;
+ aiTargetPage=6;aiBaseStartPage=aiBaseEndPage=1;
+ toernAppRestorePreferences(saved);assert(pongEnabled&&pongUpdateInterval==123);
+ assert(aiTargetPage==7&&aiBaseStartPage==2&&aiBaseEndPage==4&&saved.get("TEST",1,1)[0]==42);
+ toernAppRestorePreferences({});assert(!pongEnabled&&pongUpdateInterval==70&&aiTargetPage==6);
+
  // The base firmware has no apps: selection and activation must stay safe.
- g_registeredAppCount=0;switchMode(&appsLauncherMode);showAppsLauncher();
+ g_registeredAppCount=0;assert(!toernAppCapturePreferences(saved)&&saved.get("TEST",1,1)[0]==42);switchMode(&appsLauncherMode);showAppsLauncher();
  assert(labels==std::vector<std::string>{"NONE"});assert(appsLauncherMode.maxValues[3]==0);
  assert(indicators==std::vector<int>{4});release(handleAppsLauncherButtons);
  event(handleAppsLauncherButtons,3,1);assert(currentMode==&menu&&rootReturns==3);

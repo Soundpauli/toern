@@ -31,3 +31,9 @@ There is no app-specific PONG engine or settings screen in the core UI/menu.
 
 Build only this app: `pio run -d platformio -e teensy41-app-pong`.
 `TOERN_APP_PONG=0` removes the complete engine, state, screen and registration.
+
+## Saved preferences
+
+The ON/OFF state and exact ball update interval survive reboot and ETC → SETS preset/backup restore. OFF retains the saved speed for the next enable. Factory default is OFF with a 70 ms interval. Payload: three bytes, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

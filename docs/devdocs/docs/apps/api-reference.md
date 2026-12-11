@@ -193,6 +193,40 @@ Include the Teensy Audio headers for concrete stream classes; `toern_app_api.h` 
 
 The source must expose channels 0 and 1 and outlive its connections. Release the reservation before destroying the source and when the app permanently exits. The framework provides four connections to its existing output mixers, not a decoder, resampler, audio-block allocation policy, or file browser. Use `APP_FLAG_MUTE_MAIN_BUS` when the normal sequencer bus must be silent. `appPrepareStandaloneAudio` does not reserve output, create a stream, grant exclusive SD access, or automatically restore previous playback on exit. [BACK](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) demonstrates the full lifecycle.
 
+## Versioned app preferences
+
+Register `TOERN_APP_PREFERENCES(appVar, version, byteCount, save, load, ready, busy)`
+after defining the app. It attaches a `ToernAppPreferences` descriptor to
+`ToernApp::preferences`; it does not allocate EEPROM offsets in app code.
+Use a stable unique ID of one to four printable non-space characters.
+
+| Callback / field | Contract |
+| --- | --- |
+| `uint8_t version` | Nonzero payload schema version; incompatible/missing records load defaults |
+| `uint16_t size` | Fixed payload size, 1–512 bytes; the shared store holds 1,024 bytes including seven bytes per app record, at most 16 records |
+| `void save(uint8_t *bytes)` | Serialize deterministic preferences/enable switches; the host zeroes the fixed-size buffer first. No hardware/input/SD/EEPROM work or state changes |
+| `void load(const uint8_t *bytes)` | Restore/validate the fixed-size payload, or defaults when null. Called during early boot and SETS restore; defer hardware work |
+| `void ready()` | Optional application hook after kit/audio initialization or complete SETS application; restore home ownership and controls here. Keep transport stopped |
+| `bool busy()` | Optional app-owned audio/SD busy query; true defers shared EEPROM and SD settings writes |
+
+The framework polls about every 100 ms and saves only changed records. EEPROM
+writes wait for stopped, settled audio; automatic SD backup follows its normal
+debounce. ETC → SETS includes app records in SAVE/LOAD/RSTR/DFLT. Missing records
+restore defaults; disabled/uncompiled apps retain their stable-ID records.
+Do not store pointers, open files, transient held inputs or playback positions.
+Musical content and shared voice patches remain in existing kit/pattern files.
+
+| Host dispatcher signature | Behavior |
+| --- | --- |
+| `bool toernAppCapturePreferences(toern_app_preferences::Store &store)` | Serialize registered app preferences; return whether records changed; preserve records for absent apps |
+| `void toernAppRestorePreferences(const toern_app_preferences::Store &store)` | Call each registered load callback with its matching version/size or null |
+| `void toernAppPreferencesReady()` | Apply optional ready callbacks after hardware/kit initialization |
+| `bool toernAppPreferencesBusy()` | Whether any registered app asks to defer settings IO |
+
+Apps normally register callbacks instead of invoking these host dispatchers.
+See [4Demo](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md)
+and [settings presets](../hardware/settings-presets).
+
 ## App preferences in existing settings
 
 These functions access the existing 60-byte settings block, not a new allocation

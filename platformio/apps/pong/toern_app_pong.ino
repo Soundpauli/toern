@@ -64,5 +64,15 @@ static ToernApp pongApp = {
   nullptr,nullptr,enterPongApp,nullptr,nullptr,drawPongApp,pongAppButtons,
   nullptr,pongAppTouches,nullptr,nullptr,pongEditorLoop,pongEditorDraw
 };
+
+static void savePongPreferences(uint8_t *b){b[0]=pongEnabled;b[1]=pongUpdateInterval&255;b[2]=pongUpdateInterval>>8;}
+static void loadPongPreferences(const uint8_t *b){
+  const unsigned interval=b?unsigned(b[1])|(unsigned(b[2])<<8):70;
+  pongEnabled=b&&b[0]==1;pongUpdateInterval=interval>=20&&interval<=300?interval:70;
+  pongLastControl=pongEnabled?pongSpeed():0;resetPongGame();
+}
+static void readyPongPreferences(){if(toernActiveApp()==&pongApp)enterPongApp();}
+TOERN_APP_PREFERENCES(pongApp,1,3,savePongPreferences,loadPongPreferences,readyPongPreferences,nullptr);
+
 TOERN_REGISTER_APP(pongApp);
 #endif

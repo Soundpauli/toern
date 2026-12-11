@@ -22,6 +22,15 @@ bool toggleAutogen();
 static Mode agenMode = { "AGEN", {0,0,0,0}, {6,3,4,0}, {0,1,1,0},
   {0xFFFFFF,0xFFAA00,0xFFFFFF,0x00FF00} };
 static bool agenEntryHeld = true;
+static bool agenRestoreArmed=false;
+static void serviceAgenApp(){
+  const ToernApp *foreground=toernActiveApp();
+  const bool compatible=!foreground||(foreground->flags&APP_FLAG_KEEP_PERFORMANCE);
+  if(agenRestoreArmed&&!autogenActive()&&compatible&&appIsPlaying()&&appCanPerform()){
+    if(!toggleAutogen())agenRestoreArmed=false;
+  }
+  serviceAutogen();
+}
 static bool agenTouches[5] = {};
 
 static void enterAgenSettings() {
@@ -72,7 +81,7 @@ static FLASHMEM void drawAgenSettings() {
   appDrawIndicator('L','W',1);
   appDrawIndicator('L','Y',2);
   appDrawIndicator('L','W',3);
-  appDrawIndicator('L',autogenActive()?'G':'R',4);
+  appDrawIndicator('L',(autogenActive()||agenRestoreArmed)?'G':'R',4);
   appShowLeds();
 }
 
@@ -86,7 +95,8 @@ static FLASHMEM void handleAgenButtons(const uint8_t states[4]) {
     autogenAssignmentView=!autogenAssignmentView;
     enterAgenSettings();
   } else if (states[3]==1 && !appButtonWas(3,1)) {
-    toggleAutogen();
+    if(autogenActive()||agenRestoreArmed){agenRestoreArmed=false;if(autogenActive())toggleAutogen();}
+    else agenRestoreArmed=toggleAutogen();
   } else if (states[0]==1 && !appButtonWas(0,1)) appExitToApps();
 }
 
@@ -125,7 +135,21 @@ ToernApp agenApp = {
   "AGEN", "AGEN", CRGB(64,255,160), &agenMode,
   APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_BACKGROUND_SERVICE | APP_FLAG_KEEP_PERFORMANCE,
   nullptr, nullptr, enterAgenSettings, nullptr, nullptr, drawAgenSettings,
-  handleAgenButtons, nullptr, checkAgenTouches, nullptr, serviceAutogen
+  handleAgenButtons, nullptr, checkAgenTouches, nullptr, serviceAgenApp
 };
+
+static void saveAgenPreferences(uint8_t *b){
+  b[0]=autogenScaleChoice();b[1]=autogenDensity();b[2]=autogenMotion();
+  memcpy(b+3,autogenAssignments.choices,16);b[19]=autogenActive()||agenRestoreArmed;
+}
+static void loadAgenPreferences(const uint8_t *b){
+  autogenScaleLevel=b&&b[0]<=6?b[0]:0;autogenDensityLevel=b&&b[1]<=3?b[1]:1;
+  autogenMotionLevel=b&&b[2]<=4?b[2]:1;
+  for(unsigned i=0;i<16;++i)autogenAssignments.choices[i]=b&&(b[i+3]==255||b[i+3]<toern_autogen_roles::kindCount)?b[i+3]:255;
+  agenRestoreArmed=b&&b[19]==1;
+}
+static void readyAgenPreferences(){if(autogenActive())stopAutogen();if(toernActiveApp()==&agenApp)enterAgenSettings();}
+TOERN_APP_PREFERENCES(agenApp,1,20,saveAgenPreferences,loadAgenPreferences,readyAgenPreferences,nullptr);
+
 TOERN_REGISTER_APP(agenApp);
 #endif

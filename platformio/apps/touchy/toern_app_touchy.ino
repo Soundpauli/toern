@@ -163,5 +163,26 @@ ToernApp touchyApp = {
   touchyAllowFastRecHold,
   nullptr
 };
+
+static bool touchyRestoreEnabled=false,touchyRestoreHasVolumes=false;
+static uint8_t touchyRestoreVolumes[5]={};
+static void saveTouchyPreferences(uint8_t *b){
+  b[0]=touchyEnabled;b[1]=touchyLastVoice;
+  for(unsigned ch=1;ch<=5;++ch){b[ch+1]=touchyVelocity[ch];b[ch+6]=touchyEnabled?touchySavedVolume[ch]:0;}
+}
+static void loadTouchyPreferences(const uint8_t *b){
+  touchyRestoreEnabled=b&&b[0]==1;touchyRestoreHasVolumes=b;
+  touchyLastVoice=b&&b[1]>=1&&b[1]<=5?b[1]:1;
+  for(unsigned ch=1;ch<=5;++ch){touchyVelocity[ch]=b&&b[ch+1]>=1&&b[ch+1]<=127?b[ch+1]:APP_DEFAULT_VELOCITY;touchyRestoreVolumes[ch-1]=b&&b[ch+6]<=16?b[ch+6]:16;}
+}
+static void readyTouchyPreferences(){
+  if(touchyEnabled)setTouchyEnabled(false);
+  if(touchyRestoreEnabled){
+    if(touchyRestoreHasVolumes)for(unsigned ch=1;ch<=5;++ch)appSetVoiceVolume(ch,touchyRestoreVolumes[ch-1]);
+    toernLaunchApp(&touchyApp);
+  }
+}
+TOERN_APP_PREFERENCES(touchyApp,1,12,saveTouchyPreferences,loadTouchyPreferences,readyTouchyPreferences,nullptr);
+
 TOERN_REGISTER_APP(touchyApp);
 #endif

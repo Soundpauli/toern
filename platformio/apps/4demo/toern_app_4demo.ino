@@ -5,6 +5,7 @@ static Mode fourDemoMode = {
   "4Demo", {0,0,0,0}, {0,0,1,0}, {0,0,0,0}, {0,0,0x00FF00,0x0000FF}
 };
 static bool fourDemoEnabled = false;
+static uint32_t fourDemoReadyAfter=0;
 static bool fourDemoTouchHeld = false, fourDemoEntryHeld = true;
 
 static void enterFourDemo() {
@@ -32,7 +33,7 @@ static void syncFourDemo() {
 
 static void fourDemoTouches() {
   const bool held = appReadTouch(3);
-  if (fourDemoRunsHere() && held && !fourDemoTouchHeld) {
+  if (fourDemoRunsHere() && int32_t(millis()-fourDemoReadyAfter)>=0 && held && !fourDemoTouchHeld) {
     // Voice pitch arguments are grid rows; channel 13's home row is C4.
     appTriggerVoice(13, appVoicePitchRow(13), 127);
   }
@@ -73,5 +74,11 @@ static ToernApp fourDemoApp = {
   nullptr, fourDemoTouches, nullptr, fourDemoTouches,
   nullptr, nullptr, nullptr, nullptr, fourDemoTouchMask
 };
+
+static void saveFourDemoPreferences(uint8_t *b){b[0]=fourDemoEnabled;}
+static void loadFourDemoPreferences(const uint8_t *b){fourDemoEnabled=b&&b[0]==1;fourDemoTouchHeld=true;}
+static void readyFourDemoPreferences(){fourDemoReadyAfter=millis()+50;(void)appReadTouch(3);fourDemoTouchHeld=true;if(toernActiveApp()==&fourDemoApp)enterFourDemo();}
+TOERN_APP_PREFERENCES(fourDemoApp,1,1,saveFourDemoPreferences,loadFourDemoPreferences,readyFourDemoPreferences,nullptr);
+
 TOERN_REGISTER_APP(fourDemoApp);
 #endif

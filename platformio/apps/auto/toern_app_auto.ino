@@ -58,5 +58,15 @@ ToernApp autoApp = {
   nullptr,nullptr,enterAutoSettings,nullptr,nullptr,drawAutoSettings,handleAutoButtons,
   nullptr,checkAutoTouches,nullptr,nullptr
 };
+
+static void saveAutoPreferences(uint8_t *b){b[0]=aiTargetPage;b[1]=aiBaseStartPage;b[2]=aiBaseEndPage;}
+static void loadAutoPreferences(const uint8_t *b){
+  aiTargetPage=b&&b[0]>=1&&b[0]<=16?b[0]:6;
+  aiBaseStartPage=b&&b[1]>=1&&b[1]<=16?b[1]:1;
+  aiBaseEndPage=b&&b[2]>=aiBaseStartPage&&b[2]<=16?b[2]:aiBaseStartPage;
+}
+static void readyAutoPreferences(){if(toernActiveApp()==&autoApp)enterAutoSettings();}
+TOERN_APP_PREFERENCES(autoApp,1,3,saveAutoPreferences,loadAutoPreferences,readyAutoPreferences,nullptr);
+
 TOERN_REGISTER_APP(autoApp);
 #endif

@@ -5,11 +5,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "toern_settings_config.h"
+#include "toern_app_preferences.h"
 
 // One versioned format for automatic recovery and user presets. No EEPROM dump:
 // migration markers and board layout can be handled explicitly on application.
 namespace toern_settings {
-constexpr size_t size=81;
+constexpr size_t legacySize=81, size=legacySize+toern_app_preferences::capacity;
 struct Snapshot {
   uint32_t pack=1;
   uint8_t menu[60]{};
@@ -17,6 +18,7 @@ struct Snapshot {
   uint32_t routes=0xffffffffu;
   uint8_t light[3]={6,0,1};
   uint8_t drive=0, audioMigration=0;
+  toern_app_preferences::Store apps;
 };
 inline Snapshot defaults() {
   Snapshot s;
@@ -31,7 +33,7 @@ inline void keepDeviceLayout(Snapshot& s,uint8_t current,uint8_t fallback=4) {
   s.menu[13]=current>=1&&current<=4?current:fallback;
 }
 inline bool valid(const Snapshot& s) {
-  if(s.pack>999||!toern_config::valid(s.menu)||s.drive>6||s.audioMigration!=0||
+  if(!s.apps.valid()||s.pack>999||!toern_config::valid(s.menu)||s.drive>6||s.audioMigration!=0||
      !s.light[0]||s.light[0]>32||s.light[1]>64||s.light[2]>5)return false;
   for(uint8_t v:s.sp0)if(v>1)return false;
   return true;
@@ -41,10 +43,14 @@ inline uint32_t get32(const uint8_t *p){uint32_t v=0;for(unsigned i=0;i<4;++i)v|
 inline void encode(const Snapshot& s,uint8_t *b){
   put32(b,s.pack);memcpy(b+4,s.menu,60);memcpy(b+64,s.sp0,8);
   put32(b+72,s.routes);memcpy(b+76,s.light,3);b[79]=s.drive;b[80]=s.audioMigration;
+  memcpy(b+legacySize,s.apps.bytes,toern_app_preferences::capacity);
 }
-inline bool decode(const uint8_t *b,Snapshot& s){
+inline bool decode(const uint8_t *b,Snapshot& s,size_t count=size){
+  if(count!=size&&count!=legacySize)return false;
   s.pack=get32(b);memcpy(s.menu,b+4,60);memcpy(s.sp0,b+64,8);
-  s.routes=get32(b+72);memcpy(s.light,b+76,3);s.drive=b[79];s.audioMigration=b[80];return valid(s);
+  s.routes=get32(b+72);memcpy(s.light,b+76,3);s.drive=b[79];s.audioMigration=b[80];
+  s.apps={};if(count==size)memcpy(s.apps.bytes,b+legacySize,toern_app_preferences::capacity);
+  return valid(s);
 }
 inline uint32_t crc32(const uint8_t *b,size_t n){uint32_t crc=0xffffffffu;while(n--){crc^=*b++;for(unsigned i=0;i<8;++i)crc=(crc&1)?(crc>>1)^0xedb88320u:crc>>1;}return ~crc;}
 inline int nibble(char c){return c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10:c>='a'&&c<='f'?c-'a'+10:-1;}
@@ -57,15 +63,19 @@ template<class FS> bool read(FS& fs,const char *path,Snapshot& out){
   auto f=fs.open(path,FILE_READ);if(!f)return false;
   char text[size*2+8];uint8_t bytes[size];bool ok=false;
   do{
-    if(!line(f,text,sizeof(text))||strcmp(text,"TOERN_SETTINGS_V2"))break;
-    if(!line(f,text,sizeof(text))||strcmp(text,"LEN=81"))break;
+    if(!line(f,text,sizeof(text)))break;
+    const bool legacy=!strcmp(text,"TOERN_SETTINGS_V2");
+    if(!legacy&&strcmp(text,"TOERN_SETTINGS_V3"))break;
+    const size_t count=legacy?legacySize:size;
+    char expected[24];snprintf(expected,sizeof(expected),"LEN=%u",unsigned(count));
+    if(!line(f,text,sizeof(text))||strcmp(text,expected))break;
     if(!line(f,text,sizeof(text))||strncmp(text,"CRC=",4)||strlen(text+4)!=8)break;
     bool hex=true;for(unsigned i=4;i<12;++i)hex&=nibble(text[i])>=0;if(!hex)break;
     const uint32_t crc=strtoul(text+4,nullptr,16);
-    if(!line(f,text,sizeof(text))||strncmp(text,"DATA=",5)||strlen(text+5)!=size*2)break;
-    for(size_t i=0;i<size;++i){int a=nibble(text[5+i*2]),b=nibble(text[6+i*2]);if(a<0||b<0){hex=false;break;}bytes[i]=(a<<4)|b;}
-    if(!hex||crc32(bytes,size)!=crc)break;
-    Snapshot candidate;if(!decode(bytes,candidate))break;out=candidate;ok=true;
+    if(!line(f,text,sizeof(text))||strncmp(text,"DATA=",5)||strlen(text+5)!=count*2)break;
+    for(size_t i=0;i<count;++i){int a=nibble(text[5+i*2]),b=nibble(text[6+i*2]);if(a<0||b<0){hex=false;break;}bytes[i]=(a<<4)|b;}
+    if(!hex||crc32(bytes,count)!=crc)break;
+    Snapshot candidate;if(!decode(bytes,candidate,count))break;out=candidate;ok=true;
   }while(false);
   f.close();return ok;
 }
@@ -91,7 +101,7 @@ template<class FS,class Reader> bool save(FS& fs,const char *path,const Snapshot
     }
   }
   uint8_t bytes[size];encode(value,bytes);
-  char text[size*2+80];int n=snprintf(text,sizeof(text),"TOERN_SETTINGS_V2\nLEN=81\nCRC=%08lX\nDATA=",(unsigned long)crc32(bytes,size));
+  char text[size*2+80];int n=snprintf(text,sizeof(text),"TOERN_SETTINGS_V3\nLEN=%u\nCRC=%08lX\nDATA=",unsigned(size),(unsigned long)crc32(bytes,size));
   const char *hex="0123456789ABCDEF";
   for(uint8_t b:bytes){text[n++]=hex[b>>4];text[n++]=hex[b&15];}text[n++]='\n';
   auto f=fs.open(tmp,O_WRITE|O_CREAT|O_TRUNC);if(!f)return false;

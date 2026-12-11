@@ -45,3 +45,7 @@ for another app's preferences.
 Build only FIRE: `pio run -d platformio -e teensy41-app-fire`.
 `TOERN_APP_FIRE=0` removes its UI, registration, preferences state and particle
 engine. Host check: `python3 _debug/tests/test_fire_app.py`.
+
+## Saved preferences
+
+Voice/OFF enablement, level, size, gravity and colour already use global settings bytes 43–47. All survive reboot and are included in ETC → SETS presets and automatic backup; no duplicate app record is needed. Particle positions and settings-screen focus remain transient.

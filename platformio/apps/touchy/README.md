@@ -95,3 +95,9 @@ and `test_app_builds.py`.
 Relevant host checks under [`_debug/tests`](../../../_debug/tests): `test_touchy_controls.py`, `test_touchy_inputs.py`.
 
 Host/build checks do not verify physical LEDs, encoder feel or audio on a device.
+
+## Saved preferences
+
+The enabled home-app state, last pad/voice and all five pad velocities survive reboot and ETC → SETS preset/backup restore. When enabled, the original five voice levels are also retained so leaving TOUCHY still restores them after reboot. Restoring an enabled app enters TOUCHY after kit/audio initialization, without starting playback. Shared pitch/filter/effect patches remain in the existing kit/pattern sound settings. Payload: twelve bytes, version 1.
+
+The app registers app-owned serialization, load and optional post-initialization callbacks through `TOERN_APP_PREFERENCES`. The framework owns versioned storage, write deferral, CRC checks and SETS integration. Changes become durable once audio is idle; stop playback and allow settings to settle before removing power.

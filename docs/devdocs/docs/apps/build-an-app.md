@@ -183,3 +183,21 @@ Combine flags with `|`. `APP_FLAG_NONE` is zero.
 | `APP_FLAG_KEEP_PERFORMANCE` | Allow a settings/editor app to coexist with the currently running performance provider |
 
 For UI and voice functions, continue to the [core API reference](./api-reference). Advanced engines can add a [performance provider](./performance-and-generation) or [controller integration](./controller-api).
+
+## Saving app settings
+
+Keep preferences in your app and register pure serialization/load callbacks:
+
+```cpp
+static bool enabled = false;
+static void savePreferences(uint8_t *b) { b[0] = enabled; }
+static void loadPreferences(const uint8_t *b) { enabled = b && b[0] == 1; }
+TOERN_APP_PREFERENCES(myApp, 1, 1, savePreferences, loadPreferences, nullptr, nullptr);
+```
+
+This stores a version-1, one-byte record under the app's ID, survives reboot and
+participates in ETC → SETS presets and backups. New/older presets without that
+record get the callback's defaults. App records survive firmware profiles that
+omit the app. Use the optional `ready` callback to apply hardware-dependent state
+after the kit/audio graph is initialized. Supply `busy` for app-owned audio or
+SD work that must defer writes. See the [complete contract](./api-reference#versioned-app-preferences).

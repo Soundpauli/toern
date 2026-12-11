@@ -10,6 +10,8 @@ static constexpr unsigned backingNameSize = 128;
 DMAMEM static char backingTracks[backingMaxEntries][backingNameSize];
 DMAMEM static char backingFolders[backingMaxEntries][backingNameSize];
 static char backingFolder[256] = "/", backingBrowserPath[256] = "/";
+static char backingPreferredTrack[128]={};
+static bool backingRestoreScan=false,backingScanStartPlayback=true;
 static unsigned backingTrackCount = 0, backingFolderCount = 0, backingTrackIndex = 0;
 static unsigned backingFolderIndex = 0;
 static bool backingBrowser = false, backingLoop = false, backingAutoNext = false;
@@ -29,6 +31,7 @@ static FLASHMEM void backingStartScan(bool tracks) {
   toern_audio::StateGuard sdGuard;
   backingDirectory.close();
   backingScanTracks = tracks;
+  backingScanStartPlayback=true;
   backingScanning = true;
   backingMessage = nullptr;
   if (tracks) {
@@ -46,6 +49,7 @@ static FLASHMEM void backingStartScan(bool tracks) {
 static FLASHMEM void backingPlay(unsigned index) {
   if (!backingTrackCount) { backingMessage = "EMPTY"; return; }
   backingTrackIndex = index;
+  strncpy(backingPreferredTrack,backingTracks[index],sizeof(backingPreferredTrack)-1);
   char path[384];
   if (!backingJoin(path,sizeof(path),backingFolder,backingTracks[index])) {
     backingMessage = "PATH!"; return;
@@ -63,7 +67,12 @@ FLASHMEM void serviceBackingTrack() {
     if (!entry) {
       backingDirectory.close(); backingScanning = false;
       if (backingScanTracks) {
-        if (backingTrackCount) backingPlay(0);
+        if (backingTrackCount) {
+          unsigned selected=0;
+          if(!backingScanStartPlayback)for(unsigned i=0;i<backingTrackCount;++i)if(!strcmp(backingTracks[i],backingPreferredTrack)){selected=i;break;}
+          backingTrackIndex=selected;
+          if(backingScanStartPlayback)backingPlay(selected);
+        }
         else backingMessage = "EMPTY";
       }
       return;
@@ -107,6 +116,7 @@ FLASHMEM void onBackingTrackEnter() {
   backingEntryHeld=true;
   backingBrowsePosition=appGetEncoder(3);
   for(int pad=0;pad<5;++pad)backingTouches[pad]=appReadTouch(pad);
+  if(backingRestoreScan){backingRestoreScan=false;backingStartScan(true);backingScanStartPlayback=false;}
 }
 
 FLASHMEM void onBackingTrackExit() {
@@ -303,6 +313,25 @@ ToernApp backingApp = {
   nullptr,
   nullptr
 };
+
+static void saveBackingPreferences(uint8_t *b){
+  strncpy((char*)b,backingFolder,255);
+  const char *name=backingTrackCount?backingTracks[backingTrackIndex]:backingPreferredTrack;
+  strncpy((char*)b+256,name,127);b[383]=0;
+  b[384]=(backingLoop?1:0)|(backingAutoNext?2:0)|(backingRemaining?4:0);
+}
+static void loadBackingPreferences(const uint8_t *b){
+  const bool valid=b&&b[0]=='/'&&memchr(b,0,256)&&memchr(b+256,0,128)&&b[384]<=7;
+  memset(backingFolder,0,sizeof(backingFolder));strcpy(backingFolder,"/");
+  memset(backingPreferredTrack,0,sizeof(backingPreferredTrack));
+  if(valid){strcpy(backingFolder,(const char*)b);strcpy(backingPreferredTrack,(const char*)b+256);}
+  strcpy(backingBrowserPath,backingFolder);backingTrackCount=backingTrackIndex=0;
+  backingLoop=valid&&(b[384]&1);backingAutoNext=valid&&(b[384]&2);backingRemaining=valid&&(b[384]&4);
+  backingRestoreScan=valid;
+}
+static bool backingPreferencesBusy(){return backingScanning||(backingTrackAudio.loaded()&&!backingTrackAudio.paused()&&!backingTrackAudio.ended());}
+TOERN_APP_PREFERENCES(backingApp,1,385,saveBackingPreferences,loadBackingPreferences,nullptr,backingPreferencesBusy);
+
 TOERN_REGISTER_APP(backingApp);
 #endif
 #endif // TOERN_APP_BACK

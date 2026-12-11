@@ -13,7 +13,7 @@ harness = r'''
 #define assert(expression) do { if (!(expression)) __builtin_trap(); } while(false)
 using uint8_t=unsigned char;
 using int32_t=int;
-const int NUM_ENCODERS=4;
+const int NUM_ENCODERS=4;constexpr uint8_t APP_DEFAULT_VELOCITY=127;
 enum FilterType {OCTAVE,REVERB,LOWCUT};
 struct Mode {int pos[4],minValues[4],maxValues[4];};
 Mode touchyMode={{24,100,0,0},{0,1,0,0},{48,127,32,32}},filterMode={},set_Wav={};
@@ -63,6 +63,8 @@ harness += function('static void selectTouchyVoice', '\nFLASHMEM void checkTouch
 harness += function('FLASHMEM void handleTouchyButtons', '\nFLASHMEM void showTouchyMode')
 start = source.index('FLASHMEM void showTouchyMode()')
 harness += source[start:source.index('  static elapsedMillis frame;', start)].replace('FLASHMEM ', '') + '}\n'
+harness += 'void toernLaunchApp(ToernApp*){setTouchyEnabled(true);switchMode(&touchyMode);}'
+harness += source[source.index('static bool touchyRestoreEnabled'):source.index('TOERN_APP_PREFERENCES')]
 harness += r'''
 int main(){
   for(int ch=1;ch<=5;ch++) {SMP.channelVol[ch]=ch;SMP.filter_settings[ch][OCTAVE]=24;}
@@ -91,6 +93,13 @@ int main(){
   states[0]=0; states[3]=2; handleTouchyButtons(states);
   assert(!touchyEnabled && menus==1);
   for(int ch=1;ch<=5;ch++) assert(SMP.channelVol[ch]==ch && gain[ch]==ch);
+  setTouchyEnabled(true);uint8_t saved[12]={};saveTouchyPreferences(saved);setTouchyEnabled(false);
+  loadTouchyPreferences(saved);assert(!touchyEnabled);readyTouchyPreferences();
+  assert(touchyEnabled&&touchyLastVoice==5&&touchyVelocity[5]==65);
+  for(int ch=1;ch<=5;ch++)assert(SMP.channelVol[ch]==16&&touchySavedVolume[ch]==(unsigned)ch);
+  setTouchyEnabled(false);for(int ch=1;ch<=5;ch++)assert(SMP.channelVol[ch]==ch);
+  loadTouchyPreferences(nullptr);readyTouchyPreferences();assert(!touchyEnabled&&touchyLastVoice==1&&touchyVelocity[5]==127);
+
 }
 '''
 with tempfile.TemporaryDirectory(prefix='toern-touchy-controls-') as directory:

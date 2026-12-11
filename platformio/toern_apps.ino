@@ -226,6 +226,7 @@ FLASHMEM bool toernAppServiceExclusiveLoop() {
     if (active->onLoop) active->onLoop();
     if (active->onDraw) active->onDraw();
   }
+  serviceSettingsBackup();
   yield();
   return true;
 }
@@ -263,6 +264,34 @@ void toernAppDrawPlayhead(unsigned column, unsigned page, const ToernPlayheadHit
 void toernAppSettingsLoaded() {
   for (int i = 0; i < g_registeredAppCount; ++i)
     if (g_registeredApps[i]->onSettingsLoaded) g_registeredApps[i]->onSettingsLoaded();
+}
+
+bool toernAppCapturePreferences(toern_app_preferences::Store &store) {
+  uint8_t bytes[toern_app_preferences::maxPayload];bool changed=false;
+  for(int i=0;i<g_registeredAppCount;++i){
+    const ToernApp *app=g_registeredApps[i];const auto *prefs=app->preferences;
+    if(!prefs||!prefs->save||!prefs->size||prefs->size>sizeof(bytes))continue;
+    memset(bytes,0,prefs->size);prefs->save(bytes);
+    changed|=store.put(app->id,prefs->version,bytes,prefs->size);
+  }
+  return changed;
+}
+void toernAppRestorePreferences(const toern_app_preferences::Store &store) {
+  for(int i=0;i<g_registeredAppCount;++i){
+    const auto *app=g_registeredApps[i];const auto *prefs=app->preferences;
+    if(prefs&&prefs->load)prefs->load(store.get(app->id,prefs->version,prefs->size));
+  }
+}
+void toernAppPreferencesReady() {
+  for(int i=0;i<g_registeredAppCount;++i){
+    const auto *prefs=g_registeredApps[i]->preferences;if(prefs&&prefs->ready)prefs->ready();
+  }
+}
+bool toernAppPreferencesBusy() {
+  for(int i=0;i<g_registeredAppCount;++i){
+    const auto *prefs=g_registeredApps[i]->preferences;if(prefs&&prefs->busy&&prefs->busy())return true;
+  }
+  return false;
 }
 
 // =============================================================================
