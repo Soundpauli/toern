@@ -34,7 +34,7 @@ Exact node names differ per channel (`sound1`, `envelope1`, `bitcrusher1`, … a
 
 ## USB audio output
 
-The build enables `USB_MIDI_AUDIO_SERIAL`. `AudioOutputUSB usb1` receives `mixer_stereoR` on USB channel 0 and `mixer_stereoL` on channel 1, matching the I2S output connections. USB audio therefore follows `SETT → ADVANCED → 2-CH`, including the main/preview and split-bank modes. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
+The build enables `USB_MIDI_AUDIO_SERIAL`. `AudioOutputUSB usb1` receives `mixer_stereoR` on USB channel 0 and `mixer_stereoL` on channel 1, matching the I2S output connections. USB audio therefore follows `SETTINGS → ADVANCED → 2-CH`, including the main/preview and split-bank modes. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
 
 ## Mix gain and peak protection
 
@@ -67,11 +67,11 @@ Large sample PCM, delay storage, copy/original grids and `SMP` remain in PSRAM; 
 
 `headphoneVolumeLinear()` maps MAIN 0–100 using the codec-style taper in the digital path (0 is silence), with the headphone amp full. `previewVolumeGain()` supplies an independent PREV 0–100 taper; the RAM preview mixer input is 1.25× the SD input to match audition levels. Do not replace these with linear sliders in ports.
 
-DRV 0–6 dB (default 0) uses `outputDriveGain()` on the main route before the route limiter. It does not redefine preview volume. LOUT displays 1–19, mapped in reverse to codec settings 31–13. `applyStereoChannelRouting()` owns OFF, M+P and L+R. The `mixer_stereoL/R` buses feed physical outputs and USB; `SETT → ADVANCED → USBP` gates sample-browser audition to USB. Use [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [U3](https://inside.toern.live/#U3) and [J4](https://inside.toern.live/#J4) to locate the hardware endpoints.
+DRV 0–6 dB (default 0) uses `outputDriveGain()` on the main route before the route limiter. It does not redefine preview volume. LOUT displays 1–19, mapped in reverse to codec settings 31–13. `applyStereoChannelRouting()` owns OFF, M+P and L+R. The `mixer_stereoL/R` buses feed physical outputs and USB; `SETTINGS → ADVANCED → USBP` gates sample-browser audition to USB. Use [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [U3](https://inside.toern.live/#U3) and [J4](https://inside.toern.live/#J4) to locate the hardware endpoints.
 
 ## BACK stereo SD output
 
-`MODE → BACK` uses a separate `AudioPlayBackingTrack` instance wrapping the
+`MODES → BACK` uses a separate `AudioPlayBackingTrack` instance wrapping the
 existing `AudioPlaySdWavPreview` engine. Its stereo outputs connect to input 3 of
 both the I2S route mixers and the USB mix copies. MAIN/DRV controls this path;
 normal main, preview and split-bank inputs are muted while BACK is active.

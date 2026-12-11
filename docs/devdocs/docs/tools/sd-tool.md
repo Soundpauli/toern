@@ -50,7 +50,7 @@ Firmware side: `toern_sd_serial.ino`, polled from `loop()` only while the host s
 The simulator also uses `GETPAT` / `PUTPAT <size> <crc32>` for current-pattern
 RAM exchange. `PUTSUB <A-H> <size> <crc32>` accepts the same 20,494-byte notes,
 BPM and pitch image into a named resident subpattern of the loaded family.
-It requires `SETT → SUBP` and a valid family, stops playback, validates the
+It requires `SETTINGS → SUBP` and a valid family, stops playback, validates the
 complete image before changing banks, rebuilds page metadata, and marks the
 bank for the normal cooperative stopped-state writer. `OK` acknowledges RAM
 installation; SD persistence finishes in the main loop. Legacy PUTPAT framing

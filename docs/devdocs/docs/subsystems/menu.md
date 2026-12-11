@@ -18,7 +18,7 @@ Top-level pages fan into submenus flagged by booleans such as:
 - `inVolSubmenu`
 - `inEtcSubmenu`
 
-MODE, ETC and SETT → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODE, SETT or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
+MODES, ETC and SETTINGS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODES, SETTINGS or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
 
 ## Notable ETC behavior
 
@@ -26,15 +26,15 @@ MODE, ETC and SETT → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `curr
 
 ## Menu hierarchy
 
-- **VOL:** MAIN, GAIN, LOUT, DRV, PREV, SPKR. DRV is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
+- **VOLUME:** MAIN, GAIN, LOUT, DRV, PREV, SPKR. DRV is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETT:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
-- **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
+- **SETTINGS:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **MODES:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
-- **ETC:** INFO, WEB, BATT, RAM, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
-- **SETT → ADVANCED:** MATRIX, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter (ADV on the narrow display).
-- **VOL → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETT → PREV leaf is removed.
+- **ETC:** INFO, WEB, BATT, RAM, SETS, PRESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. PRESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
+- **SETTINGS → ADVANCED:** MATRIX, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter.
+- **VOLUME → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETTINGS → PREV leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
 
@@ -48,9 +48,9 @@ The file list and the EEPROM offset table are in [Firmware edits](../contributin
 
 ## Current labels
 
-Root families: **PATT, KIT, SMP, BPM, VOL, SETT, REC, MIDI, MODE, ETC, APPS**. MIDI uses **SEL**, **FOLD**, **OVWR** and **TRIG** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIG is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
+Root families: **PATTERN, KIT, SAMPLE, BPM, VOLUME, SETTINGS, REC, MIDI, MODES, ETC, APPS**. MIDI uses **SEL**, **FOLD**, **OVWR** and **TRIG** for voice selection, pitch folding, occupied-cell overwrite and selected-voice analog trigger output. REC → TRIG is the existing recording-trigger setting, a separate control. Internal identifiers and EEPROM offsets retain their historical names.
 
-A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATT slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
+A green animated checkmark confirms a successful manual pattern or kit save; a red animated cross signals failure. PATTERN slot occupancy is communicated by colour, with no USED/NEW status text. The NEW generator remains a separate screen when loading an empty numbered slot.
 
 ### TOUCHY performance mode
 
@@ -71,7 +71,7 @@ On device, **MENU → APPS → AGEN → encoder 4 click** toggles self-playing e
 **MENU → APPS → AUTO** remains the separate one-shot generator with its existing
 base-range and additional-page controls; encoder 1 generates. In AGEN, turning
 encoders 1–3 edits scale, density and motion; the lower label follows the knob
-(`SCAL`, `DENS`, `MOVE`) and the upper row shows its value, as in VOL → MAIN/PREV.
+(`SCAL`, `DENS`, `MOVE`) and the upper row shows its value, as in VOLUME → MAIN/PREV.
 Click encoder 3 to toggle channel assignments. Encoder 1 selects ALL (0),
 channels 1–8, or synth channels 11, 13 and 14. Encoder 2 selects the displayed
 kind: OFF, KICK, SNAR, HAT, CLAP, TOM, BASS, KEYS, VOIC or LEAD. ALL applies the
@@ -140,7 +140,7 @@ as live or invite them as guests; those mutes restore on exit. Companion additio
 are bounded to seven active voices unless the original already contains more.
 
 AGEN also performs per-voice volume moves through `applyChannelControlVolume`,
-the same DSP path used by physical encoder 2 in CTRL=VOL. A source bass, harmonic voice or kick is retained as an audible foundation through breaks and builds at no less than three quarters of its starting level. If no such unmuted, nonzero-level source exists, those transitions fall back to Groove. Muted voices are not introduced to manufacture a foundation. Supporting levels rise through the buildup, and all voice levels return together on the drop. Moves stay at or below each voice's user
+the same DSP path used by physical encoder 2 in CTRL=VOLUME. A source bass, harmonic voice or kick is retained as an audible foundation through breaks and builds at no less than three quarters of its starting level. If no such unmuted, nonzero-level source exists, those transitions fall back to Groove. Muted voices are not introduced to manufacture a foundation. Supporting levels rise through the buildup, and all voice levels return together on the drop. Moves stay at or below each voice's user
 ceiling and advance in small steps; muted starting voices remain muted. A manual
 encoder-2 turn updates that voice's ceiling and holds automation for two seconds.
 External moves synchronize the selected volume counter without being mistaken
@@ -161,7 +161,7 @@ control throughout the performance. Volume automation runs in the main loop at
 the existing 30 ms interval, with no SD/EEPROM I/O.
 
 Toggle OFF or pause to restore the original pattern and selected page. Opening
-PATT, NEW, SONG or TOUCHY, changing display width, starting recording, or selecting
+PATTERN, NEW, SONG or TOUCHY, changing display width, starting recording, or selecting
 a file subpattern also ends AGEN. Pattern saving/loading restores the original
 bank first. Deferred subpattern work is suspended while AGEN runs, and startup
 is rejected while bank writes/switches are pending. Temporary notes and mutes
@@ -245,15 +245,15 @@ refresh for a source edit or section transition. Drum/form timing stays active.
 Plain FN view taps perform no encoder-counter writes or subpattern-release
 rewinds; they update only view state and redraw flags.
 
-### SETT → ADVANCED → MUTES and SETT → MUTE
+### SETTINGS → ADVANCED → MUTES and SETTINGS → MUTE
 
-Under **SETT → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
+Under **SETTINGS → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
 the custom mute-group mask. Click it to toggle the green ON/red MUTE membership.
 Channel selection runs in the reverse encoder direction; row-9 dots show the
 complete group. Encoder 3 is inactive on this page. The mask retains its existing
 EEPROM mapping and CH16-to-internal-bit-0 convention.
 
-Under **SETT → MUTE**, encoder 3 independently selects global mute timing:
+Under **SETTINGS → MUTE**, encoder 3 independently selects global mute timing:
 **INST** cuts the currently sounding voice; **NEXT** blocks new notes while
 letting current samples and envelopes finish. Individual, solo and full-mute
 operations use the same behavior, including manual AGEN mutes. Normal note-off
@@ -263,3 +263,5 @@ synth gates finish naturally. Delay and reverb tails remain intact in both modes
 
 The behavior defaults to INST and is saved with DRAW in EEPROM byte 21
 (bit 0 = DRAW, bit 1 = NEXT), preserving the existing 60-byte settings format.
+
+Menu labels use the full names on every panel. Smaller displays simply clip text at the matrix edge; labels do not scroll or switch to abbreviations. KIT is unchanged. Setting IDs and stored values retain their existing mappings.

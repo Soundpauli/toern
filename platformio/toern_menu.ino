@@ -97,15 +97,15 @@ struct MenuPage {
 };
 
 MenuPage menuPages[MENU_PAGES_COUNT] = {
-  {"PATT", 1, false, nullptr},           // Load/Save
+  {"PATTERN", 1, false, nullptr},           // Load/Save
   {"KIT", 2, false, nullptr},           // Sample Pack
-  {"SMP", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
+  {"SAMPLE", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
   {"BPM", 5, false, nullptr},           // Tempo / clock / brightness
-  {"VOL", 26, false, nullptr},          // VOL submenu (MAIN, GAIN, LOUT, PREV, SPKR)
-  {"SETT", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, CRSR, DRAW, MUTE, SWAP)
+  {"VOLUME", 26, false, nullptr},          // VOL submenu (MAIN, GAIN, LOUT, PREV, SPKR)
+  {"SETTINGS", 19, false, nullptr},         // SETT submenu (VIEW, CTRL, CRSR, DRAW, MUTE, SWAP)
   {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
-  {"MODE", 61, false, nullptr},         // Sequencer behavior settings
+  {"MODES", 61, false, nullptr},         // Sequencer behavior settings
   {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATT, RAM, SETS, RSET)
   {"APPS", 73, false, nullptr}          // All registered app screens
 };
@@ -164,7 +164,7 @@ MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"BATT", 42, false, nullptr},
   {"RAM", 52, false, nullptr},
   {"SETS", 72, false, nullptr},
-  {"RSET", 16, true, "MODE"}
+  {"PRESET", 16, true, "MODE"}
 };
 MenuPage modePages[] = {
   {"FLOW", 10, false, nullptr},
@@ -2142,7 +2142,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         const CRGB tc = menuTextColorFromCol(1);
         showIcons(ICON_FOLDER_BIG, dimIconColorFromText(tc));
-        drawMenuText("PATT", 2, 3, tc);
+        drawMenuText("PATTERN", 2, 3, tc);
       }
       break;
       
@@ -2160,7 +2160,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         const CRGB tc = menuTextColorFromCol(3);
         if (GLOB.currentChannel >= 1 && GLOB.currentChannel <= 8) {
           showIcons(ICON_SAMPLE_BIG, dimIconColorFromText(tc));
-          drawMenuText("SMP", 2, 3, tc);
+          drawMenuText("SAMPLE", 2, 3, tc);
         } else if (GLOB.currentChannel == 11 || GLOB.currentChannel == 13 || GLOB.currentChannel == 14) {
           showIcons(ICON_FOLDER_BIG, dimIconColorFromText(tc));
           drawMenuText("PSET", 2, 3, tc);
@@ -2349,7 +2349,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       
 
     case 16: // RST - Reset
-      drawMenuText("RSET", 2, 10, currentMenuParentTextColor());
+      drawMenuText("PRESET", 2, 10, currentMenuParentTextColor());
       /*if (resetMenuOption == 0) {
         drawMenuText("EFX", 2, 3, CRGB(100, 0, 0));  // Dark Red
       } else {
@@ -2498,7 +2498,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         const CRGB tc = menuTextColorFromCol(6);
         showIcons(ICON_SETTINGS_BIG, dimIconColorFromText(tc));
-        drawMenuText("SETT", 2, 3, tc);
+        drawMenuText("SETTINGS", 2, 3, tc);
       }
       break;
       
@@ -2577,12 +2577,12 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 61: { // MODE inherits the former SONG main-menu identity.
       const CRGB tc = menuTextColorFromCol(13);
       showIcons(ICON_SONG, dimIconColorFromText(tc));
-      drawMenuText("MODE", 2, 3, tc);
+      drawMenuText("MODES", 2, 3, tc);
       break;
     }
     case 62: { // SETT > ADVANCED
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText(maxX>=24?"ADVANCED":"ADV", 2, 10, tc);
+      drawMenuText("ADVANCED", 2, 10, tc);
       break;
     }
 
@@ -2658,7 +2658,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
 
     case 25: { // CTRL - encoder behaviour
       drawMenuText("CTRL", 2, 10, currentMenuParentTextColor());
-      drawMenuValue(ctrlMode == 0 ? "PAGE" : "VOL", 2, 3, ctrlMode == 0 ? UI_GREEN : UI_ORANGE);
+      drawMenuValue(ctrlMode == 0 ? "PAGE" : ("VOLUME"), 2, 3, ctrlMode == 0 ? UI_GREEN : UI_ORANGE);
       // Enc3 edits PAGE/VOL — green for PAGE, orange for VOL (ring + row-1 indicator).
       drawMenuIndicator('L', ctrlMode == 0 ? 'G' : 'O', 3);
       break;
@@ -2669,7 +2669,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       {
         const CRGB tc = menuTextColorFromCol(5);
         showIcons(ICON_VOLUME_BIG, dimIconColorFromText(tc));
-        drawMenuText("VOL", 2, 3, tc);
+        drawMenuText("VOLUME", 2, 3, tc);
       }
       break;
 
@@ -2909,7 +2909,7 @@ FLASHMEM void drawAdditionalFeatures(int setting) {
       } else if (resetMenuOption == 2) {
         modeText = "FULL";
       } else if (resetMenuOption == 3) {
-        modeText = "PATT";
+        modeText = "PATTERN";
       } else if (resetMenuOption == 4) {
         modeText = "KIT";
       } else if (resetMenuOption == 5) {
@@ -4706,7 +4706,7 @@ FLASHMEM void switchMenu(int menuPosition){
           resetFileSubpattern();
           FastLEDclear();
           drawText("WIPE", 2, 10, UI_ORANGE);
-          drawText("PATT", 2, 3, UI_ORANGE);
+          drawText("PATTERN", 2, 3, UI_ORANGE);
           FastLEDshow();
           
           char filename[32];

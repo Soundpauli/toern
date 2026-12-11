@@ -55,7 +55,7 @@ python3 tools/toern-mcp/audio_quality.py \
   --channels 1,2 --reverb --output /tmp/toern-audio-quality
 ```
 
-**`--full-reset` applies RSET → FULL and clears the current pattern/settings before testing.** The ordinary test adjusts filters and uses a temporary pattern, restoring the entry filter values and RAM pattern in `finally`. The temporary sequence is stopped with the SD protocol's non-saving pause so it is not autosaved. No pattern backup file is created. WAV captures, source references, per-case checks and capture/CPU diagnostics go into the output directory; a failed check produces a nonzero exit status.
+**`--full-reset` applies PRESET → FULL and clears the current pattern/settings before testing.** The ordinary test adjusts filters and uses a temporary pattern, restoring the entry filter values and RAM pattern in `finally`. The temporary sequence is stopped with the SD protocol's non-saving pause so it is not autosaved. No pattern backup file is created. WAV captures, source references, per-case checks and capture/CPU diagnostics go into the output directory; a failed check produces a nonzero exit status.
 
 By default, source references are downloaded from the loaded kit's numbered WAVs. For a custom sample, load it into the voice after resetting and supply its original local WAV:
 
@@ -70,7 +70,7 @@ Do not combine a custom reference with `--full-reset`: FULL reloads kit 1. Custo
 
 ### Hardware results, 2026-11-02
 
-After RSET → FULL, CH1 used the supplied `DRUMS/07 Kick 8.wav`; CH2 used kit 1's `2.wav`. All **22** USB hardware cases passed. SP0 readback preserved all **9,410** kick frames exactly, with **1,024** zeros appended after them. Dry capture SNR against the unmodified sources was **51.8 dB** for the full-scale kick and **77.5 dB** for the snare; against the modeled native onset it was **64.7 dB** and **109.5 dB** respectively. These residual figures include known envelope/limiter behavior and are not background-noise measurements.
+After PRESET → FULL, CH1 used the supplied `DRUMS/07 Kick 8.wav`; CH2 used kit 1's `2.wav`. All **22** USB hardware cases passed. SP0 readback preserved all **9,410** kick frames exactly, with **1,024** zeros appended after them. Dry capture SNR against the unmodified sources was **51.8 dB** for the full-scale kick and **77.5 dB** for the snare; against the modeled native onset it was **64.7 dB** and **109.5 dB** respectively. These residual figures include known envelope/limiter behavior and are not background-noise measurements.
 
 No capture overflow, missing block or added-click failure occurred. The alternating sequencer test captured nine kicks and eight snares with maximum interval error **1.64 ms** and measured peak CPU **14.82%** for that two-voice workload. Both maximum-room reverb tails decayed to digital silence and cleared on bypass. The JSON's `-240 dBFS` is a numeric floor for zero PCM, not a claim about hardware dynamic range. The test runner's non-saving stop was also checked against an unchanged `autosaved.txt` hash.
 
