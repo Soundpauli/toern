@@ -46,9 +46,10 @@ struct CRGB {int r=0,g=0,b=0;};
 const CRGB UI_WHITE{255,255,255},UI_GREEN{0,255,0},UI_RED{255,0,0};
 int dots=0;CRGB valueColor;
 CRGB currentMenuParentTextColor(){return {};}
-std::string title,value,channel;
-void drawMenuText(const char *s,int,int y,CRGB){if(y==10)title=s;else channel=s;}
-void drawMenuValue(const char *s,int,int,CRGB c){value=s;valueColor=c;}
+std::string title,value,channel;int channelX=0,valueX=0;
+int textPixelWidth_3x5(const char *s){return (int)std::string(s).size()*4-1;}
+void drawMenuText(const char *s,int x,int y,CRGB){if(y==10)title=s;else{assert(y==3);channel=s;channelX=x;}}
+void drawMenuValue(const char *s,int x,int y,CRGB c){assert(y==3);value=s;valueColor=c;valueX=x;}
 void drawMenuIndicator(char,char,int){}void light(int,int y,CRGB c){if(y==9&&(c.r||c.g||c.b))++dots;}
 bool sounding[16]={};unsigned cuts[16]={},triggers=0;int pressedKeyCount[16]={};
 void samplePolyStopAll(int ch){sounding[ch]=false;++cuts[ch];}
@@ -76,16 +77,18 @@ void renderTiming(){switch(74){case 74:{TIME_SCREEN}}}
 int main(){
  for(int stored=0;stored<4;++stored){EEPROM.data[64]=stored;load();assert(drawMode==(stored&1)&&muteNext==bool(stored&2));}
  EEPROM.data[64]=255;load();assert(drawMode==0&&!muteNext&&EEPROM.data[64]==0);
- control();render();assert(title=="MUTES"&&channel=="CH1"&&value=="ON");
+ control();render();assert(title=="MUTE"&&channel=="CH1"&&value=="ON");
+ assert(channelX==2&&valueX==14);
  assert(Encoder[0].low==1&&Encoder[0].high==16&&Encoder[1].high==0&&Encoder[2].high==0);
  assert(currentMode->pos[0]==16);
- currentMode->pos[0]=15;control();render();assert(title=="MUTES"&&channel=="CH2");
+ currentMode->pos[0]=15;control();render();assert(title=="MUTE"&&channel=="CH2");
  currentMode->pos[0]=1;control();toggleSelectedMuteMaskChannel();render();
- assert(title=="MUTES"&&channel=="CH16"&&value=="ON"&&(drawRFullMuteCustomUnmuteMask&1));
+ assert(title=="MUTE"&&channel=="CH16"&&value=="ON"&&(drawRFullMuteCustomUnmuteMask&1));
  const unsigned mask=drawRFullMuteCustomUnmuteMask;drawMode=1;menuFirstEnter=true;controlTiming();currentMode->pos[2]=1;controlTiming();dots=0;renderTiming();assert(dots==0);
  assert(title=="MUTE"&&value=="NEXT"&&drawRFullMuteCustomUnmuteMask==mask&&EEPROM.data[64]==3);
- menuFirstEnter=true;control();toggleSelectedMuteMaskChannel();render();assert(title=="MUTES"&&channel=="CH16"&&value=="MUTE"&&muteNext&&valueColor.r==255&&valueColor.g==0);
- maxX=16;render();assert(title=="CH16"&&value=="MUTE");maxX=32;
+ menuFirstEnter=true;control();toggleSelectedMuteMaskChannel();render();assert(title=="MUTE"&&channel=="CH16"&&value=="MUTE"&&muteNext&&valueColor.r==255&&valueColor.g==0);
+ assert(channelX==2&&valueX==18);
+ maxX=16;render();assert(title=="MUTE"&&channel=="CH16"&&value=="MUTE"&&valueX==18);maxX=32;
  for(bool next:{false,true})for(int ch:{1,8,11,13,14}){
   muteNext=next;SMP_PATTERN_MODE=false;globalMutes[ch]=false;sounding[ch]=true;cuts[ch]=0;
   note[1][1].channel=ch;setMuteState(ch,true);

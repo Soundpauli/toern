@@ -248,7 +248,7 @@ rewinds; they update only view state and redraw flags.
 ### SETTINGS → ADVANCED → MUTES and SETTINGS → MUTE
 
 Under **SETTINGS → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
-the custom mute-group mask. Click it to toggle the green ON/red MUTE membership.
+the custom mute-group mask. Click it to toggle the green ON/red MUTE membership. The top line reads MUTE; the second line shows CH1–CH16 followed immediately by ON/MUTE. Smaller panels clip overflow without scrolling.
 Channel selection runs in the reverse encoder direction; row-9 dots show the
 complete group. Encoder 3 is inactive on this page. The mask retains its existing
 EEPROM mapping and CH16-to-internal-bit-0 convention.

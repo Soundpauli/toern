@@ -2636,10 +2636,9 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       const int selUch=17-constrain((int)currentMode->pos[0],1,16);
       const bool on=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(selUch)))!=0;
       char label[8];snprintf(label,sizeof(label),"CH%d",selUch);
-      const bool wide=maxX>=24;
-      drawMenuText(wide?"MUTES":label,2,10,currentMenuParentTextColor());
-      if(wide)drawMenuText(label,1,3,currentMenuParentTextColor());
-      drawMenuValue(on?"ON":"MUTE",wide?18:2,3,on?UI_GREEN:UI_RED);
+      drawMenuText("MUTE",2,10,currentMenuParentTextColor());
+      drawMenuText(label,2,3,currentMenuParentTextColor());
+      drawMenuValue(on?"ON":"MUTE",3+textPixelWidth_3x5(label),3,on?UI_GREEN:UI_RED);
       for(int uch=1;uch<=16;++uch) {
         const bool included=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(uch)))!=0;
         CRGB dot=included?UI_GREEN:UI_RED;
