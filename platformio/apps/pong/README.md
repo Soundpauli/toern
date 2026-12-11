@@ -3,7 +3,7 @@
 PONG owns its settings screen, ball physics, collision/retrigger policy and rainbow
 tail. Launch it only from **MENU → APPS → PONG**. Encoder 3 selects OFF (`0`) or
 speed `1..99`; press it to toggle while retaining the last speed. Encoder 4 or
-touch 1 returns to the grid. PONG remains enabled in DRAW until turned off; its
+touch 1 returns to the APPS list. PONG remains enabled in DRAW until turned off; its
 session enable/speed state is not persisted across reboot.
 
 The ball bounces around the selected edit page. Only cells belonging to muted,
@@ -20,7 +20,7 @@ and does not run in exclusive-loop apps.
 | `pong_engine.ino.h` | Own initialization/reset, discrete velocities, path collision checks, angle changes after ten note collisions, four-point HSV tail and white ball |
 
 APIs: `ToernApp`, `Mode`, `TOERN_REGISTER_APP`, encoder/touch/button helpers,
-`appExitToDraw`, LED/text/indicator helpers, `appMatrixWidth`, `appMatrixHeight`,
+`appExitToApps`, LED/text/indicator helpers, `appMatrixWidth`, `appMatrixHeight`,
 `appPattern`, `appVoiceDisabled`, `appVoiceMuted`, `appTriggerGridNote`,
 `appInPatternEditor`, and `appControllerIsSingleMode`. Uses Arduino `random`,
 `millis`, `elapsedMillis`, and FastLED `CRGB`/`CHSV`.

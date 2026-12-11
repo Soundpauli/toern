@@ -18,7 +18,7 @@
 //   Audio:     appPlayVoice(voice, pitch, vel), appStopVoice(voice),
 //              appSetVoiceVolume(voice, 0..16), appSetVoiceFilter(voice, filterType, val)
 //   Screens:   appOpenSampleBrowser(voice), appOpenFilterScreen(voice),
-//              appStartFastRecord(voice), appStopFastRecord(), appExitToMenu()
+//              appStartFastRecord(voice), appStopFastRecord(), appExitToApps()
 // =============================================================================
 
 #include "toern_app_api.h"
@@ -59,7 +59,7 @@ static FLASHMEM void myAppOnButtons(const uint8_t states[4]) {
   } else if (states[2] == 2) {
     appOpenFilterScreen(myAppLastPad + 1);  // Long press Enc 3 -> Filter Screen
   } else if (states[3] == 2) {
-    appExitToMenu();                        // Long press Enc 4 -> Exit to Menu
+    appExitToApps();                        // Long press Enc 4 -> Exit to APPS
   }
 }
 

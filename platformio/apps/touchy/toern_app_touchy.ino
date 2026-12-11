@@ -91,8 +91,7 @@ FLASHMEM void handleTouchyButtons(const uint8_t states[4]) {
       if (states[i] == 2 && (i == 2 || i == 3)) touchyEntryHeldEncoder = i;
       if (states[i] == 2 && i == 3) {
 
-        setTouchyEnabled(false);
-        appOpenMainMenu();
+        appExitToApps();
       } else if (states[i] == 2 && i == 0) {
         selectTouchyVoice(touchyLastVoice);
         touchyRecordHeld = true;

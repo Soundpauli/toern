@@ -2,7 +2,7 @@
 
 IMG owns the image-paint settings screen and input handling. Launch it only from
 **MENU → APPS → IMG**. Encoder 3 turns image painting OFF/ON or toggles it on a
-short press; encoder 4 or touch 1 returns to the drawing grid. Opening the app
+short press; encoder 4 or touch 1 returns to the APPS list. Opening the app
 does not toggle the setting. The setting persists across reboot.
 
 Image painting uses the framework's shared grid editor: empty cells use the brush,
@@ -19,7 +19,7 @@ Those constraints remain in the shared editor rather than being duplicated here.
 
 APIs: `ToernApp`, `Mode`, `TOERN_REGISTER_APP`, `appImageModeEnabled`,
 `appSetImageMode`, `appSetEncoder`, `appGetEncoder`, `appButtonHeld`, `appReadTouch`,
-`appSyncTouch`, `appExitToDraw`, `appClearLeds`, `appDrawText`, `appDrawIndicator`,
+`appSyncTouch`, `appExitToApps`, `appClearLeds`, `appDrawText`, `appDrawIndicator`,
 and `appShowLeds`. Uses `elapsedMillis` and the shared UI palette. It introduces
 no private audio engine or persistent file format.
 

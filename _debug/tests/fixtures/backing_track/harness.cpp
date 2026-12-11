@@ -5,7 +5,7 @@
 
 #include "toern_app_api.h"
 using Color=CRGB;
-Mode draw={"DRAW",{},{},{},{}};Mode *currentMode=nullptr;
+Mode appsMenu={"APPS",{},{},{},{}};Mode *currentMode=nullptr;
 unsigned maxX=32;
 #define PROGMEM
 #include "font_3x5.h"
@@ -33,7 +33,7 @@ void appPrepareStandaloneAudio(){instrumentPaused=true;waitForFourBars=false;}
 AudioStream *connectedStream=nullptr;
 bool appConnectStereoOutput(AudioStream &stream){assert(!connectedStream);connectedStream=&stream;return true;}
 void appDisconnectStereoOutput(AudioStream &stream){assert(connectedStream==&stream);connectedStream=nullptr;}
-void appExitToDraw(){switchMode(&draw);}
+void appExitToApps(){switchMode(&appsMenu);}
 int appMatrixWidth(){return maxX;}
 void appClearLeds(){}void appShowLeds(){}
 void appSetPixel(int x,int y,CRGB c){light(x,y,c);}
@@ -105,7 +105,7 @@ int main() {
  // Touch 2 is intentionally inactive in this exclusive mode.
  tap(1);assert(currentMode==&backingTrackMode);
  tick();tap(2);assert(backingBrowser && backingTrackAudio.paused());
- tap(0);assert(currentMode==&draw && !backingTrackAudio.loaded() && !connectedStream);
+ tap(0);assert(currentMode==&appsMenu && !backingTrackAudio.loaded() && !connectedStream);
  // An overfull folder must never produce a silently truncated playlist.
  currentMode=&backingTrackMode;onBackingTrackEnter();std::vector<std::string> many;
  for(int i=0;i<129;i++) { auto p="/large/"+std::to_string(i)+".wav";file(p.c_str(),wav(1,128));many.push_back(p); }

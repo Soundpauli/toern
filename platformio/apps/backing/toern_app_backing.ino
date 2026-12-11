@@ -165,7 +165,7 @@ FLASHMEM void checkBackingTrackTouches() {
     if (!tap) continue;
     appNoteActivity();
     if (i==0) {
-      appExitToDraw(); return;
+      appExitToApps(); return;
     } else if (i==1) { /* Reserved: BACK is exclusive. */ }
     else if (i==2) {
       // Cancel an in-progress scan before opening/closing the folder picker.

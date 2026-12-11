@@ -24,7 +24,7 @@ Unlike the main Arduino sketch, this file does not receive Arduino's generated f
 
 ## Working example: five sample pads
 
-Encoder 1 sets velocity. Pads 0–4 trigger loaded sample voices 1–5 at their natural pitch. A long press on encoder 4 exits. The app supplies its own label, velocity bar, and last-pad marker. It pauses the sequencer while active and does not change voice volume or filter settings.
+Encoder 1 sets velocity. Pads 0–4 trigger loaded sample voices 1–5 at their natural pitch. A long press on encoder 4 returns to the APPS list. The app supplies its own label, velocity bar, and last-pad marker. It pauses the sequencer while active and does not change voice volume or filter settings.
 
 ```cpp title="toern_app_mypad.ino"
 #include "toern_app_api.h"
@@ -63,7 +63,7 @@ static FLASHMEM void touchPad() {
 }
 
 static FLASHMEM void buttonPad(const uint8_t states[4]) {
-  if (states[3] == 2) appExitToMenu();
+  if (states[3] == 2) appExitToApps();
 }
 
 static FLASHMEM void drawPad() {

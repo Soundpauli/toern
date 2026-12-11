@@ -40,7 +40,7 @@ Define a static `Mode` and `ToernApp`, then use `TOERN_REGISTER_APP(appVariable)
 | `void toernLaunchApp(ToernApp *app)` | Invoke custom launch or default home/mode transition |
 | `void toernLaunchAppById(const char *id)` | Find and launch; unknown IDs do nothing |
 | `void toernSetHomeApp(ToernApp *app, bool enabled)` | Change home ownership and send `onEnable` notifications |
-| `void toernExitCurrentAppToMenu()` | Disable home ownership, clear submenus, switch to the menu |
+| `void toernExitCurrentAppToMenu()` | Disable home ownership, clear submenus, and return to the APPS list with the exiting app selected |
 | `bool toernAppHasFlag(uint16_t flag)` | Check flags on the active app or enabled home app; a multi-bit mask tests whether any bit matches |
 | `bool toernAppIsExclusive()` | Foreground app has `EXCLUSIVE_LOOP` |
 | `bool toernAppPausesSequencer()` | Active/home app has `PAUSE_SEQUENCER` |
@@ -131,8 +131,9 @@ These operations act on shared instrument voices. App ownership does not allocat
 | `void appOpenFilterScreen(int voice)` | Select a valid voice and open the shared filter screen |
 | `void appStartFastRecord(int voice)` | Arm deferred fast recording into sample voice `1..8`; does not synchronously capture a file |
 | `void appStopFastRecord()` | Cancel pending start or stop active fast recording |
-| `void appExitToMenu()` | Exit through the registry menu helper, disabling home ownership |
-| `void appExitToDraw()` | Disable home and return to DRAW or the previously selected SINGLE context |
+| `void appExitToMenu()` | Compatibility alias for returning to the APPS list and disabling home ownership |
+| `void appExitToApps()` | Exit to the APPS list, select the app just left, disable home ownership, and run foreground exit cleanup |
+| `void appExitToDraw()` | Explicit grid navigation: disable home and return to DRAW or the previously selected SINGLE context. Built-in app exit controls use `appExitToApps` |
 | `void appDisableHome()` | Disable the current home app without navigating |
 | `void appOpenMainMenu()` | Open the root menu with APPS selected; does not itself disable the home app |
 | `void appRequestRedraw()` | Invalidate the menu's render cache; does not draw/flush the app's LED frame |

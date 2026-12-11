@@ -25,7 +25,7 @@ The core `.ino` tabs in `platformio/` share a sketch translation unit. Each opti
 | [`toern_filterUI.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_filterUI.ino) | Filter-mode sliders on the matrix, encoder color cues |
 | [`toern_parameters.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_parameters.ino) | Defaults and parameter setters (`setParams`, envelopes, synth presets) |
 | [`toern_fileoperations.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_fileoperations.ino) | Pattern/project save & load on SD |
-| [`toern_sd_serial.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_sd_serial.ino) | USB-serial SD file server (any screen; ETC → SD shows SCON) |
+| [`toern_sd_serial.ino`](https://github.com/Soundpauli/toern/blob/main/platformio/toern_sd_serial.ino) | USB-serial SD file server (any screen; ETC → WEB shows WEB) |
 
 ## Headers
 

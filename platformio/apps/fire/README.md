@@ -11,7 +11,7 @@ existing DRAW/SINGLE/AGEN visibility rules.
 | Encoder 2 | Particle count, 1–25 |
 | Encoder 3 turn | Selected voice: OFF, ALL, samples 1–8, synths 11/13/14 |
 | Encoder 3 press | Cycle voice → gravity (0–8) → white/voice-color blend (0–8) |
-| Encoder 4 or touch 1 | Return to the grid; enabled animation keeps running |
+| Encoder 4 or touch 1 | Return to APPS; animation remains enabled for the grid |
 
 The settings screen introduces an orange FIRE label, numeric controls,
 gravity/color preview bars and four encoder indicators. Narrow displays show the
@@ -31,7 +31,7 @@ neighbors; it does not allocate memory or alter notes/audio.
 
 APIs: `ToernApp`, `Mode`, `ToernPlayheadHit`, registration and palette; encoder,
 button and touch helpers; matrix dimensions, LED/text/indicator drawing,
-`appVoiceColor`, `appIsPlaying`, `appInPatternEditor`, and `appExitToDraw`.
+`appVoiceColor`, `appIsPlaying`, `appInPatternEditor`, and `appExitToApps`.
 `onPlayheadDraw` receives the shared editor's already filtered visible notes;
 `onSettingsLoaded` reloads preferences. `KEEP_PERFORMANCE` lets the screen coexist
 with AGEN. It uses FastLED color/blend operations and Arduino timing primitives.

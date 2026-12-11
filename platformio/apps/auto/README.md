@@ -1,7 +1,7 @@
 # AUTO — One-shot song continuation
 
 AUTO develops a selected range of base pages into additional pattern pages. It
-writes a continuation once, then returns to the editor. It does not keep a live
+writes a continuation once, then returns to the APPS list. It does not keep a live
 performance running or replace the 64-position SONG arranger.
 
 Encoder and touch numbers below are physical, starting at **1**. API indices
@@ -73,7 +73,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Input | `appButtonHeld()`, `appButtonWas()`, `appGetEncoder()`, `appReadTouch()`, `appSetEncoder()`, `appSetEncoderRange()`, `appSyncTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Drawing | `appClearLeds()`, `appDrawIndicator()`, `appDrawText()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
 | Pattern/performance primitives | `appCopyPageMutes()`, `appPageMutesEnabled()`, `appPattern()`, `appPatternWidth()`, `appProtectPatternEdit()`, `appStopPerformance()`, `appUpdatePatternLength()` | Access the shared pattern view, timing, edit guards, mutes, restoration or performance stop hooks. |
-| Navigation/feedback | `appExitToDraw()`, `appShowFailure()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()`, `appShowFailure()` | Open shared screens, return to APPS or report activity/status. |
 
 ## Build and verification
 

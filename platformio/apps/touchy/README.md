@@ -19,7 +19,7 @@ through [app.cpp](app.cpp) and registers with `TOERN_REGISTER_APP`.
 | Short-press encoder 1–4 | Open the sample browser for voice 1–4, respectively. This does not change the last pad-selected voice. |
 | Hold encoder 1 | Start Fastrec for the last pad-selected voice; release stops/cancels it. |
 | Hold encoder 3 | Open the shared filter screen for the last pad-selected voice. |
-| Hold encoder 4 | Disable Touchy, restore saved volumes and open the framework main menu. |
+| Hold encoder 4 | Disable Touchy, restore saved volumes and return to the APPS list. |
 
 Enabling the app pauses the sequencer, cancels a pending transport start, snapshots
 volumes for voices 1–5 and sets their live levels to 16. The instrument keeps those
@@ -80,7 +80,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Transport/availability | `appCancelTransportStart()`, `appIsPlaying()`, `appPause()` | Read/control playback and check shared performance constraints. |
 | Drawing | `appClearLeds()`, `appMatrixWidth()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
 | Voices/recording | `appGetVoiceFilter()`, `appGetVoiceVolume()`, `appPlayVoice()`, `appSelectVoice()`, `appSetVoiceFilter()`, `appSetVoiceVolume()`, `appStartFastRecord()`, `appStopFastRecord()`, `appVoicePitchRow()` | Read/change voice parameters and levels, manage live triggers/recording or query pitch/mute/fader state. |
-| Navigation/feedback | `appNoteActivity()`, `appOpenFilterScreen()`, `appOpenMainMenu()`, `appOpenSampleBrowser()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appNoteActivity()`, `appOpenFilterScreen()`, `appExitToApps()`, `appOpenSampleBrowser()` | Open shared screens, return to APPS or report activity/status. |
 
 ## Build and verification
 

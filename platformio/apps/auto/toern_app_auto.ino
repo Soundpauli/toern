@@ -48,10 +48,10 @@ static FLASHMEM void handleAutoButtons(const uint8_t states[4]) {
     syncAutoSettings();appStopPerformance();
     if(aiBaseEndPage>=companionEffectivePages()){appShowFailure();return;}
     generateSong();
-  } else if(states[3]==1&&!appButtonWas(3,1))appExitToDraw();
+  } else if(states[3]==1&&!appButtonWas(3,1))appExitToApps();
 }
 static void checkAutoTouches() {
-  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!autoTouches[pad];autoTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToDraw();return;}}
+  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!autoTouches[pad];autoTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToApps();return;}}
 }
 ToernApp autoApp = {
   "AUTO","AUTO",CRGB(255,165,0),&autoMode,APP_FLAG_SHOW_IN_APPS_MENU|APP_FLAG_OWN_TOUCH_PADS,

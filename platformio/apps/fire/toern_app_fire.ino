@@ -50,10 +50,10 @@ static void fireAppButtons(const uint8_t states[4]) {
   if(fireEntryHeld){bool held=false;for(int enc=0;enc<4;++enc)held|=appButtonHeld(enc)||states[enc]!=0;if(!held)fireEntryHeld=false;return;}
   syncFireControls();
   if(states[2]==1){fireFocus=(fireFocus+1)%3;fireView=2;syncFireFocus();}
-  else if(states[3]==1||states[3]==2)appExitToDraw();
+  else if(states[3]==1||states[3]==2)appExitToApps();
 }
 static void fireAppTouches() {
-  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!fireTouches[pad];fireTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){syncFireControls();appExitToDraw();return;}}
+  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!fireTouches[pad];fireTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){syncFireControls();appExitToApps();return;}}
 }
 static void fireEditorLoop() {
   if(!fireSettingsReady)loadFireSettings();

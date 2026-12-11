@@ -87,14 +87,14 @@ static FLASHMEM void handleAgenButtons(const uint8_t states[4]) {
     enterAgenSettings();
   } else if (states[3]==1 && !appButtonWas(3,1)) {
     toggleAutogen();
-  } else if (states[0]==1 && !appButtonWas(0,1)) appExitToDraw();
+  } else if (states[0]==1 && !appButtonWas(0,1)) appExitToApps();
 }
 
 static void checkAgenTouches() {
   for (int pad=0;pad<5;++pad) {
     const bool held=appReadTouch(pad),tap=held&&!agenTouches[pad];
     agenTouches[pad]=held;appSyncTouch(pad,held);
-    if(tap&&pad==0){appExitToDraw();return;}
+    if(tap&&pad==0){appExitToApps();return;}
   }
 }
 

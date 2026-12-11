@@ -27,7 +27,7 @@ Physical encoder/touch numbers start at 1; API indices start at 0.
 | Turn encoder 2 | Change trigger velocity from 1–127 and the displayed bar width. |
 | Short-press encoder 1 | Open the sample browser for the most recently touched voice. |
 | Hold encoder 3 | Open that voice's shared filter screen. |
-| Hold encoder 4 | Exit to the framework menu. |
+| Hold encoder 4 | Exit to the APPS list. |
 
 This is starter code, not a complete instrument policy: it has no volume snapshot/
 restore, custom recording gesture, child-screen hold-release guard or persistence.
@@ -62,7 +62,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | --- | --- | --- |
 | Registry/home ownership | `TOERN_REGISTER_APP()` | Publish the app and, where used, retain/return from child screens. |
 | Drawing | `appClearLeds()`, `appDrawText()`, `appMatrixWidth()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
-| Navigation/feedback | `appExitToMenu()`, `appOpenFilterScreen()`, `appOpenSampleBrowser()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()`, `appOpenFilterScreen()`, `appOpenSampleBrowser()` | Open shared screens, return to APPS or report activity/status. |
 | Input | `appGetEncoder()`, `appReadTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Voices/recording | `appPlayVoice()`, `appSetVoiceVolume()` | Read/change voice parameters and levels, manage live triggers/recording or query pitch/mute/fader state. |
 

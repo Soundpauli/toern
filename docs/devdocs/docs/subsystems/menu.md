@@ -18,22 +18,22 @@ Top-level pages fan into submenus flagged by booleans such as:
 - `inVolSubmenu`
 - `inEtcSubmenu`
 
-MODE, ETC and ETC → ADV share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODE or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
+MODE, ETC and SETT → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `currentSystemMenuGroup` selects the active page array. `systemMenuParentPage()` restores MODE, SETT or ETC when leaving. Each other family has a `current*Page` index. Exiting restores draw vs single via `menuEnteredFromSingleMode`.
 
 ## Notable ETC behavior
 
-**Menu → ETC → SD** shows **SCON** / **WAIT** / **OK**. The USB serial server (`toern_sd_serial.ino`) is polled from `loop()` on every screen, and only after a host program has opened the port.
+**Menu → ETC → WEB** shows **WEB** / **WAIT** / **OK**. The USB serial server (`toern_sd_serial.ino`) is polled from `loop()` on every screen, and only after a host program has opened the port.
 
 ## Menu hierarchy
 
 - **VOL:** MAIN, GAIN, LOUT, DRV, PREV, SPKR. DRV is setting ID 66: encoder 3 edits 0–6 dB, default 0, persisted at `EEPROM_DATA_START + 61`. It applies `outputDriveGain()` to the main output route before limiting. This offset is outside the older 60-byte settings transport block; do not silently append it to that protocol.
 
 
-- **SETT:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
+- **SETT:** VIEW, CTRL, CRSR, DRAW, MUTE, SWAP, SUBP, LEDS, ADVANCED. MUTE controls INST/NEXT timing; LEDS controls brightness. SUBP is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **MODE:** FLOW, PMOD, LOOP, VMOD, CHLD. Sequencer settings only.
 - **APPS:** all registered UI apps, including SONG, TCHY, AUTO, AGEN, BACK, LPAD, IMG, PONG, and FIRE in the full profile. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
-- **ETC:** INFO, SD, BATT, ADV, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
-- **ETC → ADV:** MATRIX, RAM, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADV to enter.
+- **ETC:** INFO, WEB, BATT, RAM, SETS, RSET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RSET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
+- **SETT → ADVANCED:** MATRIX, LGHT, COLR, EYES, MUTES, 2-CH, USBP, HFC. RAM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is an app under MENU → APPS. Press encoder 4 on ADVANCED to enter (ADV on the narrow display).
 - **VOL → PREV:** encoder 2 selects ON / PRSS / SYNC; encoder 3 retains preview volume (0–100; default 70). The former SETT → PREV leaf is removed.
 
 Setting IDs, EEPROM offsets and audio routing are unchanged. The simulator separates these navigation groups from its historical persisted setting arrays, so existing browser settings remain valid.
@@ -54,7 +54,7 @@ A green animated checkmark confirms a successful manual pattern or kit save; a r
 
 ### TOUCHY performance mode
 
-MENU → APPS → TCHY launches the app-owned five-pad instrument through the registry. It pauses sequencing, borrows/restores voice levels, and uses the existing sample browser, filter and fast-record services. Its mode, renderer and controls live under `platformio/apps/touchy/`, not in the menu/UI core. A long encoder-4 press disables the home app and returns to the root APPS entry. The entry hold is consumed until release. See the [app guide](../apps/overview) and the [Touchy README](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) for all gestures and lifecycle details.
+MENU → APPS → TCHY launches the app-owned five-pad instrument through the registry. It pauses sequencing, borrows/restores voice levels, and uses the existing sample browser, filter and fast-record services. Its mode, renderer and controls live under `platformio/apps/touchy/`, not in the menu/UI core. A long encoder-4 press disables the home app and returns to the APPS list. The entry hold is consumed until release. See the [app guide](../apps/overview) and the [Touchy README](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) for all gestures and lifecycle details.
 
 TOUCHY pad input latches after a hit and rearms only after 60 ms continuously at or below the normal press threshold. The prior 70% release threshold was too low for some untouched pads and could leave them latched after one hit. Stable release timing still rejects brief held-pad noise. The display uses a dark 21×11 cat with a black face outline, a full leftward rainbow, and whole-pixel rendering without colour interpolation for crisp oscillation within the rightmost 20% of the panel.
 
@@ -245,9 +245,9 @@ refresh for a source edit or section transition. Drum/form timing stays active.
 Plain FN view taps perform no encoder-counter writes or subpattern-release
 rewinds; they update only view state and redraw flags.
 
-### ETC → ADV → MUTES and SETT → MUTE
+### SETT → ADVANCED → MUTES and SETT → MUTE
 
-Under **ETC → ADV → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
+Under **SETT → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
 the custom mute-group mask. Click it to toggle the green ON/red MUTE membership.
 Channel selection runs in the reverse encoder direction; row-9 dots show the
 complete group. Encoder 3 is inactive on this page. The mask retains its existing

@@ -44,13 +44,13 @@ static void pongAppButtons(const uint8_t states[4]) {
   }
   if(states[2]==1) {
     appSetEncoder(2,pongEnabled?0:pongSpeed());syncPongApp();
-  } else if(states[3]==1||states[3]==2)appExitToDraw();
+  } else if(states[3]==1||states[3]==2)appExitToApps();
 }
 static void pongAppTouches() {
   for(int pad=0;pad<5;++pad) {
     const bool held=appReadTouch(pad),tap=held&&!pongTouches[pad];
     pongTouches[pad]=held;appSyncTouch(pad,held);
-    if(tap&&pad==0){appExitToDraw();return;}
+    if(tap&&pad==0){appExitToApps();return;}
   }
 }
 static bool pongOnGrid() {

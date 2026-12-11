@@ -7,7 +7,7 @@
 Mode songMode = { "SONGMODE", { 1, 1, 1, 1 }, { 1, 16, 1, 64 }, { 1, 1, 1, 1 }, { 0x000000, 0xFF00FF, 0x000000, 0x00FFFF } };
 static bool songEntryHeld=true,songTouches[5]={};
 static void songAppEnter(){songEntryHeld=true;for(int pad=0;pad<5;++pad)songTouches[pad]=appReadTouch(pad);}
-static void songAppTouches(){for(int pad=0;pad<5;++pad){bool held=appReadTouch(pad),tap=held&&!songTouches[pad];songTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToDraw();return;}}}
+static void songAppTouches(){for(int pad=0;pad<5;++pad){bool held=appReadTouch(pad),tap=held&&!songTouches[pad];songTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToApps();return;}}}
 FLASHMEM static void handleSongAppButtons(const uint8_t states[4]) {
   if(songEntryHeld){bool held=false;for(int i=0;i<4;++i)held|=appButtonHeld(i)||states[i]!=0;if(!held)songEntryHeld=false;return;}
   const int songPos = constrain((int)songMode.pos[3], 1, 64);

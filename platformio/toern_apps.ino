@@ -137,13 +137,21 @@ FLASHMEM void toernLaunchAppById(const char *id) {
 }
 
 FLASHMEM void toernExitCurrentAppToMenu() {
-  ToernApp *active = toernActiveApp();
-  if (active && (active->flags & APP_FLAG_STAY_HOME)) {
-    toernSetHomeApp(active, false);
-  } else if (g_homeApp) {
-    toernSetHomeApp(g_homeApp, false);
+  ToernApp *exiting = toernActiveApp();
+  if (!exiting) exiting = g_homeApp;
+  int visibleIndex = 0;
+  for (int i = 0; i < g_registeredAppCount; ++i) {
+    ToernApp *app = g_registeredApps[i];
+    if (!(app->flags & APP_FLAG_SHOW_IN_APPS_MENU)) continue;
+    if (app == exiting) appsLauncherMode.pos[3] = visibleIndex;
+    ++visibleIndex;
   }
-  appOpenMainMenu();
+  if (g_homeApp) toernSetHomeApp(g_homeApp, false);
+  clearAllSubmenus();
+  const bool previousDebounce = bypassModeSwitchDebounce;
+  bypassModeSwitchDebounce = true;
+  switchMode(&appsLauncherMode);
+  bypassModeSwitchDebounce = previousDebounce;
 }
 
 // --- Core dispatch hooks called by toern.ino ---
@@ -407,6 +415,9 @@ FLASHMEM void appOpenFilterScreen(int voice) {
 }
 
 FLASHMEM void appExitToMenu() {
+  toernExitCurrentAppToMenu();
+}
+FLASHMEM void appExitToApps() {
   toernExitCurrentAppToMenu();
 }
 

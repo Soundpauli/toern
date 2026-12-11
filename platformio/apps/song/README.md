@@ -71,7 +71,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Registry/home ownership | `TOERN_REGISTER_APP()` | Publish the app and, where used, retain/return from child screens. |
 | Input | `appButtonHeld()`, `appButtonsMatch()`, `appReadTouch()`, `appSyncTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Drawing | `appDrawIndicator()`, `appDrawText()`, `appMatrixHeight()`, `appMatrixWidth()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
-| Navigation/feedback | `appExitToDraw()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()` | Open shared screens, return to APPS or report activity/status. |
 | Arrangement | `appGetSongStep()`, `appMarqueePosition()`, `appSetSongMode()`, `appSetSongStep()`, `appSongModeActive()`, `appSongPosition()` | Read/write arrangement slots, enable song transport and read playback markers. |
 | Transport/availability | `appIsPlaying()`, `appPause()`, `appPlay()` | Read/control playback and check shared performance constraints. |
 

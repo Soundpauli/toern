@@ -19,6 +19,10 @@ assert '{"CRSR", 32' in look and '{"CRSR"' not in advanced
 assert '{"MUTE", 74' in look and '{"MUTES", 47' in advanced
 assert '{"MATRIX", 23' in advanced and '{"LEDS", 23' not in advanced
 assert '{"FIRE"' not in advanced
+etc = menu.split('MenuPage etcPages',1)[1].split('};',1)[0]
+assert '{"ADVANCED", 62' in look and '{"ADV"' not in etc
+assert '{"RAM", 52' in etc and '{"RAM"' not in advanced
+assert '{"WEB", 49' in etc and '"SCON"' not in menu
 
 
 host = (root / 'platformio/toern_apps.ino').read_text().split('// Beginner-Friendly App API Wrappers', 1)[0]
@@ -35,14 +39,14 @@ unsigned maxX=32,maxY=16;
 Mode menu={"MENU",{},{},{},{}};
 Mode draw={"DRAW",{},{},{},{}};
 Mode single={"SINGLE",{},{},{},{}};
-Mode *currentMode=&menu;
+Mode *currentMode=&menu;bool bypassModeSwitchDebounce=false;
 struct EncoderStub {
  uint32_t rgb=0;int maximum=0;void writeRGBCode(uint32_t n){rgb=n;}
  void writeMax(int32_t n){maximum=n;}
  void writeCounter(int32_t){}
 } Encoder[4];
 bool held[4]={},touches[5]={},imageEnabled=false,disabled[16]={},muted[16]={};
-unsigned clears=0,flushes=0,rootReturns=0,drawExits=0,triggers=0,imageWrites=0,generated=0;
+unsigned clears=0,flushes=0,rootReturns=0,appExits=0,triggers=0,imageWrites=0,generated=0;
 std::vector<std::string> labels;
 std::vector<int> indicators;
 void switchMode(Mode*);
@@ -71,7 +75,7 @@ void appDrawText(const char *s,int x,int y,CRGB c){drawText(s,x,y,c);}
 void appSetPixel(int x,int y,CRGB c){light(x,y,c);}
 void appDrawIndicator(char size,char c,int enc){drawIndicator(size,c,enc);}
 void appOpenMainMenu(){++rootReturns;switchMode(&menu);}
-void appExitToDraw(){++drawExits;switchMode(&draw);}
+void appExitToApps(){++appExits;toernExitCurrentAppToMenu();}
 bool appImageModeEnabled(){return imageEnabled;}
 void appSetImageMode(bool enabled){imageEnabled=enabled;++imageWrites;}
 bool appInPatternEditor(){return currentMode==&draw||currentMode==&single;}
@@ -116,7 +120,7 @@ int main(){
   assert(appGetEncoder(2)==(imageEnabled?1:0));
   event(imageAppButtons,2,1);assert(imageEnabled);drawImageApp();
   assert((indicators==std::vector<int>{3,4}));assert(Encoder[2].rgb==0x00FF00);
-  event(imageAppButtons,3,1);assert(currentMode==&draw&&imageEnabled);
+  event(imageAppButtons,3,1);assert(currentMode==&appsLauncherMode&&imageEnabled&&appsLauncherMode.pos[3]==0);
   toernLaunchApp(&imageApp);release(imageAppButtons);assert(appGetEncoder(2)==1);
   appSetEncoder(2,0);drawImageApp();assert(!imageEnabled&&imageWrites>=2);
   assert(Encoder[2].rgb==0xFF0000);
@@ -124,7 +128,7 @@ int main(){
   appSetEncoder(2,40);drawPongApp();assert(pongEnabled&&pongUpdateInterval>=20&&pongUpdateInterval<=300);
   assert((indicators==std::vector<int>{3,4}));assert(Encoder[2].rgb==0x0096FF);
   for(auto &col:cells)for(auto &cell:col)cell.channel=1;
-  muted[1]=true;event(pongAppButtons,3,1);assert(currentMode==&draw);
+  muted[1]=true;event(pongAppButtons,3,1);assert(currentMode==&appsLauncherMode&&appsLauncherMode.pos[3]==1);switchMode(&draw);
   auto before=triggers;
   for(int i=0;i<30;++i){clockMs+=1000;toernAppServiceEditorLoop();toernAppDrawEditorOverlays();}
   assert(triggers>before);
@@ -139,6 +143,15 @@ int main(){
   assert(!pongEnabled);switchMode(&draw);toernAppServiceEditorLoop();assert(!pongBallInitialized);
  }
  assert(rootReturns==2);
+ // Persistent home apps release their borrowed state before returning to APPS.
+ Mode homeMode={"HOME",{},{},{},{}};ToernApp homeApp={};
+ homeApp.id="HOME";homeApp.mode=&homeMode;homeApp.flags=APP_FLAG_STAY_HOME|APP_FLAG_SHOW_IN_APPS_MENU;
+ static unsigned homes=0,departures=0;
+ homeApp.onEnable=[](bool on){homes+=on?1:-1;};homeApp.onExit=[](){++departures;};
+ assert(toernRegisterApp(&homeApp));toernLaunchApp(&homeApp);assert(toernHomeApp()==&homeApp&&homes==1);
+ appExitToApps();assert(currentMode==&appsLauncherMode&&toernHomeApp()==nullptr&&homes==0&&departures==1);
+ assert(appsLauncherMode.pos[3]==3&&!bypassModeSwitchDebounce);
+
  // The base firmware has no apps: selection and activation must stay safe.
  g_registeredAppCount=0;switchMode(&appsLauncherMode);showAppsLauncher();
  assert(labels==std::vector<std::string>{"NONE"});assert(appsLauncherMode.maxValues[3]==0);

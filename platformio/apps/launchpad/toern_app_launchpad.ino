@@ -24,10 +24,10 @@ static void launchpadAppDraw(){
 static void launchpadAppButtons(const uint8_t states[4]){
   if(launchpadEntryHeld){bool held=false;for(int i=0;i<4;++i)held|=appButtonHeld(i)||states[i]!=0;if(!held)launchpadEntryHeld=false;return;}
   if(states[0]==1&&!appButtonWas(0,1))g_launchpadAppEnabled=!g_launchpadAppEnabled;
-  else if(states[3]==1&&!appButtonWas(3,1))appExitToDraw();
+  else if(states[3]==1&&!appButtonWas(3,1))appExitToApps();
 }
 static void launchpadAppTouches(){
-  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!launchpadTouches[pad];launchpadTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToDraw();return;}}
+  for(int pad=0;pad<5;++pad){const bool held=appReadTouch(pad),tap=held&&!launchpadTouches[pad];launchpadTouches[pad]=held;appSyncTouch(pad,held);if(tap&&pad==0){appExitToApps();return;}}
 }
 static void launchpadDrawOverlay(){if(g_launchpadAppEnabled)drawLaunchpadOverlay();}
 static const ToernController launchpadController={launchpadHostBegin,launchpadNoteFlash,

@@ -108,7 +108,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Input | `appButtonHeld()`, `appButtonWas()`, `appGetEncoder()`, `appReadTouch()`, `appSetEncoder()`, `appSetEncoderRange()`, `appSyncTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Transport/availability | `appCanPerform()`, `appIsPlaying()`, `appPlay()` | Read/control playback and check shared performance constraints. |
 | Drawing | `appClearLeds()`, `appDrawIndicator()`, `appDrawText()`, `appSetPixel()`, `appShowLeds()`, `appVoiceColor()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
-| Navigation/feedback | `appExitToDraw()`, `appInPatternEditor()`, `appNoteActivity()`, `appRequestRedraw()`, `appShowFailure()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()`, `appInPatternEditor()`, `appNoteActivity()`, `appRequestRedraw()`, `appShowFailure()` | Open shared screens, return to APPS or report activity/status. |
 | Voices/recording | `appGetVoiceLevel()`, `appMuteNext()`, `appRestoreVoiceLevel()`, `appSetControlVolume()`, `appStopVoiceAudio()`, `appSynthTranspose()`, `appVoiceDisabled()`, `appVoiceFaderMuted()`, `appVoiceMuted()` | Read/change voice parameters and levels, manage live triggers/recording or query pitch/mute/fader state. |
 | Performance provider | `appRegisterPerformance()` | Register app-owned grids, timer/state callbacks and overlays. |
 

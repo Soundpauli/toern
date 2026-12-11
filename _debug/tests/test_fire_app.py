@@ -38,7 +38,7 @@ int appGetEncoder(int enc){return currentMode->pos[enc];}
 void appSetEncoder(int enc,int n){currentMode->pos[enc]=constrain(n,(int)currentMode->minValues[enc],(int)currentMode->maxValues[enc]);}
 void appSetEncoderRange(int enc,int lo,int hi,int n){currentMode->minValues[enc]=lo;currentMode->maxValues[enc]=hi;appSetEncoder(enc,n);}
 bool appReadTouch(int pad){return touches[pad];}bool appButtonHeld(int enc){return held[enc];}
-void appSyncTouch(int,bool){}void appExitToDraw(){++exits;editor=true;}
+void appSyncTouch(int,bool){}void appExitToApps(){++exits;editor=false;}
 bool appIsPlaying(){return isNowPlaying;}bool appInPatternEditor(){return editor;}
 void appClearLeds(){labels.clear();indicators.clear();textBoxes.clear();}
 void appShowLeds(){++flushes;}
@@ -81,7 +81,7 @@ int main(){
   button(2);assert(fireFocus==0&&fireAppMode.maxValues[2]==12&&appGetEncoder(2)==1);
   // Reload must see queued writes while playing, before EEPROM is flushed.
   registered->onSettingsLoaded();assert(fireVoice==15&&fireLevel==25&&fireSize==4&&fireGravity==5&&fireColor==0);
-  button(3);assert(editor);
+  button(3);assert(!editor);editor=true;
   const ToernPlayheadHit hits[]={{4,6,1},{4,10,13}};
   clockMs+=1000;playhead=4;registered->onPlayheadDraw(4,1,hits,2);
   assert(fireLiving()>0&&fireLiving()<=25&&pixels>0);

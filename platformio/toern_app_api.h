@@ -139,6 +139,7 @@ void appSetVoiceFilter(int voice, int filterType, int value);
 void appOpenSampleBrowser(int voice);
 void appOpenFilterScreen(int voice);
 void appExitToMenu();
+void appExitToApps();
 void appExitToDraw();
 void appStartFastRecord(int voice);
 void appStopFastRecord();

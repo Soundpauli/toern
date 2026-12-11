@@ -33,13 +33,13 @@ static void imageAppButtons(const uint8_t states[4]) {
   }
   if (states[2]==1) {
     appSetEncoder(2,appImageModeEnabled()?0:1); syncImageApp();
-  } else if (states[3]==1 || states[3]==2) appExitToDraw();
+  } else if (states[3]==1 || states[3]==2) appExitToApps();
 }
 static void imageAppTouches() {
   for(int pad=0;pad<5;++pad) {
     const bool held=appReadTouch(pad),tap=held&&!imageTouches[pad];
     imageTouches[pad]=held; appSyncTouch(pad,held);
-    if(tap&&pad==0){appExitToDraw();return;}
+    if(tap&&pad==0){appExitToApps();return;}
   }
 }
 static ToernApp imageApp = {

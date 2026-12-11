@@ -33,7 +33,7 @@ void applyVoiceAmpGainFromVol(int ch,int value){gain[ch]=value;}
 void setFilters(FilterType type,int ch,bool){applied[ch][type]++;}
 void pause(bool){isNowPlaying=false;}
 void stopFastRecord(){stops++;fastRecordActive=false;}
-void appOpenMainMenu(){menus++;}
+void appExitToApps();
 void switchMode(Mode *mode){currentMode=mode;}
 struct ToernApp {};
 ToernApp touchyApp;
@@ -58,6 +58,7 @@ void appOpenSampleBrowser(int ch){appSelectVoice(ch);switchMode(&set_Wav);}
 """
 harness += function('static void syncTouchyEncoders() {', '\nstatic bool touchyTintActive')
 harness += function('FLASHMEM static void setTouchyEnabled', '\nstatic void selectTouchyVoice')
+harness += 'void appExitToApps(){setTouchyEnabled(false);++menus;}\n'
 harness += function('static void selectTouchyVoice', '\nFLASHMEM void checkTouchyTouches')
 harness += function('FLASHMEM void handleTouchyButtons', '\nFLASHMEM void showTouchyMode')
 start = source.index('FLASHMEM void showTouchyMode()')
@@ -88,7 +89,7 @@ int main(){
   currentMode=&touchyMode; syncTouchyEncoders(); assert(GLOB.currentChannel==5 && touchyMode.pos[1]==65);
   currentMode=&touchyMode;
   states[0]=0; states[3]=2; handleTouchyButtons(states);
-  assert(!touchyEnabled);
+  assert(!touchyEnabled && menus==1);
   for(int ch=1;ch<=5;ch++) assert(SMP.channelVol[ch]==ch && gain[ch]==ch);
 }
 '''

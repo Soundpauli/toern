@@ -10,7 +10,7 @@ FLASHMEM void generateSong() {
   int outputStart = baseEnd + 1;
   int outputEnd = min(pageLimit, outputStart + max(1, aiTargetPage) - 1);
   if (outputStart > pageLimit) {
-    appExitToDraw();
+    appExitToApps();
     return;
   }
 
@@ -103,5 +103,5 @@ FLASHMEM void generateSong() {
   appProtectPatternEdit(false);
   appUpdatePatternLength();
 
-  appExitToDraw();
+  appExitToApps();
 }

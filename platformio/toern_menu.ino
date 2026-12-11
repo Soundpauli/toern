@@ -1,12 +1,12 @@
 // Menu page system - completely independent from maxPages
 #define MENU_PAGES_COUNT 11
 static constexpr int MENU_APPS_PAGE = 10;
-#define LOOK_PAGES_COUNT 8
+#define LOOK_PAGES_COUNT 9
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
 #define ETC_PAGES_COUNT 6
-#define ADV_PAGES_COUNT 9
+#define ADV_PAGES_COUNT 8
 
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
 static uint8_t g_ppqnUiFocus = 0;
@@ -106,7 +106,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"REC", 20, false, nullptr},         // RECS submenu (INPT, MIC, L-IN, TRIG, CLR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHN, TRANSP)
   {"MODE", 61, false, nullptr},         // Sequencer behavior settings
-  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, SD, BATT, ADV, RSET)
+  {"ETC", 34, false, nullptr},          // ETC submenu (INFO, WEB, BATT, RAM, SETS, RSET)
   {"APPS", 73, false, nullptr}          // All registered app screens
 };
 
@@ -119,7 +119,8 @@ MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"MUTE", 74, false, nullptr},
   {"SWAP", 67, false, nullptr},
   {"SUBP", 68, false, nullptr},
-  {"LEDS", 71, false, nullptr}
+  {"LEDS", 71, false, nullptr},
+  {"ADVANCED", 62, false, nullptr}
 };
 
 // RECS submenu pages
@@ -159,9 +160,9 @@ MenuPage volPages[VOL_PAGES_COUNT] = {
 // ETC submenu pages
 MenuPage etcPages[ETC_PAGES_COUNT] = {
   {"INFO", 39, false, nullptr},
-  {"SD", 49, false, nullptr},
+  {"WEB", 49, false, nullptr},
   {"BATT", 42, false, nullptr},
-  {"ADV", 62, false, nullptr},
+  {"RAM", 52, false, nullptr},
   {"SETS", 72, false, nullptr},
   {"RSET", 16, true, "MODE"}
 };
@@ -176,7 +177,6 @@ MenuPage modePages[] = {
 #define MODE_PAGES_COUNT ((int)(sizeof(modePages) / sizeof(modePages[0])))
 MenuPage advancedPages[ADV_PAGES_COUNT] = {
   {"MATRIX", 23, false, nullptr},
-  {"RAM", 52, false, nullptr},
   {"LGHT", 40, false, nullptr},
   {"COLR", 41, false, nullptr},
   {"EYES", 57, false, nullptr},
@@ -200,9 +200,10 @@ static int activeSystemPageCount() {
   if (currentSystemMenuGroup == SystemMenuGroup::Advanced) return ADV_PAGES_COUNT;
   return ETC_PAGES_COUNT;
 }
-// Returning from MODE restores the MODE root; ADV restores ETC.
+// Restore the root family that owns the current system group.
 int systemMenuParentPage() {
-  return currentSystemMenuGroup == SystemMenuGroup::Mode ? 8 : 9;
+  return currentSystemMenuGroup == SystemMenuGroup::Mode ? 8 :
+      currentSystemMenuGroup == SystemMenuGroup::Advanced ? 5 : 9;
 }
 
 // SWAP uses playable voice IDs; the existing tmp copy/paste buffer is reused.
@@ -2093,7 +2094,8 @@ static inline CRGB currentMenuParentTextColor() {
   if (inRecsSubmenu) return menuTextColorFromCol(7);
   if (inMidiSubmenu) return menuTextColorFromCol(8);
   if (inVolSubmenu)  return menuTextColorFromCol(5);
-  if (inEtcSubmenu)  return menuTextColorFromCol(currentSystemMenuGroup == SystemMenuGroup::Mode ? 13 : 14);
+  if (inEtcSubmenu)  return menuTextColorFromCol(currentSystemMenuGroup == SystemMenuGroup::Mode ? 13 :
+      currentSystemMenuGroup == SystemMenuGroup::Advanced ? 6 : 14);
   return UI_WHITE;
 }
 
@@ -2366,11 +2368,11 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawEtcRamPage();
       break;
 
-    case 49: // SCON — serial-connection status. The server runs on every screen.
+    case 49: // WEB — serial-connection status. The server runs on every screen.
       {
         extern bool sdSerialServerClientConnected();
         const CRGB tc = currentMenuParentTextColor();
-        drawMenuText("SCON", 2, 10, tc);
+        drawMenuText("WEB", 2, 10, tc);
         bool connected = sdSerialServerClientConnected();
         // WAIT (yellow) until a host talks; OK (green) while that link is recent
         drawMenuValue(connected ? "OK" : "WAIT", 2, 3, connected ? UI_GREEN : UI_YELLOW);
@@ -2519,7 +2521,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
       
     case 73: {
-      showIcons(ICON_PATTERN, dimIconColorFromText(UI_CYAN));
+      showIcons(ICON_APPS, dimIconColorFromText(UI_CYAN));
       drawMenuText("APPS", 2, 3, UI_CYAN);
       break;
     }
@@ -2578,9 +2580,9 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       drawMenuText("MODE", 2, 3, tc);
       break;
     }
-    case 62: { // ETC > ADV
+    case 62: { // SETT > ADVANCED
       const CRGB tc = currentMenuParentTextColor();
-      drawMenuText("ADV", 2, 10, tc);
+      drawMenuText(maxX>=24?"ADVANCED":"ADV", 2, 10, tc);
       break;
     }
 
@@ -4873,7 +4875,8 @@ FLASHMEM void switchMenu(int menuPosition){
         case 34:
         currentSystemMenuGroup = menuPosition == 61 ? SystemMenuGroup::Mode :
             (menuPosition == 62 ? SystemMenuGroup::Advanced : SystemMenuGroup::Etc);
-        // Enter the selected group at its first page
+        // Clear the SETT parent before entering ADVANCED; only one group renders.
+        clearAllSubmenus();
         inEtcSubmenu = true;
         currentEtcPage = 0;
         currentMode->pos[3] = 0;  // Set mode position to match

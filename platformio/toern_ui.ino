@@ -1859,6 +1859,7 @@ FLASHMEM void showIconsAt(IconType ico, CRGB colors, int ox, int oy) {
     case ICON_MIDISYNC:        data = icon_midisync; break;
     case ICON_SONG:            data = icon_song; break;
     case ICON_RECORD:          data = icon_record; break;
+    case ICON_APPS:            data = icon_apps; break;
     default: break;
   }
 
@@ -1918,6 +1919,7 @@ FLASHMEM void showIcons(IconType ico, CRGB colors) {
     case ICON_MIDISYNC:     data = icon_midisync;     ox = 2; oy = 1; break;
     case ICON_SONG:         data = icon_song;         ox = 2; oy = 1; break;
     case ICON_RECORD:       data = icon_record;       ox = 2; oy = 1; break;
+    case ICON_APPS:         data = icon_apps;         ox = 2; oy = 1; break;
     default: break;
   }
 

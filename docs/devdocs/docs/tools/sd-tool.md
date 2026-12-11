@@ -9,7 +9,7 @@ description: Web Serial and Python CLI for the USB serial file server.
 **Live:** [https://sdtool.toern.live/](https://sdtool.toern.live/)
 **Source:** [`tools/sdtool/`](https://github.com/Soundpauli/toern/tree/main/tools/sdtool)
 
-TŒRN does **not** expose the microSD as USB mass storage. Firmware runs a **USB serial file server** (`toern_sd_serial.ino`) from any screen once a host program has opened the port. **Menu → ETC → SD** shows **SCON**: **WAIT** (yellow) or **OK** (green). A cable without host software communicating leaves WAIT; an authorized browser can start communication automatically without a new dialog. The SD tool is the host client.
+TŒRN does **not** expose the microSD as USB mass storage. Firmware runs a **USB serial file server** (`toern_sd_serial.ino`) from any screen once a host program has opened the port. **Menu → ETC → WEB** shows **WEB**: **WAIT** (yellow) or **OK** (green). A cable without host software communicating leaves WAIT; an authorized browser can start communication automatically without a new dialog. The SD tool is the host client.
 
 ## Browser (Web Serial)
 

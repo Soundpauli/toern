@@ -31,7 +31,7 @@ int appGetEncoder(int enc){return currentMode->pos[enc];}
 void appSetEncoderRange(int enc,int low,int high,int value){currentMode->minValues[enc]=low;currentMode->maxValues[enc]=high;appSetEncoder(enc,value);}
 bool appReadTouch(int pad){return touches[pad];}void appSyncTouch(int,bool){}
 bool appButtonHeld(int enc){return heldButtons[enc];}bool appButtonWas(int,uint8_t){return false;}
-void appExitToDraw(){++exits;}
+void appExitToApps(){++exits;}
 UI
 void button(int enc){uint8_t states[4]={};states[enc]=1;handleAgenButtons(states);}
 void release(){uint8_t states[4]={};handleAgenButtons(states);}

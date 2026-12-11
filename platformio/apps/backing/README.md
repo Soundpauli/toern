@@ -18,7 +18,7 @@ through [app.cpp](app.cpp) and registers with `TOERN_REGISTER_APP`.
 | Press encoder 3 | Play/pause, or restart an unloaded/ended track. | Use the current folder and scan its WAV files. |
 | Turn encoder 4 | No seek/scrub action. | Select a subfolder. |
 | Press encoder 4 | Next track; clamps at the last track. | Enter the selected subfolder. |
-| Touch 1 | Exit to the pattern editor. | Exit to the pattern editor. |
+| Touch 1 | Exit to the APPS list. | Exit to the APPS list. |
 | Touch 2 | Reserved. | Reserved. |
 | Touch 3 | Open folder browser and pause audio. | Close browser; resume if it was playing when opened. |
 | Touch 4 / 5 | Toggle auto-next / current-track loop. | Same toggles. |
@@ -97,7 +97,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Input | `appButtonHeld()`, `appButtonWas()`, `appGetEncoder()`, `appReadTouch()`, `appSyncTouch()` | Read controls, set counters/ranges and synchronize touch/entry state. |
 | Drawing | `appClearLeds()`, `appGlyphColumn()`, `appGlyphWidth()`, `appIndicatorPositions()`, `appMatrixWidth()`, `appSetPixel()`, `appShowLeds()` | Use shared pixels, glyphs, colors, indicators and display geometry; layout remains app-owned. |
 | Stereo audio | `appConnectStereoOutput()`, `appDisconnectStereoOutput()`, `appPrepareStandaloneAudio()` | Prepare exclusive playback and reserve/release headphone/USB output connections. |
-| Navigation/feedback | `appExitToDraw()`, `appNoteActivity()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()`, `appNoteActivity()` | Open shared screens, return to APPS or report activity/status. |
 
 ## Build and verification
 

@@ -13,7 +13,7 @@ through [app.cpp](app.cpp) and registers with `TOERN_REGISTER_APP`.
 ## Behavior and controls
 
 On the instrument, press encoder 1 to toggle background servicing; press encoder 4
-or touch 1 to return to the pattern editor. Entry waits for held buttons to release.
+or touch 1 to return to the APPS list. Entry waits for held buttons to release.
 The local screen does not need to remain open for the enabled service to run.
 
 | Launchpad view / control | Behavior |
@@ -106,7 +106,7 @@ only in comments. Public interfaces are [the app API](../../toern_app_api.h),
 | Controller subpatterns | `appControllerCopyKeysCell()`, `appControllerCuedKeysCell()`, `appControllerCurrentFileLetterMask()`, `appControllerCurrentSubpatternSlot()`, `appControllerKeysPageCount()`, `appControllerSelectKeysCell()`, `appControllerSubpatternPageMask()` | Inspect, select, cue and copy page/letter cells. |
 | Controller grid/editor | `appControllerCursorRow()`, `appControllerCursorStep()`, `appControllerEditPage()`, `appControllerEnterDrawMode()`, `appControllerFocusGridCell()`, `appControllerGetCurrentChannel()`, `appControllerInDrawMode()`, `appControllerIsSingleMode()`, `appControllerNoteChannelAt()`, `appControllerNudgeCursor()`, `appControllerPageCount()`, `appControllerPageStepCount()`, `appControllerPlayheadPage()`, `appControllerPlayheadStep()`, `appControllerSetEditPage()`, `appControllerToggleNoteAt()`, `appControllerToggleSingleMode()` | Read and move the cursor, pages, playhead and note-grid state. |
 | Controller transport | `appControllerIsPlaying()`, `appControllerTogglePlayPause()` | Read/toggle sequencer playback. |
-| Navigation/feedback | `appExitToDraw()` | Open shared screens, return to the editor/menu or report activity/status. |
+| Navigation/feedback | `appExitToApps()` | Open shared screens, return to APPS or report activity/status. |
 | Controller provider | `appRegisterController()` | Register app-owned feedback and overlay callbacks. |
 
 ## Build and verification

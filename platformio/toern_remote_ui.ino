@@ -49,7 +49,7 @@ FLASHMEM void remoteReplyMenus(unsigned long id) {
   else if (inEtcSubmenu) {
     pages = activeSystemPages(); count = activeSystemPageCount(); index = currentEtcPage;
     group = currentSystemMenuGroup == SystemMenuGroup::Mode ? "MODE" :
-        currentSystemMenuGroup == SystemMenuGroup::Advanced ? "ADV" : "ETC";
+        currentSystemMenuGroup == SystemMenuGroup::Advanced ? "ADVANCED" : "ETC";
   }
   index = constrain(index, 0, count - 1);
   remoteReplyStart(id);
