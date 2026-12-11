@@ -54,22 +54,36 @@ Apps are C++ modules compiled into the Teensy firmware. Adding an app requires r
 
 Each app has its own README explaining behavior, APIs, functions, and graphics. The [source app index](https://github.com/Soundpauli/toern/tree/main/platformio/apps) lists their independent build profiles.
 
-| Example | Useful when building |
-| --- | --- |
-| [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available |
-| [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens |
-| [KITTY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures |
-| [MP3-PLAY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output |
-| [SONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/song/README.md) | A song-arrangement editor with its own UI and transport controls |
-| [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives |
-| [AGENT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy |
-| [NOVATION](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay |
-| [REMOTE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/remote/README.md) | A second TŒRN as an encoder/touch controller; both units enable REMOTE with MAIN/CONTROLLER roles |
-| [PAINT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor |
-| [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay |
+| Example | Useful when building | Compile flag |
+| --- | --- | --- |
+| [DEMO-BTN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/4demo/README.md) | A minimal ON/OFF background instrument: touch 4 triggers channel 13 at C4 while stock UI and transport remain available | `TOERN_APP_4DEMO` |
+| [Template](https://github.com/Soundpauli/toern/blob/main/platformio/apps/_template/README.md) | A new UI app with encoders, pads, voice playback, and child screens | Your own optional flag |
+| [KITTY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/touchy/README.md) | A touch instrument with voice settings and recording gestures | `TOERN_APP_TCHY` |
+| [MP3-PLAY](https://github.com/Soundpauli/toern/blob/main/platformio/apps/backing/README.md) | An app-owned WAV player, browser, play/pause/previous/next graphics, and stereo output | `TOERN_APP_BACK` |
+| [SONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/song/README.md) | A song-arrangement editor with its own UI and transport controls | `TOERN_APP_SONG` |
+| [AUTOGEN](https://github.com/Soundpauli/toern/blob/main/platformio/apps/auto/README.md) | Offline page continuation using shared generation primitives | `TOERN_APP_AUTO` |
+| [AGENT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/agen/README.md) | A performance provider with RAM output, scheduling, and musical policy | `TOERN_APP_AGEN` |
+| [NOVATION](https://github.com/Soundpauli/toern/blob/main/platformio/apps/launchpad/README.md) | USB controller protocol, feedback, shared sequencer controls, and overlay | `TOERN_APP_LAUNCHPAD` |
+| [REMOTE](https://github.com/Soundpauli/toern/blob/main/platformio/apps/remote/README.md) | A second TŒRN as an encoder/touch controller; both units enable REMOTE with MAIN/CONTROLLER roles | `TOERN_APP_REMOTE` |
+| [PAINT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor | `TOERN_APP_IMG` |
+| [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay | `TOERN_APP_PONG` |
+
+All ten bundled app flags default to `1` in the full `teensy41` build, including
+REMOTE; `teensy41-base` sets all ten to `0`. Set app flags with `-D FLAG=1` or
+`-D FLAG=0`. Compilation is separate from the runtime ON/OFF switch.
+Single-app profiles and a combined-profile example are listed in the
+[source app/flag catalogue](https://github.com/Soundpauli/toern/blob/main/platformio/apps/README.md#app-selection-and-other-build-options).
+
+Other optional framework flags are `TOERN_REMOTE_CONTROL` (computer/MCP serial
+remote), `TOERN_USB_HOST` (shared host hardware), `TOERN_LAUNCHPAD_HOST` (legacy
+NOVATION backend), `TOERN_EXT_TOUCH` (MODULR hardware), `TOERN_TREEVERB_QUALITY`
+(`0` light / `1` balanced / `2` full), `TOERN_AUDIO_MEMORY_BLOCKS` (default `96`)
+and `USBHOST_PRINT_DEBUG` (host logging). These do not add APPS entries. Stock
+sample/synth voices, sequencing, recording and storage remain part of the basic
+framework. Instrument-definition plugins have not been implemented.
 
 All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).
 
-FIRE is archived as inactive `.bak` source and has no APPS entry or active firmware profile. Its example callbacks and reserved preference bytes remain documented for compatibility. DEMO-BTN uses the final APPS position.
+FIRE has the reserved flag `TOERN_APP_FIRE=0` and is archived as inactive `.bak` source and has no APPS entry or active firmware profile. Its example callbacks and reserved preference bytes remain documented for compatibility. DEMO-BTN uses the final APPS position.

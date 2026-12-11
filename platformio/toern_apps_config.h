@@ -1,5 +1,8 @@
 #pragma once
 
+// Full default firmware includes all ten active apps, including REMOTE.
+// teensy41-base explicitly disables them; every TOERN_APP_* flag accepts 0/1.
+
 #ifndef TOERN_APP_REMOTE
 #define TOERN_APP_REMOTE 1
 #endif

@@ -9,18 +9,18 @@ The app owns its state, mode, UI layout, icons, encoder/touch behavior and music
 or playback policy. The framework supplies hardware input, LED/font primitives,
 voices, shared pattern operations, transport, storage and audio output.
 
-| App | App-owned implementation | Standalone build |
-| --- | --- | --- |
-| [AGENT](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` |
-| [MP3-PLAY](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` |
-| [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` |
-| [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` |
-| [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` |
-| [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` |
-| [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` |
-| [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` |
-| [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` |
-| [DEMO-BTN](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` |
+| App | App-owned implementation | Standalone build | Compile flag |
+| --- | --- | --- | --- |
+| [AGENT](agen/README.md) | `agen_engine.ino.h`, `agen_display.ino.h`, assignments and settings in `toern_app_agen.ino`; theory/scheduler headers | `teensy41-app-agen` | `TOERN_APP_AGEN` |
+| [MP3-PLAY](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` | `TOERN_APP_BACK` |
+| [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` | `TOERN_APP_AUTO` |
+| [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` | `TOERN_APP_SONG` |
+| [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` | `TOERN_APP_TCHY` |
+| [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` | `TOERN_APP_LAUNCHPAD` |
+| [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |
+| [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` | `TOERN_APP_IMG` |
+| [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` | `TOERN_APP_PONG` |
+| [DEMO-BTN](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` | `TOERN_APP_4DEMO` |
 
 For example, build the framework plus AGENT only:
 
@@ -31,6 +31,53 @@ pio run -d platformio -e teensy41-app-agen
 `teensy41-base` contains no optional apps. `teensy41` includes all apps. These
 profiles produce firmware for the same instrument; “standalone” means independent
 app modules using the framework, not firmware for different hardware.
+
+## App selection and other build options
+
+All ten active apps above default to `1` in the full `teensy41` firmware,
+including REMOTE. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
+`=0` to omit its UI, registration and engine. This is separate from the app's
+runtime ON/OFF preference. `teensy41-base` explicitly sets all app flags to `0`.
+FIRE is archived: `TOERN_APP_FIRE=0`; setting it to `1` alone cannot compile the
+inactive `.bak` sources. `_template` is a starter, not an installed app/flag.
+
+For example, build the basic framework plus REMOTE and SONG:
+
+```ini
+[env:teensy41-myapps]
+extends = env:teensy41-base
+build_unflags =
+  ${env:teensy41-base.build_unflags}
+  -D TOERN_APP_REMOTE=0
+  -D TOERN_APP_SONG=0
+build_flags =
+  ${env:teensy41-base.build_flags}
+  -D TOERN_APP_REMOTE=1
+  -D TOERN_APP_SONG=1
+```
+
+Remove inherited `=0` definitions when enabling built-in apps. For NOVATION also
+remove inherited `-D TOERN_LAUNCHPAD_HOST=0`, as the existing
+`teensy41-app-launchpad` profile does. Prefer the supplied single-app profiles
+when selecting just one app.
+
+These are optional framework features/settings, rather than additional APPS entries:
+
+| Flag | Values / default full build | Purpose |
+| --- | --- | --- |
+| `TOERN_REMOTE_CONTROL` | `0` / `1`; default `0` | Computer/MCP serial remote, display capture and telemetry; separate from the REMOTE app. Use `teensy41-mcp` for its supported memory profile. |
+| `TOERN_USB_HOST` | `0` / `1`; automatic `1` when NOVATION or REMOTE is compiled | Shared USB-host hardware. `0` retains REMOTE CONTROLLER but disables MAIN host reception. |
+| `TOERN_LAUNCHPAD_HOST` | Legacy `0` / `1`; default `1` | NOVATION backend selection, synchronized with `TOERN_APP_LAUNCHPAD`; no separate APPS entry. |
+| `TOERN_EXT_TOUCH` | `0` / `1`; default `0` | MODULR grounded-button/NeoSlider hardware panel; use `teensy41-modulr` for the supplied profile. |
+| `TOERN_TREEVERB_QUALITY` | `0` light, `1` balanced, `2` full; default `0` | Reverb quality and RAM1 cost; not a separate app. |
+| `TOERN_AUDIO_MEMORY_BLOCKS` | Positive block count; default `96` | Shared Teensy Audio block pool size. |
+| `USBHOST_PRINT_DEBUG` | Defined / omitted; defined in the full profile | USB-host driver logging. |
+
+The base framework still contains stock sequencing, sample/synth voices,
+recording, MIDI/clock, effects, storage and menus. Those are not separate app
+plugins. New instrument-definition plugins remain a planning topic; no INST
+plugin loader has been implemented. Keep the standard `USB_MIDI_AUDIO_SERIAL`
+preset for REMOTE, and verify RAM1 in the actual combined build.
 
 ## Framework interfaces
 
