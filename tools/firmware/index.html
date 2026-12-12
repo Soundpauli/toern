@@ -342,17 +342,8 @@
         <!-- Firmware Selection -->
         <div class="teensy-section">
           <h2>1. Firmware</h2>
-          <p>Choose which firmware version to flash.</p>
-          <div class="teensy-firmware-options">
-            <label class="teensy-firmware-option" id="firmwareStableLabel">
-              <input type="radio" name="firmware" value="stable" id="firmwareStable" checked>
-              v3.05 · capacitive touch
-            </label>
-            <label class="teensy-firmware-option" id="firmwareModulrLabel">
-              <input type="radio" name="firmware" value="stable-modulr" id="firmwareModulr">
-              v3.05 MODULR · external touch
-            </label>
-          </div>
+          <p>Choose Default (v3.05 from 782d781) or Beta (v3.10 apps branch), then Normal or Modular hardware. Beta lets you select your apps.</p>
+          <div id="firmwareWizard"></div>
           <p class="teensy-ram-link"><a href="ram-test.html">RAM test · 16 MB →</a></p>
         </div>
 

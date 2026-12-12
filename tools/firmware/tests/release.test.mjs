@@ -4,17 +4,14 @@ import { readFileSync } from 'node:fs';
 import { FirmwareFile } from '../Teensy-Loader.js';
 const read = path => readFileSync(new URL(path, import.meta.url));
 
-test('current standard 3.05 is default; both panel variants are non-beta', () => {
-  const html = read('../index.html').toString();
-  const main = read('../main.js').toString();
-  assert.match(html, /value="stable" id="firmwareStable" checked/);
-  assert.match(html, /value="stable-modulr"/);
-  assert.equal((html.match(/name="firmware"/g) || []).length, 2);
-  assert.doesNotMatch(html, /beta|v3\.0(?!5)/i);
-  assert.doesNotMatch(main, /firmwareBeta|betaWarning|Beta|toern_firmware_3\.0\.ino/);
-  assert.match(main, /toern_firmware_3\.05\.ino\.hex/);
-  assert.match(main, /toern_firmware_3\.05_modulr\.ino\.hex/);
-  assert.deepEqual(JSON.parse(read('../public/firmware-version.json')), {version:'v3.05'});
+test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
+  const releases = JSON.parse(read('../public/firmware-releases.json'));
+  assert.equal(releases.channels.default.commit, '782d78106e845061f468d0ef859ed731369d4dae');
+  assert.equal(releases.channels.default.version, 'v3.05');
+  assert.equal(releases.channels.beta.version, 'v3.10');
+  assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
+  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE']);
+  assert.equal(releases.apps.length,10);
 });
 
 test('both standard HEX files are current 3.05 builds and load in the real flasher', async () => {

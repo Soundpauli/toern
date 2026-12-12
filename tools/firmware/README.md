@@ -58,14 +58,14 @@ This project is licensed under the [GPL-3.0](LICENSE). The copy in this reposito
 
 ## TŒRN standalone build
 
-This fork presents the current standard v3.05 firmware presets (capacitive and MODULR external touch) in the shared TŒRN tool design. Its page also runs directly from a static HTTP server. For an independent production deployment:
+This fork presents Default v3.05 (pinned to 782d781) and Beta v3.10 (apps branch) in the shared TŒRN tool design. The selection wizard builds matching Normal or Modular images on demand through its same-origin API. For an independent production deployment:
 
 ```bash
 npm ci
 npm run build
 ```
 
-Deploy `dist/`. Vite bundles firmware HEX files and the programming-button illustration with relative asset paths. The shared `tool-theme.css` is generated from `tools/_shared/tool-theme.css`; run `python3 tools/_shared/sync-tool-theme.py` from the repository root after changing that theme. The flashing library and GPL-3.0 attribution are retained.
+Deploy `dist/`. Vite bundles the programming-button illustration, browser scripts and diagnostic HEX with relative asset paths. Instrument HEX files come from the builder API. The shared `tool-theme.css` is generated from `tools/_shared/tool-theme.css`; run `python3 tools/_shared/sync-tool-theme.py` from the repository root after changing that theme. The flashing library and GPL-3.0 attribution are retained.
 
 
 ## Browser setup wizard
@@ -155,7 +155,7 @@ and [PJRC bootloader LED documentation](https://www.pjrc.com/store/ic_mkl02_t4.h
 
 ## Firmware startup defaults
 
-The current Beta and BETA-MODULR source defaults to **LEDS 2B** (stored value 4):
+The firmware source defaults to **matrix layout 2B** (stored value 4):
 two 16×16 panels with rotated panel compensation. Existing saved LED layouts
 are kept; erased/invalid settings and first boot use 2B. Panel count remains 2,
 independent of the orientation mode number.
@@ -174,16 +174,26 @@ for new questions and their previous implied CTRL/subpattern selections kept.
 Applying a setup refreshes the physical CTRL encoder, page/mute mode and idle
 screensaver timer immediately, including when the device already shows DRAW.
 
-## Standard 3.05 release
+## Default and Beta firmware wizard
 
-The active release files are `public/toern_firmware_3.05.ino.hex` (capacitive)
-and `public/toern_firmware_3.05_modulr.ino.hex` (external touch, fader 2 enabled).
-They are the current tested PlatformIO `teensy41-no-usbhost` and
-`teensy41-modulr-no-usbhost` images (MCP off, Launchpad USB host off).
-Historical Beta files remain archived but are not selectable presets.
-`sync-firmware-version.mjs` verifies the versioned HEX files exist and generates
-`public/firmware-version.json` from the firmware's `VERSION` before each build.
+The four-step dialog selects version, Normal/Modular hardware, apps/features,
+and a review of the exact source digest and compiler flags. Default uses source
+from `782d781`; Beta uses the current apps branch snapshot. Beta defaults to
+AGENT, KITTY, NOVATION and REMOTE and permits any subset of the ten active apps.
+FIRE remains archived.
 
-Production: upload `dist/assets/` first, then `dist/index.html` to
-`root@tyng.app:/var/www/firmware.tyng.app/` (also serves firmware.toern.live).
-Keep older hashed assets available for already-open browser pages.
+The service compiles real images on demand and caches identical selections.
+Only successful builds can be downloaded or flashed. Large combinations can
+exceed RAM1; the compiler output is shown instead of substituting another HEX.
+The browser checks the artifact SHA-256 before enabling upload and resumes a
+build after refresh in the same session.
+
+See [builder/README.md](builder/README.md) for all choices, API, source snapshots,
+server setup, tests and deployment. The older `public/*.hex` instrument images
+remain archives; active images come from `/api/firmware/jobs/<id>/firmware.hex`.
+The separate RAM-test diagnostic remains bundled.
+
+Production: upload `dist/assets/` first, then `dist/index.html` and
+`dist/ram-test.html` to `root@tyng.app:/var/www/firmware.tyng.app/`
+(also serves firmware.toern.live). Keep older hashed assets available for
+already-open browser pages.

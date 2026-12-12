@@ -1,0 +1,18 @@
+.firmware-dialog {width:min(700px,calc(100vw - 32px));max-height:85dvh;box-sizing:border-box;overflow:auto;background:var(--bg,#141418);color:var(--text-p,#eee);border:1px solid var(--grid-line,#555);border-radius:16px;padding:clamp(18px,4vw,32px);font-family:var(--font-body,sans-serif)}
+.firmware-dialog::backdrop {background:rgba(0,0,0,.8)}
+.firmware-fields {display:grid;gap:12px;margin:20px 0}
+.firmware-fields h3 {margin:12px 0 0}
+.firmware-choice {text-align:left;background:transparent;color:inherit;border:1px solid var(--grid-line,#666);border-radius:10px;padding:16px;cursor:pointer}
+.firmware-choice.selected {border-color:var(--accent,#f45);box-shadow:inset 0 0 0 1px var(--accent,#f45)}
+.firmware-choice strong,.firmware-choice span {display:block}
+.firmware-choice span {margin-top:8px;line-height:1.5}
+.teensy-section .firmware-check {display:flex;align-items:flex-start;gap:10px;letter-spacing:normal;text-transform:none;font-family:var(--font-body,sans-serif);font-size:.95rem;line-height:1.45}
+.firmware-check input {flex-shrink:0;margin-top:4px;accent-color:var(--accent)}
+.firmware-fields select {display:block;width:100%;margin-top:8px;padding:10px;background:#202027;color:#eee;border:1px solid #666;border-radius:6px}
+.firmware-dialog pre,#firmwareWizard pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem;max-height:20em;overflow:auto;padding:12px;background:#101014}
+.firmware-step {color:var(--accent);font-family:var(--font-tech,monospace)}
+.firmware-notice {white-space:pre-line;overflow-wrap:anywhere}
+.firmware-dialog .secondary {background:#35353d}
+.firmware-download {display:inline-block;margin:12px 0}
+.firmware-download[hidden] {display:none}
+.firmware-dialog :focus-visible {outline:2px solid var(--accent);outline-offset:3px}

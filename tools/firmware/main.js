@@ -1,3 +1,5 @@
+import { mountFirmwareWizard } from './firmware-wizard.js';
+import './firmware-wizard.css';
 import { mountSetupWizard } from './setup-wizard.js';
 import {
   FirmwareFile,
@@ -6,49 +8,10 @@ import {
   TEENSY_DEVICE_FILTERS
 } from './Teensy-Loader.js';
 
-const FIRMWARE_URLS = {
-  stable: new URL('./public/toern_firmware_3.05.ino.hex', import.meta.url).href,
-  'stable-modulr': new URL('./public/toern_firmware_3.05_modulr.ino.hex', import.meta.url).href
-};
-const FIRMWARE_NAMES = {
-  stable: 'toern_firmware_3.05.ino.hex',
-  'stable-modulr': 'toern_firmware_3.05_modulr.ino.hex'
-};
-const FIRMWARE_VERSION_URL = new URL('./public/firmware-version.json', import.meta.url).href;
-
 let selectedDevice = null;
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
-/** From #define VERSION in toern.ino (synced at loader build). */
-let firmwareVersion = '';
-
-function setLabelText(labelId, inputId, text) {
-  const label = document.getElementById(labelId);
-  const input = document.getElementById(inputId);
-  if (!label || !input) return;
-  label.replaceChildren(input, document.createTextNode(` ${text}`));
-}
-
-async function applyFirmwareVersionLabels() {
-  try {
-    const res = await fetch(FIRMWARE_VERSION_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    firmwareVersion = typeof data.version === 'string' ? data.version.trim() : '';
-  } catch (err) {
-    console.warn('Firmware version label unavailable:', err);
-    firmwareVersion = '';
-  }
-  setLabelText('firmwareStableLabel', 'firmwareStable', `${firmwareVersion || 'v3.05'} · capacitive touch`);
-  setLabelText('firmwareModulrLabel', 'firmwareModulr', `${firmwareVersion || 'v3.05'} MODULR · external touch`);
-}
-
-function firmwareDisplayName(selected, fileName) {
-  if (selected === 'stable' && firmwareVersion) return `${firmwareVersion} (${fileName})`;
-  if (selected === 'stable-modulr' && firmwareVersion) return `${firmwareVersion} MODULR (${fileName})`;
-  return fileName;
-}
 
 const flasher = new TeensyFlasher();
 const serialManager = new SerialPortManager();
@@ -89,41 +52,31 @@ serialManager.onData = (line) => {
   logArea.scrollTop = logArea.scrollHeight;
 };
 
-/** Load firmware from URL and set firmwareData/firmwareName */
-async function loadFirmware() {
-  const requestId = ++firmwareLoadRequest;
-  firmwareData = null;
-  firmwareName = null;
-  const selected = document.querySelector('input[name="firmware"]:checked')?.value || 'stable';
-  const url = FIRMWARE_URLS[selected] || FIRMWARE_URLS.stable;
-  const name = FIRMWARE_NAMES[selected] || FIRMWARE_NAMES.stable;
-  try {
-    setLoaded('Loading firmware...');
+const uploadBtn = document.getElementById('uploadFirmwareBtn');
+uploadBtn.disabled = true;
+const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWizard'), {
+  onInvalidate() {
+    ++firmwareLoadRequest;
+    firmwareData = null;
+    firmwareName = null;
+    uploadBtn.disabled = true;
+    setLoaded('');
+  },
+  onBusy(busy) { uploadBtn.disabled = busy || !firmwareData; },
+  async onReady(job, url) {
+    const request = ++firmwareLoadRequest;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const buf = await res.arrayBuffer();
-    if (requestId !== firmwareLoadRequest) return;
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), b => b.toString(16).padStart(2,'0')).join('');
+    if (digest !== job.sha256) throw new Error('Firmware checksum mismatch');
+    if (request !== firmwareLoadRequest) return;
     firmwareData = new Uint8Array(buf);
-    firmwareName = name;
-    setLoaded(`Firmware loaded: ${firmwareDisplayName(selected, name)}`);
-  } catch (err) {
-    if (requestId !== firmwareLoadRequest) return;
-    setLoaded(`Failed to load firmware: ${err.message}`);
-    firmwareData = null;
-    firmwareName = null;
-  }
-}
-
-document.querySelectorAll('input[name="firmware"]').forEach(input => {
-  input.addEventListener('change', () => {
-    loadFirmware();
-  });
+    firmwareName = `toern-${job.config.channel}-${job.config.hardware}-${job.id.slice(0,12)}.hex`;
+    setLoaded(`${job.release.label} ${job.release.version} · ${job.config.hardware} · ${job.id.slice(0,12)}`);
+    uploadBtn.disabled = false;
+  },
 });
-
-// Load the current standard firmware by default; labels include sketch VERSION.
-applyFirmwareVersionLabels().then(() => loadFirmware());
-
-const uploadBtn = document.getElementById('uploadFirmwareBtn');
 
 // Running TŒRN sketch is USB serial (vendor 0x16C0). Bootloader PIDs are TEENSY_DEVICE_FILTERS.
 // Opening that port at 134 baud is the Teensy reboot-to-bootloader request.
@@ -237,7 +190,7 @@ selectBtn.addEventListener('click', async () => {
 });
 
 document.getElementById('uploadFirmwareBtn').addEventListener('click', async () => {
-  if (setupWizard.busy) { setStatus('Finish or stop the current device setup before flashing.'); return; }
+  if (setupWizard.busy || firmwareWizard.busy) { setStatus('Finish firmware selection or the current device setup before flashing.'); return; }
   if (!firmwareData) {
     setStatus('Firmware is still loading.');
     return;
@@ -248,7 +201,7 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
   }
 
   uploadBtn.disabled = true;
-  document.querySelectorAll('input[name="firmware"]').forEach(input => { input.disabled = true; });
+  firmwareWizard.setFlashing(true);
   setupWizard.setFlashing(true);
   try {
     await setupWizard.disconnect();
@@ -279,8 +232,8 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
       : `Flashing error: ${err}`);
     console.error('Flashing error:', err);
   } finally {
-    uploadBtn.disabled = false;
-    document.querySelectorAll('input[name="firmware"]').forEach(input => { input.disabled = false; });
+    uploadBtn.disabled = !firmwareData;
+    firmwareWizard.setFlashing(false);
     setupWizard.setFlashing(false);
   }
 });

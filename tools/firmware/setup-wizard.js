@@ -55,7 +55,7 @@ export function mountSetupWizard(root, { beforeConnect, installFirmware } = {}) 
       body.append(el('p', '// Guided setup', 'setup-eyebrow'));
       heading('Your instrument. Your way.');
       body.append(el('p', 'A few questions about how you like to play. We’ll turn your answers into a complete, ready-to-use device setup.'));
-      body.append(el('p', 'You can choose your preferences before connecting. Saving needs the latest Beta or BETA-MODULR firmware from above.', 'setup-note'));
+      body.append(el('p', 'You can choose your preferences before connecting. Saving needs Default or Beta firmware from the selection above.', 'setup-note'));
       body.append(button('Set up my TŒRN', () => move('questions', 0)));
       return;
     }

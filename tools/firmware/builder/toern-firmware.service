@@ -1,0 +1,27 @@
+[Unit]
+Description=TOERN queued firmware compiler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=toern-builder
+Group=toern-builder
+WorkingDirectory=/opt/toern-firmware/builder
+ExecStart=/opt/toern-firmware/venv/bin/python /opt/toern-firmware/builder/server.py
+Restart=on-failure
+RestartSec=5
+Environment=HOME=/var/lib/toern-firmware
+Environment=PATH=/opt/toern-firmware/venv/bin:/usr/local/bin:/usr/bin:/bin
+StateDirectory=toern-firmware
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/toern-firmware
+MemoryMax=3G
+CPUQuota=200%
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

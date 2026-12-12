@@ -1,0 +1,86 @@
+{
+  "channels": {
+    "default": {
+      "version": "v3.05",
+      "commit": "782d78106e845061f468d0ef859ed731369d4dae",
+      "source": "01f2520956cc9c28391ae192b135482dfc0faeb67212dc8d1f813b60bdfb7e22",
+      "label": "Default",
+      "branch": "782d781"
+    },
+    "beta": {
+      "version": "v3.10",
+      "commit": "1636144d1747c138403114643e1ea63ea46391ed",
+      "source": "3a8db8a7e0969458257aaae115ea9edce9f9b80c7cd2c80ba70fce00d252a3ac",
+      "label": "Beta",
+      "branch": "codex/framework-standalone-apps (current snapshot)"
+    }
+  },
+  "apps": [
+    {
+      "id": "AGEN",
+      "name": "AGENT",
+      "description": "Temporary evolving arrangements",
+      "flag": "TOERN_APP_AGEN"
+    },
+    {
+      "id": "TCHY",
+      "name": "KITTY",
+      "description": "Five-pad sample instrument",
+      "flag": "TOERN_APP_TCHY"
+    },
+    {
+      "id": "LAUNCHPAD",
+      "name": "NOVATION",
+      "description": "Launchpad Mini MK3 USB-host controls",
+      "flag": "TOERN_APP_LAUNCHPAD"
+    },
+    {
+      "id": "REMOTE",
+      "name": "REMOTE",
+      "description": "Second TOERN as MAIN / CONTROLLER",
+      "flag": "TOERN_APP_REMOTE"
+    },
+    {
+      "id": "AUTO",
+      "name": "AUTOGEN",
+      "description": "Generate pattern pages",
+      "flag": "TOERN_APP_AUTO"
+    },
+    {
+      "id": "BACK",
+      "name": "MP3-PLAY",
+      "description": "Stereo WAV file player",
+      "flag": "TOERN_APP_BACK"
+    },
+    {
+      "id": "IMG",
+      "name": "PAINT",
+      "description": "Paint on the matrix",
+      "flag": "TOERN_APP_IMG"
+    },
+    {
+      "id": "PONG",
+      "name": "PONG",
+      "description": "Bouncing-ball note generator",
+      "flag": "TOERN_APP_PONG"
+    },
+    {
+      "id": "SONG",
+      "name": "SONG",
+      "description": "Song arranger",
+      "flag": "TOERN_APP_SONG"
+    },
+    {
+      "id": "4DEMO",
+      "name": "DEMO-BTN",
+      "description": "Touch 4 plays CH13 C4",
+      "flag": "TOERN_APP_4DEMO"
+    }
+  ],
+  "defaultApps": [
+    "AGEN",
+    "TCHY",
+    "LAUNCHPAD",
+    "REMOTE"
+  ]
+}
