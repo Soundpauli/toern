@@ -1,15 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Song mode</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
-</head>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+<script>if(location.hash==="#pages"){const next=new URL("modes.html",location.href);next.search=location.search;next.hash="pages";location.replace(next.href);}</script></head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
 <div class="hb-app">
@@ -17,44 +15,26 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
       <div class="wrap">
-        <section class="handbook-page" id="page-song">
-          <h2 class="handbook-page__title" data-hb-copy="song.001">Song mode</h2>
-          <p class="handbook-page__summary" data-hb-copy="song.002">Turning loops into a set list: how the <span data-hb-pages>8</span> pattern pages relate, what PMOD does, and how the SONG arranger chains pages together.</p>
-
-          <section class="hb-sub" id="pages">
-            <h2 data-hb-copy="song.003">Pattern pages, loops, and PMOD</h2>
-            <p class="lede" data-hb-copy="song.004">One pattern holds <strong>256 steps</strong>: <span data-hb-pages>8</span> pages × <span data-hb-steps>32</span> steps in the selected layout. The page strip on row&nbsp;16 (see <a href="matrix.html#row16">Matrix</a>) shows which pages have content. How playback walks pages is set by <a href="play.html#pmd">MODE → PMOD</a> (PMOD):</p>
-            <article class="hb-device">
-              <div class="hb-led-wrap hb-display-image">
-                <canvas class="led-matrix" data-scene="lk_pmd" width="640" height="320" role="img" aria-label="PMOD"></canvas>
-              </div>
-              <table class="opt-table">
-                <thead><tr><th>Mode</th><th>What playback does</th><th>Best for</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>OFF</strong></td><td>Advances through the pattern pages</td><td>A→B→C sequences</td></tr>
-                  <tr><td><strong>ON</strong></td><td>Loops the selected edit page</td><td>Locked loops and live tweaking</td></tr>
-                  <tr><td><strong>SONG</strong></td><td>Follows the SONG arranger</td><td>Non-linear set lists, repeats, bridges.</td></tr>
-                  <tr><td><strong>NEXT</strong></td><td>Waits for a cued target then jumps once</td><td>Live transitions on a queue.</td></tr>
-                </tbody>
-              </table>
-            </article>
-            <p data-hb-copy="song.017">The <a href="play.html#loop">MODE → LOOP</a> setting caps how many steps in a page actually sound (or OFF for the natural 32 steps). Short loops feel groovebox-like; longer loops feel more linear.</p>
-          </section>
+        <section class="handbook-page" id="page-song"><p class="hb-tip">Apps launch only from MENU → APPS. AGENT is included by default; AUTOGEN and SONG require optional app builds. App settings/enablement survive reboot and ETC → SETS; live playback remains stopped after restart. See <a href="apps.html#apps">current app selection</a>.</p>
+          <h2 class="handbook-page__title" data-hb-copy="song.001">SONG app</h2>
+          <p class="handbook-page__summary" data-hb-copy="song.002">Build an ordered arrangement from your pattern pages. SONG is an optional app launched from MENU → APPS; its page order is separate from the stock MODES settings.</p><p data-hb-copy="song.where">For ordinary page loops, NEXT cueing and per-voice cycles, read <a href="modes.html">MODES</a>. Install a firmware build with SONG enabled before following this app guide.</p>
 
 
-          <hr />
+
+
+          <hr>
 
 
           <section class="hb-sub" id="song">
             <h2 data-hb-copy="song.018">The SONG arranger</h2>
-            <p class="lede" data-hb-copy="song.019">Open <strong>MODE → SONG</strong>: enter MODE, turn encoder&nbsp;4 to SONG and press it. The screen shows a chain of up to <strong>64 slots</strong>, each pointing at one of the pattern's <span data-hb-pages>8</span> pages. With PMOD&nbsp;=&nbsp;SONG, playback steps through the chain and wraps back to the start.</p>
+            <p class="lede" data-hb-copy="song.019">Open <strong>APPS → SONG</strong>: enter MODES, turn encoder&nbsp;4 to SONG and press it. The screen shows a chain of up to <strong>64 slots</strong>, each pointing at one of the pattern's <span data-hb-pages="">8</span> pages. With P-MODE&nbsp;=&nbsp;SONG, playback steps through the chain and wraps back to the start.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="song" width="640" height="320" role="img" aria-label="Song mode"></canvas>
@@ -69,7 +49,7 @@
                   <tr><th>Short</th><td>Assign page</td><td>Writes the selected page to this slot.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
-                  <tr><th>Short</th><td>Transport (play/pause)</td><td>Starts the chain in SONG mode. Stopping also sets PMOD to OFF.</td></tr>
+                  <tr><th>Short</th><td>Transport (play/pause)</td><td>Starts the chain in SONG mode. Stopping also sets P-MODE to OFF.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
                   <tr><th>Turn</th><td>Song slot (1–64)</td><td data-hb-copy="song.030">Moves the edit cursor along the chain. The currently sounding slot is shown as a bright dot moving along row 1 while playback runs.</td></tr>
@@ -77,18 +57,17 @@
                 </tbody></table></div>
               </div>
             </article>
-            <p data-hb-copy="song.033"><strong>Workflow:</strong> set PMOD to SONG, open the SONG screen, choose a slot with encoder&nbsp;4, dial the pattern page with encoder&nbsp;2, press encoder&nbsp;2 or&nbsp;4 to assign it, then repeat. Empty slots are skipped. During playback you see two strips at once: the page strip on row&nbsp;16 (which pattern page is currently sounding) and a moving green dot on row&nbsp;1 (which song slot you are on).</p>
+            <p data-hb-copy="song.033"><strong>Workflow:</strong> set P-MODE to SONG, open the SONG screen, choose a slot with encoder&nbsp;4, dial the pattern page with encoder&nbsp;2, press encoder&nbsp;2 or&nbsp;4 to assign it, then repeat. Empty slots are skipped. During playback you see two strips at once: the page strip on row&nbsp;16 (which pattern page is currently sounding) and a moving green dot on row&nbsp;1 (which song slot you are on).</p>
             <div class="hb-tip" data-hb-copy="song.034"><strong>Tip:</strong> chains can repeat. Put the same page in three consecutive slots to "stay" on it for three loops before moving on, or alternate page 01 / page 02 / page 01 / page 02 to create a call-and-response.</div>
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="menus.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Menu map</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="generation.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">AGENT &amp; AUTOGEN</span></a><a class="hb-pager__link hb-pager__link--next" href="sd-card.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">SD card</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

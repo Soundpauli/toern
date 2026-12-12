@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — REC</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap">
+        <section class="handbook-page" id="page-rec">
+          <p class="hb-menu-kicker">MENU / REC</p><h2 class="handbook-page__title" data-hb-copy="record.001">REC</h2>
+          <p class="handbook-page__summary" data-hb-copy="record.002">Capture a sound, then put it to work in a voice. This chapter separates choosing the input, setting its level and deciding when capture starts. Check those three things before recording a take you want to keep.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#record-mode">Record mode dialog</a></li><li><a href="#live-record">Live recording on a voice</a></li><li><a href="#rec-menu">REC submenu</a></li><li><a href="#inpt">INPUT — input source</a></li><li><a href="#mic">MIC — mic preamp gain</a></li><li><a href="#hpf">HP-FILT — recording high-pass</a></li><li><a href="#lin">LINE-IN — line input trim</a></li><li><a href="#trig">TRIGGER — when capture starts</a></li><li><a href="#clr">CLEAR — note clear policy</a></li></ul></nav>
+
+          <section class="hb-sub" id="record-mode">
+            <h2 data-hb-copy="record.003">Record mode dialog</h2>
+            <p class="lede" data-hb-copy="record.004">From the <a href="sample.html#set-wav">sample browser</a>, <strong>hold touch&nbsp;3</strong> to enter record mode for the current sample voice. Recordings are written as numbered files such as <code>rec_01.wav</code> inside the <em>current browse folder</em>.</p>
+            <div class="hb-tip" data-hb-copy="record.005"><strong>Record to a computer via USB:</strong> connect USB-C with a data cable, select TŒRN’s USB audio device as the input in your DAW or recorder, and record its two channels. USB audio follows <a href="menus.html#adv">PREFS → ADVANCED → 2-CH</a>, just like the headphone and line outputs. This captures the output directly; it does not create a sample on the SD card.</div>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="record_mode" width="640" height="320" role="img" aria-label="Record mode idle"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="record.006">Idle: threshold column, live level column, RDY text, Y/R/G/X hints.</p>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Threshold</td><td>0–100; column on x=1 visualises the bar.</td></tr>
+                  <tr><th>Short</th><td>Arm threshold</td><td>Enables auto-start on level cross.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Start recording</td><td>Manual fire, pairs with threshold arming.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Play / stop review</td><td>SD preview of last take; also acts as global stop while recording.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Exit to sample browser</td><td>Stops recording if needed, drops onto the new file for trim/load.</td></tr>
+                </tbody></table></div>
+              </div>
+            </article>
+            <p data-hb-copy="record.017">Threshold-armed recordings auto-stop after ~1&nbsp;s if the input falls under half the threshold. Maximum take length is 12 seconds per voice. Input source, gains, and clear policy are set in the <a href="#rec-menu">REC submenu</a> below.</p>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="live-record">
+            <h2 data-hb-copy="record.018">Live recording on a voice</h2>
+            <p class="lede" data-hb-copy="record.019">Beyond the formal dialog, the firmware supports an 8-channel live-loop style flow: touch-hold during playback can capture audio onto a voice for up to 12 seconds, and “one-shot” recordings can drop a take onto a single channel.</p>
+            <p data-hb-copy="record.020">Behaviour depends on <a href="#clr">REC → CLEAR</a> (clear/merge policy) and <a href="#trig">REC → TRIGGER</a> (trigger style). Treat this as the performance front-end for the same recording engine. Touch&nbsp;3 on the grid is the usual entry — see <a href="controls.html#touch">Controls → Touch pads</a>.</p>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="rec-menu">
+            <h2 data-hb-copy="record.021">REC submenu</h2>
+            <p class="lede" data-hb-copy="record.022">Root menu <strong>REC</strong> has six leaves: <strong>INPUT, MIC, HP-FILT, LINE-IN, TRIGGER and CLEAR</strong>. Encoder 4 walks through them. Choose the source, set its gain and high-pass policy, then choose when recording starts and how notes are treated.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="mr_rec" width="640" height="320" role="img" aria-label="REC root"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="record.023">REC family entry on the root menu.</p>
+            </article>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="inpt">
+            <h2 data-hb-copy="record.024">INPUT — input source</h2>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="rc_inpt" width="640" height="320" role="img" aria-label="REC INPT"></canvas>
+              </div>
+              <table class="opt-table">
+                <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>MIC</strong></td><td>Mic path — built-in capsule or Mic-in jack (see <a href="hardware.html">Hardware</a>).</td></tr>
+                  <tr><td><strong>LINE</strong></td><td data-hb-copy="record.028">Stereo TRS line-in jack — synths, drum machines, modular. Recording uses the left input and saves mono WAVs.</td></tr>
+                </tbody>
+              </table>
+              <p class="hb-device__intro" data-hb-copy="record.029">Flips which gain page (<a href="#mic">MIC</a> vs <a href="#lin">LINE-IN</a>) actually matters.</p>
+            </article>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="mic">
+            <h2 data-hb-copy="record.030">MIC — mic preamp gain</h2>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="rc_mic" width="640" height="320" role="img" aria-label="REC MIC"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>0–63</strong></td><td>Watch the record meter; red peaks mean back off.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="hpf"><h2>HP-FILT — recording high-pass</h2><p data-hb-copy="record.hpf">REC → HP-FILT switches the recording-path high-pass filter ON or OFF with encoder 3. Default ON reduces low-frequency rumble in the captured signal. This is separate from the voice’s playback LCUT.</p><div class="hb-led-wrap"><canvas class="led-matrix" data-scene="rc_hpf" width="640" height="320" role="img" aria-label="Recording HPF on"></canvas></div></section>
+          <section class="hb-sub" id="lin">
+            <h2 data-hb-copy="record.033">LINE-IN — line input trim</h2>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="rc_lin" width="640" height="320" role="img" aria-label="REC L-IN"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>0–15</strong></td><td data-hb-copy="record.035">Coarser than MIC — line gear is already loud. Synths often happy around 6–10.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="trig">
+            <h2 data-hb-copy="record.036">TRIGGER — when capture starts</h2>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="rc_trig" width="640" height="320" role="img" aria-label="REC TRIG"></canvas>
+              </div>
+              <table class="opt-table">
+                <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>OFF</strong></td><td>Manual — you start the take.</td></tr>
+                  <tr><td><strong>INST</strong></td><td data-hb-copy="record.040">Hold Touch&nbsp;3 to record immediately into the current voice; release to stop.</td></tr>
+                  <tr><td><strong>SENS</strong></td><td data-hb-copy="record.042">Hold Touch&nbsp;3 for a 3-second countdown (dotted red frame, 3–2–1). Recording starts at 0 and runs until you release. Release before 0 cancels. Default.</td></tr>
+                  <tr><td><strong>−CON</strong> / <strong>+CON</strong></td><td>Jack contact: start when the contact closes (−CON) or opens (+CON).</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="clr">
+            <h2 data-hb-copy="record.045">CLEAR — note clear policy</h2>
+            <p class="lede" data-hb-copy="record.046">What happens to notes on the voice you just re-recorded into.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="rc_clr" width="640" height="320" role="img" aria-label="REC CLR"></canvas>
+              </div>
+              <table class="opt-table">
+                <thead><tr><th>Option</th><th>Effect</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>OFF</strong></td><td>Keep notes — new sound under the old arrangement.</td></tr>
+                  <tr><td><strong>ON</strong></td><td>Wipe every note on the voice.</td></tr>
+                  <tr><td><strong>FIX</strong></td><td>Wipe notes but keep velocity / probability / lane volume.</td></tr>
+                  <tr><td><strong>ON1</strong></td><td>Wipe the current page only.</td></tr>
+                  <tr><td><strong>CLIC</strong></td><td data-hb-copy="record.056">Wipe and plant a click on step&nbsp;1 so you can hear the sample on the grid.</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </section>
+        </section>
+
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="prefs.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">PREFS</span></a><a class="hb-pager__link hb-pager__link--next" href="midi.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">MIDI</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>

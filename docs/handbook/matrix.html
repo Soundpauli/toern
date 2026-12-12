@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — The matrix</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261203voicelanes" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261203voicelanes">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -30,7 +28,7 @@
 
           <section class="hb-sub" id="axes">
             <h2 data-hb-copy="matrix.003">Time goes sideways, voices stack upward</h2>
-            <p class="lede" data-hb-copy="matrix.004">The grid is a two-dimensional score. The <strong>X axis (columns 1…<span data-hb-steps>32</span>)</strong> is musical <em>time</em>: column 1 sounds first, column <span data-hb-steps>32</span> last. The <strong>Y axis (rows 1…16)</strong> is <em>voices</em> stacked from bottom to top — row 2 is voice 1, row 3 is voice 2, and so on. Two rows are reserved as helper strips: <strong>row 1</strong> at the very bottom and <strong>row 16</strong> at the very top.</p>
+            <p class="lede" data-hb-copy="matrix.004">The grid is a two-dimensional score. The <strong>X axis (columns 1…<span data-hb-steps="">32</span>)</strong> is musical <em>time</em>: column 1 sounds first, column <span data-hb-steps="">32</span> last. The <strong>Y axis (rows 1…16)</strong> is <em>voices</em> stacked from bottom to top — row 2 is voice 1, row 3 is voice 2, and so on. Two rows are reserved as helper strips: <strong>row 1</strong> at the very bottom and <strong>row 16</strong> at the very top.</p>
             <div class="hb-tip" data-hb-copy="matrix.005"><strong>Read direction:</strong> firmware numbers pixels with <code>(x, y)</code> using 1-based coordinates and y=1 at the bottom. Wherever this handbook says "row&nbsp;1" it means the lowest visible row of LEDs, and "row&nbsp;16" the highest.</div>
 
             <article class="hb-device">
@@ -42,7 +40,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="row1">
@@ -52,12 +50,12 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="row16">
             <h2 data-hb-copy="matrix.010">Row 16 — TOOL-LANE</h2>
-            <p data-hb-copy="matrix.011">The top row combines the <strong>page strip</strong> (one LED per pattern page; up to <span data-hb-pages>8</span> pages) with the <strong>TOOL-LANE</strong>, where page-wide actions are available when the cursor is on row 16.</p>
+            <p data-hb-copy="matrix.011">The top row combines the <strong>page strip</strong> (one LED per pattern page; up to <span data-hb-pages="">8</span> pages) with the <strong>TOOL-LANE</strong>, where page-wide actions are available when the cursor is on row 16.</p>
 
             <div class="hb-tip" data-hb-copy="matrix.012"><strong>TOOL-LANE actions</strong> (cursor on row 16):
               <ul>
@@ -90,7 +88,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="voice-rows">
@@ -115,12 +113,12 @@
               <div class="hb-voice" role="listitem"><span class="hb-voice__dot" style="background:#ff0000"></span><span class="hb-voice__num">1</span><span><strong>Sample slot</strong></span></div>
             </div>
 
-            <p data-hb-copy="matrix.029">Sample voices 1–8 play audio loaded from the SD card into RAM (see <a href="samples.html">Samples</a>). Voices 9, 10 and 12 have no sound engine. Voice 11 has three-voice polyphony and <strong>13 instrument presets</strong>, plus LFO/ARP; voices 13 and 14 are independent mono synths with LFO/ARP.</p>
+            <p data-hb-copy="matrix.029">Sample voices 1–8 play audio loaded from the SD card into RAM (see <a href="sample.html">Samples</a>). Voices 9, 10 and 12 have no sound engine. Voice 11 has three-voice polyphony and <strong>13 instrument presets</strong>, plus LFO/ARP; voices 13 and 14 are independent mono synths with LFO/ARP.</p>
             <p data-hb-copy="matrix.030">For the actual sound chain (oscillators → envelope → filter → effects), see <a href="sound.html">Sound design</a>. For every mixer gain and bus, see <a href="audiopath.html">Audio path</a>.</p>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="cursor">
@@ -134,7 +132,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="modes-preview">
@@ -148,13 +146,12 @@
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="controls.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Controls</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="hardware.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Hardware</span></a><a class="hb-pager__link hb-pager__link--next" href="controls.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Controls</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

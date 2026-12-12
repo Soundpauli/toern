@@ -318,13 +318,13 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     m.clear();
     m.menuColors = true;
     m.indL(4, "G");
-    drawMenuPageDots(m, pageIdx, 10, m.w);
+    drawMenuPageDots(m, pageIdx, 11, m.w);
     const tc = menuTextFromCol(titleColIdx);
     drawText(m, titleStr, 2, 3, tc[0], tc[1], tc[2]);
   }
 
   function playSubFrame(m, pageIdx, title, enc2, enc3) {
-    const slots = [[0,10,13], [3,7,5], [0,4,6], [1,10,13], [2,10,13], [3,10,13], [1,4,6], [1,7,14], [6,10,13], [0,7,14], [2,4,6], [3,4,6]];
+    const slots = [[0,5,13], [4,6,5], [0,9,6], [1,5,13], [2,5,13], [3,5,13], [1,9,6], [7,9,6], [7,10,13], [2,9,6], [3,9,6], [4,9,6]];
     const [index, count, parent] = slots[pageIdx];
     m.clear();
     m.menuColors = true;
@@ -372,7 +372,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
   }
 
   function etcSubFrame(m, pageIdx, title, enc1, enc2, enc3) {
-    const slots = [[0,5,14], [2,7,14], [1,5,14], [9,10,13], [3,7,14], [4,7,14], [2,5,14], [5,7,14], [4,10,13], [6,7,14], [5,10,13], [4,5,14]];
+    const slots = [[0,6,14], [3,6,14], [1,6,14], [3,6,14], [1,8,6], [2,8,6], [2,6,14], [3,8,6], [4,5,13], [0,10,13], [4,6,14], [5,6,14]];
     const [index, count, parent] = slots[pageIdx];
     m.clear();
     m.menuColors = true;
@@ -810,25 +810,36 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       m.indL(4, "R");
     },
     menu(m) {
-      rootMenuPage(m, 0, 1, "PATT");
+      rootMenuPage(m, 0, 1, "PATTERN");
     },
+    mr_apps(m) { rootMenuPage(m,10,13,"APPS"); },
+    app_agent(m) { m.clear(); drawText(m, "AGENT", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_kitty(m) { m.clear(); drawText(m, "KITTY", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_novation(m) { m.clear(); drawText(m, "NOVATION", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_remote(m) { m.clear(); drawText(m, "REMOTE", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_autogen(m) { m.clear(); drawText(m, "AUTOGEN", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_mp3_play(m) { m.clear(); drawText(m, "MP3-PLAY", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_paint(m) { m.clear(); drawText(m, "PAINT", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_pong(m) { m.clear(); drawText(m, "PONG", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_song(m) { m.clear(); drawText(m, "SONG", 2, 3, 0, 120, 120); m.indL(4,"X"); },
+    app_demo_btn(m) { m.clear(); drawText(m, "DEMO-BTN", 2, 3, 0, 120, 120); m.indL(4,"X"); },
     mr_dat(m) {
-      rootMenuPage(m, 0, 1, "PATT");
+      rootMenuPage(m, 0, 1, "PATTERN");
     },
     mr_kit(m) {
       rootMenuPage(m, 1, 2, "KIT");
     },
     mr_wav(m) {
-      rootMenuPage(m, 2, 3, "SMP");
+      rootMenuPage(m, 2, 3, "SAMPLE");
     },
     mr_bpm(m) {
       rootMenuPage(m, 3, 4, "BPM");
     },
     mr_vol(m) {
-      rootMenuPage(m, 4, 5, "VOL");
+      rootMenuPage(m, 4, 5, "VOLUME");
     },
     mr_play(m) {
-      rootMenuPage(m, 5, 6, "SETT");
+      rootMenuPage(m, 5, 6, "PREFS");
     },
     mr_rec(m) {
       rootMenuPage(m, 6, 7, "REC");
@@ -837,7 +848,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       rootMenuPage(m, 7, 8, "MIDI");
     },
     mr_song(m) {
-      rootMenuPage(m, 8, 13, "MODE");
+      rootMenuPage(m, 8, 13, "MODES");
     },
     mr_etc(m) {
       rootMenuPage(m, 9, 14, "ETC");
@@ -865,15 +876,15 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       }
     },
     vol_lout(m) {
-      volSubFrame(m, 2, "LOUT", "", "", "M");
+      volSubFrame(m, 2, "LINE-OUT", "", "", "M");
       drawText(m, "12", 2, 3, 120, 0, 120);
     },
     vol_drv(m) {
-      volSubFrame(m, 3, "DRV", "", "", "O");
+      volSubFrame(m, 3, "DRIVE", "", "", "O");
       drawText(m, "+0", 2, 3, 120, 60, 0);
     },
     vol_prev(m) {
-      volSubFrame(m, 4, "PREV", "", "G", "O");
+      volSubFrame(m, 4, "PREVIEW", "", "", "G");
       drawText(m, "35", 2, 3, 120, 60, 0);
     },
     vol_2ch(m) {
@@ -886,7 +897,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       m.indL(3, "G");
     },
     vol_spkr(m) {
-      volSubFrame(m, 5, "SPKR", "", "", "G");
+      volSubFrame(m, 5, "SPEAKER", "", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     vol_hfc(m) {
@@ -895,7 +906,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       largeInd4Parent(m, 14);
       drawSubmenuDots16(m, 9, 10, 14);
       const tc = menuTextFromCol(14);
-      drawText(m, "HFC", 2, 10, tc[0], tc[1], tc[2]);
+      drawText(m, "HF-CUT", 2, 10, tc[0], tc[1], tc[2]);
       drawText(m, "0", 2, 3, 120, 0, 0);
       m.indL(3, "R");
     },
@@ -905,7 +916,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       largeInd4Parent(m, 14);
       drawSubmenuDots16(m, 8, 10, 14);
       const tc = menuTextFromCol(14);
-      drawText(m, "USBP", 2, 10, tc[0], tc[1], tc[2]);
+      drawText(m, "USB-PREV", 2, 10, tc[0], tc[1], tc[2]);
       drawText(m, "OFF", 2, 3, 120, 0, 0);
       m.indL(3, "R");
     },
@@ -914,15 +925,15 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     lk_prev(m) {
-      volSubFrame(m, 4, "PREV", "", "R", "O");
+      volSubFrame(m, 4, "PREVIEW", "", "", "R");
       drawText(m, "PRSS", 2, 3, 120, 0, 0);
     },
     lk_prev_on(m) {
-      volSubFrame(m, 4, "PREV", "", "G", "O");
+      volSubFrame(m, 4, "PREVIEW", "", "G", "O");
       drawText(m, "35", 2, 3, 120, 60, 0);
     },
     lk_prev_sync(m) {
-      volSubFrame(m, 4, "PREV", "", "Y", "O");
+      volSubFrame(m, 4, "PREVIEW", "", "", "Y");
       drawText(m, "SYNC", 2, 3, 120, 120, 0);
     },
     bpm_ext_ok(m) {
@@ -939,9 +950,9 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     filter_p1_sample(m) { drawFilterPageScene(m, 1, FILTER_PAGE_SAMPLE_1); },
     filter_p2(m) { drawFilterPageScene(m, 2); },
     filter_p3(m) { drawFilterPageScene(m, 3); },
-    filter_sample_dv(m) { drawFilterPageScene(m, 3, {letters:["D","V","T",""],vals:[8,16,32,0],names:["DLAY","VOL","TRIG",""]}); },
+    filter_sample_dv(m) { drawFilterPageScene(m, 3, {letters:["D","V","T",""],vals:[8,16,32,0],names:["DLAY","VOLUME","TRIGGER",""]}); },
     fill_requested(m) { m.clear(); drawText(m,"FILL",Math.max(1,Math.floor((m.w-14)/2)),6,255,69,0); },
-    md_sync_inactive(m) { midiSubFrame(m,5,"SYC<","Y","W",""); drawText(m,"--",2,3,120,0,0); },
+    md_sync_inactive(m) { midiSubFrame(m,5,"SYNC <","","R","Y"); drawText(m,"0",2,3,120,0,0); },
     filter_p0_named(m) { drawFilterPageEditScene(m, 0, 1); /* LCUT */ },
     filter_p1_named(m) { drawFilterPageEditScene(m, 1, 1); /* RES */ },
     filter_p1_sample_named(m) { drawFilterPageEditScene(m, 1, 3, FILTER_PAGE_SAMPLE_1); /* TIME */ },
@@ -952,7 +963,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "FULL", 2, 3, 200, 200, 200);
     },
     lk_pmd(m) {
-      playSubFrame(m, 3, "PMOD", "", "Y");
+      playSubFrame(m, 3, "P-MODE", "", "Y");
       drawText(m, "SONG", 2, 3, 255, 255, 0);
     },
     lk_loop(m) {
@@ -960,17 +971,18 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, String(256 / m.w), 2, 3, 0, 200, 255);
     },
     lk_vmod(m) {
-      playSubFrame(m, 5, "VMOD", "", "G");
+      playSubFrame(m, 5, "V-MODE", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     lk_ctrl(m) {
-      playSubFrame(m, 6, "CTRL", "", "G");
+      playSubFrame(m, 6, "CONTROL", "", "G");
       drawText(m, "PAGE", 2, 3, 0, 255, 0);
     },
     lk_leds(m) {
-      playSubFrame(m, 7, "LEDS", "", "G");
-      drawText(m, m.w === 32 ? "2B" : "1B", 2, 3, 0, 255, 0);
+      playSubFrame(m, 7, "LEDS", "", "Y");
+      drawText(m, "64", 2, 3, 255, 220, 0);
     },
+    adv_matrix(m) { m.clear(); m.menuColors=true; largeInd4Parent(m,6); drawSubmenuDots16(m,0,8,6); const c=menuTextFromCol(6); drawText(m,"MATRIX",2,10,...c); m.indL(3,"G"); drawText(m, m.w === 32 ? "2B" : "1B", 2, 3, 0, 255, 0); },
     lk_pong(m) {
       playSubFrame(m, 8, "PONG", "", "B");
       const on = true;
@@ -985,7 +997,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       }
     },
     lk_crsr(m) {
-      playSubFrame(m, 9, "CRSR", "", "G");
+      playSubFrame(m, 9, "CURSOR", "", "G");
       drawText(m, "CHNR", 2, 3, 150, 200, 0);
     },
     lk_draw(m) {
@@ -993,22 +1005,11 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "L+R", 2, 3, 0, 255, 0);
     },
     lk_mute(m) {
-      playSubFrame(m, 11, "MUTE", "Y", "W");
-      const sel = 5;
-      for (let uch = 1; uch <= 16; uch++) {
-        const inMask = uch === 2 || uch === 5 || uch === 8 || uch === 12;
-        let r = inMask ? 0 : 255,
-          g = inMask ? 255 : 0,
-          b = 0;
-        if (uch === sel) {
-          r = Math.min(255, r + 80);
-          g = Math.min(255, g + 60);
-        }
-        m.set(uch, 3, r, g, b);
-      }
+      playSubFrame(m, 11, "MUTE", "", "O");
+      drawText(m, "INST", 2, 3, 120, 120, 120);
     },
     rc_inpt(m) {
-      recSubFrame(m, 0, "INPT", "", "W");
+      recSubFrame(m, 0, "INPUT", "", "W");
       drawText(m, "MIC", 2, 3, 255, 255, 255);
     },
     rc_mic(m) {
@@ -1017,28 +1018,28 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "48", 2, 3, 180, 0, 0);
     },
     rc_hpf(m) {
-      recSubFrame(m, 2, "HPF", "", "G");
+      recSubFrame(m, 2, "HP-FILT", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     rc_lin(m) {
       recSubFrame(m, 3, "", "", "X");
-      drawText(m, "L-IN", 2, 10, 120, 0, 80);
+      drawText(m, "LINE-IN", 2, 10, 120, 0, 80);
       drawText(m, "5", 2, 3, 0, 0, 180);
     },
     rc_trig(m) {
-      recSubFrame(m, 4, "TRIG", "W", "W");
+      recSubFrame(m, 4, "TRIGGER", "W", "W");
       drawText(m, "SENS", 2, 3, 0, 255, 255);
     },
     rc_clr(m) {
-      recSubFrame(m, 5, "CLR", "", "W");
+      recSubFrame(m, 5, "CLEAR", "", "W");
       drawText(m, "FIX", 2, 3, 255, 255, 0);
     },
     md_ch(m) {
-      midiSubFrame(m, 0, "CH", "", "", "X");
+      midiSubFrame(m, 0, "CHANNEL", "", "", "X");
       drawText(m, "MIDI", 2, 3, 0, 0, 255);
     },
     md_tran(m) {
-      midiSubFrame(m, 1, "TRAN", "", "", "G");
+      midiSubFrame(m, 1, "TRANSPORT", "", "", "G");
       drawText(m, "GET", 2, 3, 0, 255, 0);
     },
     md_send(m) {
@@ -1046,7 +1047,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "BOTH", 2, 3, 255, 220, 0);
     },
     md_rcve(m) {
-      midiSubFrame(m, 3, "RCVE", "", "", "G");
+      midiSubFrame(m, 3, "RECEIVE", "", "", "G");
       drawText(m, "NOTE", 2, 3, 0, 255, 0);
     },
     md_clmp(m) {
@@ -1054,36 +1055,36 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     md_sync(m) {
-      midiSubFrame(m, 5, "SYC>", "Y", "W", "");
+      midiSubFrame(m, 5, "SYNC >", "", "G", "Y");
       drawText(m, "20", 2, 3, 0, 255, 0);
     },
     md_ppqn(m) {
-      midiSubFrame(m, 7, "PQ-O", "W", "G", "G");
+      midiSubFrame(m, 7, "PPQN-OUT", "W", "G", "G");
       drawText(m, "+24", 2, 3, 0, 255, 0);
     },
     md_side(m) {
-      midiSubFrame(m, 8, "TRIG", "", "", "G");
+      midiSubFrame(m, 8, "SIDE-CH", "", "", "G");
       drawText(m, "1", 2, 3, 255, 0, 0);
     },
     md_cin(m) {
-      midiSubFrame(m, 6, "PQ-I", "W", "", "G");
+      midiSubFrame(m, 6, "PPQN-IN", "W", "", "G");
       drawText(m, "+4", 2, 3, 0, 255, 0);
     },
     md_wrte(m) {
-      midiSubFrame(m, 9, "OVWR", "", "", "R");
+      midiSubFrame(m, 9, "REPLACE", "", "", "R");
       drawText(m, "OFF", 2, 3, 120, 0, 0);
     },
     et_adv(m) {
       m.clear();
-      largeInd4Parent(m, 14);
-      drawSubmenuDots16(m, 3, 5, 14);
-      const tc = menuTextFromCol(14);
-      drawText(m, "ADV", 2, 10, tc[0], tc[1], tc[2]);
+      largeInd4Parent(m, 6);
+      drawSubmenuDots16(m, 8, 9, 6);
+      const tc = menuTextFromCol(6);
+      drawText(m, "ADVANCED", 2, 10, tc[0], tc[1], tc[2]);
     },
     md_touchy(m) {
       m.clear(); largeInd4Parent(m, 13); drawSubmenuDots16(m, 8, 10, 13);
       const tc = menuTextFromCol(13);
-      drawText(m, "TCHY", 2, 10, tc[0], tc[1], tc[2]);
+      drawText(m, "KITTY", 2, 10, tc[0], tc[1], tc[2]);
       drawText(m, "OFF", 2, 3, 120, 0, 0); m.indL(3, "R");
     },
     touchy(m) {
@@ -1100,14 +1101,14 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     },
     et_info(m) {
       etcSubFrame(m, 0, "INFO", "", "", "");
-      drawText(m, "3.0x", 2, 3, 255, 220, 0);
+      drawText(m, "3.10", 2, 3, 255, 220, 0);
     },
     et_ram(m) {
-      etcSubFrame(m, 1, "RAM", "", "", "G");
-      drawText(m, "A42", 2, 3, 0, 255, 0);
+      etcSubFrame(m, 3, "RAM1 FREE", "", "", "W");
+      drawText(m, "27KB", 2, 3, 255, 220, 0);
     },
     et_sd(m) {
-      etcSubFrame(m, 2, "SCON", "", "", "");
+      etcSubFrame(m, 2, "WEB", "", "", "");
       drawText(m, "WAIT", 2, 3, 255, 220, 0);
     },
     et_auto(m) {
@@ -1116,7 +1117,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       largeInd4Parent(m, 13);
       drawSubmenuDots16(m, 9, 11, 13);
       const tc = menuTextFromCol(13);
-      drawText(m, "AUTO", 2, 10, tc[0], tc[1], tc[2]);
+      drawText(m, "AUTOGEN", 2, 10, tc[0], tc[1], tc[2]);
       m.indL(1, "G"); m.indL(2, "Y"); m.indL(3, "W");
       for (let x = 1; x <= 6; x++) {
         if (x <= 2) m.set(x, 8, 255, 165, 0);
@@ -1129,7 +1130,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       largeInd4Parent(m, 13);
       drawSubmenuDots16(m, 10, 11, 13);
       const tc = menuTextFromCol(13);
-      drawText(m, "AGEN", 2, 10, tc[0], tc[1], tc[2]);
+      drawText(m, "AGENT", 2, 10, tc[0], tc[1], tc[2]);
       drawText(m, "ON", 2, 3, 0, 120, 0);
       m.indL(4, "G");
     },
@@ -1159,11 +1160,11 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       indLrgb(m, 3, 0, 120, 120);
     },
     et_colr(m) {
-      etcSubFrame(m, 5, "COLR", "", "", "G");
+      etcSubFrame(m, 5, "COLORS", "", "", "G");
       drawText(m, "0", 2, 3, 0, 255, 0);
     },
     et_batt(m) {
-      etcSubFrame(m, 6, "BATT", "", "", "");
+      etcSubFrame(m, 6, "BATTERY", "", "", "");
       drawText(m, "78%", 2, 3, 0, 255, 0);
     },
     et_eyes(m) {
@@ -1171,7 +1172,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "1MIN", 2, 3, 0, 255, 0);
     },
     et_chld(m) {
-      etcSubFrame(m, 8, "CHLD", "", "", "R");
+      etcSubFrame(m, 8, "CHILD", "", "", "R");
       drawText(m, "OFF", 2, 3, 120, 0, 0);
     },
     et_fire(m) {
@@ -1182,21 +1183,21 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       for (let x = m.w / 2 + 1; x <= m.w; x++) m.set(x, 8, 140, 90, 20);
     },
     et_img(m) {
-      etcSubFrame(m, 10, "IMG", "", "", "G");
+      etcSubFrame(m, 10, "PAINT", "", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
     et_rset(m) {
-      etcSubFrame(m, 11, "RSET", "", "", "O");
+      etcSubFrame(m, 11, "RESET", "", "", "O");
       for (let x = 1; x <= m.w; x++) m.set(x, 8, 0, 0, 0);
       drawText(m, "SD", 2, 3, 255, 140, 0);
     },
     et_rset_efx(m) {
-      etcSubFrame(m, 11, "RSET", "", "", "O");
+      etcSubFrame(m, 11, "RESET", "", "", "O");
       for (let x = 1; x <= m.w; x++) m.set(x, 8, 0, 0, 0);
       drawText(m, "EFX", 2, 3, 255, 100, 0);
     },
     et_rset_full(m) {
-      etcSubFrame(m, 11, "RSET", "", "", "O");
+      etcSubFrame(m, 11, "RESET", "", "", "O");
       for (let x = 1; x <= m.w; x++) m.set(x, 8, 0, 0, 0);
       drawText(m, "FULL", 2, 3, 255, 60, 0);
     },

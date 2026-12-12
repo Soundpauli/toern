@@ -1,6 +1,6 @@
 # Handbook languages
 
-`fun` is the default edition of chapters 00–23, stored in `fun.json`. English
+`fun` is the default edition of all current chapters, stored in `fun.json`. English
 remains selectable and lives directly in the chapter HTML as the fallback when
 JavaScript is unavailable or a language cannot load. An explicit URL or remembered
 language choice takes precedence over the default.
@@ -62,4 +62,20 @@ independent edition, and its wording is not edited to accommodate this edition.
 
 ## Current accuracy baseline
 
-The 2026-12-03 update follows firmware v3.03e and leads with 32×16. Keep 16×16 under the explicit Legacy panel choice. Native banks are A–H; the browser MIDI importer currently fills A–E only. Preserve that distinction. Fun copy must retain current ranges, deadlines, gestures and save consequences; check the English source and firmware together before rewriting a technical paragraph. Recheck attack curves, output tapers and hardware revision before reusing older explanations.
+The 2026-12-12 update follows firmware v3.10 (default AGENT/KITTY/NOVATION/REMOTE, MAIN/CONTROLLER, musical delay divisions and unobscured ADSR readouts) and leads with 32×16. Keep 16×16 under the explicit Legacy panel choice. Native banks are A–H; the browser MIDI importer currently fills A–E only. Preserve that distinction. Fun copy must retain current ranges, deadlines, gestures and save consequences; check the English source and firmware together before rewriting a technical paragraph. Recheck attack curves, output tapers and hardware revision before reusing older explanations.
+
+## Chapter ownership
+
+The Main menu navigation group has one canonical page for each root entry, in
+firmware order: PATTERN, KIT, SAMPLE, BPM, VOLUME, PREFS, REC, MIDI, MODES, ETC,
+and APPS. Keep stock playback settings in `modes.html`, interface/hardware
+preferences in `prefs.html`, and optional app interfaces in `apps.html` or a
+clearly identified App guide. A cross-reference can explain an interaction;
+it must not relocate an app into MODES.
+
+Moved copy retains its `data-hb-copy` key and travels to the new page dictionary.
+Legacy chapter routes preserve language and section bookmarks via redirects.
+New explanations use connected paragraphs: purpose, operation, then consequences.
+The fun edition uses dry, expansive absurdity, comic administrative precision,
+and occasional cosmic detours. Let observations develop; avoid attaching a stock
+joke to every control. Preserve the exact instruction and outcome under the humour.

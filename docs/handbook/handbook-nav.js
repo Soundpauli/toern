@@ -1,45 +1,199 @@
 (function () {
   var NAV = [
-    {
-      group: "Get started",
-      items: [
-        { href: "index.html", title: "Welcome", desc: "First boot", icon: "welcome" },
-        { href: "first-beat.html", title: "Your first beat in 1 min", desc: "Seven quick steps", icon: "sequencing" },
-        { href: "hardware.html", title: "Hardware", desc: "Ports & buttons", icon: "hardware" },
-        { href: "matrix.html", title: "The matrix", desc: "Rows & voices", icon: "matrix" },
-        { href: "controls.html", title: "Controls", desc: "Encoders & touch", icon: "controls" },
-        { href: "troubleshooting.html", title: "Troubleshoot", desc: "Fix surprises", tone: "alert", icon: "alert" }
-      ]
-    },
-    {
-      group: "Compose",
-      items: [
-        { href: "sequencing.html", title: "Sequencing", desc: "Draw, triggers, single", icon: "sequencing" },
-        { href: "pages-more.html", title: "Pages+More", desc: "Page row, delete pages", icon: "pages" },
-        { href: "advanced-sequencing.html", title: "Advanced Sequencing", desc: "Mutes, shift, copy", icon: "advanced" },
-        { href: "generation.html", title: "AUTO & AGEN", desc: "Generation & musical rules", icon: "advanced" },
-        { href: "samples.html", title: "Samples", desc: "Sample browser", icon: "samples" },
-        { href: "sound.html", title: "Sound design", desc: "Filters & ADSR", icon: "sound" },
-        { href: "audiopath.html", title: "Audio path", desc: "Gains & mixers", icon: "sound" },
-        { href: "record.html", title: "Record", desc: "Capture & REC menu", icon: "record" },
-        { href: "note-detail.html", title: "Note detail", desc: "Per-step edit", icon: "note" }
-      ]
-    },
-    {
-      group: "Operate",
-      items: [
-        { href: "files.html", title: "Files", desc: "Load, save, NEW", icon: "files" },
-        { href: "sd-card.html", title: "SD card", desc: "Change card contents", icon: "files" },
-        { href: "sample-packs.html", title: "Sample kits", desc: "KIT slots & folders", icon: "packs" },
-        { href: "tempo-midi.html", title: "Tempo", desc: "BPM & clock", icon: "tempo" },
-        { href: "play.html", title: "Settings", desc: "Playing Attributes", icon: "play" },
-        { href: "midi.html", title: "MIDI", desc: "Notes, sync, PPQN", icon: "midi" },
-        { href: "song.html", title: "Song", desc: "Arranger & pages", icon: "song" },
-        { href: "menus.html", title: "Menu map", desc: "Full tree", icon: "menus" },
-        { href: "reference.html", title: "Screen index", desc: "All displays", icon: "reference" }
-      ]
-    }
-  ];
+  {
+    "group": "Get started",
+    "items": [
+      {
+        "href": "index.html",
+        "title": "Welcome",
+        "desc": "First boot",
+        "icon": "welcome"
+      },
+      {
+        "href": "first-beat.html",
+        "title": "Your first beat in 1 min",
+        "desc": "Seven quick steps",
+        "icon": "sequencing"
+      },
+      {
+        "href": "hardware.html",
+        "title": "Hardware",
+        "desc": "Ports & buttons",
+        "icon": "hardware"
+      },
+      {
+        "href": "matrix.html",
+        "title": "The matrix",
+        "desc": "Rows & voices",
+        "icon": "matrix"
+      },
+      {
+        "href": "controls.html",
+        "title": "Controls",
+        "desc": "Encoders & touch",
+        "icon": "controls"
+      }
+    ]
+  },
+  {
+    "group": "Main menu",
+    "items": [
+      {
+        "href": "pattern.html",
+        "title": "PATTERN",
+        "desc": "Load, save & create",
+        "icon": "files"
+      },
+      {
+        "href": "kit.html",
+        "title": "KIT",
+        "desc": "Eight sample voices",
+        "icon": "packs"
+      },
+      {
+        "href": "sample.html",
+        "title": "SAMPLE",
+        "desc": "One voice at a time",
+        "icon": "samples"
+      },
+      {
+        "href": "bpm.html",
+        "title": "BPM",
+        "desc": "Tempo & clock",
+        "icon": "tempo"
+      },
+      {
+        "href": "volume.html",
+        "title": "VOLUME",
+        "desc": "Levels & audition",
+        "icon": "sound"
+      },
+      {
+        "href": "prefs.html",
+        "title": "PREFS",
+        "desc": "Grid, controls & hardware",
+        "icon": "controls"
+      },
+      {
+        "href": "rec.html",
+        "title": "REC",
+        "desc": "Inputs & capture",
+        "icon": "record"
+      },
+      {
+        "href": "midi.html",
+        "title": "MIDI",
+        "desc": "Notes, transport & sync",
+        "icon": "midi"
+      },
+      {
+        "href": "modes.html",
+        "title": "MODES",
+        "desc": "Sequencer behaviour",
+        "icon": "pages"
+      },
+      {
+        "href": "etc.html",
+        "title": "ETC",
+        "desc": "Status, settings & reset",
+        "icon": "menus"
+      },
+      {
+        "href": "apps.html",
+        "title": "APPS",
+        "desc": "Optional tools & instruments",
+        "icon": "advanced"
+      }
+    ]
+  },
+  {
+    "group": "Compose",
+    "items": [
+      {
+        "href": "sequencing.html",
+        "title": "Sequencing",
+        "desc": "Draw, triggers, single",
+        "icon": "sequencing"
+      },
+      {
+        "href": "pages-more.html",
+        "title": "Pages+More",
+        "desc": "Page row & editing",
+        "icon": "pages"
+      },
+      {
+        "href": "advanced-sequencing.html",
+        "title": "Advanced sequencing",
+        "desc": "Mutes, shift & copy",
+        "icon": "advanced"
+      },
+      {
+        "href": "sound.html",
+        "title": "Sound design",
+        "desc": "Filters & ADSR",
+        "icon": "sound"
+      },
+      {
+        "href": "audiopath.html",
+        "title": "Audio path",
+        "desc": "Gains & mixers",
+        "icon": "sound"
+      },
+      {
+        "href": "note-detail.html",
+        "title": "Note detail",
+        "desc": "Per-step edit",
+        "icon": "note"
+      }
+    ]
+  },
+  {
+    "group": "App guides",
+    "items": [
+      {
+        "href": "generation.html",
+        "title": "AGENT & AUTOGEN",
+        "desc": "Generative app controls",
+        "icon": "advanced"
+      },
+      {
+        "href": "song.html",
+        "title": "SONG app",
+        "desc": "Arranger controls",
+        "icon": "song"
+      }
+    ]
+  },
+  {
+    "group": "Reference",
+    "items": [
+      {
+        "href": "sd-card.html",
+        "title": "SD card",
+        "desc": "Files & tools",
+        "icon": "files"
+      },
+      {
+        "href": "menus.html",
+        "title": "Menu map",
+        "desc": "Complete menu tree",
+        "icon": "menus"
+      },
+      {
+        "href": "reference.html",
+        "title": "Screen index",
+        "desc": "All displays",
+        "icon": "reference"
+      },
+      {
+        "href": "troubleshooting.html",
+        "title": "Troubleshoot",
+        "desc": "Fix surprises",
+        "icon": "alert"
+      }
+    ]
+  }
+];
 
   /* Fallback icons if handbook-icons.js is not yet available (sync load order). */
   var FALLBACK = {
@@ -86,8 +240,8 @@
 
   function sectionTone(group) {
     if (group === "Get started") return "start";
-    if (group === "Compose") return "compose";
-    if (group === "Operate") return "operate";
+    if (group === "Compose" || group === "App guides") return "compose";
+    if (group === "Main menu" || group === "Reference") return "operate";
     return "start";
   }
 

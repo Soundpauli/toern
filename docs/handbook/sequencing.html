@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Sequencing</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -43,7 +41,7 @@
                   <tr><th>Long</th><td>Erase while moving</td><td data-hb-copy="sequencing.011">Latches erase: keep holding and turn to wipe a trail. Held together with encoder&nbsp;4 long, clears the whole page across <strong>all voices</strong>.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>Page <em>or</em> per-row vol</td><td data-hb-copy="sequencing.013">Determined by <a href="play.html#ctrl">SETT → CTRL</a>: PAGE flips pattern pages, VOL rides volume for the current row.</td></tr>
+                  <tr><th>Turn</th><td>Page <em>or</em> per-row vol</td><td data-hb-copy="sequencing.013">Determined by <a href="prefs.html#ctrl">PREFS → CONTROL</a>: PAGE flips pattern pages, VOLUME rides volume for the current row.</td></tr>
                   <tr><th>Short</th><td>Mute lane</td><td data-hb-copy="sequencing.015">Toggles the current voice between sounding and silent. Overlay detail: <a href="advanced-sequencing.html#mutes">Advanced → Mutes</a>.</td></tr>
                   <tr><th>Long</th><td>Mute / solo overlay</td><td data-hb-copy="sequencing.017">Hold to solo the current voice; enc&nbsp;3 = fast filter, enc&nbsp;4 = random sample. Release to return. See <a href="advanced-sequencing.html#mutes">Advanced → Mutes</a>.</td></tr>
                 </tbody></table></div>
@@ -53,7 +51,7 @@
                   <tr><th>Long</th><td>Open filters</td><td data-hb-copy="sequencing.023">Jumps into the filter editor for the focused voice (FX-capable channels).</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>Move column (time)</td><td data-hb-copy="sequencing.025">Slides the cursor across steps 1…<span data-hb-steps>32</span>.</td></tr>
+                  <tr><th>Turn</th><td>Move column (time)</td><td data-hb-copy="sequencing.025">Slides the cursor across steps 1…<span data-hb-steps="">32</span>.</td></tr>
                   <tr><th>Short</th><td>Place note</td><td data-hb-copy="sequencing.027">Writes a note at the cursor if the cell is empty.</td></tr>
                   <tr><th>Long</th><td>Paint trail <em>or</em> <a href="note-detail.html">note detail</a></td><td data-hb-copy="sequencing.029">On an empty cell: latch paint and turn to draw a trail. On an existing note: open the per-step editor.</td></tr>
                 </tbody></table></div>
@@ -63,7 +61,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="single">
@@ -79,12 +77,12 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="paint">
             <h2 data-hb-copy="sequencing.034">Set triggers &amp; remove triggers</h2>
-            <p class="lede" data-hb-copy="sequencing.035">Every lit step on the grid is a <strong>trigger</strong> — “play this voice here.” Placing steps is <strong>paint</strong>; clearing them is <strong>unpaint</strong>. How your hands do that depends on <a href="play.html#draw">SETT → DRAW</a>.</p>
+            <p class="lede" data-hb-copy="sequencing.035">Every lit step on the grid is a <strong>trigger</strong> — “play this voice here.” Placing steps is <strong>paint</strong>; clearing them is <strong>unpaint</strong>. How your hands do that depends on <a href="prefs.html#draw">PREFS → DRAW</a>.</p>
 
             <h3 class="hb-subsection-heading" data-hb-copy="sequencing.036">L+R vs R — pick a handedness</h3>
             <p data-hb-copy="sequencing.037">Both modes use the same grid. The difference is which encoder <em>writes</em> and which one <em>erases</em> (or does something else).</p>
@@ -99,7 +97,7 @@
                 <tr><td><strong>Best for</strong></td><td data-hb-copy="sequencing.054">Careful editing: one hand owns the row, one owns time</td><td data-hb-copy="sequencing.055">Live one-hand drawing and quick breaks</td></tr>
               </tbody>
             </table>
-            <div class="hb-tip" data-hb-copy="sequencing.056">Flip the mode anytime under <a href="play.html#draw">SETT → DRAW</a>. Your pattern stays put — only the gestures change.</div>
+            <div class="hb-tip" data-hb-copy="sequencing.056">Flip the mode anytime under <a href="prefs.html#draw">PREFS → DRAW</a>. Your pattern stays put — only the gestures change.</div>
 
             <h3 class="hb-subsection-heading" id="set-triggers" data-hb-copy="sequencing.057">Set triggers (paint) — L+R</h3>
             <p data-hb-copy="sequencing.058">Left hand = which voice. Right hand = which step, and the pen that writes.</p>
@@ -125,7 +123,7 @@
             <p data-hb-copy="sequencing.068">You never “toggle” with one knob in L+R — write and erase stay on separate encoders so you can’t accidentally flip the wrong way mid-gesture.</p>
 
             <h3 class="hb-subsection-heading" id="r-mode" data-hb-copy="sequencing.069">R mode — set &amp; remove on one encoder</h3>
-            <p data-hb-copy="sequencing.070">With <a href="play.html#draw">DRAW = R</a>, encoder&nbsp;4 does both jobs: tap an empty cell to <strong>set</strong>, tap a lit cell to <strong>remove</strong>. Hold and turn to paint or erase a trail — the latch follows whatever was under the cursor when you pressed.</p>
+            <p data-hb-copy="sequencing.070">With <a href="prefs.html#draw">DRAW = R</a>, encoder&nbsp;4 does both jobs: tap an empty cell to <strong>set</strong>, tap a lit cell to <strong>remove</strong>. Hold and turn to paint or erase a trail — the latch follows whatever was under the cursor when you pressed.</p>
             <ul>
               <li data-hb-copy="sequencing.071"><strong>Tap encoder&nbsp;4</strong> — toggle that cell (empty ↔ trigger).</li>
               <li data-hb-copy="sequencing.072"><strong>Hold encoder&nbsp;4 and turn</strong> — continuous paint if you started on empty, continuous erase if you started on a trigger.</li>
@@ -143,20 +141,18 @@
             <ul>
               <li data-hb-copy="sequencing.077"><strong>Encoder&nbsp;1</strong> again — restore the mutes you had before</li>
               <li data-hb-copy="sequencing.078"><strong>Encoder&nbsp;2</strong> — only channels 1 and 2 unmuted</li>
-              <li data-hb-copy="sequencing.079"><strong>Encoder&nbsp;3</strong> — apply the custom set from <a href="play.html#mute">SETT → MUTE</a></li>
+              <li data-hb-copy="sequencing.079"><strong>Encoder&nbsp;3</strong> — apply the custom set from <a href="prefs.html#mute">PREFS → MUTE</a></li>
               <li data-hb-copy="sequencing.080"><strong>Encoder&nbsp;4</strong> — unmute everything</li>
             </ul>
-            <p data-hb-copy="sequencing.081"><a href="play.html#mute">SETT → MUTE</a> is that custom “come back to these lanes” mask — not a gate on which rows you can paint. Build a “kick + snare only” return if you want breaks that land on just those voices.</p>
+            <p data-hb-copy="sequencing.081"><a href="prefs.html#mute">PREFS → MUTE</a> is that custom “come back to these lanes” mask — not a gate on which rows you can paint. Build a “kick + snare only” return if you want breaks that land on just those voices.</p>
             <div class="hb-tip" data-hb-copy="sequencing.082">Need to wipe a whole page? On the <a href="pages-more.html#page-row">page row</a>, <strong>unpaint</strong> that page’s strip LED with encoder&nbsp;1 (L+R) — see <a href="pages-more.html#delete-page">Pages+More → Delete a page</a>. Or use the enc&nbsp;1 + enc&nbsp;4 long chord / single-mode clear on the current edit page.</div>
           </section>
 
 
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="pages-more.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Pages+More</span></a>
-        </nav>
-      </div>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="apps.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">APPS</span></a><a class="hb-pager__link hb-pager__link--next" href="pages-more.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Pages+More</span></a></nav></div>
       <script>
         (function () {
           var map = {
@@ -169,9 +165,10 @@
           if (to) location.replace(to);
         })();
       </script>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

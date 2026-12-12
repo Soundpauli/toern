@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — SD card</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,39 +15,38 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
   <div class="hb-main"><div id="hb-content" class="hb-main__scroll" tabindex="-1"><div class="wrap">
     <section class="handbook-page" id="page-sd-card">
       <h2 class="handbook-page__title" data-hb-copy="sd-card.001">SD card</h2>
       <p class="handbook-page__summary" data-hb-copy="sd-card.002">The card that comes with <span class="hb-brand">TŒRN</span> is ready to use. This chapter explains how to change its contents and restore the defaults.</p>
           <section class="hb-sub" id="contents">
             <h2 data-hb-copy="sd-card.003">Changing SD card contents</h2>
-            
+
             <p class="lede" data-hb-copy="sd-card.004">The SD card that comes with <span class="hb-brand">TŒRN</span> is already prepared. To change its contents, use the SD tool while the card stays in the unit, or connect it to a computer with a card reader.</p>
 
             <h3 class="hb-subsection-heading" id="sd-tool" data-hb-copy="sd-card.005">SD tool (card stays in the unit)</h3>
-            <p data-hb-copy="sd-card.006">Open <a href="https://sdtool.toern.live/" rel="noopener" target="_blank">SDTool</a> in desktop <strong>Chrome or Edge</strong>. An already-authorized Teensy connects automatically on page load or USB plug-in. On first use, click <strong>Connect</strong> and allow the Teensy in the browser’s device dialog. <strong>Disconnect</strong> pauses automatic connection until Connect or reload. The card server answers from any screen; <strong>ETC → SD</strong> shows SCON: yellow WAIT before communication, green OK once the host talks.</p>
-            <div class="hb-tip" data-hb-copy="sd-card.007"><strong>Tips:</strong> leave the unit on whatever screen you are playing. Opening the serial port can reboot the Teensy; wait for USB to reappear; use Connect if automatic recovery fails. Desktop only: Android / Pixel Chrome usually cannot see the Teensy USB serial port. After big transfers, run <a href="menus.html#rset">ETC → RSET → SD</a> if the sample browser still looks stale.</div>
+            <p data-hb-copy="sd-card.006">Open <a href="https://sdtool.toern.live/" rel="noopener" target="_blank">SDTool</a> in desktop <strong>Chrome or Edge</strong>. An already-authorized Teensy connects automatically on page load or USB plug-in. On first use, click <strong>Connect</strong> and allow the Teensy in the browser’s device dialog. <strong>Disconnect</strong> pauses automatic connection until Connect or reload. The card server answers from any screen; <strong>ETC → WEB</strong> shows WEB: yellow WAIT before communication, green OK once the host talks.</p>
+            <div class="hb-tip" data-hb-copy="sd-card.007"><strong>Tips:</strong> leave the unit on whatever screen you are playing. Opening the serial port can reboot the Teensy; wait for USB to reappear; use Connect if automatic recovery fails. Desktop only: Android / Pixel Chrome usually cannot see the Teensy USB serial port. After big transfers, run <a href="menus.html#rset">ETC → RESET → SD</a> if the sample browser still looks stale.</div>
 
             <h3 class="hb-subsection-heading" data-hb-copy="sd-card.008">Restore the default contents</h3>
             <p data-hb-copy="sd-card.009">If you need to restore the card, the default folder layout, sample kits, and starter settings are available from the <a href="https://audioconvert.tyng.app/" rel="noopener" target="_blank"><span class="hb-brand">TŒRN</span> Sample converter</a> (<code>audioconvert.tyng.app</code>). Open the <strong>SD CARD</strong> section and download <strong>SD-CARD-CONTENT.zip</strong>. Extract the ZIP and copy all files and folders to the <strong>root</strong> of your microSD card (not inside a subfolder). Full instructions are on that page.</p>
 
-            <p data-hb-copy="sd-card.010">If the sample browser does not reflect new card content after power-up or after using the SD tool, run <a href="menus.html#rset">ETC → RSET → SD</a> to rescan.</p>
+            <p data-hb-copy="sd-card.010">If the sample browser does not reflect new card content after power-up or after using the SD tool, run <a href="menus.html#rset">ETC → RESET → SD</a> to rescan.</p>
           </section>
 
           <section class="hb-sub" id="settings-backup">
             <h2 data-hb-copy="sd-card.settings-title">Settings backups and presets</h2>
-            <p data-hb-copy="sd-card.settings-persist">Global settings normally load from EEPROM. Changes are queued during playback or recording; once stopped and audio is idle, they are written and the automatic <code>/settings.txt</code> backup is refreshed after about 1.5 seconds. Wait before switching off. Output drive (DRV) and all LGHT controls are included.</p>
+            <p data-hb-copy="sd-card.settings-persist">Global settings normally load from EEPROM. Changes are queued during playback or recording; once stopped and audio is idle, they are written and the automatic <code>/settings.txt</code> backup is refreshed after about 1.5 seconds. Wait before switching off. Output drive (DRIVE) and all LGHT controls are included.</p>
             <p data-hb-copy="sd-card.settings-files">Use <a href="menus.html#sets">ETC → SETS</a> to SAVE and LOAD independent presets in <code>/settings/preset-01.txt</code> through <code>preset-99.txt</code>. Automatic saves do not overwrite these numbered slots. Before LOAD, RSTR or DFLT, <code>/settings-before-load.txt</code> records the settings being replaced; ordinary automatic saves leave it alone.</p>
             <p data-hb-copy="sd-card.settings-recover">Backups and presets are versioned and checked before use. Each save verifies a temporary <code>.tmp</code> file and retains the previous valid version as <code>.bak</code>. Recovery tries the main file, temporary file, then previous file. An uninitialized EEPROM restores from SD automatically. With initialized EEPROM, choose <strong>SETS → RSTR</strong> to restore explicitly: replacing <code>settings.txt</code> alone does not force a restore.</p>
             <div class="hb-tip" data-hb-copy="sd-card.settings-limit"><strong>Back up the entire SD card too.</strong> Settings presets select preferences and the sample pack; patterns, per-voice sounds, sample audio and custom colour definitions remain separate. Removing power while changes are pending can lose the latest edits. A settings backup cannot recover a lost or corrupted card.</div>
           </section>
     </section>
-    <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="samples.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Samples</span></a>
-        </nav>
-  </div><script src="handbook-led.js?v=20261209sets" defer></script></div></div>
-</body>
-</html>
+
+  <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="song.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">SONG app</span></a><a class="hb-pager__link hb-pager__link--next" href="menus.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Menu map</span></a></nav></div><script src="handbook-led.js?v=20261212chapters" defer=""></script></div></div>
+
+
+</div></body></html>

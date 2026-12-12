@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — APPS</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap"><section class="handbook-page" id="page-apps"><p class="hb-menu-kicker">MENU / APPS</p><h2 data-hb-copy="apps.html.title" class="handbook-page__title">APPS</h2><p data-hb-copy="apps.html.summary" class="handbook-page__summary">Launch optional instruments, tools and controllers. Each app owns its interface; an app appears here only when it is included in your firmware. The current default build includes AGENT, KITTY, NOVATION and REMOTE.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#apps">MENU → APPS — firmware v3.10</a></li><li><a href="#agent">AGENT and AUTOGEN</a></li><li><a href="#touchy">KITTY — five-pad instrument</a></li><li><a href="#novation">NOVATION — Launchpad controls</a></li><li><a href="#remote">REMOTE — MAIN and CONTROLLER</a></li><li><a href="#backing">MP3-PLAY — backing tracks from SD</a></li><li><a href="#img">APPS → PAINT — image paint mode</a></li><li><a href="#pong">APPS → PONG — bouncing retriggers</a></li><li><a href="#song">SONG — arrange pages</a></li><li><a href="#demo-btn">DEMO-BTN — a minimal user app</a></li><li><a href="#builds">Choosing apps and keeping settings</a></li></ul></nav><p data-hb-copy="apps.start">Open MENU → APPS, turn encoder 4 to browse and press it to launch. Exiting an app returns to APPS. Touch 1 is the default exit unless the app assigns it another action; KITTY and an active REMOTE controller are important exceptions.</p><section class="hb-sub" id="apps"><h2>MENU → APPS — firmware v3.10</h2><p data-hb-copy="apps.catalog.0">The default build contains <strong>AGENT, KITTY, NOVATION and REMOTE</strong>. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN are optional build selections. FIRE is archived and inactive.</p><p data-hb-copy="apps.catalog.1">Turn encoder 4 to browse, short-press to launch and hold to return to the root menu. App entries show their name and one navigation indicator. Touch 1 exits to APPS unless the app assigns it another action, as KITTY and an active REMOTE controller do. Settings and enablement survive reboot and participate in ETC → SETS; playback itself does not resume automatically.</p><table class="opt-table"><thead><tr><th>App</th><th>Purpose</th><th>Default</th></tr></thead><tbody><tr><td>AGENT</td><td>Live generative performance</td><td>Yes</td></tr><tr><td>KITTY</td><td>Five-pad live instrument</td><td>Yes</td></tr><tr><td>NOVATION</td><td>Launchpad Mini MK3 integration</td><td>Yes</td></tr><tr><td>REMOTE</td><td>Second TŒRN as an encoder/touch controller</td><td>Yes</td></tr><tr><td>AUTOGEN</td><td>Write generated pattern pages</td><td>Optional</td></tr><tr><td>MP3-PLAY</td><td>SD WAV player</td><td>Optional</td></tr><tr><td>PAINT</td><td>Image/pattern painting</td><td>Optional</td></tr><tr><td>PONG</td><td>Ball animation and note triggers</td><td>Optional</td></tr><tr><td>SONG</td><td>Song arrangement</td><td>Optional</td></tr><tr><td>DEMO-BTN</td><td>Touch 4 plays CH13 C4</td><td>Optional; last entry</td></tr></tbody></table><p data-hb-copy="apps.catalog.2">Adding an app requires a firmware build. See <a href="https://docs.toern.live/apps/overview">developer APPS documentation</a> for flags and custom profiles.</p></section><section class="hb-sub" id="agent"><h2>AGENT and AUTOGEN</h2><p data-hb-copy="apps.generation">AGENT develops a temporary live arrangement while preserving the original notes. AUTOGEN writes new pattern pages that you can edit and save. They are separate apps with different consequences: read the <a href="generation.html">generation app guide</a> before replacing pages.</p></section><section class="hb-sub" id="touchy">
+            <h2 data-hb-copy="play.008">KITTY — five-pad instrument</h2>
+            <p data-hb-copy="play.009">Open <strong>MENU → APPS → KITTY</strong> to launch the five-pad instrument. It stops sequencing and uses pads 1–5 for voices 1–5. Release a pad before its next hit. Loaded samples retain their voice filters/effects; pad hits do not write grid notes. Touch 1 plays voice 1 in this app.</p>
+            <div class="hb-led-wrap hb-display-image"><canvas class="led-matrix" data-scene="touchy" width="16" height="16" role="img" aria-label="TOUCHY flying pixel cat"></canvas></div>
+            <p data-hb-copy="play.010">A flying Nyan Cat replaces the grid. Each pad gives the frosting its fixed colour: 1 red, 2 orange, 3 green, 4 blue, 5 purple.</p>
+            <table class="opt-table"><thead><tr><th>Control</th><th>Action</th></tr></thead><tbody>
+              <tr><td>Turn encoder 1</td><td>Pitch of the last voice played: −24 to +24 semitones.</td></tr>
+              <tr><td>Turn encoder 2</td><td>Hit velocity of that voice: 1–127. Channel volume stays full in KITTY.</td></tr>
+              <tr><td>Turn encoder 3</td><td>Reverb of that voice, where available (voices 1, 2 and 4).</td></tr>
+              <tr><td>Turn encoder 4</td><td>Highpass (LCUT) of that voice.</td></tr>
+              <tr><td>Short press encoders 1–4</td><td>Open the existing SMP browser for the corresponding voice.</td></tr>
+              <tr><td>Long press encoder 1</td><td data-hb-copy="play.022">Fast-record into the last voice played. Keep holding to record; release to stop. This replaces the sample without changing pattern notes.</td></tr>
+              <tr><td>Long press encoder 3</td><td>Open FILTER for the last voice played with a pad.</td></tr>
+              <tr><td>Long press encoder 4</td><td data-hb-copy="play.026">Switch KITTY off, restore borrowed voice levels and return to MENU → APPS.</td></tr>
+            </tbody></table>
+            <p data-hb-copy="play.027">Sample loading and FILTER return to KITTY when closed. Its enablement, last voice and pad velocities survive reboot and ETC → SETS snapshots. Original channel levels return when KITTY is disabled; exiting does not restart sequencing.</p>
+          </section><section class="hb-sub" id="novation"><h2>NOVATION — Launchpad controls</h2><p data-hb-copy="apps.novation">Connect a supported Launchpad Mini MK3 to the instrument’s USB-HOST port. NOVATION supplies its controller integration; the USB host must be included in the firmware. The host driver is shared with REMOTE, so use one supported USB-MIDI controller at a time.</p></section><section class="hb-sub" id="remote"><h2>REMOTE — MAIN and CONTROLLER</h2><p data-hb-copy="apps.remote.0">Enable REMOTE on both units. <strong>MAIN</strong> runs the instrument and receives input through its <strong>USB-HOST</strong> port. Connect that port to <strong>CONTROLLER’s regular USB port</strong>. Use the same firmware image on both.</p><ol><li>On each unit open MENU → APPS → REMOTE. While OFF, turn encoder 2 to select MAIN or CONTROLLER; press encoder 3 to enable.</li><li>MAIN returns to its normal view. CONTROLLER shows only the two dim intro waves on black, with its encoder LEDs off.</li><li>Controller turns, presses, holds, held turns and all five touch pads use MAIN’s normal input handlers, including FN and chords. MAIN’s local controls remain usable. No audio, notes, clock, files or display frames are sent.</li></ol><p data-hb-copy="apps.remote.1">To exit CONTROLLER locally, <strong>hold all four encoder buttons together for two seconds</strong>. Touch 1 and long encoder-4 holds otherwise belong to MAIN. Reopen REMOTE on MAIN to inspect WAIT/LINK or switch it off. Release entry controls before operating the peer. Allow the host’s eight-second startup window.</p><p data-hb-copy="apps.remote.2">Input changes transmit immediately on the next hardware poll, with an idle 20 ms heartbeat. The receiver drains fragmented USB-MIDI messages without treating an incomplete fragment as an empty queue. Controller touches are debounced once; MAIN adds no second debounce. Disconnect or a 750 ms state timeout releases remote holds without clearing local ones. One shared USB-MIDI host driver supports either a TŒRN controller or the supported Launchpad at a time.</p></section><section class="hb-sub" id="backing">
+          <h2>MP3-PLAY — backing tracks from SD</h2>
+          <p data-hb-copy="apps.player.0">Open APPS → MP3-PLAY with encoder 4. This is a standalone player: it stops the sequencer, and instrument functions, MIDI and SDTool remain unavailable until you leave. Touch 1 stops playback and exits, including from the folder picker. The sequencer remains paused.</p>
+          <p data-hb-copy="apps.player.1">Touch 3 opens the folder picker and pauses the track. Turn encoder 4 to browse and press it to enter a folder; press encoder 1 to go up. Press encoder 3 to use the current folder and play its first WAV. Touch 3 cancels and resumes a previously playing track.</p>
+          <table><thead><tr><th>Control</th><th>Action during playback</th></tr></thead><tbody>
+            <tr><td>Encoder 1 click</td><td>Previous track</td></tr>
+            <tr><td>Encoder 2 click</td><td>Toggle elapsed and remaining time; turning has no action</td></tr>
+            <tr><td>Encoder 3 click</td><td>Play / pause</td></tr>
+            <tr><td>Encoder 4 click</td><td>Next track</td></tr>
+            <tr><td>FN</td><td>Toggle Loop: repeat the current track</td></tr>
+            <tr><td>Touch 4</td><td>Toggle Auto Next</td></tr>
+          </tbody></table>
+          <p data-hb-copy="apps.player.2">Previous, play/pause and next are shown above encoders 1, 3 and 4. The wide display scrolls the name on the left and keeps time fixed on the right. A minus marker means remaining time; an H marker means hours:minutes. Folder names are yellow and USE is green.</p><p data-hb-copy="apps.player.repeat">Loop takes priority over Auto Next. With Loop off, Auto Next stops after the last track. Previous on the first track or Next on the last restarts that track.</p>
+          <p data-hb-copy="apps.player.3">Use 44.1 kHz, 16-bit PCM WAV files, mono or stereo. Files play alphabetically within the chosen folder; subfolders are not played automatically. Lists hold up to 128 entries with names shorter than 128 bytes. FULL! or NAME! asks for fewer entries or shorter names; EMPTY means no WAV files and WAV? means an unsupported or invalid file. Loop playback is not guaranteed to be gapless.</p>
+        </section><section class="hb-sub" id="img">
+            <h2 data-hb-copy="play.077">APPS → PAINT — image paint mode</h2>
+            <p class="lede" data-hb-copy="play.078">Black matrix, colour-cycle paint — sketch with voices 1–8 instead of the usual row-lane drawing rules.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="et_img" width="640" height="320" role="img" aria-label="MODE IMG"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>OFF</strong> / <strong>ON</strong></td><td>On APPS → PAINT. Survives reboot.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+            <p data-hb-copy="play.081">When PAINT is on, draw-mode base colours disappear (black canvas). Painting a cell cycles through sample voices <strong>1–8</strong> (and their colours). <strong>Touch&nbsp;1</strong> cycles the brush voice without painting. Stay in DRAW — single mode is not used here.</p>
+            <p data-hb-copy="play.082"><a href="modes.html#vmod">V-MODE</a> is forced off. REC → CLEAR is forced to <strong>FIX</strong> so page clears do not wipe the sketch unexpectedly.</p>
+          </section><section class="hb-sub" id="pong">
+            <h2 data-hb-copy="play.100">APPS → PONG — bouncing retriggers</h2>
+            <p class="lede" data-hb-copy="play.101">A ball bounces across the grid in <strong>draw</strong> mode. It only hits and fires notes on <strong>muted</strong> voices, so unmuted playback stays untouched.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_pong" width="640" height="320" role="img" aria-label="PONG"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="play.102">PONG on: speed readout left, ON right, ball on the middle rows.</p>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>OFF</strong> / <strong>ON</strong>, then speed</td><td>When on, dial speed <strong>1–99</strong> (higher = faster).</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+            <div class="hb-tip" data-hb-copy="play.105"><strong>Not the idle “eyes”.</strong> Cartoon eyes after long inactivity (when not playing) are a separate screensaver. PONG only runs while you are in draw mode with PONG&nbsp;= ON.</div>
+          </section><section class="hb-sub" id="song"><h2>SONG — arrange pages</h2><p data-hb-copy="apps.song">SONG chains pattern pages into a deliberate order. It is an optional build selection. Open the <a href="song.html#song">SONG app guide</a> for its controls; stock page-loop behaviour belongs to <a href="modes.html">MODES</a>.</p></section><section class="hb-sub" id="demo-btn"><h2>DEMO-BTN — a minimal user app</h2><p data-hb-copy="apps.demo">When enabled, DEMO-BTN owns touch 4 and plays CH13 C4 from that pad. Other stock controls remain available while it runs in the background. It demonstrates how a user app can add one action without taking over the instrument. DEMO-BTN is optional and appears last in the app list.</p></section><section class="hb-sub" id="builds"><h2>Choosing apps and keeping settings</h2><p data-hb-copy="apps.builds">Choose apps and feature flags in the <a href="https://firmware.toern.live/">firmware wizard</a>. A new combination needs a compiled firmware image; it is not installed from the SD card. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN are optional. FIRE is archived and inactive.</p>
+<p data-hb-copy="apps.saved">App settings and enablement survive reboot and are included in <a href="etc.html#sets">ETC → SETS</a>. Playback itself does not resume automatically after a restart. To write your own app, see the <a href="https://docs.toern.live/apps/overview">developer APPS documentation</a>.</p></section></section><nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="etc.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">ETC</span></a><a class="hb-pager__link hb-pager__link--next" href="sequencing.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Sequencing</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>

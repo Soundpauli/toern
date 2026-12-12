@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — MODES</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap"><section class="handbook-page" id="page-modes"><p class="hb-menu-kicker">MENU / MODES</p><h2 data-hb-copy="modes.html.title" class="handbook-page__title" id="mode-root">MODES</h2><p data-hb-copy="modes.html.summary" class="handbook-page__summary">Choose how the stock sequencer follows pages and voices. FLOW, P-MODE, LOOP, V-MODE and CHILD are playback or interaction settings available independently of the optional app list.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#flw">MODES → FLOW — follow lighting</a></li><li><a href="#pmd">MODES → P-MODE — pattern mode</a></li><li><a href="#loop">MODES → LOOP — pattern loop length</a></li><li><a href="#vmod">MODES → V-MODE — voice loops</a></li><li><a href="#child">CHILD — simplified play</a></li><li><a href="#pages">Understanding pattern pages</a></li></ul></nav><p data-hb-copy="modes.start">Start with P-MODE to choose between moving through pages and repeating one page. LOOP sets how many pages play before wrapping. V-MODE gives voices independent cycles, so read its interaction notes before combining it with page-based behaviour.</p><section class="hb-sub" id="flw">
+            <h2 data-hb-copy="play.028">MODES → FLOW — follow lighting</h2>
+            <p class="lede" data-hb-copy="play.029">A soft whole-grid wash that pulses with the beat — performance glow vs clean editor.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_flw" width="640" height="320" role="img" aria-label="FLOW"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>ON</strong> / <strong>OFF</strong></td><td data-hb-copy="play.031">ON = soft tint washes the grid in time. OFF = only the playhead column lights (cleaner for editing).</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Next MODES sibling</td><td>Walks FLOW → P-MODE → LOOP → …</td></tr>
+                </tbody></table></div>
+              </div>
+            </article>
+          </section>
+<section class="hb-sub" id="pmd">
+            <h2 data-hb-copy="play.047">MODES → P-MODE — pattern mode</h2>
+            <p class="lede" data-hb-copy="play.048">What happens when a page finishes playing. This is the bridge between a single loop and the <a href="song.html#song">SONG</a> arranger.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_pmd" width="640" height="320" role="img" aria-label="PMOD"></canvas>
+              </div>
+              <table class="opt-table">
+                <thead><tr><th>Mode</th><th>What playback does</th><th>Best for</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>OFF</strong></td><td>Advances through the pattern pages</td><td>A→B→C sequences</td></tr>
+                  <tr><td><strong>ON</strong></td><td>Loops the selected edit page</td><td>Locked loops and live tweaking</td></tr>
+                  <tr><td><strong>SONG</strong></td><td>Follows the SONG arranger chain</td><td>Non-linear set lists, repeats, bridges</td></tr>
+                  <tr><td><strong>NEXT</strong></td><td data-hb-copy="play.059">Starts the visible page, finishes it even if you browse away, then starts whichever page is visible at the boundary</td><td>Live transitions on a cue</td></tr>
+                </tbody>
+              </table>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>OFF → ON → SONG → NEXT</td><td>Choice survives reboot.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+            <div class="hb-tip" data-hb-copy="play.063">For the page layout and page-strip display, see <a href="#pages">Understanding pattern pages</a>.</div>
+          </section>
+<section class="hb-sub" id="loop">
+            <h2 data-hb-copy="play.064">MODES → LOOP — pattern loop length</h2>
+            <p class="lede" data-hb-copy="play.065">Set the number of pattern pages played before the loop wraps. OFF follows the populated pattern length.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_loop" width="640" height="320" role="img" aria-label="LOOP"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>OFF</strong> or <strong>1–8 pages</strong></td><td data-hb-copy="play.067">OFF follows the populated pattern length; a number forces that many pages before playback wraps.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+          </section>
+<section class="hb-sub" id="vmod">
+            <h2 data-hb-copy="play.068">MODES → V-MODE — voice loops</h2>
+            <p class="lede" data-hb-copy="play.069">Each voice loops on its own pages. Pitches of that voice, on any row, stay with it.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_vmod" width="640" height="320" role="img" aria-label="VMOD"></canvas>
+              </div>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td><strong>OFF</strong> / <strong>ON</strong></td><td>Choice survives reboot.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+            <p data-hb-copy="play.072">A voice’s length is the highest page that holds any of its notes. Empty voices do not stretch the cycle. The pattern runs as long as the longest voice. On each pass, a voice plays its own page in the same column, then wraps. Repeats such as 1/2 and 1/4 count that voice’s wraps.</p>
+            <p data-hb-copy="play.073">While V-MODE is on, FLOW, LOOP, and pattern-mode page lock leave playback and the page dots alone. Song mode is unchanged.</p>
+            <p data-hb-copy="play.074">On the grid, encoder&nbsp;2 (CONTROL&nbsp;= PAGE) steps only the pages that contain the current voice. A voice with no notes still uses the full page range, so the first notes can be painted. Changing voice jumps to that voice’s page. Encoder&nbsp;4 does not change pages while voice mode is playing.</p>
+            <p data-hb-copy="play.075">Page dots: white marks pages that contain the voice under encoder&nbsp;1. Green and yellow follow that voice’s loop page and the page you are editing.</p>
+            <div class="hb-tip" data-hb-copy="play.076"><strong>PAINT lock:</strong> while <a href="apps.html#img">APPS → PAINT</a> is on, V-MODE is forced off and the MODES → V-MODE control snaps back to OFF.</div>
+          </section><section class="hb-sub" id="child"><h2>CHILD — simplified play</h2><p data-hb-copy="modes.child">Turn encoder 3 to switch CHILD on or off. With CHILD on, editing stays on page 1, synth voices are muted, and filter, velocity and subpattern screens are blocked. To open the menu, touch 2 and then touch 1 within two seconds.</p>
+<article class="hb-device"><div class="hb-led-wrap hb-display-image"><canvas class="led-matrix" data-scene="et_chld" width="640" height="320" role="img" aria-label="MODES CHILD OFF"></canvas></div></article></section><section class="hb-sub" id="pages"><h2>Understanding pattern pages</h2><p data-hb-copy="modes.pages">A pattern has 256 steps. On the current panel these form eight pages of 32 steps; a legacy panel shows sixteen pages of 16 steps. The <a href="matrix.html#row16">page strip</a> shows their content. Use <a href="#pmd">P-MODE</a> for page progression and <a href="#loop">LOOP</a> for the number of pages in the loop. The optional <a href="apps.html#song">SONG app</a> supplies an arrangement when you need a specific page order.</p></section></section><nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="midi.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">MIDI</span></a><a class="hb-pager__link hb-pager__link--next" href="etc.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">ETC</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>

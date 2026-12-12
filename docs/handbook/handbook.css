@@ -2746,3 +2746,11 @@ html[data-matrix-width="32"] canvas.led-matrix { max-width: 100%; }
 .hb-layout-legacy { font-size: .85em; margin-top: .5rem; }
 .hb-layout-legacy summary { cursor: pointer; }
 .hb-layout-legacy button { margin-top: .4rem; }
+
+/* Chapters follow the instrument's root menu; supporting guides remain separate. */
+.hb-menu-kicker { color:var(--text-muted);font-family:var(--font-tech);font-size:.72rem;letter-spacing:.1em;margin:0 0 .6rem; }
+.hb-chapter-contents { padding:1rem 1.25rem;margin:1.5rem 0 2rem;border:1px solid var(--panel-edge);border-radius:8px; }
+.hb-chapter-contents ul { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem 1.5rem;list-style:none;padding:0;margin:0; }
+.hb-chapter-contents li { margin:0;font-size:.86rem;line-height:1.5; }
+.hb-menu-directory { line-height:2; }
+@media (max-width:640px) { .hb-chapter-contents ul { grid-template-columns:1fr; } }

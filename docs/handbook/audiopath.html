@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Audio path</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -50,7 +48,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="samples">
@@ -68,15 +66,15 @@
                 <tr><td>Filter mixer</td><td><span class="ap-code">filtermixerN</span></td><td>Open cuts: in3=1 (dry), other inputs=0. HCUT uses in0 (LP); LCUT uses in2 (HP). Smooth 32-step crossfade.</td></tr>
                 <tr><td>Reverb send</td><td><span class="ap-code">freeverb1,2,4,6–8</span></td><td>Room 0–1 from RVRB; damping 0.01–0.42. RVRB 0 bypasses and clears delay tanks. <strong>No freeverb on 3 or 5.</strong></td></tr>
                 <tr><td>Wet / dry</td><td><span class="ap-code">freeverbmixerN</span></td><td>in0 wet 0 → 0.54; in3 dry 1.0 → 0.88 (send, not a hard crossfade). Off: wet 0, dry 1.</td></tr>
-                <tr><td>Delay</td><td><span class="ap-code">voiceDelay[]</span></td><td>One <span class="ap-code">AudioEffectDelayExternal</span> per sound voice (1–8, 11, 13, 14). ~1.3&nbsp;s PSRAM line. DLAY 0 = bypass; N = N/32 of a beat. Follows BPM.</td></tr>
-                <tr><td>Bank mix</td><td><span class="ap-code">mixer1</span> (ch1–4), <span class="ap-code">mixer2</span> (ch5–8)</td><td>Every input <span class="ap-code">MIX_BUS_HEADROOM</span> = 1.0 × <a href="menus.html#vol">VOL → GAIN</a> (1–4 or 5–8) × ALL. Float summing and lookahead peak limiting protect all four inputs per bank.</td></tr>
+                <tr><td>Delay</td><td><span class="ap-code">voiceDelay[]</span></td><td>One <span class="ap-code">AudioEffectDelayExternal</span> per sound voice (1–8, 11, 13, 14). ~1.3&nbsp;s PSRAM line. DLAY OFF = bypass; musical whole-note fractions such as 1/4, 1/8 and 1/24 follow BPM. Long settings use the longest division that fits the buffer.</td></tr>
+                <tr><td>Bank mix</td><td><span class="ap-code">mixer1</span> (ch1–4), <span class="ap-code">mixer2</span> (ch5–8)</td><td>Every input <span class="ap-code">MIX_BUS_HEADROOM</span> = 1.0 × <a href="menus.html#vol">VOLUME → GAIN</a> (1–4 or 5–8) × ALL. Float summing and lookahead peak limiting protect all four inputs per bank.</td></tr>
               </tbody>
             </table>
             <p data-hb-copy="audiopath.067"><span class="ap-code">mixer1</span> inputs: 0 = ch1 verb mix, 1 = ch2 verb mix, 2 = ch3 dry filter, 3 = ch4 verb mix. <span class="ap-code">mixer2</span>: 0 = ch5 dry filter, 1–3 = ch6–8 verb mixes.</p>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="ch11">
@@ -96,7 +94,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="ch1314">
@@ -106,7 +104,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="sum">
@@ -136,17 +134,17 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="preview">
             <h2 data-hb-copy="audiopath.137">Preview (sample browser)</h2>
             <div class="ap-graph" data-ap-graph="preview"></div>
-            <p data-hb-copy="audiopath.138"><a href="menus.html#vol">VOL → PREV</a> spans 0–100, with its own codec-style gain taper, independent of MAIN. The RAM preview path is 25% hotter to match SD playback. MAIN uses a digital gain taper while the headphone amp remains full. <strong>VOL → DRV adds 0–6 dB</strong> to the main output route before limiting; default 0 adds no drive. LOUT controls the separate codec line-output level.</p>
+            <p data-hb-copy="audiopath.138"><a href="menus.html#vol">VOLUME → PREVIEW</a> spans 0–100, with its own codec-style gain taper, independent of MAIN. The RAM preview path is 25% hotter to match SD playback. MAIN uses a digital gain taper while the headphone amp remains full. <strong>VOLUME → DRIVE adds 0–6 dB</strong> to the main output route before limiting; default 0 adds no drive. LINE-OUT controls the separate codec line-output level.</p>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="input">
@@ -156,7 +154,7 @@
               <thead><tr><th>Mode</th><th><span class="ap-code">mixer_end</span> in3</th><th>Notes</th></tr></thead>
               <tbody>
                 <tr><td>Idle play</td><td>0</td><td>Input not in the mix.</td></tr>
-                <tr><td>REC monitor</td><td>0 … (1.0 × 0.50) = 0 … 0.50</td><td>Mic: map MIC 0–63. Line: map L-IN 0–15. VOL→SPKR on → monitor 0, and speaker amp off while capturing (acoustic feedback).</td></tr>
+                <tr><td>REC monitor</td><td>0 … (1.0 × 0.50) = 0 … 0.50</td><td>Mic: map MIC 0–63. Line: map LINE-IN 0–15. VOLUME→SPEAKER on → monitor 0, and speaker amp off while capturing (acoustic feedback).</td></tr>
                 <tr><td>Preview cursor on row 1</td><td>1.0</td><td>Direct pass-through; codec mic/line gain still applies.</td></tr>
               </tbody>
             </table>
@@ -164,12 +162,12 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="output">
             <h2 data-hb-copy="audiopath.150">Stereo out and codec</h2>
-            <p data-hb-copy="audiopath.151">Choose <a href="menus.html#adv">ETC → ADV → 2-CH</a> with encoder 3. Left and right below mean the physical headphone/line and USB audio channels. Their historical firmware bus names are reversed; the cables have no interest in the names.</p>
+            <p data-hb-copy="audiopath.151">Choose <a href="menus.html#adv">PREFS → ADVANCED → 2-CH</a> with encoder 3. Left and right below mean the physical headphone/line and USB audio channels. Their historical firmware bus names are reversed; the cables have no interest in the names.</p>
             <table class="opt-table">
               <thead><tr><th>Mode</th><th>Physical left</th><th>Physical right</th></tr></thead>
               <tbody>
@@ -179,23 +177,23 @@
                 <tr><td>CH</td><td>Voices assigned L or LR</td><td>Voices assigned R or LR</td></tr>
               </tbody>
             </table>
-            <p data-hb-copy="audiopath.173">L+R taps <span class="ap-code">mixer1</span> (voices 1–4) to physical right and <span class="ap-code">mixer2</span> (5–8) to physical left, and mutes <span class="ap-code">mixer_end</span> on both sides — synths 11/13/14 and input monitor drop out of that mode. Stereo input 3 is reserved for BACK playback. <a href="menus.html#vol">VOL → GAIN</a> 1–4 / 5–8 / ALL still apply because they live on mixer1/2; SYN does not in L+R.</p>
-            <p data-hb-copy="audiopath.ch"><strong>CH — configurable channel routing:</strong> open <strong>ETC → ADV → 2-CH</strong> and turn encoder 3 to the fourth mode, <strong>CH</strong>. Encoder 1 selects voice <strong>1–8, 11, 13 or 14</strong>; encoder 2 assigns it to <strong>L</strong>, <strong>R</strong> or <strong>LR</strong> (both). The screen shows the channel in yellow and its destination in blue (SC in red). The initial mapping sends 1–3 left and the remaining voices right. Assignments are independent: for example, 1/5/13 can be left while all other voices are right. The channel selected under <strong>MIDI → TRIG</strong> also offers <strong>SC</strong> (sidechain only): its notes generate the J27 sidechain pulse without starting audio, and any existing effects tail is silenced on both outputs. Every other channel keeps its own audio and L/R/LR assignment. Other channels offer only L/R/LR. Moving TRIG to another channel restores the previous channel’s saved audio route. Per-voice effects and VOL → GAIN remain active. Headphones, line output and USB audio use the same assignments. Input monitoring and normal preview are excluded in CH; USBP can still enable preview on USB in SMP. BACK retains its dedicated stereo playback.</p>
-            <div class="hb-tip" data-hb-copy="audiopath.sc-example"><strong>Silent kick, audible music:</strong> set MIDI → TRIG to voice 1, select CH in 2-CH, select voice 1 with encoder 1 and SC with encoder 2. Sequenced kick notes now pulse <a href="https://inside.toern.live/#J27" target="_blank" rel="noopener">J27 SIDEC-5V</a> without kick audio. Voices 2–8, 11, 13 and 14 keep playing through their own routes. Select L, R or LR to hear voice 1 again. SC applies only in CH mode; choosing global 2-CH OFF restores the normal centred mix.</div>
+            <p data-hb-copy="audiopath.173">L+R taps <span class="ap-code">mixer1</span> (voices 1–4) to physical right and <span class="ap-code">mixer2</span> (5–8) to physical left, and mutes <span class="ap-code">mixer_end</span> on both sides — synths 11/13/14 and input monitor drop out of that mode. Stereo input 3 is reserved for MP3-PLAY playback. <a href="menus.html#vol">VOLUME → GAIN</a> 1–4 / 5–8 / ALL still apply because they live on mixer1/2; SYN does not in L+R.</p>
+            <p data-hb-copy="audiopath.ch"><strong>CH — configurable channel routing:</strong> open <strong>PREFS → ADVANCED → 2-CH</strong> and turn encoder 3 to the fourth mode, <strong>CH</strong>. Encoder 1 selects voice <strong>1–8, 11, 13 or 14</strong>; encoder 2 assigns it to <strong>L</strong>, <strong>R</strong> or <strong>LR</strong> (both). The screen shows the channel in yellow and its destination in blue (SC in red). The initial mapping sends 1–3 left and the remaining voices right. Assignments are independent: for example, 1/5/13 can be left while all other voices are right. The channel selected under <strong>MIDI → SIDE-CH</strong> also offers <strong>SC</strong> (sidechain only): its notes generate the J27 sidechain pulse without starting audio, and any existing effects tail is silenced on both outputs. Every other channel keeps its own audio and L/R/LR assignment. Other channels offer only L/R/LR. Moving SIDE-CH to another channel restores the previous channel’s saved audio route. Per-voice effects and VOLUME → GAIN remain active. Headphones, line output and USB audio use the same assignments. Input monitoring and normal preview are excluded in CH; USB-PREV can still enable preview on USB in SMP. MP3-PLAY retains its dedicated stereo playback.</p>
+            <div class="hb-tip" data-hb-copy="audiopath.sc-example"><strong>Silent kick, audible music:</strong> set MIDI → SIDE-CH to voice 1, select CH in 2-CH, select voice 1 with encoder 1 and SC with encoder 2. Sequenced kick notes now pulse <a href="https://inside.toern.live/#J27" target="_blank" rel="noopener">J27 SIDEC-5V</a> without kick audio. Voices 2–8, 11, 13 and 14 keep playing through their own routes. Select L, R or LR to hear voice 1 again. SC applies only in CH mode; choosing global 2-CH OFF restores the normal centred mix.</div>
             <p>Assignments survive mode changes and reboots. EEPROM and SD settings-backup writes wait until playback and recording are quiet; after changing routes during playback, stop and allow the settings save before powering off. Old backups without routing information use the default split.</p>
             <div class="ap-graph" data-ap-graph="stereo"></div>
             <table class="opt-table">
               <thead><tr><th>Codec</th><th>Control</th><th>Range</th></tr></thead>
               <tbody>
-                <tr><td>Headphone</td><td><span class="ap-code">headphoneVolumeLinear()</span></td><td>VOL MAIN 0–100; 0 = silence, codec-style digital taper; headphone amp remains full</td></tr>
+                <tr><td>Headphone</td><td><span class="ap-code">headphoneVolumeLinear()</span></td><td>VOLUME MAIN 0–100; 0 = silence, codec-style digital taper; headphone amp remains full</td></tr>
                 <tr><td>Line out</td><td><span class="ap-code">lineOutLevel</span></td><td>Display 1–19 maps to codec 31–13 (higher codec value = quieter). Default codec 13 = displayed 19.</td></tr>
-                <tr><td>HFC</td><td>Graphic EQ treble only</td><td>0 = DAP off. 10–250 step 10, then 256 → treble gain 0 … −1.0. Auto-volume / surround / bass enhance off.</td></tr>
+                <tr><td>HF-CUT</td><td>Graphic EQ treble only</td><td>0 = DAP off. 10–250 step 10, then 256 → treble gain 0 … −1.0. Auto-volume / surround / bass enhance off.</td></tr>
               </tbody>
             </table>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="empty">
@@ -210,13 +208,12 @@
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="record.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Record</span></a>
-        </nav>
-      </div>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="sound.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Sound design</span></a><a class="hb-pager__link hb-pager__link--next" href="note-detail.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Note detail</span></a></nav></div>
       <script src="handbook-audiopath.js"></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

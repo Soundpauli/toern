@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Sound design</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -28,7 +26,7 @@
           <h2 class="handbook-page__title" data-hb-copy="sound.001">Sound design</h2>
           <p class="handbook-page__summary" data-hb-copy="sound.002">Voices have different signal paths. Samples and synths have envelopes, filtering, delay and effects, with reverb available only on selected voices. This chapter walks each stage and the voice-specific filter pages where you control them.</p>
 
-          <p>New notes, default auditions and initial TOUCHY hits use velocity 127. Existing patterns and incoming MIDI keep their own velocities. Resetting all sound pages shows a blue checkmark for 800 ms, then returns to the filter page.</p>
+          <p>New notes, default auditions and initial KITTY hits use velocity 127. Existing patterns and incoming MIDI keep their own velocities. Resetting all sound pages shows a blue checkmark for 800 ms, then returns to the filter page.</p>
           <section class="hb-sub" id="signal-chain">
             <h2 data-hb-copy="sound.003">The signal chain</h2>
             <p class="lede" data-hb-copy="sound.004">A sample voice broadly follows this path. Reverb is available on voices 1, 2, 4 and 6–8 and the poly synth; voices 3, 5, 13 and 14 do not have a reverb send.</p>
@@ -51,7 +49,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="presets">
@@ -62,7 +60,7 @@
 
           <section class="hb-sub" id="filter">
             <h2 data-hb-copy="sound.006">The filter pages</h2>
-            <p class="lede" data-hb-copy="sound.007">Enter from the grid with the <strong>both-touch</strong> gesture, <strong>right pad first</strong>. (Left-first on sample voices opens the <a href="samples.html#set-wav">sample browser</a> instead.) Each filter page is a vertical mixer strip split into four encoder columns. Turn an encoder to edit; short-press to assign that parameter as the <strong>fast-filter</strong> default (encoder&nbsp;3 from draw mode will recall it). Encoder&nbsp;3 long press is play/pause so you can audition without leaving the editor. Pages cycle with a tap on touch&nbsp;2.</p>
+            <p class="lede" data-hb-copy="sound.007">Enter from the grid with the <strong>both-touch</strong> gesture, <strong>right pad first</strong>. (Left-first on sample voices opens the <a href="sample.html#set-wav">sample browser</a> instead.) Each filter page is a vertical mixer strip split into four encoder columns. Turn an encoder to edit; short-press to assign that parameter as the <strong>fast-filter</strong> default (encoder&nbsp;3 from draw mode will recall it). Encoder&nbsp;3 long press is play/pause so you can audition without leaving the editor. Pages cycle with a tap on touch&nbsp;2.</p>
 
             <div class="hb-tip" data-hb-copy="sound.008"><strong>How each filter page is drawn:</strong> at rest the matrix shows four narrow vertical sliders with a <strong>single letter</strong> printed next to each one — that is all the space the grid has. The moment you start turning an encoder, the device replaces those tiny letters with the parameter's <strong>full 4-letter name</strong> spelled out across the lower rows, in the colour of the parameter you are changing. Release the encoder and it falls back to the resting letters.</div>
 
@@ -127,12 +125,12 @@
             </article>
 
             <h3 class="hb-subsection-heading" data-hb-copy="sound.053">Page 3 — sample voices: DLAY · VOLUME</h3>
-            <p data-hb-copy="sound.054">Voices 1–8 have a fourth filter page with <strong>DLAY</strong> and <strong>VOLUME</strong> sliders. Real delay tap (<span class="ap-code">AudioEffectDelayExternal</span> in PSRAM), not reverb. 0 is off; each step is N/32 of a beat (1, 2, 4, 8, 16, 32 land on even divisions; 3, 5, 6… stay in between). 32 is one beat, not a fixed 1.2&nbsp;s. Follows BPM. Feedback recirculates the tap; dry stays up. Synth voices 11, 13, and 14 have the same control on CRF (encoder 4).</p>
+            <p data-hb-copy="sound.054">Voices 1–8 expose DLAY beside VOLUME. The delay uses musical whole-note fractions, <strong>OFF, 1/128, 1/96, 3/256, 1/64, 1/48, 3/128, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4</strong>, and follows BPM. The stored 0–32 control remains: zero is OFF; pairs of positive positions share a time division while feedback still changes across all 32 positions. At slow tempos the selection uses the longest division that fits the buffer, so the label matches the actual tap. Dry stays up. Synths 11/13/14 expose the same delay on CRF, encoder 4.</p>
 
             <div class="hb-led-wrap hb-display-image"><canvas class="led-matrix" data-scene="filter_sample_dv" width="640" height="320" role="img" aria-label="Sample filter page 3: D delay and V volume at neutral gain"></canvas></div>
             <p><strong>V — VOLUME</strong> is available only on sample voices 1–8, beside D on encoder 2. Its center value <strong>0</strong> is normal gain (1×); <strong>−16</strong> is fully silent (0×), and <strong>+16</strong> doubles gain (2×). It scales that voice’s complete effects output independently of fader velocity and channel volume. Resetting this page returns V to 0. The setting is saved with the pattern; older patterns open at neutral gain.</p>
 
-            <h3 class="hb-subsection-heading" data-hb-copy="sound.055">Page 1 — synth voices: CUT · RES · FLT · DLAY</h3>
+            <p>ADSR readouts show time units and sustain percent beside the active fader. When space is too narrow, the value temporarily uses the headline band; long millisecond values may use a compact seconds label. The active bar remains unobscured, and its parameter name returns after the interaction timeout.</p><h3 class="hb-subsection-heading" data-hb-copy="sound.055">Page 1 — synth voices: CUT · RES · FLT · DLAY</h3>
             <article class="hb-device">
               <div class="hb-led-row">
                 <div>
@@ -156,7 +154,7 @@
                   <tr><td><strong>C</strong></td><td>CUT</td><td data-hb-copy="sound.062">Filter cutoff. Voice 11: poly ladder. Voices 13/14: the SVF (tied to HCUT).</td><td>0–32</td></tr>
                   <tr><td><strong>R</strong></td><td>RES</td><td>Filter resonance around the cutoff.</td><td>0–32</td></tr>
                   <tr><td><strong>F</strong></td><td>FLT</td><td>Filter amount. Voice 11: ladder filter-envelope depth. Voices 13/14: SVF octaveControl.</td><td>0–32</td></tr>
-                  <tr><td><strong>D</strong></td><td>DLAY</td><td>Per-voice delay tap (same as sample page 3).</td><td>0 = off, N = N/32 beat (16 = ½, 32 = 1)</td></tr>
+                  <tr><td><strong>D</strong></td><td>DLAY</td><td>Per-voice delay tap (same as sample page 3).</td><td>OFF or tempo divisions such as 1/4, 1/8 and 1/24</td></tr>
                 </tbody>
               </table>
             </article>
@@ -210,9 +208,9 @@
               </div>
               <div class="hb-adsr" aria-label="ADSR envelope shape">
                 <svg viewBox="0 0 320 110" role="img" aria-label="ADSR envelope diagram">
-                  <line x1="20" y1="100" x2="300" y2="100" stroke="#71717a" stroke-width="1"/>
-                  <line x1="20" y1="100" x2="20" y2="10" stroke="#71717a" stroke-width="1"/>
-                  <polyline points="20,100 60,15 110,55 220,55 280,100" fill="none" stroke="#2563eb" stroke-width="2"/>
+                  <line x1="20" y1="100" x2="300" y2="100" stroke="#71717a" stroke-width="1"></line>
+                  <line x1="20" y1="100" x2="20" y2="10" stroke="#71717a" stroke-width="1"></line>
+                  <polyline points="20,100 60,15 110,55 220,55 280,100" fill="none" stroke="#2563eb" stroke-width="2"></polyline>
                   <text x="38" y="105" font-size="10" fill="#71717a">A</text>
                   <text x="80" y="105" font-size="10" fill="#71717a">D</text>
                   <text x="160" y="105" font-size="10" fill="#71717a">S (hold)</text>
@@ -228,7 +226,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="adsr">
@@ -242,7 +240,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="effects">
@@ -260,7 +258,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="fast-filter">
@@ -271,7 +269,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="synths">
@@ -296,7 +294,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="tuning">
@@ -312,23 +310,22 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="reset-defaults">
             <h2 data-hb-copy="sound.145">Resetting a voice</h2>
-            <p data-hb-copy="sound.146">From the filter editor of any channel, <strong>encoder&nbsp;4 long press</strong> resets envelopes, filters, and synth data for that channel only. Note data in the grid stays intact — only the tone snaps back to factory curves. To reset the whole project's sound layer (every voice), use <a href="menus.html#rset">ETC → RSET → EFX</a>; that one is destructive across the board.</p>
+            <p data-hb-copy="sound.146">From the filter editor of any channel, <strong>encoder&nbsp;4 long press</strong> resets envelopes, filters, and synth data for that channel only. Note data in the grid stays intact — only the tone snaps back to factory curves. To reset the whole project's sound layer (every voice), use <a href="menus.html#rset">ETC → RESET → EFX</a>; that one is destructive across the board.</p>
             <div class="hb-warn" data-hb-copy="sound.147"><strong>EFX reset is global.</strong> Patterns and sample assignments survive, but every filter, envelope, synth, and octave helper goes to defaults across all 16 channels.</div>
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="audiopath.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Audio path</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="advanced-sequencing.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Advanced sequencing</span></a><a class="hb-pager__link hb-pager__link--next" href="audiopath.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Audio path</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

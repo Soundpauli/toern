@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Hardware</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -30,7 +28,7 @@
 
           <p class="hb-tip">Earlier enclosure reference: connector positions and jack sizes in this photograph are revision-specific. For revJ, use the interactive board below.</p>
           <figure class="hb-figure hb-figure--full" id="device-map">
-            <img src="annotated.png" alt="Annotated TŒRN overview: encoders, touch pads, matrix voice rows, and all ports labelled" width="2480" height="1392" loading="eager" />
+            <img src="annotated.png" alt="Annotated TŒRN overview: encoders, touch pads, matrix voice rows, and all ports labelled" width="2480" height="1392" loading="eager">
           </figure>
 
           <section class="hb-sub" id="board-explorer">
@@ -45,40 +43,40 @@
 
             <div class="hb-portmap" aria-label="Annotated device map">
               <figure class="hb-portmap__photo">
-                <img src="topview.jpg" alt="TŒRN top-down photo of the device" loading="lazy" />
+                <img src="topview.jpg" alt="TŒRN top-down photo of the device" loading="lazy">
                 <figcaption data-hb-copy="hardware.005">Earlier enclosure, shown for orientation. Port positions and exposed touch pads vary by panel revision; the revJ explorer below identifies board connectors.</figcaption>
               </figure>
               <svg viewBox="-90 0 780 800" role="img" aria-label="Hardware port map" class="hb-portmap__svg">
                 <defs>
                   <linearGradient id="encRgb" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#2eb9ff"/>
-                    <stop offset="35%" stop-color="#34c759"/>
-                    <stop offset="65%" stop-color="#ffcc00"/>
-                    <stop offset="100%" stop-color="#ff3b30"/>
+                    <stop offset="0%" stop-color="#2eb9ff"></stop>
+                    <stop offset="35%" stop-color="#34c759"></stop>
+                    <stop offset="65%" stop-color="#ffcc00"></stop>
+                    <stop offset="100%" stop-color="#ff3b30"></stop>
                   </linearGradient>
                 </defs>
                 <!-- Chassis (portrait, 3:4 aspect ratio) -->
-                <rect x="60" y="40" width="480" height="640" fill="#0a0a0e" stroke="#2a2a32" stroke-width="2"/>
+                <rect x="60" y="40" width="480" height="640" fill="#0a0a0e" stroke="#2a2a32" stroke-width="2"></rect>
                 <!-- Matrix area -->
-                <rect data-hb-matrix-area x="100" y="180" width="400" height="200" fill="#111114" stroke="#252530" stroke-width="2"/>
+                <rect data-hb-matrix-area="" x="100" y="180" width="400" height="200" fill="#111114" stroke="#252530" stroke-width="2"></rect>
                 <text x="300" y="285" fill="#5a5a68" font-family="system-ui, sans-serif" font-size="18" text-anchor="middle">RGB LED grid</text>
                 <!-- Touch 1 / Touch 2 — circular pads between matrix and encoders -->
-                <circle cx="165" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"/>
+                <circle cx="165" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
                 <text x="165" y="506" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">1</text>
                 <text x="165" y="528" fill="#8a8a98" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">L</text>
-                <circle cx="435" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"/>
+                <circle cx="435" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
                 <text x="435" y="506" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">2</text>
                 <text x="435" y="528" fill="#8a8a98" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">R</text>
 
                 <!-- Encoders: 15% tighter spacing, centered on chassis; centers at 147, 249, 351, 453 -->
                 <g>
-                  <circle cx="147" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"/>
+                  <circle cx="147" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
                   <text x="147" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">1</text>
-                  <circle cx="249" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"/>
+                  <circle cx="249" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
                   <text x="249" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">2</text>
-                  <circle cx="351" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"/>
+                  <circle cx="351" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
                   <text x="351" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">3</text>
-                  <circle cx="453" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"/>
+                  <circle cx="453" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
                   <text x="453" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">4</text>
                 </g>
 
@@ -90,18 +88,18 @@
                 <text x="445" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">K</text>
                 <g>
                   <!-- G · Internal mic capsule -->
-                  <circle cx="115" cy="660" r="9" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="115" cy="660" r="3" fill="#3a3a4a"/>
+                  <circle cx="115" cy="660" r="9" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="115" cy="660" r="3" fill="#3a3a4a"></circle>
                   <!-- H · Micro SD slot -->
-                  <rect x="178" y="652" width="34" height="16" fill="#202028" stroke="#3a3a4a"/>
+                  <rect x="178" y="652" width="34" height="16" fill="#202028" stroke="#3a3a4a"></rect>
                   <!-- I · Mic in 6.35 mm jack -->
-                  <circle cx="275" cy="660" r="11" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="275" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"/>
+                  <circle cx="275" cy="660" r="11" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="275" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
                   <!-- J · Line in 6.35 mm jack -->
-                  <circle cx="355" cy="660" r="11" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="355" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"/>
+                  <circle cx="355" cy="660" r="11" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="355" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
                   <!-- K · Touch 3 — circular pad -->
-                  <circle cx="445" cy="660" r="15" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"/>
+                  <circle cx="445" cy="660" r="15" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
                   <text x="445" y="664" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">3</text>
                 </g>
                 <text x="115" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Internal mic</text>
@@ -114,25 +112,25 @@
 
                 <!-- A–C: lower left edge; glyphs on chassis, labels outside (black text) -->
                 <g>
-                  <rect x="62" y="516" width="16" height="14" fill="#202028" stroke="#3a3a4a"/>
-                  
-                  <rect x="66" y="566" width="12" height="14" fill="#202028" stroke="#3a3a4a"/>
-                  
-                  <circle cx="70" cy="616" r="11" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="70" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"/>
-                  
+                  <rect x="62" y="516" width="16" height="14" fill="#202028" stroke="#3a3a4a"></rect>
+
+                  <rect x="66" y="566" width="12" height="14" fill="#202028" stroke="#3a3a4a"></rect>
+
+                  <circle cx="70" cy="616" r="11" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="70" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
+
                 </g>
 
                 <!-- D–F: lower right edge (F→E→D top to bottom); glyphs on chassis, labels outside -->
                 <g>
-                  <rect x="518" y="516" width="18" height="12" fill="#202028" stroke="#3a3a4a"/>
-                  
-                  <circle cx="530" cy="568" r="11" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="530" cy="568" r="4" fill="#0a0a0e" stroke="#3a3a4a"/>
-                  
-                  <circle cx="530" cy="616" r="11" fill="#202028" stroke="#3a3a4a"/>
-                  <circle cx="530" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"/>
-                  
+                  <rect x="518" y="516" width="18" height="12" fill="#202028" stroke="#3a3a4a"></rect>
+
+                  <circle cx="530" cy="568" r="11" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="530" cy="568" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
+
+                  <circle cx="530" cy="616" r="11" fill="#202028" stroke="#3a3a4a"></circle>
+                  <circle cx="530" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
+
                 </g>
               </svg>
               <dl class="hb-portmap__legend">
@@ -152,7 +150,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="controls">
@@ -167,7 +165,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="internals">
@@ -180,25 +178,24 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
 
 
 
-          <hr />
+          <hr>
 
 
 
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="matrix.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">The matrix</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="first-beat.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Your first beat in 1 min</span></a><a class="hb-pager__link hb-pager__link--next" href="matrix.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">The matrix</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

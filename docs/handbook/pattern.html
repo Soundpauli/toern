@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — PATTERN</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap">
+        <section class="handbook-page" id="page-pattern">
+          <p class="hb-menu-kicker">MENU / PATTERN</p><h2 class="handbook-page__title" data-hb-copy="files.001">PATTERN</h2>
+          <p class="handbook-page__summary" data-hb-copy="files.002">Load, save and create patterns. A pattern is the musical structure: the notes, page layout and the settings stored with that piece. Start here when you want to keep a performance and return to it later.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#file">PATTERN — pattern slots</a></li><li><a href="#subpatterns">A–H subpatterns</a></li><li><a href="#new">NEW — generate a starting pattern</a></li><li><a href="#confirm">Overwrite, delete and cancel</a></li><li><a href="#sidecar">Settings inside the pattern file</a></li><li><a href="#autosave">Autosave — session recovery</a></li><li><a href="#kit-link">How patterns relate to kits</a></li></ul></nav>
+
+          <section class="hb-sub" id="file">
+            <h2 data-hb-copy="files.003">PATTERN — pattern slots</h2>
+            <p class="lede" data-hb-copy="files.004">Open <strong>PATTERN</strong> from the root menu. Each slot is one numbered file on the SD card holding <em>all pages, all voice lanes, every per-step value and every tone setting</em> — effectively the whole session except the sample audio.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="loadsave" width="640" height="320" role="img" aria-label="PATT screen"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="files.005">Existing slot: large green file number and a confident green load icon on row 1.</p>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Load</td><td data-hb-copy="files.007">Reads the file into RAM and immediately becomes the live pattern. The big number turns bright green while it loads; brightness reflects whether the file actually exists. On an empty (dim blue) slot, load opens <a href="#new">NEW</a> instead.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Save</td><td data-hb-copy="files.009">Writes the live pattern into the chosen slot. An occupied destination opens SAVE? / NO; choose YES with encoder 4 and press encoder 4 to overwrite. Empty destinations save immediately.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Load sound settings</td><td data-hb-copy="files.011">Saved sound settings load by default. Turn clockwise to enable sideload and keep the current sounds; a red triangle appears. Turn counterclockwise to load saved sounds again. Sideload resets whenever you select another file or re-enter PATTERN.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Slot number (1–999)</td><td data-hb-copy="files.013">AUTOSAVE loads session recovery and cannot be saved manually. Slots 1–999 hold numbered patterns. The slot colour indicates whether a file exists.</td></tr>
+                  <tr><th>Short</th><td>Back to grid</td><td>Leaves PATTERN without acting on the highlighted slot.</td></tr>
+                </tbody></table></div>
+              </div>
+            </article>
+            <div class="hb-tip" data-hb-copy="files.016"><strong>Read brightness as a status light:</strong> Green identifies an occupied slot; blue identifies an empty slot. A green animated checkmark confirms a successful save; a red animated cross signals a failed operation.</div>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="subpatterns">
+            <h2>A–H subpatterns</h2>
+            <p>Enable <strong>PREFS → SUB-PATT</strong> with encoder 3 (OFF by default), then load a numbered pattern. In <strong>DRAW</strong>, hold <strong>FN</strong> (touch 5 / external button D) and <strong>turn encoder 2</strong> to select A–H. While holding FN, turn <strong>encoder 3</strong> to preview any page of that letter, including empty pages. <strong>The cursor can be on any row; y==16 is not required.</strong></p>
+            <p>Release FN to request the switch. Stopped playback changes after preparation; during playback it waits for the NEXT page boundary. The letter/page overlay stays visible while pending. Green marks notes on the selected page; blue marks an empty page. Every A–H letter remains selectable even when empty. A preview of another letter has a yellow playhead. Sounds and volume levels remain live when changing letters; P-MODE restores the selected letter’s page-specific mutes. Edits stay in memory.</p>
+            <p>Each letter holds up to 256 steps. An explicit PATTERN save includes inactive letters and their pending edits, even if a background save was in progress. PATTERN saves and deletes the numbered A–H family; its dots extend through the last letter containing notes, including any gaps. A blue <strong>&gt;</strong> marks the loaded family independently of the number being browsed. Autosave remembers the family and active letter. On the card, A is <code>patterns/N/N.txt</code>; B–H use <code>patterns/N/N-B.txt</code> through <code>patterns/N/N-H.txt</code>.</p>
+            <p>On the 32×16 device, the FN subpattern selector keeps its letter/page label on the left and shows the same colored overview on the right: A at the top, H at the bottom, pages increasing left to right. Bright dots contain notes and dim dots are empty. White blinking marks the current cell; blue blinking marks the preview or queued choice. Saved letters fill in through background reads, even without a connected Launchpad. On Launchpad SESSION, each A–H row keeps its own color. Pages containing notes use full brightness; empty pages use the lowest visible RGB values in the same color and can still be selected. The current cell blinks white against its normal background; a queued cell blinks blue against its normal background.</p>
+            <p><strong>Launchpad page copy:</strong> hold <strong>Stop/Solo/Mute</strong> and press a letter/page pad. This snapshots the currently playing page (or the edit page while stopped) into that destination. Other destination pages stay intact. The copy does not select or launch the destination. Both source and destination pads briefly blink yellow after the copy completes. Release Stop/Solo/Mute after copying; a plain tap still toggles mute-all. The &gt; arrow only navigates. Copied notes stay in RAM until the usual paused background save or an explicit PATTERN save.</p>
+          </section>
+
+          <section class="hb-sub" id="new">
+            <h2 data-hb-copy="files.017">NEW — generate a starting pattern</h2>
+            <p class="lede" data-hb-copy="files.018">NEW is the first entry in PATTERN. Select it and press load (encoder&nbsp;1) to open the pattern generator. You can also reach it from an empty (dim blue) slot. It does not <em>load</em> a store; it <em>invents</em> notes with the same scale-aware generator as single-mode randomize, then parks the result in RAM.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="newfile" width="640" height="320" role="img" aria-label="NEW pattern"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="files.019">NEW dialog with a genre selected; cyan title, pink length bar when not BLNK.</p>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody>
+                  <tr><th>Short</th><td>Abort</td><td>Back to PATTERN without changing the live pattern.</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--2 hb-enc-card--empty"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Length in pages</td><td data-hb-copy="files.023">1–16 when a genre is selected. Disabled for <strong>BLNK</strong> (blank means blank — no length bar).</td></tr>
+                </tbody></table></div>
+                <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
+                  <tr><th>Turn</th><td>Genre</td><td data-hb-copy="files.025"><strong>BLNK</strong>, <strong>TECH</strong>, <strong>HIPH</strong>, <strong>DNB</strong>, <strong>HOUS</strong>, <strong>DEEP</strong>, <strong>AMBT</strong> — the short labels the matrix actually prints.</td></tr>
+                  <tr><th>Short</th><td>Generate &amp; load</td><td data-hb-copy="files.027">Runs the generator and drops you on the grid with the new pattern live.</td></tr>
+                </tbody></table></div>
+              </div>
+            </article>
+            <p data-hb-copy="files.028">Same genre + length still rolls differently each time. Save keepers via <a href="#file">PATTERN</a> before you invent again.</p>
+            <div class="hb-warn" data-hb-copy="files.029"><strong>NEW overwrites the current pattern in RAM.</strong> Genre templates may also nudge BPM and related state — save first if the old idea still matters.</div>
+          </section>
+
+
+          <hr>
+
+
+          <p>PATTERN and KIT operations show an animated load/save arrow, percentage and progress bar. A green animated check confirms success; a red X means failure. Pausing shows a white check after autosave completes.</p>
+          <section class="hb-sub" id="confirm">
+            <h2>Overwrite, delete and cancel</h2>
+            <p>Saving over an existing PATTERN or KIT opens <strong>SAVE? / NO</strong>. In PATTERN or KIT, <strong>FN + encoder 2</strong> opens <strong>DEL? / NO</strong> for the selected number. In SMP, <strong>FN + encoder 3</strong> deletes the selected WAV; folders cannot be deleted here.</p>
+            <p>Turn <strong>encoder 4</strong> to choose blue NO or green YES, then press encoder 4. Encoder 2 does not confirm. NO or <strong>touch 2</strong> cancels, shows a blue neutral face, and restores the browser selection. On the external panel, button D is FN and button B cancels. Deleting another pattern leaves live notes alone; deleting the loaded pattern clears its notes.</p>
+            <p>AUTOSAVE is load-only in PATTERN. It is printed in full, on two lines on a narrow panel. Saving an empty grid keeps a valid empty pattern file.</p>
+          </section><hr>
+          <section class="hb-sub" id="sidecar">
+            <h2 data-hb-copy="files.030">Settings inside the pattern file</h2>
+            <p data-hb-copy="files.031">A numbered pattern lives under <code>patterns/</code> as <code>patterns/42/42.txt</code> (companions <code>patterns/42/42-B.txt</code> … <code>H</code>). Despite the extension, it is not editable text. It contains all pages, per-step values, sound settings, mutes and the 64-slot page arrangement. There is no separate <code>.dat</code> file or sidecar.</p>
+            <p data-hb-copy="files.032">By default, loading a pattern restores its samples, effects, envelope and synth settings, and voice volumes. Sideload keeps the current sounds in memory and in the audio engine instead; notes, BPM, mutes and arrangement still load. Turn encoder&nbsp;3 clockwise to enable sideload (red triangle), or counterclockwise to disable it. Each selected file and browser visit starts with sideload OFF. Saving always includes current sound settings; startup recovery restores the complete saved session.</p>
+            <p data-hb-copy="files.033">The pattern does not contain sample audio. Keep the matching kit and any custom samples on the card.</p>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="autosave">
+            <h2 data-hb-copy="files.034">Autosave — session recovery</h2>
+            <p data-hb-copy="files.035">Pausing playback and successful sample loads request a save to <code>patterns/autosaved.txt</code>. Successful autosaves have a five-second cooldown, so closely spaced actions may not create another checkpoint. Autosave does not overwrite the numbered PATTERN slot.</p>
+            <p data-hb-copy="files.036">At boot, the firmware loads that recovery file. Saves use a temporary file for their destination (<code>patterns/autosaved.txt.tmp</code> or <code>patterns/42/42.txt.tmp</code>) and retain the previous generation as <code>.bak</code>. A valid destination takes priority; if it is missing or unreadable, a complete temporary file or backup can be recovered for that same destination. The old shared <code>pattern.tmp</code> is not automatically loaded because it does not identify its target slot.</p>
+            <p data-hb-copy="files.037"><a href="menus.html#rset">ETC → RESET → ASAV</a> removes the recovery file and its transaction files. FULL resets the session and writes an empty recovery file. Saving an empty grid writes an empty pattern file. To delete a numbered pattern and its recovery files, select it, hold FN and press encoder 2, then confirm DEL? with encoder 4. Autosave still preserves an empty session.</p>
+            <div class="hb-warn" data-hb-copy="files.038"><strong>Save, then switch off.</strong> The physical power switch does not perform an automatic shutdown save. Save important work to a numbered PATTERN slot; a power loss after the latest checkpoint loses later edits.</div>
+          </section>
+
+
+          <hr>
+
+
+          <section class="hb-sub" id="kit-link">
+            <h2 data-hb-copy="files.039">How patterns relate to kits</h2>
+            <p data-hb-copy="files.040">PATTERN saves notes and sound settings; KIT saves the sample audio used by voices 1–8. Save both when you have replaced or recorded samples and want to recreate the session. Loading a pattern does not reload its samples.</p>
+            <p data-hb-copy="files.041">To recall an idea, load its matching KIT, then its PATTERN and enable applying sound settings. To remix it, load another kit before loading the pattern. Keep a note of which kit belongs to each numbered pattern.</p>
+          </section>
+        </section>
+
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="controls.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Controls</span></a><a class="hb-pager__link hb-pager__link--next" href="kit.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">KIT</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>

@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Advanced Sequencing</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -41,7 +39,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="mutes">
@@ -60,11 +58,11 @@
               <li><strong>Encoder&nbsp;1</strong> — reverse the current sample (channels&nbsp;1–8)</li>
             </ul>
             <p data-hb-copy="advanced-sequencing.012">On the page row, encoder&nbsp;2 short is <a href="#note-shift">note-shift</a> (single mode) — not mute. Step onto a voice row first if you want the overlay.</p>
-            <p data-hb-copy="advanced-sequencing.013">R-mode’s temporary full mute (encoder&nbsp;1 on a voice row) is a different path — see <a href="sequencing.html#r-mode">Sequencing → R mode</a> and <a href="play.html#mute">SETT → MUTE</a> for the custom unmute set.</p>
+            <p data-hb-copy="advanced-sequencing.013">R-mode’s temporary full mute (encoder&nbsp;1 on a voice row) is a different path — see <a href="sequencing.html#r-mode">Sequencing → R mode</a> and <a href="prefs.html#mute">PREFS → MUTE</a> for the custom unmute set.</p>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="note-shift">
@@ -95,14 +93,14 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="swap">
-            <h2>SETT → SWAP — exchange voice notes</h2>
+            <h2>PREFS → SWAP — exchange voice notes</h2>
             <p>Encoders&nbsp;2 and 3 choose the two voices. Hold and turn either encoder to transpose notes leaving that side by −8…+8 octaves. Encoder&nbsp;4 applies the exchange across the complete pattern; encoder&nbsp;1 exits. Sound settings stay with their voices.</p>
           </section>
-          <hr />
+          <hr>
           <section class="hb-sub" id="copy-paste">
             <h2 data-hb-copy="advanced-sequencing.028">Copy &amp; paste</h2>
             <p class="lede" data-hb-copy="advanced-sequencing.029">On the <a href="pages-more.html#page-row">page row</a>, encoder&nbsp;4 short is copy / paste. <strong>Draw</strong> copies the whole edit page (all voices); <strong>single</strong> copies only the focused voice (you can paste onto a different voice after changing focus).</p>
@@ -126,12 +124,12 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="auto-extend">
             <h2 data-hb-copy="advanced-sequencing.035">Companion &amp; auto-fill</h2>
-            <div class="hb-tip" data-hb-copy="advanced-sequencing.036"><strong>Generate from any row:</strong> in DRAW or SINGLE, hold <strong>FN</strong> (touch&nbsp;5 / external button D), then long-press encoder&nbsp;2 (<code>0200</code>). Row&nbsp;16 and SETT → SUBP are not required. SINGLE rewrites the focused voice on the edit page. DRAW preserves populated voices and adds complementary parts to selected empty voices.</div>
+            <div class="hb-tip" data-hb-copy="advanced-sequencing.036"><strong>Generate from any row:</strong> in DRAW or SINGLE, hold <strong>FN</strong> (touch&nbsp;5 / external button D), then long-press encoder&nbsp;2 (<code>0200</code>). Row&nbsp;16 and PREFS → SUB-PATT are not required. SINGLE rewrites the focused voice on the edit page. DRAW preserves populated voices and adds complementary parts to selected empty voices.</div>
             <p data-hb-copy="advanced-sequencing.037">Generation uses the current edit page and leaves other pages unchanged. The companion reads the other voices across the active pattern, weighting this page and its neighbours most strongly. It follows their accents, velocities and tonal centre while using each generated voice’s role:</p>
             <ul>
               <li>1 kick, 2 snare, 3 closed hi-hat, 4 clap, 5 tom</li>
@@ -139,24 +137,23 @@
               <li>11 synth bass, 13 and 14 synth keys</li>
             </ul>
             <p data-hb-copy="advanced-sequencing.041">Rhythm uses a hybrid: kick/snare retain musical anchors, but snare backbeats can move one step early or late and react to kick, clap and ensemble density. Sparse Euclidean candidates give hats, claps and toms varied pulse counts and full 16-step rotations; claps may reinforce a snare or carry an empty backbeat. On a 32-step page, the second half receives a related rotation instead of copying the first half. Every role can land on different pitch rows. Bass reacts to kick, existing bass and harmonic activity while favouring root and fifth. Bass, keys and pads share a page-level key, scale and four-slot chord progression (e.g. minor i–VI–III–VII); sample keys and pads stay monophonic; synth lanes 13+14 form a two-note chord with one tone on each lane. Channels 1–8 never receive stacked chords. Channel 11 is capped at three voices, though its bass role normally generates a single-note line. Note picks weight ~60% current chord tones, ~30% other scale tones and ~10% chromatic passing tones. Tempo still thins embellishments. If every other voice is empty, the companion invents a varied 4/4 starting point rather than replaying one fixed template. Repeat the long press for a fresh interpretation.</p>
-            <div class="hb-warn" data-hb-copy="advanced-sequencing.042"><strong>Generation has one-level undo:</strong> keep FN held and short-press encoder&nbsp;2 to restore the page’s pre-generation notes. Each new generation replaces that snapshot. Page deletion has no undo; save important work under <a href="files.html#file">PATT</a> first.</div>
-            <p data-hb-copy="advanced-sequencing.043">For written multi-page variations, open <a href="generation.html#auto">MODE → AUTO</a>: encoders&nbsp;2/3 choose the orange source range, encoder&nbsp;1 chooses the following green destination pages, and encoder&nbsp;1 short runs generation. For temporary evolving playback, use the separate <a href="generation.html#agen">MODE → AGEN</a> page. The <a href="generation.html">AUTO &amp; AGEN chapter</a> explains both tools and their musical rules.</p>
+            <div class="hb-warn" data-hb-copy="advanced-sequencing.042"><strong>Generation has one-level undo:</strong> keep FN held and short-press encoder&nbsp;2 to restore the page’s pre-generation notes. Each new generation replaces that snapshot. Page deletion has no undo; save important work under <a href="pattern.html#file">PATTERN</a> first.</div>
+            <p data-hb-copy="advanced-sequencing.043">For written multi-page variations, open <a href="generation.html#auto">APPS → AUTOGEN</a>: encoders&nbsp;2/3 choose the orange source range, encoder&nbsp;1 chooses the following green destination pages, and encoder&nbsp;1 short runs generation. For temporary evolving playback, use the separate <a href="generation.html#agen">APPS → AGENT</a> page. The <a href="generation.html">AUTOGEN &amp; AGENT chapter</a> explains both tools and their musical rules.</p>
           </section>
 
           <section class="hb-sub" id="agen">
-            <h2>AGEN — temporary evolving arrangements</h2>
-            <p data-hb-copy="advanced-sequencing.044">Open <strong>MODE → AGEN</strong> and short-press <strong>encoder 4</strong> to toggle a temporary live arrangement. Two working pages develop your motif through Groove, Variation, Break, Build and Drop. Build plays each page once and leads directly to Drop. Turning AGEN off or pausing restores the original note bank and starting automated levels; manual sound changes remain live.</p>
-            <p data-hb-copy="advanced-sequencing.045">See the dedicated <a href="generation.html">AUTO &amp; AGEN chapter</a> for controls, activity icon, chord voicings, pitch compensation, backing-part protection, probabilities and timing mathematics.</p>
+            <h2>AGENT — temporary evolving arrangements</h2>
+            <p data-hb-copy="advanced-sequencing.044">Open <strong>APPS → AGENT</strong> and short-press <strong>encoder 4</strong> to toggle a temporary live arrangement. Two working pages develop your motif through Groove, Variation, Break, Build and Drop. Build plays each page once and leads directly to Drop. Turning AGENT off or pausing restores the original note bank and starting automated levels; manual sound changes remain live.</p>
+            <p data-hb-copy="advanced-sequencing.045">See the dedicated <a href="generation.html">AUTOGEN &amp; AGENT chapter</a> for controls, activity icon, chord voicings, pitch compensation, backing-part protection, probabilities and timing mathematics.</p>
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="generation.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">AUTO &amp; AGEN</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="pages-more.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Pages+More</span></a><a class="hb-pager__link hb-pager__link--next" href="sound.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Sound design</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

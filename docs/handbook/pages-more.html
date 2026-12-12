@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Pages+More</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -30,7 +28,7 @@
 
           <section class="hb-sub" id="page-row">
             <h2 data-hb-copy="pages-more.003">The page row</h2>
-            <p class="lede" data-hb-copy="pages-more.004">The <strong>top strip</strong> is the <strong>page row</strong> (row&nbsp;16, <code>y==16</code>). It shows your <span data-hb-pages>8</span> pattern pages and provides page copy/paste, deletion and single-mode note-shift. FN generation and A–H subpattern selection also work from voice rows.</p>
+            <p class="lede" data-hb-copy="pages-more.004">The <strong>top strip</strong> is the <strong>page row</strong> (row&nbsp;16, <code>y==16</code>). It shows your <span data-hb-pages="">8</span> pattern pages and provides page copy/paste, deletion and single-mode note-shift. FN generation and A–H subpattern selection also work from voice rows.</p>
 
             <div class="hb-warn" data-hb-copy="pages-more.005"><strong>Cursor scope:</strong> copy/paste, encoder&nbsp;1 page deletion and single-mode note-shift below use row&nbsp;16. <strong>FN + encoder&nbsp;2 long</strong> generates and <strong>FN + encoder&nbsp;2 short</strong> undoes from any DRAW/SINGLE row. The encoder&nbsp;1 + 4 long clear chord also works from a voice row.</div>
 
@@ -61,17 +59,17 @@
             <ol>
               <li data-hb-copy="pages-more.023">Move the cursor onto the <strong>page row</strong> (row&nbsp;16) so the hint strip lights up.</li>
               <li data-hb-copy="pages-more.024">Turn encoder&nbsp;4 until the cursor sits on the page LED you want gone (a dark-blue “has notes” slot).</li>
-              <li data-hb-copy="pages-more.025"><strong>Unpaint</strong> that cell with <strong>encoder&nbsp;1</strong> in <a href="play.html#draw">DRAW = L+R</a> (the erase hand) — press enc&nbsp;1 on that strip LED.</li>
+              <li data-hb-copy="pages-more.025"><strong>Unpaint</strong> that cell with <strong>encoder&nbsp;1</strong> in <a href="prefs.html#draw">DRAW = L+R</a> (the erase hand) — press enc&nbsp;1 on that strip LED.</li>
             </ol>
             <p>What gets wiped:</p>
             <ul>
-              <li data-hb-copy="pages-more.027"><strong>Draw mode</strong> — every voice on that page (all triggers for those <span data-hb-steps>32</span> steps).</li>
+              <li data-hb-copy="pages-more.027"><strong>Draw mode</strong> — every voice on that page (all triggers for those <span data-hb-steps="">32</span> steps).</li>
               <li data-hb-copy="pages-more.028"><strong>Single mode</strong> — only the <em>focused</em> voice on that page (other lanes keep their notes; the page LED stays “has notes” until every voice is empty).</li>
             </ul>
             <p data-hb-copy="pages-more.029">When the page is fully empty, its strip LED drops to <strong>very dark red</strong>. Playback range (<code>lastPage</code>) updates so trailing empty pages fall out of the walk.</p>
             <div class="hb-tip" data-hb-copy="pages-more.030"><strong>R mode:</strong> encoder&nbsp;4 on the page strip is <a href="advanced-sequencing.html#copy-paste">copy / paste</a>, not erase. Flip to L+R (or use the clear-page gestures below) when you want to wipe a page from the strip.</div>
-            <div class="hb-warn" data-hb-copy="pages-more.031"><strong>No undo.</strong> Unpainting a page strip slot is immediate. Save to <a href="files.html#file">PATT</a> first if you might want that page back.</div>
-            <div class="hb-tip" data-hb-copy="pages-more.032"><strong>Encoder&nbsp;1 short on the page row does nothing</strong>, except cancel an armed copy. Encoder&nbsp;1 long (<code>2000</code>) deletes the edit page: all voices in DRAW, the focused voice in SINGLE. Generate with <strong>FN + encoder&nbsp;2 long</strong> and undo with <strong>FN + encoder&nbsp;2 short</strong>; both work from any cursor row, with SUBP on or off.</div>
+            <div class="hb-warn" data-hb-copy="pages-more.031"><strong>No undo.</strong> Unpainting a page strip slot is immediate. Save to <a href="pattern.html#file">PATTERN</a> first if you might want that page back.</div>
+            <div class="hb-tip" data-hb-copy="pages-more.032"><strong>Encoder&nbsp;1 short on the page row does nothing</strong>, except cancel an armed copy. Encoder&nbsp;1 long (<code>2000</code>) deletes the edit page: all voices in DRAW, the focused voice in SINGLE. Generate with <strong>FN + encoder&nbsp;2 long</strong> and undo with <strong>FN + encoder&nbsp;2 short</strong>; both work from any cursor row, with SUB-PATT on or off.</div>
 
             <h3 class="hb-subsection-heading" data-hb-copy="pages-more.033">Hint colours — read the strip</h3>
             <p data-hb-copy="pages-more.034">Row&nbsp;1 of the matrix carries four small colour cues, one above each encoder. The encoder rings mirror the same colours. Memorise these states:</p>
@@ -101,7 +99,7 @@
                   <tr><th>Long + enc&nbsp;4 long</th><td>Clear edit page</td><td>Same wipe, and it also works from a voice row.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2 · off</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>Page or volume</td><td>Same as elsewhere: <a href="play.html#ctrl">SETT → CTRL</a> = PAGE or VOL.</td></tr>
+                  <tr><th>Turn</th><td>Page or volume</td><td>Same as elsewhere: <a href="prefs.html#ctrl">PREFS → CONTROL</a> = PAGE or VOLUME.</td></tr>
                   <tr><th>Short</th><td>—</td><td>Mute overlay needs a <em>voice</em> row (y≠16). Note-shift needs single mode.</td></tr>
                   <tr><th>Long + FN</th><td>Random page</td><td>Hold <strong>FN</strong> (touch&nbsp;5) and long-press: writes a multi-voice page. Single mode rewrites only the focused voice. While FN is held, this encoder’s hint and ring turn pink.</td></tr>
                 </tbody></table></div>
@@ -145,17 +143,16 @@
               </div>
             </article>
 
-            <div class="hb-warn" data-hb-copy="pages-more.095"><strong>FN generation has one-level undo:</strong> short-press encoder&nbsp;2 while holding FN to restore the last pre-generation page. Clearing or deleting a page has no undo; save important work under <a href="files.html#file">PATT</a> first.</div>
+            <div class="hb-warn" data-hb-copy="pages-more.095"><strong>FN generation has one-level undo:</strong> short-press encoder&nbsp;2 while holding FN to restore the last pre-generation page. Clearing or deleting a page has no undo; save important work under <a href="pattern.html#file">PATTERN</a> first.</div>
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="advanced-sequencing.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Advanced Sequencing</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="sequencing.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">Sequencing</span></a><a class="hb-pager__link hb-pager__link--next" href="advanced-sequencing.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Advanced sequencing</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

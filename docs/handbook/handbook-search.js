@@ -1,6 +1,6 @@
 (function () {
   var INDEX_KEY = "hb-search-index-v2-" + (window.HBLanguage ? window.HBLanguage.id : "en");
-  var INDEX_VER = "20261209sets";
+  var INDEX_VER = "20261212chapters";
 
   function pages() {
     return (window.HBHandbook && window.HBHandbook.pages) || [];

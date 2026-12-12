@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Controls</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -55,35 +53,35 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="touch">
             <h2 data-hb-copy="controls.010">Touch pads</h2>
-            <p data-hb-copy="controls.011">Five touch pads are wired to the firmware. <strong>Touch&nbsp;1 (L)</strong> and <strong>touch&nbsp;2 (R)</strong> sit in the thin strip between the matrix and the encoders, one under each half of the grid. <strong>Touch&nbsp;3</strong> lives on the right bottom edge of the chassis and is dedicated to recording. Touch&nbsp;4 auditions the current voice; touch&nbsp;5 is the momentary <strong>FN</strong> key outside TOUCHY:</p>
+            <p data-hb-copy="controls.011">Five touch pads are wired to the firmware. <strong>Touch&nbsp;1 (L)</strong> and <strong>touch&nbsp;2 (R)</strong> sit in the thin strip between the matrix and the encoders, one under each half of the grid. <strong>Touch&nbsp;3</strong> lives on the right bottom edge of the chassis and is dedicated to recording. Touch&nbsp;4 auditions the current voice; touch&nbsp;5 is the momentary <strong>FN</strong> key outside KITTY:</p>
 
             <table class="opt-table">
               <thead><tr><th>Gesture</th><th>Action</th><th>Where it applies</th></tr></thead>
               <tbody>
                 <tr><td><strong>Tap L from the grid</strong></td><td data-hb-copy="controls.013">Toggles <a href="sequencing.html#single">single mode</a></td><td data-hb-copy="controls.014">Enter on voice 1–8, 11, 13, or 14; row 16 and empty voice rows cannot enter. Exit from anywhere in single.</td></tr>
                 <tr><td><strong>Tap R from the grid</strong></td><td data-hb-copy="controls.016">Opens the menu</td><td data-hb-copy="controls.017">Anywhere in draw, single, paint, unpaint.</td></tr>
-                <tr><td><strong>Tap left-first, both pads together</strong></td><td data-hb-copy="controls.019">Opens the <a href="samples.html#set-wav">sample browser</a> on sample voices 1–8</td><td data-hb-copy="controls.020">Sample channels only.</td></tr>
+                <tr><td><strong>Tap left-first, both pads together</strong></td><td data-hb-copy="controls.019">Opens the <a href="sample.html#set-wav">sample browser</a> on sample voices 1–8</td><td data-hb-copy="controls.020">Sample channels only.</td></tr>
                 <tr><td><strong>Tap right-first, both pads together</strong></td><td data-hb-copy="controls.022">Opens <a href="sound.html#filter">filters</a> on FX-capable channels</td><td data-hb-copy="controls.023">Both sample and synth voices.</td></tr>
                 <tr><td><strong>Touch&nbsp;2 tap inside filters</strong></td><td data-hb-copy="controls.025">Flips to the next filter page</td><td data-hb-copy="controls.026">Inside any filter page.</td></tr>
-                <tr><td><strong>Hold touch&nbsp;5 (FN) + turn encoder&nbsp;1</strong></td><td data-hb-copy="controls.028">Left selects backward sample playback (<strong>&lt;&lt;</strong>); right selects forward playback (<strong>&gt;&gt;</strong>). The normal encoder value stays unchanged.</td><td data-hb-copy="controls.029">All screens outside TOUCHY, on sample voices 1–8. Unavailable during sample capture. In TOUCHY, touch&nbsp;5 plays voice&nbsp;5.</td></tr>
-                <tr><td><strong>Touch&nbsp;4 + 5 / buttons C + D together</strong></td><td>Queues an F/F fill for the current voice, starting on the next page’s first beat. Requests for different voices accumulate and start together; each voice runs its own fill, finishing with a full-velocity hit on the downbeat after two fill pages. A centered <strong>FILL</strong> appears for one second in the requested voice’s color. Release both inputs before requesting another fill. Does not write a grid note.</td><td>During playback, outside TOUCHY and recording. The combination consumes the individual audition/FN actions (record/audition on external buttons).</td></tr>
-                <tr><td><strong>Touch&nbsp;3</strong> (hold / press)</td><td data-hb-copy="controls.031">Recording — hold in the sample browser to enter <a href="record.html#record-mode">record mode</a>; press/hold on the grid for live/fast-rec (see <a href="record.html#live-record">Record → Live recording</a>)</td><td data-hb-copy="controls.032">Sample browser and grid.</td></tr>
-                <tr><td><strong>Hold touch&nbsp;1 while powering on</strong></td><td data-hb-copy="controls.072">Release before 3 seconds and boot continues. At 3 seconds the matrix shows <strong>FULL / OK</strong> and the boot runs <a href="troubleshooting.html#reset">ETC → RSET → FULL</a>, including the sample-card scan. Keep holding to 10 seconds and it shows <strong>RAM / OK</strong> after clearing the EEPROM. Let go during the RAM countdown and the wipe is skipped; FULL still runs.</td><td data-hb-copy="controls.073">Power-on only. Touch&nbsp;2 has no startup hold.</td></tr>
+                <tr><td><strong>Hold touch&nbsp;5 (FN) + turn encoder&nbsp;1</strong></td><td data-hb-copy="controls.028">Left selects backward sample playback (<strong>&lt;&lt;</strong>); right selects forward playback (<strong>&gt;&gt;</strong>). The normal encoder value stays unchanged.</td><td data-hb-copy="controls.029">All screens outside KITTY, on sample voices 1–8. Unavailable during sample capture. In KITTY, touch&nbsp;5 plays voice&nbsp;5.</td></tr>
+                <tr><td><strong>Touch&nbsp;4 + 5 / buttons C + D together</strong></td><td>Queues an F/F fill for the current voice, starting on the next page’s first beat. Requests for different voices accumulate and start together; each voice runs its own fill, finishing with a full-velocity hit on the downbeat after two fill pages. A centered <strong>FILL</strong> appears for one second in the requested voice’s color. Release both inputs before requesting another fill. Does not write a grid note.</td><td>During playback, outside KITTY and recording. The combination consumes the individual audition/FN actions (record/audition on external buttons).</td></tr>
+                <tr><td><strong>Touch&nbsp;3</strong> (hold / press)</td><td data-hb-copy="controls.031">Recording — hold in the sample browser to enter <a href="rec.html#record-mode">record mode</a>; press/hold on the grid for live/fast-rec (see <a href="rec.html#live-record">Record → Live recording</a>)</td><td data-hb-copy="controls.032">Sample browser and grid.</td></tr>
+                <tr><td><strong>Hold touch&nbsp;1 while powering on</strong></td><td data-hb-copy="controls.072">Release before 3 seconds and boot continues. At 3 seconds the matrix shows <strong>FULL / OK</strong> and the boot runs <a href="troubleshooting.html#reset">ETC → RESET → FULL</a>, including the sample-card scan. Keep holding to 10 seconds and it shows <strong>RAM / OK</strong> after clearing the EEPROM. Let go during the RAM countdown and the wipe is skipped; FULL still runs.</td><td data-hb-copy="controls.073">Power-on only. Touch&nbsp;2 has no startup hold.</td></tr>
               </tbody>
             </table>
 
-            <p data-hb-copy="controls.033">FN modifies encoder input while held. In DRAW or SINGLE, <strong>FN + encoder&nbsp;2 long</strong> generates on the current edit page from any cursor row; <strong>FN + encoder&nbsp;2 short</strong> undoes the last generation (one level). DRAW keeps populated voices and adds complementary parts to empty voices; SINGLE rewrites the focused voice. Neither needs SUBP. With <strong>SETT → SUBP = ON</strong>, <strong>FN + encoder&nbsp;2 turn</strong> selects A–H in DRAW; encoder&nbsp;3 previews pages. See <a href="files.html#subpatterns">Subpatterns</a>. Encoder&nbsp;2’s hint and ring turn pink while FN is held.</p>
+            <p data-hb-copy="controls.033">FN modifies encoder input while held. In DRAW or SINGLE, <strong>FN + encoder&nbsp;2 long</strong> generates on the current edit page from any cursor row; <strong>FN + encoder&nbsp;2 short</strong> undoes the last generation (one level). DRAW keeps populated voices and adds complementary parts to empty voices; SINGLE rewrites the focused voice. Neither needs SUB-PATT. With <strong>PREFS → SUB-PATT = ON</strong>, <strong>FN + encoder&nbsp;2 turn</strong> selects A–H in DRAW; encoder&nbsp;3 previews pages. See <a href="pattern.html#subpatterns">Subpatterns</a>. Encoder&nbsp;2’s hint and ring turn pink while FN is held.</p>
 
             <div class="hb-warn" data-hb-copy="controls.034"><strong>Touch sensitivity:</strong> the pads detect skin contact, not pressure. A loose grip on the chassis can register a phantom touch — keep your palms off them while turning encoders.</div>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="transport">
@@ -96,12 +94,12 @@
 
           <section class="hb-sub" id="external-faders">
             <h2>External buttons and faders</h2>
-            <p>External buttons A/B/C map to touch 1/2/3; button D maps to touch 5 (FN). <strong>C + D</strong> still requests a fill; capacitive panels use <strong>touch 4 + 5</strong>. Touch 4 has no separate external button. In TOUCHY, button D plays pad 5.</p>
+            <p>External buttons A/B/C map to touch 1/2/3; button D maps to touch 5 (FN). <strong>C + D</strong> still requests a fill; capacitive panels use <strong>touch 4 + 5</strong>. Touch 4 has no separate external button. In KITTY, button D plays pad 5.</p>
             <p data-hb-copy="controls.neosliders">The optional four NeoSliders control sample voices 1–4. They scale hit velocity independently of channel volume, with bottom mute and top full-level zones. A moved slider shows a short level overlay. Availability depends on fitted hardware; the SIM’s eight browser faders are separate convenience controls.</p>
             <p>In the <a href="https://sim.tyng.app/">browser simulator</a>, all five pads are on the panel and use E, P, period (.), X and M. Hold X + M while playing for a fill. Open <strong>Faders · voices 1–8</strong> for simulated faders; browser sound and timing approximate the hardware.</p>
           </section>
 
-          <hr />
+          <hr>
 
           <section class="hb-sub" id="chords">
             <h2 data-hb-copy="controls.038">Key grid presses</h2>
@@ -110,7 +108,7 @@
             <table class="opt-table">
               <thead><tr><th>Gesture</th><th>What it does</th><th>Where</th></tr></thead>
               <tbody>
-                <tr><td><strong>Encoder 1 press</strong> (cursor on page row, L+R draw)</td><td data-hb-copy="controls.042"><a href="pages-more.html#delete-page">Delete page</a> under the cursor (unpaint → clear that page’s notes)</td><td>Draw mode, page row, <a href="play.html#draw">DRAW = L+R</a>.</td></tr>
+                <tr><td><strong>Encoder 1 press</strong> (cursor on page row, L+R draw)</td><td data-hb-copy="controls.042"><a href="pages-more.html#delete-page">Delete page</a> under the cursor (unpaint → clear that page’s notes)</td><td>Draw mode, page row, <a href="prefs.html#draw">DRAW = L+R</a>.</td></tr>
                 <tr><td><strong>Encoder 1 short</strong> (cursor on page row, single mode)</td><td data-hb-copy="controls.045">Does nothing; cancels an armed copy.</td><td>Single mode, page row (y==16) only.</td></tr>
                 <tr><td><strong>Encoder 1 long</strong> (cursor on page row, single mode)</td><td data-hb-copy="controls.048">Delete the current edit page on the focused voice. No undo.</td><td>Single mode, page row (y==16) only.</td></tr>
                 <tr><td><strong>Encoder 2 short</strong> (cursor on page row, single mode)</td><td data-hb-copy="controls.051">Enter <a href="advanced-sequencing.html#note-shift">note-shift</a></td><td>Single mode, page row (y==16) only.</td></tr>
@@ -126,13 +124,12 @@
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="sequencing.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Sequencing</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="matrix.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">The matrix</span></a><a class="hb-pager__link hb-pager__link--next" href="pattern.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">PATTERN</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — MIDI</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,21 +15,21 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
       <div class="wrap">
         <section class="handbook-page" id="page-midi">
-          <h2 class="handbook-page__title" data-hb-copy="midi.001">MIDI</h2>
-          <p class="handbook-page__summary" data-hb-copy="midi.002">TRS MIDI in/out — note mapping, transport, what you send and receive, whether MIDI overwrites the grid, latency offsets, analog PPQN, analog clock-in, and a selected-voice trigger. Everything under root menu <strong>MIDI</strong>.</p>
+          <p class="hb-menu-kicker">MENU / MIDI</p><h2 class="handbook-page__title" data-hb-copy="midi.001">MIDI</h2>
+          <p class="handbook-page__summary" data-hb-copy="midi.002">Connect the instrument to MIDI notes, transport and clocks. Set note routing separately from timing, then choose which messages to send and receive. Analog clock and sidechain outputs have their own settings below.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#midi-menu">The MIDI submenu</a></li><li><a href="#ch">CHANNEL — note mapping</a></li><li><a href="#tran">TRANSPORT — transport</a></li><li><a href="#send">SEND — what leaves the MIDI out</a></li><li><a href="#rcve">RECEIVE — incoming notes</a></li><li><a href="#clmp">FOLD — incoming pitch range</a></li><li><a href="#sync">SYNC &gt; / &lt; — timing alignment</a></li><li><a href="#cin">PPQN-IN — analog clock in</a></li><li><a href="#ppqn">PPQN-OUT — analog clock out</a></li><li><a href="#side">SIDE-CH — selected-voice trigger output</a></li><li><a href="#wrte">REPLACE — overwrite grid notes</a></li><li><a href="#midi-files">Import a MIDI file through the simulator</a></li><li><a href="#patterns">Common sync scenarios</a></li></ul></nav>
 
           <section class="hb-sub" id="midi-menu">
             <h2 data-hb-copy="midi.003">The MIDI submenu</h2>
             <p data-hb-copy="midi.004">Musical MIDI handlers use the TRS MIDI ports. Although the USB build exposes a MIDI interface, USB note, clock and transport handling is not implemented here; use TRS for those connections. USB audio output is available separately for recording the mix in a computer.</p>
-            <p class="lede" data-hb-copy="midi.005">Ten pages. Encoder&nbsp;4 walks siblings; most values turn on encoder&nbsp;3. Pair with <a href="tempo-midi.html#bpm">BPM → INT/EXT</a> for full master/slave.</p>
+            <p class="lede" data-hb-copy="midi.005">Ten pages. Encoder&nbsp;4 walks siblings; most values turn on encoder&nbsp;3. Pair with <a href="bpm.html#bpm">BPM → INT/EXT</a> for full master/slave.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="mr_midi" width="640" height="320" role="img" aria-label="MIDI root"></canvas>
@@ -41,11 +39,11 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="ch">
-            <h2 data-hb-copy="midi.007">CH — note mapping</h2>
+            <h2 data-hb-copy="midi.007">CHANNEL — note mapping</h2>
             <p class="lede" data-hb-copy="midi.008">How incoming MIDI notes land on voices.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
@@ -71,11 +69,11 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="tran">
-            <h2 data-hb-copy="midi.017">TRAN — transport</h2>
+            <h2 data-hb-copy="midi.017">TRANSPORT — transport</h2>
             <p class="lede">Start / stop / continue messages.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
@@ -94,7 +92,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="send">
@@ -111,16 +109,16 @@
                   <tr><td><strong>BOTH</strong></td><td>Clock + notes.</td></tr>
                 </tbody>
               </table>
-              <div class="hb-tip" data-hb-copy="midi.033">No separate OFF on this page — mute notes via <a href="#rcve">RCVE</a>, or stop being clock master via <a href="tempo-midi.html#bpm">BPM → EXT</a>.</div>
+              <div class="hb-tip" data-hb-copy="midi.033">No separate OFF on this page — mute notes via <a href="#rcve">RECEIVE</a>, or stop being clock master via <a href="bpm.html#bpm">BPM → EXT</a>.</div>
             </article>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="rcve">
-            <h2 data-hb-copy="midi.034">RCVE — incoming notes</h2>
+            <h2 data-hb-copy="midi.034">RECEIVE — incoming notes</h2>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="md_rcve" width="640" height="320" role="img" aria-label="MIDI RCVE"></canvas>
@@ -136,7 +134,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
           <section class="hb-sub" id="clmp">
             <h2 data-hb-copy="midi.039">FOLD — incoming pitch range</h2>
@@ -156,11 +154,11 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="sync">
-            <h2 data-hb-copy="midi.045">SYNC — SYC&gt; / SYC&lt; offsets</h2>
+            <h2 data-hb-copy="midi.045">SYNC &gt; / &lt; — timing alignment</h2>
             <p class="lede" data-hb-copy="midi.046">Millisecond start offsets when two clocked devices flam. Positive values delay the selected path; negative values delay the opposite path. A red <strong>0</strong> means the selected value has no effect in the current clock/transport mode; its saved value is retained. Analog CLOCK-IN uses the receive-side offset to delay the pulse stream without changing its measured tempo.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
@@ -184,15 +182,15 @@
               <tr><td>SYC&lt; −20</td><td>TOERN plays 20 ms later</td><td>No added delay</td></tr>
               <tr><td>Both 0</td><td>No added delay</td><td>No added delay</td></tr>
             </tbody></table>
-            <p>Contributions to the same path add together. MIDI Start is sent immediately; the delay holds back TOERN’s own first sequencer step. Local Play in MIDI EXT waits for the next page downbeat, then applies the receive delay. Stop and incoming MIDI notes are not delayed by SYNC. Orange analog EXT applies the receive-side delay to its incoming pulses, including low-PPQN substeps. Positive SYC&lt; delays TŒRN; negative SYC&gt; contributes to the same receive delay. Negative SYC&lt; cannot advance an external clock and has no effect unless the opposite send path is active. Stop, PQ-I OFF and clock-source changes cancel pending delayed pulses.</p>
+            <p>Contributions to the same path add together. MIDI Start is sent immediately; the delay holds back TOERN’s own first sequencer step. Local Play in MIDI EXT waits for the next page downbeat, then applies the receive delay. Stop and incoming MIDI notes are not delayed by SYNC. Orange analog EXT applies the receive-side delay to its incoming pulses, including low-PPQN substeps. Positive SYC&lt; delays TŒRN; negative SYC&gt; contributes to the same receive delay. Negative SYC&lt; cannot advance an external clock and has no effect unless the opposite send path is active. Stop, PPQN-IN OFF and clock-source changes cancel pending delayed pulses.</p>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="cin">
-            <h2 data-hb-copy="midi.068">PQ-I — analog clock in</h2>
+            <h2 data-hb-copy="midi.068">PPQN-IN — analog clock in</h2>
             <p class="lede" data-hb-copy="midi.069">Config for <strong>CLK-IN (J26)</strong>. With <strong>orange &lt;</strong> EXT on the BPM screen, incoming pulses advance the sequencer. At 4&nbsp;PPQN each pulse is one step, at 24&nbsp;PPQN every sixth pulse is.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
@@ -209,14 +207,14 @@
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
               </div>
-              <p class="hb-device__intro" data-hb-copy="midi.074">Display follows the last encoder you turned. OFF disables input. Rate shows ±PPQN in green/red; hold-off shows white without changing the PQ-I header. The pin-38 interrupt is armed only in orange EXT with PQ-I enabled; INT and MIDI-EXT ignore CLK-IN. Press Play and the sequence starts on the next pulse. At 1 and 2&nbsp;PPQN a pulse covers 4 or 2 steps: the first plays on the pulse, the rest are spaced by the last pulse interval.</p>
+              <p class="hb-device__intro" data-hb-copy="midi.074">Display follows the last encoder you turned. OFF disables input. Rate shows ±PPQN in green/red; hold-off shows white without changing the PPQN-IN header. The pin-38 interrupt is armed only in orange EXT with PPQN-IN enabled; INT and MIDI-EXT ignore CLK-IN. Press Play and the sequence starts on the next pulse. At 1 and 2&nbsp;PPQN a pulse covers 4 or 2 steps: the first plays on the pulse, the rest are spaced by the last pulse interval.</p>
             </article>
           </section>
 
-          <hr />
+          <hr>
 
           <section class="hb-sub" id="ppqn">
-            <h2 data-hb-copy="midi.052">PQ-O — analog clock out</h2>
+            <h2 data-hb-copy="midi.052">PPQN-OUT — analog clock out</h2>
             <p class="lede" data-hb-copy="midi.053">Analog clock on the dedicated 2-pin headers — independent of TRS MIDI. <strong>CLK-OUT (J25)</strong> is 5&nbsp;V. <strong>CLK-IN (J26)</strong> is 3–5&nbsp;V: on the BPM screen, click encoder&nbsp;3 for an <strong>orange &lt;</strong> (analog in) instead of the <strong>red &lt;</strong> (MIDI in). Pulse width 1–50&nbsp;ms (default 12).</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
@@ -235,19 +233,19 @@
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
               </div>
-              <p class="hb-device__intro" data-hb-copy="midi.062">Rate <strong>1</strong> = one pulse per beat; <strong>24</strong> ≈ classic Sync24 density; <strong>32</strong> denser than MIDI’s native 24&nbsp;PPQN. Display follows the last encoder you turned: width, STOP/CONT, or ±rate. This page is <em>output</em> on J25. Incoming analog rate is <a href="#cin">PQ-I</a>.</p>
-              <div class="hb-tip" data-hb-copy="midi.063"><strong>Jacks (rev&nbsp;H silk):</strong> <strong>CLK-OUT(5V)</strong> = J25, <strong>CLK-IN(3–5V)</strong> = J26, <strong>SIDEC-5V</strong> = J27 (see <a href="#side">TRIG</a>). Pin 1 = signal, pin 2 = GND. Incoming analog clock is read on <a href="#cin">PQ-I</a>, not here. Not MIDI DIN and not line-level audio.</div>
+              <p class="hb-device__intro" data-hb-copy="midi.062">Rate <strong>1</strong> = one pulse per beat; <strong>24</strong> ≈ classic Sync24 density; <strong>32</strong> denser than MIDI’s native 24&nbsp;PPQN. Display follows the last encoder you turned: width, STOP/CONT, or ±rate. This page is <em>output</em> on J25. Incoming analog rate is <a href="#cin">PPQN-IN</a>.</p>
+              <div class="hb-tip" data-hb-copy="midi.063"><strong>Jacks (rev&nbsp;H silk):</strong> <strong>CLK-OUT(5V)</strong> = J25, <strong>CLK-IN(3–5V)</strong> = J26, <strong>SIDEC-5V</strong> = J27 (see <a href="#side">TRIGGER</a>). Pin 1 = signal, pin 2 = GND. Incoming analog clock is read on <a href="#cin">PPQN-IN</a>, not here. Not MIDI DIN and not line-level audio.</div>
             </article>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="side">
-            <h2 data-hb-copy="midi.064">TRIG — selected-voice trigger output</h2>
-            <p class="lede" data-hb-copy="midi.065">5&nbsp;V trigger on <strong>SIDEC-5V (J27)</strong> when the selected voice is triggered by the sequencer or a fill. Painting, auditioning and live MIDI do not pulse J27. This is a trigger signal for external equipment, not built-in sidechain compression. Pulse width follows <a href="#ppqn">PQ-O</a>; J27 always uses positive polarity (idle low).</p>
-            <p data-hb-copy="midi.sc">For a silent sidechain source, open <strong>ETC → ADV → 2-CH → CH</strong>, select this TRIG channel with encoder 1, then choose <strong>SC</strong> (sidechain only) with encoder 2. SC generates sequencer/fill trigger pulses without starting audio for this voice, and silences its existing effects tail. All other channels retain their audio and routing. This choice is available only to the current TRIG channel in CH mode. Choose L/R/LR to restore its audio. Moving TRIG to another voice or turning TRIG off restores the previous voice’s saved route. See the <a href="audiopath.html#output">output-mode table and silent-kick example</a>.</p>
+            <h2 data-hb-copy="midi.064">SIDE-CH — selected-voice trigger output</h2>
+            <p class="lede" data-hb-copy="midi.065">5&nbsp;V trigger on <strong>SIDEC-5V (J27)</strong> when the selected voice is triggered by the sequencer or a fill. Painting, auditioning and live MIDI do not pulse J27. This is a trigger signal for external equipment, not built-in sidechain compression. Pulse width follows <a href="#ppqn">PPQN-OUT</a>; J27 always uses positive polarity (idle low).</p>
+            <p data-hb-copy="midi.sc">For a silent sidechain source, open <strong>PREFS → ADVANCED → 2-CH → CH</strong>, select this SIDE-CH channel with encoder 1, then choose <strong>SC</strong> (sidechain only) with encoder 2. SC generates sequencer/fill trigger pulses without starting audio for this voice, and silences its existing effects tail. All other channels retain their audio and routing. This choice is available only to the current SIDE-CH channel in CH mode. Choose L/R/LR to restore its audio. Moving SIDE-CH to another voice or turning SIDE-CH off restores the previous voice’s saved route. See the <a href="audiopath.html#output">output-mode table and silent-kick example</a>.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="md_side" width="640" height="320" role="img" aria-label="MIDI TRIG"></canvas>
@@ -264,10 +262,10 @@
           </section>
 
 
-          <hr />
+          <hr>
 
           <section class="hb-sub" id="wrte">
-            <h2 data-hb-copy="midi.075">OVWR — overwrite grid notes</h2>
+            <h2 data-hb-copy="midi.075">REPLACE — overwrite grid notes</h2>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="md_wrte" width="640" height="320" role="img" aria-label="MIDI OVWR"></canvas>
@@ -279,24 +277,24 @@
                   <tr><td><strong>ON</strong></td><td>Incoming MIDI replaces whatever is already in that cell.</td></tr>
                 </tbody>
               </table>
-              <p class="hb-device__intro" data-hb-copy="midi.080">Live play still sounds. OVWR only affects what gets written while recording in SINGLE. The setting survives reboot.</p>
+              <p class="hb-device__intro" data-hb-copy="midi.080">Live play still sounds. REPLACE only affects what gets written while recording in SINGLE. The setting survives reboot.</p>
             </article>
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="midi-files">
             <h2>Import a MIDI file through the simulator</h2>
             <p>Open the <a href="https://sim.tyng.app/">browser simulator</a> and use MIDI import to choose a file or browse BitMidi. Preview the mapped voices and choose the song’s start page. Long songs split into A–E, up to 1,280 steps (40 pages with a 32-column panel). Each letter still holds 256 steps.</p>
-            <p>On the device, load the destination numbered pattern and enable <strong>SETT → SUBP</strong>. Use <strong>SEND TO DEVICE</strong> in the MIDI import panel. Multi-letter transfer stops playback, replaces A–E in the loaded family, clears unused trailing letters and selects A afterwards. It sends notes and tempo; use matching samples and synth settings on the device. Switch letters manually with <strong>FN + encoder 2 turn</strong> in DRAW.</p>
+            <p>On the device, load the destination numbered pattern and enable <strong>PREFS → SUB-PATT</strong>. Use <strong>SEND TO DEVICE</strong> in the MIDI import panel. Multi-letter transfer stops playback, replaces A–E in the loaded family, clears unused trailing letters and selects A afterwards. It sends notes and tempo; use matching samples and synth settings on the device. Switch letters manually with <strong>FN + encoder 2 turn</strong> in DRAW.</p>
           </section>
 
           <section class="hb-sub" id="patterns">
             <h2 data-hb-copy="midi.081">Common sync scenarios</h2>
             <table class="opt-table">
-              <thead><tr><th>Scenario</th><th>BPM</th><th>TRAN</th><th>SEND</th><th>RCVE</th></tr></thead>
+              <thead><tr><th>Scenario</th><th>BPM</th><th>TRANSPORT</th><th>SEND</th><th>RECEIVE</th></tr></thead>
               <tbody>
                 <tr><td><span class="hb-brand">TŒRN</span> solo</td><td>INT</td><td>OFF</td><td>CLCK*</td><td>OFF</td></tr>
                 <tr><td>Master → drum machine</td><td>INT</td><td>SEND</td><td>CLCK</td><td>OFF</td></tr>
@@ -309,13 +307,12 @@
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="song.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Song</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="rec.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">REC</span></a><a class="hb-pager__link hb-pager__link--next" href="modes.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">MODES</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

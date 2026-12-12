@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — handbook</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body hb-body--home">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -33,42 +31,41 @@
                 <span class="hb-cover__flip"></span>
               </h1>
             </div>
-            <div class="hb-cover__matrix"><canvas class="led-matrix" data-scene="boot_cover" data-decoration width="640" height="320" role="img" aria-label="Startup animation: two moving curves and the colour-changing TŒRN logo."></canvas></div>
+            <div class="hb-cover__matrix"><canvas class="led-matrix" data-scene="boot_cover" data-decoration="" width="640" height="320" role="img" aria-label="Startup animation: two moving curves and the colour-changing TŒRN logo."></canvas></div>
           </div>
-          <div class="hb-cover__bottom"><span>TŒRN</span><span><span data-hb-size>32 × 16</span><br />Firmware v3.04</span></div>
+          <div class="hb-cover__bottom"><span>TŒRN</span><span><span data-hb-size="">32 × 16</span><br>Firmware v3.10</span></div>
         </header>
-        <script src="handbook-cover.js?v=20261016o" defer></script>
+        <script src="handbook-cover.js?v=20261016o" defer=""></script>
         <section class="hb-sub hb-welcome-top" id="what-it-is">
           <aside class="hb-sticky" id="handbook-version">
-            <p data-hb-copy="index.001"><strong>Firmware v3.04.</strong> Updated 5 December 2026 against the current firmware source. The main examples follow the 32×16 panel; 16×16 remains an explicitly legacy layout.</p>
+            <p data-hb-copy="index.001"><strong>Firmware v3.10.</strong> Updated 12 December 2026. Each main-menu entry now has its own chapter. Examples follow the 32×16 panel; choose Legacy panel for a 16×16 unit.</p>
             <p data-hb-copy="index.002">Questions about an order: <a href="mailto:info@toern.live">info@toern.live</a>. If a page and the unit disagree, <a href="https://github.com/Soundpauli/toern/issues" rel="noopener" target="_blank">an issue on GitHub</a> helps the next revision.</p>
           </aside>
-          <p class="lede" data-hb-copy="index.003"><span class="hb-brand">TŒRN</span> is a sampler and step sequencer. The RGB LED grid is the display: time runs left-to-right across each row, voice lanes stack upward, and four rotary encoders on the edge let you draw, sculpt and arrange. Samples live on a Micro&nbsp;SD card; a built-in three-voice synth and two mono synths cover melodic work; eight sample lanes carry drums and one-shots; everything can be recorded right from the device.</p>
+          <p class="lede" data-hb-copy="index.003"><span class="hb-brand">TŒRN</span> is a sampler and step sequencer. The RGB LED grid is the display: time runs left-to-right across each row, voice lanes stack upward, and four rotary encoders on the edge let you draw, sculpt and arrange. Samples live on a Micro&nbsp;SD card; a built-in three-voice synth and two mono synths cover melodic work; eight sample lanes carry drums and one-shots; everything can be recorded right from the device.</p><p class="hb-tip"><strong>Firmware v3.10:</strong> default apps are AGENT, KITTY, NOVATION and REMOTE. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN are opt-in. See <a href="apps.html#apps">APPS</a> and <a href="apps.html#remote">MAIN/CONTROLLER setup</a>. Musical delay divisions and ADSR value placement are explained in <a href="sound.html#filter">Sound</a>.</p>
           <p data-hb-copy="index.004">This handbook is the path after your <span class="hb-brand">TŒRN</span> arrives. If you like, use the <a href="https://sim.tyng.app/" target="_blank" rel="noopener">simulator</a> beforehand to get to know the device. Start with <a href="first-beat.html">Your first beat in 1 minute</a>, then read onward — each chapter builds on the one before. Power is USB-C. Card setup is in the <a href="sd-card.html">SD card chapter</a>. Power users can jump to the <a href="reference.html">screen index</a> or the <a href="menus.html">menu map</a>.</p>
-        <p data-hb-copy="index.current">Updated for firmware <strong>v3.04</strong>, 5 December 2026. Examples use the current <strong>32×16 panel: 32 steps per page, eight pages per 256-step pattern</strong>. Older 16×16 units remain supported through the sidebar’s Legacy panel choice; their pages contain 16 steps. Check your panel revision before following connector photographs.</p></section>
+        <p data-hb-copy="index.current">This edition follows <strong>v3.10</strong>. A current 32×16 panel has 32 steps per page and eight pages per 256-step pattern. Legacy 16×16 units have 16 steps per page.</p></section>
 
 
-        <hr />
+        <hr>
 
 
         <section class="hb-sub" id="how-to-read">
           <h2 data-hb-copy="index.005">How this handbook is organised</h2>
-          <p data-hb-copy="index.006">Three groups in the sidebar follow the same arc a new owner walks through:</p>
+          <p data-hb-copy="index.006">Read the getting-started chapters first, or use Main menu to jump straight to the label you see on the instrument. Supporting guides explain complete workflows.</p>
           <ul>
-            <li data-hb-copy="index.007"><strong>Get started</strong> — a one-minute first beat, then anatomy of the device (hardware, matrix layout, control surface). Read these first.</li>
-            <li data-hb-copy="index.008"><strong>Compose</strong> — actually making music: sequencing, pages, advanced tools, <a href="generation.html">AUTO &amp; AGEN</a>, samples, sound design, the <a href="audiopath.html">audio path</a>, recording, and per-step note detail.</li>
-            <li data-hb-copy="index.009"><strong>Operate</strong> — running the box as an instrument or studio member: tempo and MIDI, song mode and saving, the full menu, plus a flat <a href="reference.html">screen index</a> and <a href="troubleshooting.html">troubleshooting</a>.</li>
+            <li data-hb-copy="index.007"><strong>Get started</strong> — first beat, hardware, matrix and controls.</li>
+            <li data-hb-copy="index.008"><strong>Main menu</strong> — PATTERN, KIT, SAMPLE, BPM, VOLUME, PREFS, REC, MIDI, MODES, ETC and APPS, in the same order as the instrument.</li>
+            <li data-hb-copy="index.009"><strong>Supporting guides</strong> — composition techniques, detailed app guides, storage, the menu map, screen index and troubleshooting.</li>
           </ul>
           <p data-hb-copy="index.010">Every chapter shows the matrix display where it applies. Encoder behaviour is given in four-column tables (one card per knob); destructive or sneaky gestures get a callout. Cross-links point to the menu map and screen index whenever a feature has a menu page of its own.</p>
-        </section>
+        <p class="hb-menu-directory"><a href="pattern.html">PATTERN</a> · <a href="kit.html">KIT</a> · <a href="sample.html">SAMPLE</a> · <a href="bpm.html">BPM</a> · <a href="volume.html">VOLUME</a> · <a href="prefs.html">PREFS</a> · <a href="rec.html">REC</a> · <a href="midi.html">MIDI</a> · <a href="modes.html">MODES</a> · <a href="etc.html">ETC</a> · <a href="apps.html">APPS</a></p></section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="first-beat.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Your first beat in 1 min</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link hb-pager__link--next" href="first-beat.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Your first beat in 1 min</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

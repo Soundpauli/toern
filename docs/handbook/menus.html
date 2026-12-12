@@ -1,14 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TŒRN — Menu map</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d" />
-  <link rel="stylesheet" href="handbook.css?v=20261204release" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -17,9 +15,9 @@
   <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
   <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
   <script src="handbook-layout.js?v=20261204release"></script>
-  <script src="handbook-language.js?v=20261209sets"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
   <script src="handbook-icons.js"></script>
-  <script src="handbook-nav.js?v=20261109agen"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
 
   <div class="hb-main">
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
@@ -37,7 +35,7 @@
               </div>
               <div class="hb-enc-grid">
                 <div class="hb-enc-card hb-enc--1"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody>
-                  <tr><th>Short</th><td>Exit submenu / back to grid</td><td>Exception: <strong>AUTO</strong> uses encoder 1 short to run one-shot generation.</td></tr>
+                  <tr><th>Short</th><td>Exit submenu / back to grid</td><td>Exception: <strong>AUTOGEN</strong> uses encoder 1 short to run one-shot generation.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
                   <tr><th>Turn</th><td>Value adjust on subpages</td><td>Volumes, enums, spans.</td></tr>
@@ -54,7 +52,7 @@
           </section>
 
 
-          <hr />
+          <hr>
 
 
           <section class="hb-sub" id="tree">
@@ -69,13 +67,13 @@
               </div>
               <div class="tree-legend__row">
                 <span class="tree-legend__swatch tree-legend__swatch--blue" aria-hidden="true"></span>
-                <span class="node" style="background:#1f2937">PATT</span>
+                <span class="node" style="background:#1f2937">PATTERN</span>
                 <span><strong>Blue tint</strong> = depth&nbsp;1 — a root-menu family you enter with encoder&nbsp;4. On the device these are the coloured dots on row&nbsp;16.</span>
               </div>
               <div class="tree-legend__row">
                 <span class="tree-legend__swatch tree-legend__swatch--red" aria-hidden="true"></span>
                 <span class="node" style="background:#1d4ed8">MAIN</span>
-                <span><strong>Red tint</strong> = depth&nbsp;2 — a leaf inside a family (VOL, SETT, REC, MIDI, MODE, ETC). Blue badge, warmer row: you are one click deeper.</span>
+                <span><strong>Red tint</strong> = depth&nbsp;2 — a leaf inside a family (VOLUME, PREFS, REC, MIDI, MODES, ETC). Blue badge, warmer row: you are one click deeper.</span>
               </div>
               <p class="how" style="margin:0.35rem 0 0" data-hb-copy="menus.008">The colours are a handbook nesting cue — not the device’s voice palette. On hardware, submenu text re-colours to match its parent family so you always know which world you are inside.</p>
             </div>
@@ -84,12 +82,12 @@
               <ul class="menu-tree">
                 <li>
                   <span class="node">MENU</span>
-                  <span class="desc" data-hb-copy="menus.009">Tap touch&nbsp;2 (the right pad) from the grid. Playback keeps running — the menu is a translucent overlay, not a pause button. Encoder&nbsp;4 spins the ten family dots on row&nbsp;16; short-press enters. Tap touch&nbsp;2 to return to the grid. Re-open within five seconds and you land on the last family; wait longer and you start on PATT again (the firmware’s polite “where were we?”).</span>
+                  <span class="desc" data-hb-copy="menus.009">Tap touch&nbsp;2 (the right pad) from the grid. Playback keeps running — the menu is a translucent overlay, not a pause button. Encoder&nbsp;4 spins the eleven family dots on row&nbsp;16; short-press enters. Tap touch&nbsp;2 to return to the grid. Re-open within five seconds and you land on the last family; wait longer and you start on PATTERN again (the firmware’s polite “where were we?”).</span>
                   <ul>
 
                     <li id="file">
-                      <a href="files.html#file"><span class="node">PATT</span></a>
-                      <span class="desc" data-hb-copy="menus.010">A pattern stores all <span data-hb-pages>8</span> pages, note values, tone settings and kit identity. <strong>Sample audio is separate</strong>: load the matching KIT to restore its PCM. PATT does not reload the kit’s samples.</span> pages, every voice, every per-step value, every tone knob — everything except which sample KIT is loaded.</span>
+                      <a href="pattern.html#file"><span class="node">PATTERN</span></a>
+                      <span class="desc" data-hb-copy="menus.010">A pattern stores all <span data-hb-pages="">8</span> pages, note values, tone settings and kit identity. <strong>Sample audio is separate</strong>: load the matching KIT to restore its PCM. PATTERN does not reload the kit’s samples.</span> pages, every voice, every per-step value, every tone knob — everything except which sample KIT is loaded.
                       <span class="sub">
                         <ul class="sub-opts">
                           <li><strong>Enc&nbsp;1 short</strong> — load the selected entry</li>
@@ -99,15 +97,15 @@
                           <li><strong>Enc&nbsp;4 short</strong> — back to the grid</li>
                         </ul>
                       </span>
-                      <span class="how" data-hb-copy="menus.011">The first entry in PATT is <a href="files.html#new">NEW</a>, the pattern generator. Empty (blue) slots also open NEW when loaded. Save first if the current RAM pattern still matters.</span>
+                      <span class="how" data-hb-copy="menus.011">The first entry in PATTERN is <a href="pattern.html#new">NEW</a>, the pattern generator. Empty (blue) slots also open NEW when loaded. Save first if the current RAM pattern still matters.</span>
                       <ul>
                         <li id="new-menu">
-                          <a href="files.html#new"><span class="node">NEW</span></a>
-                          <span class="desc" data-hb-copy="menus.012">Genre pattern generator — the first PATT entry, also available from an empty slot. Seeds a fresh pattern into RAM, then drops you on the grid.</span>
+                          <a href="pattern.html#new"><span class="node">NEW</span></a>
+                          <span class="desc" data-hb-copy="menus.012">Genre pattern generator — the first PATTERN entry, also available from an empty slot. Seeds a fresh pattern into RAM, then drops you on the grid.</span>
                           <span class="sub">
                             <ul class="sub-opts">
-                              <li><strong>Enc&nbsp;1 short</strong> — abort back to PATT</li>
-                              <li><strong>Enc&nbsp;3 turn</strong> — length <strong>1–<span data-hb-pages>8</span></strong> pages (disabled for BLNK — blank is blank)</li>
+                              <li><strong>Enc&nbsp;1 short</strong> — abort back to PATTERN</li>
+                              <li><strong>Enc&nbsp;3 turn</strong> — length <strong>1–<span data-hb-pages="">8</span></strong> pages (disabled for BLNK — blank is blank)</li>
                               <li><strong>Enc&nbsp;4 turn</strong> — genre: <strong>BLNK</strong> (wipe clean), <strong>TECH</strong>, <strong>HIPH</strong>, <strong>DNB</strong>, <strong>HOUS</strong>, <strong>DEEP</strong>, <strong>AMBT</strong></li>
                               <li><strong>Enc&nbsp;4 short</strong> — generate &amp; load</li>
                             </ul>
@@ -118,7 +116,7 @@
                     </li>
 
                     <li id="pack">
-                      <a href="sample-packs.html#pack"><span class="node">KIT</span></a>
+                      <a href="kit.html#pack"><span class="node">KIT</span></a>
                       <span class="desc" data-hb-copy="menus.014">Which numbered folder of WAVs fills sample voices 1–8. Synths 11 / 13 / 14 ignore this; rows 9, 10, 12 stay empty forever (by design, not by bug).</span>
                       <span class="sub">
                         <ul class="sub-opts">
@@ -131,8 +129,8 @@
                     </li>
 
                     <li id="wave">
-                      <a href="samples.html#set-wav"><span class="node">SMP</span></a>
-                      <span class="desc" data-hb-copy="menus.015">Sample browser for voices 1–8. Also opens with a both-touch (left-first) from the grid on a sample row. On a synth / empty row the root entry shows <strong>(−)</strong> and refuses to open — no WAV for a voice that has no sample engine.</span>
+                      <a href="sample.html#set-wav"><span class="node">SAMPLE</span></a>
+                      <span class="desc" data-hb-copy="menus.015">Select a sound for the current voice: sample files for voices 1–8, synth presets for voices 11, 13 and 14. See the SAMPLE chapter for the appropriate browser.</span>
                       <span class="sub">
                         <ul class="sub-opts">
                           <li><strong>Enc&nbsp;1 turn</strong> — trim start 0–100&nbsp;%</li>
@@ -148,7 +146,7 @@
                     </li>
 
                     <li id="bpm">
-                      <a href="tempo-midi.html#bpm"><span class="node">BPM</span></a>
+                      <a href="bpm.html#bpm"><span class="node">BPM</span></a>
                       <span class="desc" data-hb-copy="menus.016">Tempo + who owns the clock. Cyan digits + green <strong>&gt;</strong> = INT master; green digits + red <strong>&lt;</strong> = MIDI EXT locked; red digits + red <strong>&lt;</strong> = MIDI still hunting; <strong>orange</strong> digits + orange <strong>&lt;</strong> = analog CLK-IN (J26) driving play.</span>
                       <span class="sub">
                         <ul class="sub-opts">
@@ -163,7 +161,7 @@
                     </li>
 
                     <li id="vol">
-                      <a href="reference.html#vol"><span class="node">VOL</span></a>
+                      <a href="reference.html#vol"><span class="node">VOLUME</span></a>
                       <span class="desc" data-hb-copy="menus.017">Where sound leaves the box. Six leaves. Encoder&nbsp;4 walks siblings; encoder&nbsp;3 usually turns the value (watch the lit cue). GAIN uses encoders&nbsp;1–3.</span>
                       <ul>
                         <li>
@@ -171,7 +169,7 @@
                           <span class="desc" data-hb-copy="menus.018">Headphone level on the 6.35&nbsp;mm jack. Preview level shares this screen.</span>
                           <span class="sub">
                             <ul class="sub-opts">
-                              <li><strong>Enc&nbsp;2 turn</strong> — <strong>PREV</strong> <strong>0–100</strong>, green. The title switches to PREV while that encoder moves</li>
+                              <li><strong>Enc&nbsp;2 turn</strong> — <strong>PREVIEW</strong> <strong>0–100</strong>, green. The title switches to PREVIEW while that encoder moves</li>
                               <li><strong>Enc&nbsp;3 turn</strong> — <strong>MAIN</strong> <strong>0–100</strong>, orange</li>
                               <li>Quiet rehearsal → couch hero → neighbour complaint. Orange-ish digits climb with the level</li>
                             </ul>
@@ -188,11 +186,11 @@
                               <li>Range <strong>0.0x–2.0x</strong>. Survives reboot. Preview and input monitor stay on their own knobs</li>
                               <li>Hot stacks can clip — if it cracks, ease ALL or the busy bank before blaming the kick</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.020">Applied at <span class="ap-code">mixer1</span>/<span class="ap-code">mixer2</span> inputs and <span class="ap-code">mixer_end</span> synth send, so <a href="audiopath.html#output">ETC → ADV → 2-CH L+R</a> still hears 1–4 / 5–8 / ALL. Synths drop out of L+R as before.</span>
+                            <span class="how" data-hb-copy="menus.020">Applied at <span class="ap-code">mixer1</span>/<span class="ap-code">mixer2</span> inputs and <span class="ap-code">mixer_end</span> synth send, so <a href="audiopath.html#output">PREFS → ADVANCED → 2-CH L+R</a> still hears 1–4 / 5–8 / ALL. Synths drop out of L+R as before.</span>
                           </span>
                         </li>
                         <li>
-                          <span class="node">LOUT</span>
+                          <span class="node">LINE-OUT</span>
                           <span class="desc" data-hb-copy="menus.021">Line-out trim, independent of MAIN — phones loud, mixer calm.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -202,7 +200,7 @@
                           </span>
                         </li>
                         <li>
-                          <span class="node">DRV</span>
+                          <span class="node">DRIVE</span>
                           <span class="desc">Extra drive into the output limiter, after MAIN.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -212,20 +210,12 @@
                           </span>
                         </li>
                         <li>
-                          <span class="node">PREV</span>
+                          <span class="node">PREVIEW</span>
                           <span class="desc" data-hb-copy="menus.022">Sample-browser preview mode and loudness.</span>
-                          <span class="sub">
-                            <ul class="sub-opts"><li><strong>Enc&nbsp;2 turn</strong> — choose ON, PRSS or SYNC. Level is the green encoder on MAIN</li>
-                              <li><strong>ON</strong> — auto-audition while you spin files</li>
-                              <li><strong>PRSS</strong> — only when you press encoder&nbsp;1 on a highlighted wav (so a clumsy turn does not scream into the PA)</li>
-                              <li><strong>SYNC</strong> — no instant preview; the highlighted wav plays on that voice's pattern triggers instead of the loaded sample (voice stays unmuted)</li>
-
-                              <li>100 is full preview level even when MAIN is low. Set it with the green encoder on MAIN</li>
-                            </ul>
-                          </span>
+                          <span class="sub"><ul class="sub-opts"><li><strong>Encoder 3 turn</strong> — ON / PRSS / SYNC. Preview level is encoder 2 under VOLUME → MAIN.</li></ul></span>
                         </li>
                         <li>
-                          <span class="node">SPKR</span>
+                          <span class="node">SPEAKER</span>
                           <span class="desc" data-hb-copy="menus.025">Built-in speaker.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -239,9 +229,15 @@
                     </li>
 
                     <li id="play">
-                      <a href="play.html"><span class="node">SETT</span></a>
+                      <a href="prefs.html"><span class="node">PREFS</span></a>
                       <span class="desc" data-hb-copy="menus.028">Grid view, encoder control, drawing and mute selection.</span>
                       <ul>
+
+
+
+
+
+
 <li>
                           <span class="node">VIEW</span>
                           <span class="desc" data-hb-copy="menus.029">How densely notes paint on the grid.</span>
@@ -251,20 +247,22 @@
                               <li><strong>FULL</strong> — current page bright, neighbours ghosted underneath for context</li>
                             </ul>
                           </span>
-                        </li>
-<li>
-                          <a href="play.html#ctrl"><span class="node">CTRL</span></a>
+                        </li><li>
+                          <a href="prefs.html#ctrl"><span class="node">CONTROL</span></a>
                           <span class="desc" data-hb-copy="menus.030">What encoder&nbsp;2 does on the draw/single grid when you are not in a special mode.</span>
                           <span class="sub">
                             <ul class="sub-opts">
-                              <li><strong>PAGE</strong> — flip pages 1–<span data-hb-pages>8</span></li>
-                              <li><strong>VOL</strong> — per-row volume for the cursor’s lane (live mix fader)</li>
+                              <li><strong>PAGE</strong> — flip pages 1–<span data-hb-pages="">8</span></li>
+                              <li><strong>VOLUME</strong> — per-row volume for the cursor’s lane (live mix fader)</li>
                             </ul>
                             <span class="how" data-hb-copy="menus.031">Survives reboot.</span>
                           </span>
-                        </li>
-<li>
-                          <a href="play.html#draw"><span class="node">DRAW</span></a>
+                        </li><li>
+                          <span class="node">CURSOR</span>
+                          <span class="desc" data-hb-copy="menus.086">NORM uses the normal cursor; CHNR shows the selected channel number. Turn encoder 3.</span>
+                          <span class="sub"><ul class="sub-opts"><li><strong>NORM</strong> — normal cursor.</li><li><strong>CHNR</strong> — current channel number.</li></ul></span>
+                        </li><li>
+                          <a href="prefs.html#draw"><span class="node">DRAW</span></a>
                           <span class="desc" data-hb-copy="menus.032">Paint-handedness.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -273,10 +271,60 @@
                             </ul>
                             <span class="how" data-hb-copy="menus.033">Careful two-hand edit vs one-hand set/remove. Detail: <a href="sequencing.html#paint">Sequencing → triggers</a>.</span>
                           </span>
-                        </li>
+                        </li><li><span class="node">MUTE</span><span class="desc">Encoder 3 selects INST/NEXT mute timing.</span></li><li id="swap-menu"><a href="advanced-sequencing.html#swap"><span class="node">SWAP</span></a><span class="desc">Exchange voice notes across the whole pattern. Encoders&nbsp;2/3 select voices; hold and turn either for an octave shift (−8…+8). Encoder&nbsp;4 applies; encoder&nbsp;1 exits. Sound settings stay with their voices.</span></li><li id="subp-menu"><a href="pattern.html#subpatterns"><span class="node">SUB-PATT</span></a><span class="desc">Enable A–H pattern letters (encoder 3, OFF by default). In DRAW, FN + encoder 2 turn selects a letter; FN + encoder 3 previews its pages. Release FN to switch. Works from any cursor row.</span></li><li><span class="node">LEDS</span><span class="desc">Numeric matrix brightness, 3–255; no brightness bar.</span></li><li id="adv"><span class="node">ADVANCED</span><span class="desc" data-hb-copy="menus.085">Matrix, light strip, colours, eyes, per-channel mutes, routing and USB/filter preferences.</span><ul>
+
+
+
+
+
+
+
+
+
+
+
 <li>
-                          <a href="play.html#mute"><span class="node">MUTE</span></a>
-                          <span class="desc" data-hb-copy="menus.034">Custom unmute mask for leaving R-mode’s temporary full mute (enc&nbsp;3).</span>
+                          <span class="node">MATRIX</span>
+                          <span class="desc" data-hb-copy="menus.087">Which LED panel hardware is bolted on.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>1</strong> — one panel</li>
+                              <li><strong>1B</strong> — one mirrored</li>
+                              <li><strong>2</strong> — two stacked (16×32)</li>
+                              <li><strong>2B</strong> — two mirrored</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.088">Wrong setting = pixels vacationing off-screen.</span>
+                          </span>
+                        </li><li id="lght">
+                          <span class="node">LGHT</span>
+                          <span class="desc" data-hb-copy="menus.lght-desc">External LED-strip lighting in the triggered voice’s current colour. Press encoder 1 to cycle travelling ripples → whole-strip pulses → BOTH.</span>
+                          <span class="sub"><div data-hb-copy="menus.lght-controls"><ul class="sub-opts"><li><strong>Encoder 1 turn:</strong> ripple length 1–32 LEDs; 0 switches LGHT off. In whole-strip mode it sets fade time, 33–1056 ms.</li><li><strong>Encoder 2 turn:</strong> clear gap between ripples, 0–64 LEDs. Zero permits immediate retriggering while earlier pulses travel. In whole-strip mode the gap uses 33 ms steps.</li><li><strong>Encoder 3 turn or press:</strong> MIX ON/OFF. Encoder 4 keeps menu navigation.</li><li><strong>BOTH:</strong> full-brightness ripples over a dim, voice-coloured whole-strip pulse that fades away.</li></ul></div><p class="how" data-hb-copy="menus.lght-mix">MIX ON blends overlapping pulses and same-beat voices by hue. MIX OFF retains individual voice colours. Ripples keep full colour over the first 90% of the strip, fading across the final 10%. Whole-strip pulses fade smoothly to black. Length, gap, mix and mode persist with the global settings.</p></span>
+                        </li><li>
+                          <span id="colr-menu" class="node">COLORS</span>
+                          <span class="desc" data-hb-copy="menus.092">Voice palette / scheme.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>0</strong> — factory rainbow</li>
+                              <li><strong>1</strong> — blue-ish</li>
+                              <li><strong>2</strong> — high-contrast red/violet</li>
+                              <li>Custom fourth slot appears when you drop a <code>scheme.txt</code> from the <a href="https://toern.live/tools/colorsheme/">colour-scheme tool</a></li>
+                            </ul>
+                          </span>
+                        </li><li id="eyes">
+                          <span class="node">EYES</span>
+                          <span class="desc" data-hb-copy="menus.093">Idle screensaver (sleeping eyes on the matrix).</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>OFF</strong> — never</li>
+                              <li><strong>1MIN</strong> — eyes after one minute idle (default)</li>
+                              <li><strong>5MIN</strong> — five minutes</li>
+                              <li><strong>15MIN</strong> — fifteen minutes</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.094">Runs only when stopped on the grid. Any encoder / touch wakes the unit.</span>
+                          </span>
+                        </li><li>
+                          <a href="prefs.html#mute"><span class="node">MUTES</span></a>
+                          <span class="desc" data-hb-copy="menus.034">Choose CH1–16 and toggle ON/MUTE membership. Channel and ON/MUTE appear on the second row, with MUTE above.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>Enc&nbsp;1 turn</strong> — select channel 1–16</li>
@@ -286,29 +334,56 @@
                             </ul>
                             <span class="how" data-hb-copy="menus.035">Build a “kick+snare only” return set. Does not gate which rows you can paint.</span>
                           </span>
-                        </li>
-<li id="swap-menu"><a href="advanced-sequencing.html#swap"><span class="node">SWAP</span></a><span class="desc">Exchange voice notes across the whole pattern. Encoders&nbsp;2/3 select voices; hold and turn either for an octave shift (−8…+8). Encoder&nbsp;4 applies; encoder&nbsp;1 exits. Sound settings stay with their voices.</span></li>
-<li id="subp-menu"><a href="files.html#subpatterns"><span class="node">SUBP</span></a><span class="desc">Enable A–H pattern letters (encoder 3, OFF by default). In DRAW, FN + encoder 2 turn selects a letter; FN + encoder 3 previews its pages. Release FN to switch. Works from any cursor row.</span></li>
-</ul>
+                        </li><li>
+                          <span class="node">2-CH</span>
+                          <span class="desc" data-hb-copy="menus.023">Output routing for samples and synth voices.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>OFF</strong> — mono centre</li>
+                              <li><strong>M+P</strong> — separate main mix and preview</li>
+                              <li><strong>L+R</strong> — legacy sample-bank split</li>
+                              <li><strong>CH</strong> — assign each voice to L, R or LR; the MIDI TRIGGER voice also offers SC (sidechain only). Encoder 1 selects voice, encoder 2 sets destination, encoder 3 selects the routing mode</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.024">Firmware routing is on <a href="audiopath.html#output">Audio path → stereo out</a>: OFF = main+preview both sides; M+P = preview left / main right; L+R = voices 5–8 left, 1–4 right (synths drop out). CH assigns physical L/R/LR independently, with SC available only for MIDI → SIDE-CH.</span>
+                          </span>
+                        </li><li>
+                          <span class="node">USB-PREV</span>
+                          <span class="desc">SMP audition (voice 0) also on USB audio.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>OFF</strong> — USB follows the main mix only</li>
+                              <li><strong>ON</strong> — sample-browser preview also reaches USB</li>
+                            </ul>
+                          </span>
+                        </li><li>
+                          <span class="node">HF-CUT</span>
+                          <span class="desc" data-hb-copy="menus.027">Global high-frequency cut (GEQ treble band) for bright cans or long sessions.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>Enc&nbsp;3 turn</strong> — <strong>0</strong>, then <strong>10…250</strong> in tens, then <strong>256</strong> (maximum cut)</li>
+                              <li>Default: 0 (off / flat). Higher values soften the top end. Applies to the codec outputs.</li>
+                            </ul>
+                          </span>
+                        </li></ul></li></ul>
                     </li>
 
                     <li id="rec">
-                      <a href="record.html"><span class="node">REC</span></a>
+                      <a href="rec.html"><span class="node">REC</span></a>
                       <span class="desc" data-hb-copy="menus.036">Capture path: which jack, how hot, when it rolls, and what happens to notes after a re-record.</span>
                       <ul>
                         <li>
-                          <a href="record.html#inpt"><span class="node">INPT</span></a>
+                          <a href="rec.html#inpt"><span class="node">INPUT</span></a>
                           <span class="desc" data-hb-copy="menus.037">Recorder input.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>MIC</strong> — mic path</li>
                               <li><strong>LINE</strong> — top-edge line in</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.038">Flips which gain page (MIC vs L-IN) actually matters.</span>
+                            <span class="how" data-hb-copy="menus.038">Flips which gain page (MIC vs LINE-IN) actually matters.</span>
                           </span>
                         </li>
                         <li>
-                          <a href="record.html#mic"><span class="node">MIC</span></a>
+                          <a href="rec.html#mic"><span class="node">MIC</span></a>
                           <span class="desc" data-hb-copy="menus.039">Mic preamp gain.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -318,7 +393,7 @@
                           </span>
                         </li>
                         <li>
-                          <a href="record.html#lin"><span class="node">L-IN</span></a>
+                          <a href="rec.html#lin"><span class="node">LINE-IN</span></a>
                           <span class="desc" data-hb-copy="menus.040">Line-in trim (coarser — line gear is already loud).</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -328,7 +403,7 @@
                           </span>
                         </li>
                         <li>
-                          <a href="record.html#trig"><span class="node">TRIG</span></a>
+                          <a href="rec.html#trig"><span class="node">TRIGGER</span></a>
                           <span class="desc" data-hb-copy="menus.041">When capture actually starts.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -340,7 +415,7 @@
                           </span>
                         </li>
                         <li>
-                          <a href="record.html#clr"><span class="node">CLR</span></a>
+                          <a href="rec.html#clr"><span class="node">CLEAR</span></a>
                           <span class="desc" data-hb-copy="menus.042">What happens to notes on the voice you just re-recorded into.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -360,7 +435,7 @@
                       <span class="desc" data-hb-copy="menus.043">TRS MIDI in/out plus analog PPQN clock, analog clock-in, and a selected-voice trigger.</span>
                       <ul>
                         <li>
-                          <span class="node">CH</span>
+                          <span class="node">CHANNEL</span>
                           <span class="desc" data-hb-copy="menus.044">How incoming notes map onto voices.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -371,7 +446,7 @@
                           </span>
                         </li>
                         <li>
-                          <span class="node">TRAN</span>
+                          <span class="node">TRANSPORT</span>
                           <span class="desc" data-hb-copy="menus.045">Start / stop / continue.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -391,11 +466,11 @@
                               <li><strong>NOTE</strong> — notes only</li>
                               <li><strong>BOTH</strong> — clock + notes</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.048">No separate OFF here — mute notes via RCVE / stop sending clock via BPM EXT as needed.</span>
+                            <span class="how" data-hb-copy="menus.048">No separate OFF here — mute notes via RECEIVE / stop sending clock via BPM EXT as needed.</span>
                           </span>
                         </li>
                         <li>
-                          <span class="node">RCVE</span>
+                          <span class="node">RECEIVE</span>
                           <span class="desc" data-hb-copy="menus.049">Do incoming notes poke the internal engines?</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -417,16 +492,10 @@
                         <li>
                           <span class="node">SYNC</span>
                           <span class="desc" data-hb-copy="menus.051">Latency makeup. Two lines: <strong>SYC&gt;</strong> send path, <strong>SYC&lt;</strong> receive path.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>Enc&nbsp;2 turn</strong> — pick SYC&gt; / SYC&lt;</li>
-                              <li><strong>Enc&nbsp;3 turn</strong> — offset <strong>−127…+127&nbsp;ms</strong></li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.052">Positive delays the selected start path; negative delays the opposite path. A red 0 means the value has no effect in the current mode.</span>
-                          </span>
+                          <span class="sub"><ul class="sub-opts"><li><strong>Encoder 2</strong> — timing value, green/red according to the active path.</li><li><strong>Encoder 3</strong> — select send (&gt;) or receive (&lt;); direction is yellow in the first-row SYNC title.</li></ul></span>
                         </li>
                         <li>
-                          <a href="midi.html#cin"><span class="node">PQ-I</span></a>
+                          <a href="midi.html#cin"><span class="node">PPQN-IN</span></a>
                           <span class="desc" data-hb-copy="menus.057">CLK-IN (J26) rate and hold-off. In orange EXT each pulse drives play.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -434,11 +503,11 @@
                               <li><strong>Enc&nbsp;3 turn</strong> — <strong>OFF</strong>, then 1 / 2 / 4 / 8 / 12 / 16 / 24 / 32 PPQN</li>
                               <li><strong>Enc&nbsp;3 click</strong> — input polarity <strong>+</strong> / <strong>−</strong></li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.058">Same layout as PQ-O. Headers: see <a href="midi.html#cin">MIDI → PQ-I</a>.</span>
+                            <span class="how" data-hb-copy="menus.058">Same layout as PPQN-OUT. Headers: see <a href="midi.html#cin">MIDI → PPQN-IN</a>.</span>
                           </span>
                         </li>
                         <li>
-                          <a href="midi.html#ppqn"><span class="node">PQ-O</span></a>
+                          <a href="midi.html#ppqn"><span class="node">PPQN-OUT</span></a>
                           <span class="desc" data-hb-copy="menus.053">Analog clock on CLK-OUT J25 (5&nbsp;V) / CLK-IN J26 (3–5&nbsp;V), independent of TRS MIDI.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -447,21 +516,21 @@
                               <li><strong>Enc&nbsp;3 turn</strong> — <strong>OFF</strong> or <strong>1, 2, 4, 8, 12, 16, 24, 32</strong> PPQN</li>
                               <li><strong>Enc&nbsp;3 click</strong> — polarity <strong>+</strong> / <strong>−</strong></li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.054">Follows INT BPM or EXT MIDI/analog clock. Headers: see <a href="midi.html#ppqn">MIDI → PQ-O</a>.</span>
+                            <span class="how" data-hb-copy="menus.054">Follows INT BPM or EXT MIDI/analog clock. Headers: see <a href="midi.html#ppqn">MIDI → PPQN-OUT</a>.</span>
                           </span>
                         </li>
                         <li>
-                          <a href="midi.html#side"><span class="node">TRIG</span></a>
+                          <a href="midi.html#side"><span class="node">SIDE-CH</span></a>
                           <span class="desc" data-hb-copy="menus.055">Which voice pulses SIDEC-5V (J27).</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>Enc&nbsp;3 turn</strong> — <strong>OFF</strong> or voices <strong>1–8, 11, 13, 14</strong> (default 1)</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.056">Width follows PQ-O; polarity is always positive (idle low). 5&nbsp;V trigger, not audio.</span>
+                            <span class="how" data-hb-copy="menus.056">Width follows PPQN-OUT; polarity is always positive (idle low). 5&nbsp;V trigger, not audio.</span>
                           </span>
                         </li>
                         <li>
-                          <a href="midi.html#wrte"><span class="node">OVWR</span></a>
+                          <a href="midi.html#wrte"><span class="node">REPLACE</span></a>
                           <span class="desc" data-hb-copy="menus.059">Whether incoming MIDI may replace notes already on the grid.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -473,7 +542,7 @@
                       </ul>
                     </li>
 
-                    <li id="mode"><a href="play.html#mode-root"><span class="node">MODE</span></a><span class="desc" data-hb-copy="menus.060">Playback and performance modes. Press encoder&nbsp;4 to open.</span><ul>
+                    <li id="mode"><a href="modes.html#mode-root"><span class="node">MODES</span></a><span class="desc" data-hb-copy="menus.060">Sequencing only: FLOW, P-MODE, LOOP, V-MODE and CHILD.</span><ul>
 <li>
                           <span class="node">FLOW</span>
                           <span class="desc" data-hb-copy="menus.061">Follow — whole-grid pulse on the beat.</span>
@@ -485,7 +554,7 @@
                           </span>
                         </li>
 <li>
-                          <a href="play.html#pmd"><span class="node">PMOD</span></a>
+                          <a href="modes.html#pmd"><span class="node">P-MODE</span></a>
                           <span class="desc" data-hb-copy="menus.062">Pattern mode — what happens when a page finishes.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -497,28 +566,28 @@
                           </span>
                         </li>
 <li>
-                          <a href="play.html#loop"><span class="node">LOOP</span></a>
+                          <a href="modes.html#loop"><span class="node">LOOP</span></a>
                           <span class="desc" data-hb-copy="menus.063">Set the number of pattern pages played before the loop wraps. OFF follows the populated pattern length.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>OFF</strong> — follow the populated pattern length</li>
                               <li><strong>1–8</strong> — force that many pages</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.064">Each page contains <span data-hb-steps>32</span> steps in the selected layout.</span>
+                            <span class="how" data-hb-copy="menus.064">Each page contains <span data-hb-steps="">32</span> steps in the selected layout.</span>
                           </span>
                         </li>
 <li>
-                          <a href="play.html#vmod"><span class="node">VMOD</span></a>
+                          <a href="modes.html#vmod"><span class="node">V-MODE</span></a>
                           <span class="desc" data-hb-copy="menus.065">Each voice loops on its own pages. Pitches stay with that voice.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>OFF</strong> / <strong>ON</strong></li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.066">While on, FLOW, LOOP, and pattern-mode page lock leave playback alone. Encoder&nbsp;2 steps that voice’s filled pages. Encoder&nbsp;4 does not change pages during play. Song mode is unchanged. Locked <strong>OFF</strong> while <a href="play.html#img">MODE → IMG</a> is on.</span>
+                            <span class="how" data-hb-copy="menus.066">While on, FLOW, LOOP, and pattern-mode page lock leave playback alone. Encoder&nbsp;2 steps that voice’s filled pages. Encoder&nbsp;4 does not change pages during play. Song mode is unchanged. Locked <strong>OFF</strong> while <a href="apps.html#img">APPS → PAINT</a> is on.</span>
                           </span>
                         </li>
 <li id="chld">
-                          <span class="node">CHLD</span>
+                          <span class="node">CHILD</span>
                           <span class="desc" data-hb-copy="menus.067">Child lock — simplified play mode for small hands (or reckless bandmates).</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -531,68 +600,25 @@
                             <span class="how" data-hb-copy="menus.068">Training wheels with opinions.</span>
                           </span>
                         </li>
-<li id="img">
-                          <a href="play.html#img"><span class="node">IMG</span></a>
-                          <span class="desc" data-hb-copy="menus.069">Image mode — black matrix; paint cycles voice colours like a pixel sketchpad.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>OFF</strong> / <strong>ON</strong> — survives reboot</li>
-                              <li>Base row colours hide; the grid stays black until you paint</li>
-                              <li>Paint on rows 1–15 cycles voices <strong>1–8</strong>; touch&nbsp;1 cycles the brush voice</li>
-                              <li><a href="play.html#vmod">VMOD</a> is forced off and locked while IMG is on</li>
-                              <li>REC → CLR is forced to <strong>FIX</strong> while IMG is on</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.070">Single mode is not used in IMG — stay in DRAW and paint.</span>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">PONG</span>
-                          <span class="desc" data-hb-copy="menus.071">A ball bounces the grid in draw mode; it only hits and fires notes on muted voices, so unmuted play is unaffected.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>OFF</strong> / <strong>ON</strong></li>
-                              <li><strong>Enc&nbsp;3 turn</strong> — speed <strong>1–99</strong> when on (higher = faster)</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.072">Not the idle “eyes” screensaver — that is a separate boredom animation.</span>
-                          </span>
-                        </li>
-<li id="song-menu">
-                      <a href="song.html#song"><span class="node">SONG</span></a>
-                      <span class="desc" data-hb-copy="menus.073">64-slot arranger. Each slot points at one of the <span data-hb-pages>8</span> pages. With PMOD&nbsp;= SONG, playback walks the chain and wraps.</span>
-                      <span class="sub">
-                        <ul class="sub-opts">
-                          <li><strong>Enc&nbsp;2 turn</strong> — page <strong>1–<span data-hb-pages>8</span></strong> (or empty)</li>
-                          <li><strong>Enc&nbsp;2 short</strong> — clear slot</li>
-                          <li><strong>Enc&nbsp;4 turn</strong> — slot <strong>1–64</strong></li>
-                          <li><strong>Enc&nbsp;4 short</strong> — insert empty slot</li>
-                        </ul>
-                        <span class="how" data-hb-copy="menus.074">Empty slots are skipped. Playing: page strip on row&nbsp;16 + green song-slot dot on row&nbsp;1.</span>
-                      </span>
-                    </li>
-<li><a href="play.html#backing"><span class="node">BACK</span></a><span class="desc">Standalone SD backing-track player. Press encoder 4 to enter; touch 1 exits.</span></li>
-<li><a href="play.html#touchy"><span class="node">TCHY</span></a><span class="desc" data-hb-copy="menus.075">Five-pad sample instrument. Encoder 3: OFF / ON; touch 1 leaves the menu.</span></li>
-<li>
-                          <a id="auto-menu" href="generation.html#auto"><span class="node">AUTO</span></a>
-                          <span class="desc" data-hb-copy="menus.076">Write variations after a source range. Orange marks source pages; green marks destination pages, which will be replaced.</span>
-                          <span class="sub"><ul class="sub-opts">
-                            <li><strong>Enc&nbsp;1 turn</strong> — additional pages (1–8 on the current panel, limited by remaining pattern space)</li>
-                            <li><strong>Enc&nbsp;1 short</strong> — run AUTO and return to DRAW</li>
-                            <li><strong>Enc&nbsp;2 turn</strong> — first source page</li>
-                            <li><strong>Enc&nbsp;3 turn</strong> — last source page</li>
-                          </ul><span class="how" data-hb-copy="menus.077">AUTO writes ordinary editable notes. Save important destination pages first; AUTO has no dedicated undo. See <a href="generation.html#auto">AUTO</a> for range calculations and empty-source behaviour.</span></span>
-                        </li>
-                        <li>
-                          <a id="agen-menu" href="generation.html#agen"><span class="node">AGEN</span></a>
-                          <span class="desc" data-hb-copy="menus.agen-desc">Temporary evolving playback from the current edit page, with related chords, section changes and voice-level moves.</span>
-                          <span class="sub"><ul class="sub-opts"><li><strong>Enc&nbsp;4 short</strong> — AGEN ON / OFF</li></ul>
-                          <span class="how" data-hb-copy="menus.agen-how">Two working pages alternate. Build plays each once, then Drop arrives on the next downbeat. Turning AGEN off or pausing restores the original note bank and starting automated levels. See <a href="generation.html">AUTO &amp; AGEN</a> for the full musical system.</span></span>
-                        </li>
+
+
+
+
+
+
+
 </ul></li>
 
                     <li id="etc">
                       <a href="reference.html#etc"><span class="node">ETC</span></a>
-                      <span class="desc" data-hb-copy="menus.078">INFO, SD connection status, battery, ADV display settings, SETS presets and RSET. ADV contains cursor, LED/RAM diagnostics, external strip lighting, palette, idle eyes and FIRE controls.</span>
+                      <span class="desc" data-hb-copy="menus.078">INFO, WEB, BATTERY, CPU+MEM, SETS and RESET. Advanced preferences are under PREFS → ADVANCED.</span>
                       <ul>
+
+
+
+
+
+
 <li>
                           <span class="node">INFO</span>
                           <p>Press touch3 / BUTTON_C here to start the Demo animation. Press and release Touch 1 / BUTTON_A to return to INFO.</p>
@@ -604,22 +630,8 @@
                             </ul>
                             <span class="how" data-hb-copy="menus.080">Confirm the build before filing a bug report.</span>
                           </span>
-                        </li>
-<li id="sd">
-                          <a href="sd-card.html#sd-tool"><span class="node">SD</span></a>
-                          <span class="desc" data-hb-copy="menus.081">Serial connection status. The screen shows <strong>SCON</strong>. The card server answers from any screen; this page does not have to stay open.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>SCON</strong> — serial connection</li>
-                              <li><strong>WAIT</strong> — yellow, until a host program is talking</li>
-                              <li><strong>OK</strong> — green, while that link is recent</li>
-                              <li>Use <a href="https://sdtool.tyng.app/" rel="noopener" target="_blank">sdtool.tyng.app</a> (Chrome/Edge + Web Serial)</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.082">A USB cable alone leaves <strong>WAIT</strong>. <strong>OK</strong> appears after a host opens the port and talks. Details: <a href="sd-card.html#sd-tool">SD card → SD tool</a>.</span>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">BATT</span>
+                        </li><li id="sd"><span class="node">WEB</span><span class="desc" data-hb-copy="menus.081">Serial web-tool connection status: WAIT when idle, OK while the host link is recent. The SD server works from every normal screen; opening WEB is not required.</span></li><li>
+                          <span class="node">BATTERY</span>
                           <span class="desc" data-hb-copy="menus.083">State of charge.</span>
                           <span class="sub">
                             <ul class="sub-opts">
@@ -630,155 +642,83 @@
                             </ul>
                             <span class="how" data-hb-copy="menus.084">Plug USB-C before the red argument starts.</span>
                           </span>
-                        </li>
-<li id="adv"><span class="node">ADV</span><span class="desc" data-hb-copy="menus.085">Display and diagnostic settings. Press encoder&nbsp;4 to open.</span><ul>
-<li>
-                          <span class="node">CRSR</span>
-                          <span class="desc" data-hb-copy="menus.086">Cursor cosmetics.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>NORM</strong> — thin white ring</li>
-                              <li><strong>CHNR</strong> — only on the focused voice in single mode. With CTRL&nbsp;= PAGE, encoder&nbsp;2 flashes the page number on the right, one row below the top, with no underline.</li>
-                              <li><strong>BIG</strong> — chunky 3×3 halo for balcony viewers</li>
-                            </ul>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">LEDS</span>
-                          <span class="desc" data-hb-copy="menus.087">Which LED panel hardware is bolted on.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>1</strong> — one panel</li>
-                              <li><strong>1B</strong> — one mirrored</li>
-                              <li><strong>2</strong> — two stacked (16×32)</li>
-                              <li><strong>2B</strong> — two mirrored</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.088">Wrong setting = pixels vacationing off-screen.</span>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">RAM</span>
-                          <span class="desc" data-hb-copy="menus.089">Live audio-memory dashboard (pool is 96 blocks).</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>A##</strong> — audio memory used % (peak if higher)</li>
-                              <li><strong>R##</strong> — average reverb send %</li>
-                              <li><strong>F###</strong> — free audio blocks</li>
-                              <li><strong>C##</strong> — audio CPU %</li>
-                              <li><strong>Enc&nbsp;3</strong> — switch metric; press resets peak counters</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.090">If A climbs near 100 after a long session, distortion/clicks on mute/save are likely block exhaustion.</span>
-                          </span>
-                        </li>
-
-<li id="lght">
-                          <span class="node">LGHT</span>
-                          <span class="desc" data-hb-copy="menus.lght-desc">External LED-strip lighting in the triggered voice’s current colour. Press encoder 1 to cycle travelling ripples → whole-strip pulses → BOTH.</span>
-                          <span class="sub"><div data-hb-copy="menus.lght-controls"><ul class="sub-opts"><li><strong>Encoder 1 turn:</strong> ripple length 1–32 LEDs; 0 switches LGHT off. In whole-strip mode it sets fade time, 33–1056 ms.</li><li><strong>Encoder 2 turn:</strong> clear gap between ripples, 0–64 LEDs. Zero permits immediate retriggering while earlier pulses travel. In whole-strip mode the gap uses 33 ms steps.</li><li><strong>Encoder 3 turn or press:</strong> MIX ON/OFF. Encoder 4 keeps menu navigation.</li><li><strong>BOTH:</strong> full-brightness ripples over a dim, voice-coloured whole-strip pulse that fades away.</li></ul></div><p class="how" data-hb-copy="menus.lght-mix">MIX ON blends overlapping pulses and same-beat voices by hue. MIX OFF retains individual voice colours. Ripples keep full colour over the first 90% of the strip, fading across the final 10%. Whole-strip pulses fade smoothly to black. Length, gap, mix and mode persist with the global settings.</p></span>
-                        </li>
-<li>
-                          <span id="colr-menu" class="node">COLR</span>
-                          <span class="desc" data-hb-copy="menus.092">Voice palette / scheme.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>0</strong> — factory rainbow</li>
-                              <li><strong>1</strong> — blue-ish</li>
-                              <li><strong>2</strong> — high-contrast red/violet</li>
-                              <li>Custom fourth slot appears when you drop a <code>scheme.txt</code> from the <a href="https://toern.live/tools/colorsheme/">colour-scheme tool</a></li>
-                            </ul>
-                          </span>
-                        </li>
-<li id="eyes">
-                          <span class="node">EYES</span>
-                          <span class="desc" data-hb-copy="menus.093">Idle screensaver (sleeping eyes on the matrix).</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>OFF</strong> — never</li>
-                              <li><strong>1MIN</strong> — eyes after one minute idle (default)</li>
-                              <li><strong>5MIN</strong> — five minutes</li>
-                              <li><strong>15MIN</strong> — fifteen minutes</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.094">Runs only when stopped on the grid. Any encoder / touch wakes the unit.</span>
-                          </span>
-                        </li>
-<li id="fire">
-                          <span class="node">FIRE</span>
-                          <span class="desc" data-hb-copy="menus.095">Sideways embers on the playhead. When a chosen voice’s note lights white, sparks drift sideways off the cell, spread up and down, and fade. Gravity pulls them back toward the playhead.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>Size 1–4</strong> — encoder&nbsp;1. 1 is a single cell. Higher adds a wider glow</li>
-                              <li><strong>Count 1–25</strong> — encoder&nbsp;2. How many embers are alive at once</li>
-                              <li><strong>Voice</strong> — encoder&nbsp;3. <strong>OFF</strong>, <strong>ALL</strong>, or <strong>1–8</strong>, <strong>11</strong>, <strong>13</strong>, <strong>14</strong></li>
-                              <li><strong>Gravity 0–8</strong> — click encoder&nbsp;3 once, then turn it. 0 keeps drifting sideways. Higher pulls the embers back toward the playhead</li>
-                              <li><strong>Colour 0–8</strong> — click encoder&nbsp;3 again, then turn it. 0 is white. 8 is the voice colour</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.096">The bar under the title is gravity on the left and colour on the right. Another click on encoder&nbsp;3 returns to the voice.</span>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">2-CH</span>
-                          <span class="desc" data-hb-copy="menus.023">Output routing for samples and synth voices.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>OFF</strong> — mono centre</li>
-                              <li><strong>M+P</strong> — separate main mix and preview</li>
-                              <li><strong>L+R</strong> — legacy sample-bank split</li>
-                              <li><strong>CH</strong> — assign each voice to L, R or LR; the MIDI TRIG voice also offers SC (sidechain only). Encoder 1 selects voice, encoder 2 sets destination, encoder 3 selects the routing mode</li>
-                            </ul>
-                            <span class="how" data-hb-copy="menus.024">Firmware routing is on <a href="audiopath.html#output">Audio path → stereo out</a>: OFF = main+preview both sides; M+P = preview left / main right; L+R = voices 5–8 left, 1–4 right (synths drop out). CH assigns physical L/R/LR independently, with SC available only for MIDI → TRIG.</span>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">USBP</span>
-                          <span class="desc">SMP audition (voice 0) also on USB audio.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>OFF</strong> — USB follows the main mix only</li>
-                              <li><strong>ON</strong> — sample-browser preview also reaches USB</li>
-                            </ul>
-                          </span>
-                        </li>
-<li>
-                          <span class="node">HFC</span>
-                          <span class="desc" data-hb-copy="menus.027">Global high-frequency cut (GEQ treble band) for bright cans or long sessions.</span>
-                          <span class="sub">
-                            <ul class="sub-opts">
-                              <li><strong>Enc&nbsp;3 turn</strong> — <strong>0</strong>, then <strong>10…250</strong> in tens, then <strong>256</strong> (maximum cut)</li>
-                              <li>Default: 0 (off / flat). Higher values soften the top end. Applies to the codec outputs.</li>
-                            </ul>
-                          </span>
-                        </li>
-</ul></li>
-<li id="sets">
+                        </li><li><span class="node">CPU+MEM</span><span class="desc">Encoder 3 selects AUDIO, REVERB, FREE audio blocks, CPU or RAM1 FREE. RAM1 shows free headroom in KB, not used memory. Encoder 4 resets audio peak counters.</span></li><li id="sets">
                           <span class="node">SETS</span>
                           <span class="desc" data-hb-copy="menus.sets-desc">Save and recall global settings in 99 SD slots, restore the automatic backup, or reset global preferences.</span>
                           <span class="sub">
                             <div data-hb-copy="menus.sets-controls"><strong>Encoder 1 turn:</strong> choose slot 01–99. Saved slots and encoder 1’s indicator are green; empty slots are yellow. <strong>Encoder 2 turn:</strong> select an action. Its indicator matches the action colour. <strong>Encoder 3 press:</strong> execute. Encoder 4 keeps menu navigation.</div>
                             <div data-hb-copy="menus.sets-actions"><ul class="sub-opts"><li><strong>SAVE — green:</strong> write current settings to the selected slot. Saving to an occupied slot replaces it and retains the preceding version as <code>.bak</code>.</li><li><strong>LOAD — cyan:</strong> validate and apply the selected preset.</li><li><strong>RSTR — orange:</strong> recover the latest valid automatic SD settings backup, even when EEPROM is already initialized.</li><li><strong>DFLT — red:</strong> restore factory global preferences. The physical matrix layout stays as configured; sample and pattern files remain on the card.</li></ul></div>
                             <p class="how" data-hb-copy="menus.sets-status">Actions stop playback and wait for audio to settle. <strong>WAIT</strong> means pending, <strong>DONE</strong> confirms success, <strong>ERR</strong> means failure, and <strong>BUSY</strong> means recording is active. LOAD/RSTR/DFLT leave playback stopped.</p>
-                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRV) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
+                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRIVE) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
                           </span>
-                        </li>
-<li id="rset">
-                          <a href="troubleshooting.html#reset"><span class="node">RSET</span></a>
+                        </li><li id="rset">
+                          <a href="troubleshooting.html#reset"><span class="node">RESET</span></a>
                           <span class="desc" data-hb-copy="menus.097">Eight reset choices. Pick with encoder&nbsp;3, confirm with encoder&nbsp;2. Most finish with a green checkmark. RAM shows RAM / OK and restarts.</span>
                           <span class="sub">
                             <ul class="sub-opts">
                               <li><strong>SD</strong> — rescan the whole card into <code>samples/toern_wavs.txt</code> (mute-mode <code>?&gt;</code> random + sample browser cache)</li>
                               <li><strong>EFX</strong> — factory-reset every tone control (patterns &amp; sample assignments survive)</li>
-                              <li><strong>FULL</strong> — blank slate + SD rescan (BPM→100; keeps <a href="play.html#leds">ETC → ADV → LEDS</a>; only PATT-saved work comes back). This does not zero the EEPROM.</li>
-                              <li><strong>PATT</strong> — wipe saved patterns <code>1–999.txt</code> (keeps autosave)</li>
+                              <li><strong>FULL</strong> — blank slate + SD rescan (BPM→100; keeps <a href="prefs.html#leds">PREFS → ADVANCED → LEDS</a>; only PATT-saved work comes back). This does not zero the EEPROM.</li>
+                              <li><strong>PATTERN</strong> — wipe saved patterns <code>1–999.txt</code> (keeps autosave)</li>
                               <li><strong>KIT</strong> — delete kit folders except KIT&nbsp;1</li>
                               <li><strong>ASAV</strong> — delete <code>autosaved.txt</code> and empty the grid (next boot is a blank canvas)</li>
                               <li><strong>RAM</strong> — zero every EEPROM byte, delete <code>settings.txt</code>, show RAM / OK, then restart. Next boot is a first run: factory settings, one panel, kit&nbsp;1. Saved patterns stay; the autosave still loads.</li>
                               <li><strong>RVRB</strong> — bypass reverb and bitcrusher on all voices, retaining other sound settings and notes</li>
                             </ul>
-                            <span class="how" data-hb-copy="menus.098">PATT and KIT are the “I meant it” buttons.</span>
+                            <span class="how" data-hb-copy="menus.098">PATTERN and KIT are the “I meant it” buttons.</span>
                           </span>
-                        </li>
-</ul>
+                        </li></ul>
                     </li>
-                  </ul>
+                  <li id="apps"><span class="node">APPS</span><span class="desc">Default: AGENT, KITTY, NOVATION and REMOTE. Turn encoder 4 to browse; short-press launches; hold returns. Touch 1 exits apps unless the app owns it.</span><ul><li>
+                          <a id="agen-menu" href="generation.html#agen"><span class="node">AGENT</span></a>
+                          <span class="desc" data-hb-copy="menus.agen-desc">Temporary evolving playback from the current edit page, with related chords, section changes and voice-level moves.</span>
+                          <span class="sub"><ul class="sub-opts"><li><strong>Enc&nbsp;4 short</strong> — AGENT ON / OFF</li></ul>
+                          <span class="how" data-hb-copy="menus.agen-how">Two working pages alternate. Build plays each once, then Drop arrives on the next downbeat. Turning AGENT off or pausing restores the original note bank and starting automated levels. See <a href="generation.html">AUTOGEN &amp; AGENT</a> for the full musical system.</span></span>
+                        </li><li><a href="apps.html#touchy"><span class="node">KITTY</span></a><span class="desc" data-hb-copy="menus.075">Five-pad live instrument. Launch from APPS; pads 1–5 play voices 1–5. Hold encoder 4 to exit to APPS. Settings survive reboot.</span></li><li><a href="apps.html#backing"><span class="node">MP3-PLAY</span></a><span class="desc">Standalone SD backing-track player. Press encoder 4 to enter; touch 1 exits.</span><span class="desc">Optional app; excluded from the default build.</span></li><li id="img">
+                          <a href="apps.html#img"><span class="node">PAINT</span></a>
+                          <span class="desc" data-hb-copy="menus.069">Image mode — black matrix; paint cycles voice colours like a pixel sketchpad.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>OFF</strong> / <strong>ON</strong> — survives reboot</li>
+                              <li>Base row colours hide; the grid stays black until you paint</li>
+                              <li>Paint on rows 1–15 cycles voices <strong>1–8</strong>; touch&nbsp;1 cycles the brush voice</li>
+                              <li><a href="modes.html#vmod">V-MODE</a> is forced off and locked while PAINT is on</li>
+                              <li>REC → CLEAR is forced to <strong>FIX</strong> while PAINT is on</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.070">Single mode is not used in PAINT — stay in DRAW and paint.</span>
+                          </span>
+                        <span class="desc">Optional app; excluded from the default build.</span></li><li>
+                          <span class="node">PONG</span>
+                          <span class="desc" data-hb-copy="menus.071">A ball bounces the grid in draw mode; it only hits and fires notes on muted voices, so unmuted play is unaffected.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>OFF</strong> / <strong>ON</strong></li>
+                              <li><strong>Enc&nbsp;3 turn</strong> — speed <strong>1–99</strong> when on (higher = faster)</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.072">Not the idle “eyes” screensaver — that is a separate boredom animation.</span>
+                          </span>
+                        <span class="desc">Optional app; excluded from the default build.</span></li><li id="song-menu">
+                      <a href="song.html#song"><span class="node">SONG</span></a>
+                      <span class="desc" data-hb-copy="menus.073">64-slot arranger. Each slot points at one of the <span data-hb-pages="">8</span> pages. With P-MODE&nbsp;= SONG, playback walks the chain and wraps.</span>
+                      <span class="sub">
+                        <ul class="sub-opts">
+                          <li><strong>Enc&nbsp;2 turn</strong> — page <strong>1–<span data-hb-pages="">8</span></strong> (or empty)</li>
+                          <li><strong>Enc&nbsp;2 short</strong> — clear slot</li>
+                          <li><strong>Enc&nbsp;4 turn</strong> — slot <strong>1–64</strong></li>
+                          <li><strong>Enc&nbsp;4 short</strong> — insert empty slot</li>
+                        </ul>
+                        <span class="how" data-hb-copy="menus.074">Empty slots are skipped. Playing: page strip on row&nbsp;16 + green song-slot dot on row&nbsp;1.</span>
+                      </span>
+                    <span class="desc">Optional app; excluded from the default build.</span></li><li>
+                          <a id="auto-menu" href="generation.html#auto"><span class="node">AUTOGEN</span></a>
+                          <span class="desc" data-hb-copy="menus.076">Write variations after a source range. Orange marks source pages; green marks destination pages, which will be replaced.</span>
+                          <span class="sub"><ul class="sub-opts">
+                            <li><strong>Enc&nbsp;1 turn</strong> — additional pages (1–8 on the current panel, limited by remaining pattern space)</li>
+                            <li><strong>Enc&nbsp;1 short</strong> — run AUTOGEN and return to DRAW</li>
+                            <li><strong>Enc&nbsp;2 turn</strong> — first source page</li>
+                            <li><strong>Enc&nbsp;3 turn</strong> — last source page</li>
+                          </ul><span class="how" data-hb-copy="menus.077">AUTOGEN writes ordinary editable notes. Save important destination pages first; AUTOGEN has no dedicated undo. See <a href="generation.html#auto">AUTOGEN</a> for range calculations and empty-source behaviour.</span></span>
+                        <span class="desc">Optional app; excluded from the default build.</span></li><li><a href="apps.html#remote"><span class="node">REMOTE</span></a><span class="desc">MAIN receives the controller’s native encoder/touch input over USB-HOST; CONTROLLER displays intro waves. Enable on both. Encoder 2 chooses role while OFF, encoder 3 toggles enablement; hold all four buttons for two seconds to exit CONTROLLER.</span></li><li><span class="node">NOVATION</span><span class="desc">Launchpad Mini MK3 integration. Encoder 1 toggles ON/OFF, encoder 4 or touch 1 returns to APPS.</span></li><li><span class="node">DEMO-BTN</span><span class="desc">Optional, last app entry. Touch 4 plays CH13 C4 while enabled in the background; other stock controls remain available.</span></li></ul></li></ul>
                 </li>
               </ul>
             </div>
@@ -786,13 +726,12 @@
           </section>
         </section>
 
-        <nav class="hb-pager" aria-label="Next chapter">
-          <a class="hb-pager__link hb-pager__link--next" href="reference.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Screen index</span></a>
-        </nav>
-      </div>
-      <script src="handbook-led.js?v=20261209sets" defer></script>
+
+      <nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="sd-card.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">SD card</span></a><a class="hb-pager__link hb-pager__link--next" href="reference.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">Screen index</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
     </div>
   </div>
 </div>
-</body>
-</html>
+
+
+</body></html>

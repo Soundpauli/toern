@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — ETC</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap"><section class="handbook-page" id="page-etc"><p class="hb-menu-kicker">MENU / ETC</p><h2 data-hb-copy="etc.html.title" class="handbook-page__title">ETC</h2><p data-hb-copy="etc.html.summary" class="handbook-page__summary">Find the firmware version, web-tool status, battery and system headroom. Save or restore global settings in SETS, and use RESET only after choosing exactly what should be cleared.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#info">INFO</a></li><li><a href="#web">WEB</a></li><li><a href="#battery">BATTERY</a></li><li><a href="#cpu-mem">CPU+MEM</a></li><li><a href="#sets">SETS</a></li><li><a href="#reset">RESET</a></li></ul></nav><p data-hb-copy="etc.start">Use INFO when checking which firmware is installed. WEB reports a computer-tool connection; it is not an app that you must keep open. CPU+MEM helps you inspect processing load and free RAM1 when choosing a firmware build.</p><section class="hb-sub" id="info"><h2>INFO</h2><p data-hb-copy="menus.079">Firmware version, then a scrolling thank-you.</p>
+                            <ul class="sub-opts">
+                              <li>Version holds in yellow for two seconds, then the credits crawl</li>
+                              <li><strong>Enc&nbsp;4 short</strong> — play the logo animation (fade in, then hold); press again to stop and return to draw mode</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.080">Confirm the build before filing a bug report.</span>
+                          </section>
+<section class="hb-sub" id="web"><h2>WEB</h2><p data-hb-copy="menus.081">Serial web-tool connection status: WAIT when idle, OK while the host link is recent. The SD server works from every normal screen; opening WEB is not required.</p></section>
+<section class="hb-sub" id="battery"><h2>BATTERY</h2><p data-hb-copy="menus.083">State of charge.</p>
+                            <ul class="sub-opts">
+                              <li>Read-only %</li>
+                              <li><strong>Green</strong> — &gt;&nbsp;30&nbsp;%</li>
+                              <li><strong>Orange</strong> — 15–30&nbsp;%</li>
+                              <li><strong>Red</strong> — &lt;&nbsp;15&nbsp;%</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.084">Plug USB-C before the red argument starts.</span>
+                          </section>
+<section class="hb-sub" id="cpu-mem"><h2>CPU+MEM</h2><p data-hb-copy="etc.headroom">Turn encoder 3 to select AUDIO, REVERB, FREE audio blocks, CPU or RAM1 FREE. RAM1 shows <strong>free headroom in KB</strong>. Press encoder 4 to reset the audio peak counters.</p></section>
+<section class="hb-sub" id="sets"><h2>SETS</h2><p data-hb-copy="menus.sets-desc">Save and recall global settings in 99 SD slots, restore the automatic backup, or reset global preferences.</p>
+                            <div data-hb-copy="menus.sets-controls"><strong>Encoder 1 turn:</strong> choose slot 01–99. Saved slots and encoder 1’s indicator are green; empty slots are yellow. <strong>Encoder 2 turn:</strong> select an action. Its indicator matches the action colour. <strong>Encoder 3 press:</strong> execute. Encoder 4 keeps menu navigation.</div>
+                            <div data-hb-copy="menus.sets-actions"><ul class="sub-opts"><li><strong>SAVE — green:</strong> write current settings to the selected slot. Saving to an occupied slot replaces it and retains the preceding version as <code>.bak</code>.</li><li><strong>LOAD — cyan:</strong> validate and apply the selected preset.</li><li><strong>RSTR — orange:</strong> recover the latest valid automatic SD settings backup, even when EEPROM is already initialized.</li><li><strong>DFLT — red:</strong> restore factory global preferences. The physical matrix layout stays as configured; sample and pattern files remain on the card.</li></ul></div>
+                            <p class="how" data-hb-copy="menus.sets-status">Actions stop playback and wait for audio to settle. <strong>WAIT</strong> means pending, <strong>DONE</strong> confirms success, <strong>ERR</strong> means failure, and <strong>BUSY</strong> means recording is active. LOAD/RSTR/DFLT leave playback stopped.</p>
+                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRIVE) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
+                          </section>
+<section class="hb-sub" id="reset"><p class="hb-warn" data-hb-copy="etc.reset.warning"><strong>Check the target before confirming.</strong> PATTERN and KIT delete saved material. RAM clears persistent device settings and restarts. Back up the SD card before using destructive reset options.</p><h2>RESET</h2><p data-hb-copy="menus.097">Eight reset choices. Pick with encoder&nbsp;3, confirm with encoder&nbsp;2. Most finish with a green checkmark. RAM shows RAM / OK and restarts.</p>
+                            <ul class="sub-opts">
+                              <li><strong>SD</strong> — rescan the whole card into <code>samples/toern_wavs.txt</code> (mute-mode <code>?&gt;</code> random + sample browser cache)</li>
+                              <li><strong>EFX</strong> — factory-reset every tone control (patterns &amp; sample assignments survive)</li>
+                              <li><strong>FULL</strong> — blank slate + SD rescan (BPM→100; keeps <a href="prefs.html#leds">PREFS → ADVANCED → LEDS</a>; only PATT-saved work comes back). This does not zero the EEPROM.</li>
+                              <li><strong>PATTERN</strong> — wipe saved patterns <code>1–999.txt</code> (keeps autosave)</li>
+                              <li><strong>KIT</strong> — delete kit folders except KIT&nbsp;1</li>
+                              <li><strong>ASAV</strong> — delete <code>autosaved.txt</code> and empty the grid (next boot is a blank canvas)</li>
+                              <li><strong>RAM</strong> — zero every EEPROM byte, delete <code>settings.txt</code>, show RAM / OK, then restart. Next boot is a first run: factory settings, one panel, kit&nbsp;1. Saved patterns stay; the autosave still loads.</li>
+                              <li><strong>RVRB</strong> — bypass reverb and bitcrusher on all voices, retaining other sound settings and notes</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.098">PATTERN and KIT are the “I meant it” buttons.</span>
+                          </section></section><nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="modes.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">MODES</span></a><a class="hb-pager__link hb-pager__link--next" href="apps.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">APPS</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>

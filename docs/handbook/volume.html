@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TŒRN — VOLUME</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preload" href="fonts/bebas-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
+  <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
+  <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+</head>
+<body class="hb-body">
+<a class="hb-skip" href="#hb-content">Skip to content</a>
+<div class="hb-app">
+  <button type="button" class="hb-nav-toggle" id="hb-nav-toggle" aria-expanded="false" aria-controls="hb-sidebar" aria-label="Open handbook menu"><span class="hb-nav-toggle__icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+  <div class="hb-nav-backdrop" id="hb-nav-backdrop" aria-hidden="true"></div>
+  <aside id="hb-sidebar" class="hb-sidebar" aria-label="Handbook chapters"></aside>
+  <script src="handbook-layout.js?v=20261204release"></script>
+  <script src="handbook-language.js?v=20261212chapters"></script>
+  <script src="handbook-icons.js"></script>
+  <script src="handbook-nav.js?v=20261212chapters"></script>
+
+  <div class="hb-main">
+    <div id="hb-content" class="hb-main__scroll" tabindex="-1">
+      <div class="wrap"><section class="handbook-page" id="page-volume"><p class="hb-menu-kicker">MENU / VOLUME</p><h2 data-hb-copy="volume.html.title" class="handbook-page__title">VOLUME</h2><p data-hb-copy="volume.html.summary" class="handbook-page__summary">Set listening levels, sample audition and the built-in speaker. MAIN, GAIN, LINE-OUT and DRIVE act at different places in the audio path; change the control that matches the problem you hear.</p><nav class="hb-chapter-contents" aria-label="In this chapter"><ul><li><a href="#main">MAIN</a></li><li><a href="#gain">GAIN</a></li><li><a href="#line-out">LINE-OUT</a></li><li><a href="#drive">DRIVE</a></li><li><a href="#prev">VOLUME → PREVIEW — sample preview policy</a></li><li><a href="#speaker">SPEAKER</a></li></ul></nav><p data-hb-copy="volume.start">For a quiet headphone mix, start with MAIN. If only sample audition is too loud, adjust preview level on MAIN with encoder 2. If a connected mixer clips, check LINE-OUT and GAIN. The <a href="audiopath.html">audio-path chapter</a> explains how these stages connect.</p><section class="hb-sub" id="main"><h2>MAIN</h2></section>
+<section class="hb-sub" id="gain"><h2>GAIN</h2><p data-hb-copy="menus.019">Mix-bus trim on top of the fixed headroom. 1.0x is the old default; 2.0x is double. ALL multiplies the other three, so 2.0x×2.0x is 4× on that bus.</p>
+                            <ul class="sub-opts">
+                              <li><strong>Enc&nbsp;1</strong> — voices <strong>1–4</strong> (<span class="ap-code">mixer1</span>). Rotation is reversed vs the other two knobs</li>
+                              <li><strong>Enc&nbsp;2</strong> — voices <strong>5–8</strong> (<span class="ap-code">mixer2</span>)</li>
+                              <li><strong>Enc&nbsp;3</strong> — <strong>ALL</strong> (master) or <strong>SYN</strong> (ch11/13/14). Click encoder&nbsp;3 to switch</li>
+                              <li>Range <strong>0.0x–2.0x</strong>. Survives reboot. Preview and input monitor stay on their own knobs</li>
+                              <li>Hot stacks can clip — if it cracks, ease ALL or the busy bank before blaming the kick</li>
+                            </ul>
+                            <span class="how" data-hb-copy="menus.020">Applied at <span class="ap-code">mixer1</span>/<span class="ap-code">mixer2</span> inputs and <span class="ap-code">mixer_end</span> synth send, so <a href="audiopath.html#output">PREFS → ADVANCED → 2-CH L+R</a> still hears 1–4 / 5–8 / ALL. Synths drop out of L+R as before.</span>
+                          </section>
+<section class="hb-sub" id="line-out"><h2>LINE-OUT</h2><p data-hb-copy="menus.021">Line-out trim, independent of MAIN — phones loud, mixer calm.</p>
+                            <ul class="sub-opts">
+                              <li><strong>Enc&nbsp;3 turn</strong> — display <strong>1–19</strong> (maps to the codec’s 13–31 under the hood)</li>
+                              <li>If the desk is clipping, lower this before you blame the kick</li>
+                            </ul>
+                          </section>
+<section class="hb-sub" id="drive"><h2>DRIVE</h2><p data-hb-copy="volume.drive">DRIVE adds +0 to +6 dB into the output limiter after MAIN. Start at +0 and increase only when you need more output drive.</p>
+                            <ul class="sub-opts">
+                              <li><strong>Enc&nbsp;3 turn</strong> — <strong>+0</strong> to <strong>+6</strong> dB</li>
+                              <li><strong>+0</strong> leaves the mix untouched. Raise it when the line out is too quiet for a PA</li>
+                            </ul>
+                          </section><section class="hb-sub" id="prev">
+            <h2 data-hb-copy="play.034">VOLUME → PREVIEW — sample preview policy</h2>
+            <p class="lede" data-hb-copy="play.035">Open <strong>VOLUME → PREVIEW</strong>: <strong>encoder 3</strong> selects ON, PRSS or SYNC, and its indicator matches that function. Preview volume is separate: turn <strong>encoder 2 on VOLUME → MAIN</strong>. Encoder 3 on MAIN controls the main output level.</p>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_prev_on" width="640" height="320" role="img" aria-label="PREV ON"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="play.036">PREVIEW = ON — every file under the cursor auto-plays.</p>
+            </article>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_prev" width="640" height="320" role="img" aria-label="PREV PRSS"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="play.037">PREVIEW = PRSS — press encoder&nbsp;1 on a selected wav to preview. Never goes up a folder.</p>
+            </article>
+            <article class="hb-device">
+              <div class="hb-led-wrap hb-display-image">
+                <canvas class="led-matrix" data-scene="lk_prev_sync" width="640" height="320" role="img" aria-label="PREV SYNC"></canvas>
+              </div>
+              <p class="viz-caption--below" data-hb-copy="play.038">PREVIEW = SYNC — while playing, pattern notes on this voice audition the highlighted file. While stopped, encoder&nbsp;4 auto-plays like ON.</p>
+              <div class="hb-enc-grid">
+                <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
+                <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody><tr><th>Turn</th><td>No preview-policy function here. Preview level is encoder 2 under VOLUME → MAIN.</td></tr></tbody></table></div>
+                <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody><tr><th>Turn</th><td>Select preview policy ON / PRSS / SYNC. The indicator belongs to encoder 3.</td></tr></tbody></table></div>
+                <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
+              </div>
+            </article>
+          </section><section class="hb-sub" id="speaker"><h2>SPEAKER</h2><p data-hb-copy="volume.speaker">Use SPEAKER to enable or mute the built-in speaker. Muting it leaves the line output live, which is useful when monitoring through headphones or a mixer.</p></section></section><nav class="hb-pager" aria-label="Chapter navigation"><a class="hb-pager__link" href="bpm.html"><span class="hb-pager__dir">Previous</span><span class="hb-pager__name">BPM</span></a><a class="hb-pager__link hb-pager__link--next" href="prefs.html"><span class="hb-pager__dir">Next</span><span class="hb-pager__name">PREFS</span></a></nav></div>
+      <script src="handbook-led.js?v=20261212chapters" defer=""></script>
+    </div>
+  </div>
+</div>
+
+
+</body></html>
