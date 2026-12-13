@@ -204,6 +204,16 @@ FLASHMEM bool writeHeader(File &f, unsigned n) {
     memcpy(header + 40, &bytes, 4);
     return f.write(header, 44) == 44;
 }
+// A rotated take may cross a non-contiguous RAM page or its wrap point.
+FLASHMEM bool writeAudioChunk(File &out, int id) {
+    const auto &c = engine->clips[id];
+    unsigned source = c.sourceFrame(offset);
+    unsigned count = std::min({Page - source % Page, c.frames - source, c.frames - offset});
+    if (out.write(&engine->sample(id, source), count * 2) != count * 2)
+        return false;
+    offset += count;
+    return true;
+}
 FLASHMEM void serviceKit() {
     if (storeError && int32_t(millis() - retryAt) < 0)
         return;
@@ -266,12 +276,10 @@ FLASHMEM void serviceKit() {
     }
     if (io == Io::Pcm) {
         auto &ref = pcmId == srcId ? nextFile.active : nextFile.undo;
-        unsigned count = std::min<unsigned>(Page, ref.frames - offset);
-        if (sink.write(&engine->sample(pcmId, offset), count * 2) != count * 2) {
+        if (!writeAudioChunk(sink, pcmId)) {
             ioFailed(__LINE__);
             return;
         }
-        offset += count;
         if (offset == ref.frames) {
             if (sink.size() != 44 + offset * 2) {
                 ioFailed(__LINE__);
@@ -296,13 +304,11 @@ FLASHMEM void serviceKit() {
         return;
     }
     if (io == Io::Mirror) {
-        unsigned count = std::min<unsigned>(Page, nextFile.active.frames - offset);
-        if (count) {
-            if (mirror.write(&engine->sample(srcId, offset), count * 2) != count * 2) {
+        if (offset < nextFile.active.frames) {
+            if (!writeAudioChunk(mirror, srcId)) {
                 ioFailed(__LINE__);
                 return;
             }
-            offset += count;
             return;
         }
         mirror.close();

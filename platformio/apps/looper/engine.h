@@ -14,6 +14,11 @@ struct Clip {
     uint16_t pages[Pages]{};
     unsigned allocated = 0, frames = 0, steps = 0;
     uint32_t fileId = 0;
+    unsigned startStep = 0, startFrame = 0;
+    unsigned sourceFrame(unsigned frame) const {
+        frame += startFrame;
+        return frame < frames ? frame : frame - frames;
+    }
 };
 struct Track {
     int current = -1, previous = -1;
@@ -57,7 +62,7 @@ struct Engine {
         if (id == Tracks * 2 + 1)
             return -1;
         auto &c = clips[id];
-        c.allocated = c.frames = c.steps = c.fileId = 0;
+        c.allocated = c.frames = c.steps = c.fileId = c.startStep = c.startFrame = 0;
         unsigned wanted = (frames + Page - 1) / Page;
         for (int p = 0; p < Pages && c.allocated < wanted; ++p)
             if (!used[p]) {
@@ -119,6 +124,32 @@ struct Engine {
             recording = true;
             t.pending = Action::None;
         }
+        return true;
+    }
+    unsigned beatsUntilRecording() const {
+        if (!running)
+            return std::max<unsigned>(1, (beginAt + 3) / 4);
+        unsigned steps = std::max<int32_t>(1, int32_t(beginAt - tick));
+        unsigned phase = (stepInBar - 1 + steps) % quantum;
+        if (phase)
+            steps += quantum - phase;
+        return (steps + 3) / 4;
+    }
+    bool shiftTake(int i, int delta) {
+        auto &t = tracks[i];
+        if (owner == i || t.current < 0)
+            return false;
+        auto &c = clips[t.current];
+        int step = (int(c.startStep) + delta) % int(c.steps);
+        if (step < 0)
+            step += c.steps;
+        if (unsigned(step) == c.startStep)
+            return false;
+        c.startStep = step;
+        c.startFrame = c.frames * c.startStep / c.steps;
+        c.fileId = 0;
+        t.dsp.reset();
+        ++t.revision;
         return true;
     }
     void restart(Track &t) {
@@ -267,13 +298,16 @@ struct Engine {
     }
     void render(int i, int16_t *out, int count) {
         auto &t = tracks[i];
-        unsigned n = clips[t.current].frames;
+        const auto &clip = clips[t.current];
+        unsigned n = clip.frames;
         auto read = [&](float at, bool) -> float {
             if (at < 0 || at >= n)
                 return 0;
             unsigned a = (unsigned)at;
-            float v = sample(t.current, a);
-            return v + (sample(t.current, std::min(a + 1, n - 1)) - v) * (at - a);
+            unsigned source = clip.sourceFrame(a);
+            float v = sample(t.current, source);
+            unsigned next = a + 1 < n ? (source + 1 == n ? 0 : source + 1) : source;
+            return v + (sample(t.current, next) - v) * (at - a);
         };
         for (int k = 0; k < count; ++k) {
             if (t.position >= n) {

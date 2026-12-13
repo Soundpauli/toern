@@ -124,8 +124,10 @@ namespace {
 bool pendingUndo[Tracks]{};
 bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
 uint8_t chord;
+bool shifting;
+constexpr int ShiftCenter = 128;
 uint32_t chordAt, nextFrame, drawHintUntil;
-enum class TileHint { None, Clear, Volume, Transpose };
+enum class TileHint { None, Clear, Volume, Transpose, Shift };
 struct TileFeedback {
     TileHint hint;
     uint32_t since;
@@ -140,10 +142,12 @@ FLASHMEM void syncControls() {
     appSetEncoder(0, Tracks - selected);
     appSetEncoder(1, t.level);
     appSetEncoder(2, t.pitch + 12);
-    appSetEncoder(3, lengthChoice[selected]);
+    if (!shifting)
+        appSetEncoder(3, lengthChoice[selected]);
 }
 FLASHMEM void setSettings(bool open) {
     settings = open;
+    shifting = false;
     if (open) {
         int values[] = {engine->quantum == 16, int(engine->countIn), int(clickEnabled),
                         int(engine->tracks[selected].stretch)};
@@ -269,6 +273,25 @@ FLASHMEM void exitApp() {
     inDraw = false;
     looperOpenDraw();
 }
+FLASHMEM void shiftEncoder(bool held) {
+    if (shifting) {
+        int delta = appGetEncoder(3) - ShiftCenter;
+        if (delta) {
+            appSetEncoder(3, ShiftCenter);
+            if (writing != selected) {
+                Guard lock;
+                if (engine->shiftTake(selected, delta))
+                    feedback[selected] = {TileHint::Shift, millis()};
+            }
+        }
+        if (!held)
+            appSetEncoderRange(3, 0, 3, lengthChoice[selected]);
+    } else if (held) {
+        lengthChoice[selected] = appGetEncoder(3);
+        appSetEncoderRange(3, 0, 2 * ShiftCenter, ShiftCenter);
+    }
+    shifting = held;
+}
 FLASHMEM void touches() {
     bool held[5], edge[5];
     for (int i = 0; i < 5; ++i) {
@@ -328,28 +351,21 @@ FLASHMEM void touches() {
         looperOpenDraw();
         return;
     }
+    shiftEncoder(held[4]);
     if (chord == 3) {
         if (!held[3] && !held[4])
             chord = 0;
         return;
     }
-    if (!chord && (edge[3] || edge[4])) {
-        chord = edge[3] ? 1 : 2;
+    if (held[3] && held[4]) {
+        chord = 3;
+        undo();
+    } else if (edge[3]) {
+        chord = 1;
         chordAt = millis();
-    }
-    if (chord) {
-        if (held[3] && held[4]) {
-            chord = 3;
-            undo();
-            return;
-        }
-        if (millis() - chordAt >= 45 || (!held[3] && !held[4])) {
-            if (chord == 1)
-                record();
-            else
-                toggle();
-            chord = 3;
-        }
+    } else if (chord == 1 && (millis() - chordAt >= 45 || !held[3])) {
+        record();
+        chord = 3;
     }
 }
 // Regenerate the session arrangement only after take/undo/mute changes.
@@ -438,6 +454,10 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         return;
     }
 #endif
+    if (s[0] == 1 && !exitPrompt && !appReadTouch(4)) {
+        toggle();
+        return;
+    }
     if (s[2] == 1) {
         if (appIsPlaying())
             appPause();
@@ -540,10 +560,11 @@ FLASHMEM void drawScreen() {
             Guard lock;
             t.setMix(level, pitch);
         }
-        lengthChoice[selected] = appGetEncoder(3);
+        if (!shifting)
+            lengthChoice[selected] = appGetEncoder(3);
         struct Lane {
             bool queued, capturing, loaded, muted;
-            unsigned dot;
+            unsigned dot, beatsLeft, startStep;
         } lanes[Tracks]{};
         bool running, clickBeat;
         {
@@ -558,6 +579,10 @@ FLASHMEM void drawScreen() {
                 lane.capturing = lane.queued && engine->recording;
                 lane.loaded = track.current >= 0;
                 lane.muted = track.muted;
+                if (lane.queued && !lane.capturing)
+                    lane.beatsLeft = engine->beatsUntilRecording();
+                if (lane.loaded)
+                    lane.startStep = engine->clips[track.current].startStep;
                 if (running && (lane.capturing || (!lane.queued && lane.loaded && !lane.muted))) {
                     unsigned steps = lane.capturing ? engine->length : engine->clips[track.current].steps;
                     lane.dot = Engine::playheadDot(engine->tick, lane.capturing ? engine->beginAt : track.origin, steps);
@@ -582,6 +607,9 @@ FLASHMEM void drawScreen() {
             if (lane.capturing) {
                 label = "REC";
                 ink = UI_RED;
+            } else if (lane.queued) {
+                snprintf(text, sizeof(text), "%u", lane.beatsLeft);
+                ink = UI_RED;
             } else if (hint.hint == TileHint::Clear) {
                 label = "CLR";
                 ink = UI_WHITE;
@@ -589,6 +617,8 @@ FLASHMEM void drawScreen() {
                 snprintf(text, sizeof(text), "%d%%", engine->tracks[i].level);
             else if (hint.hint == TileHint::Transpose)
                 snprintf(text, sizeof(text), "%+dT", engine->tracks[i].pitch);
+            else if (hint.hint == TileHint::Shift)
+                snprintf(text, sizeof(text), "%u", lane.startStep + 1);
             else
                 snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
             if (i == selected) {
@@ -611,9 +641,7 @@ FLASHMEM void drawScreen() {
                     pixel.nscale8_video(division ? 95 : 52);
                 appSetPixel(x + j - 1, y - 1, pixel);
             }
-            if (lane.queued && !lane.capturing)
-                appSetPixel(x + 12, y + 5, UI_YELLOW);
-            else if (!lane.capturing && lane.loaded && lane.muted)
+            if (!lane.queued && lane.loaded && lane.muted)
                 appSetPixel(x + 12, y + 5, UI_ORANGE);
         }
         const char *alert = storeError         ? "SD ERR"

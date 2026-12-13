@@ -105,6 +105,32 @@ int main(){
  pickup.quantum=4;assert(pickup.arm(1,16,120));
  pickup.step(3,120);assert(!pickup.recording);
  pickup.step(5,120);assert(pickup.recording && pickup.stepInBar==5);
+ // The red beat count uses the same launch target as capture, including count-in.
+ for(unsigned quantum:{4u,16u})for(unsigned count:{0u,1u}){
+   Engine clock(longPcm);clock.quantum=quantum;clock.countIn=count;
+   assert(clock.arm(0,16,120));assert(clock.beatsUntilRecording()==(count?4:1));
+   for(unsigned step=0;step<16*count;++step){
+     clock.step(step+1,120);
+     assert(!clock.recording && clock.beatsUntilRecording()==(16*count-step+3)/4);
+   }
+   clock.step(1,120);assert(clock.recording);clock.stop();
+   clock.step(6,120);assert(clock.arm(0,16,120));
+   unsigned remaining=(quantum-5%quantum)+count*16;
+   for(unsigned step=0;step<remaining;++step){
+     assert(!clock.recording && clock.beatsUntilRecording()==(remaining-step+3)/4);
+     clock.step(7+step,120);
+   }
+   assert(clock.recording);
+ }
+ // Rotation wraps in both directions while readout and clock position continue.
+ auto &rot=pickup.tracks[0];auto &clip=pickup.clips[rot.current];
+ for(unsigned n=0;n<clip.frames;n++)pickup.sample(rot.current,n)=int(n);
+ rot.position=96;rot.sounding=true;
+ assert(pickup.shiftTake(0,-1) && clip.startStep==15 && rot.position==96);
+ pickup.render(0,output,128);
+ assert(output[0]==2016 && output[32]==0 && rot.position==224);
+ assert(pickup.shiftTake(0,1) && clip.startStep==0);
+ assert(!pickup.shiftTake(0,16) && !pickup.shiftTake(2,1));
  int keep=free.current;
  e.clearVoice(3);assert(free.current<0 && !free.sounding && free.previous==keep);
  e.undo(3);assert(free.current==keep);
