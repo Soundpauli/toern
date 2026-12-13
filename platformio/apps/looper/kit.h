@@ -127,7 +127,11 @@ FLASHMEM bool openAudio(File &f, const char *path, unsigned frames) {
     return f && f.size() == sizeof(actual) + 2 * frames &&
            f.read(actual, sizeof(actual)) == sizeof(actual) && !memcmp(actual, expected, sizeof(actual));
 }
-FLASHMEM int loadAudio(const char *path, const TakeRef &ref) {
+struct TrackLoadProgress {
+    void (*show)(unsigned) = nullptr;
+    unsigned part = 0;
+};
+FLASHMEM int loadAudio(const char *path, const TakeRef &ref, TrackLoadProgress progress = {}) {
     File f;
     if (!openAudio(f, path, ref.frames))
         return -2;
@@ -141,6 +145,8 @@ FLASHMEM int loadAudio(const char *path, const TakeRef &ref) {
             engine->release(id);
             return -2;
         }
+        if (progress.show)
+            progress.show((progress.part * 100 + (n + amount / 2) * 100 / ref.frames) / (Tracks * 2));
         yield();
     }
     c.frames = ref.frames;
@@ -148,12 +154,12 @@ FLASHMEM int loadAudio(const char *path, const TakeRef &ref) {
     c.fileId = ref.file;
     return id;
 }
-FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice = 0) {
+FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice, TrackLoadProgress progress) {
     if (!ref.file)
         return -1;
     char path[64];
     audioPath(path, i, ref.file);
-    int id = loadAudio(path, ref);
+    int id = loadAudio(path, ref, progress);
     if (id != -2 || !mirrorVoice)
         return id;
     // The numbered WAV is a second copy of the published active take.
@@ -161,7 +167,7 @@ FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice = 0) {
     backupPath(path, mirrorVoice, disk[i].generation);
     if (!SD.exists(path))
         snprintf(path, sizeof(path), "kits/%u/%u.wav", kit, mirrorVoice);
-    id = loadAudio(path, ref);
+    id = loadAudio(path, ref, progress);
     if (id >= 0) {
         // The card can list intact WAVs whose clusters are marked free.
         // Another allocation could overwrite a different voice.
@@ -170,9 +176,11 @@ FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice = 0) {
     }
     return id;
 }
-FLASHMEM bool restoreTracks() {
+FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
     bool claimed[9]{};
     for (int i = 0; i < Tracks; ++i) {
+        if (progress)
+            progress(i * 100 / Tracks);
         TrackFile a{}, b{};
         bool haveA = readTrack(i, 'A', a), haveB = readTrack(i, 'B', b);
         if (!haveA && !haveB) {
@@ -190,8 +198,8 @@ FLASHMEM bool restoreTracks() {
             return false;
         claimed[m.voice] = true;
         auto &t = engine->tracks[i];
-        t.current = loadTake(i, m.active, m.voice);
-        t.previous = loadTake(i, m.undo);
+        t.current = loadTake(i, m.active, m.voice, {progress, unsigned(i * 2)});
+        t.previous = loadTake(i, m.undo, 0, {progress, unsigned(i * 2 + 1)});
         if (t.current == -2 || t.previous == -2)
             return false;
         char previous[64];

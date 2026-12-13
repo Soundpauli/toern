@@ -21,6 +21,8 @@ int observedTake[Tracks] = {-2, -2, -2, -2};
 bool observedMute[Tracks]{};
 bool rebuildPattern = true;
 bool needsSeed, seedStarted, patternDirty, patternWriting;
+bool kitSaveVisual;
+unsigned kitSaveTracks, kitSaveCompleted;
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
 Mode loopMode = {
     "LOOP", {1, 0, 0, 0}, {4, 100, 24, 3}, {1, 100, 12, 1}, {0x20ff40, 0x4444ff, 0xff8040, 0xffffff}};
@@ -191,7 +193,10 @@ FLASHMEM void enter() {
             return;
         }
         looperPreparePattern();
-        if (!restoreTracks() || !looperConnect(loopAudio, voice)) {
+        storageTransferBegin(true, false);
+        const bool restored = restoreTracks(storageTransferProgress) && looperConnect(loopAudio, voice);
+        storageTransferFinish(restored, false);
+        if (!restored) {
             tell("KIT ERR");
             return;
         }
@@ -209,12 +214,12 @@ FLASHMEM void enter() {
         }
         ToernWsola::init();
         ready = true;
+    } else if (!needsSeed && !returningToSession) {
+        looperRecallSession(kit);
     }
     if (ready) {
         if (recoveryOnly)
             tell("SD READ");
-        if (!needsSeed && !returningToSession)
-            looperRecallSession(kit);
         for (auto &t : engine->tracks)
             t.grid = false;
         setSettings(false);
@@ -674,6 +679,61 @@ FLASHMEM void drawScreen() {
     }
     appShowLeds();
 }
+// A take can write and verify two private WAVs and the numbered KIT WAV.
+FLASHMEM unsigned kitTrackSaveProgress() {
+    unsigned portion = 0;
+    switch (io) {
+    case Io::Pcm:
+    case Io::VerifyAsset: {
+        const unsigned frames = engine->clips[pcmId].frames;
+        portion = (pcmId == srcId ? 30 : 0) + (io == Io::VerifyAsset ? 15 : 0) + offset * 15 / frames;
+        break;
+    }
+    case Io::Mirror:
+    case Io::VerifyMirror:
+        portion = (io == Io::Mirror ? 60 : 78);
+        if (nextFile.active.frames)
+            portion += offset * 18 / nextFile.active.frames;
+        break;
+    case Io::Manifest:
+        portion = 98;
+        break;
+    default:
+        break;
+    }
+    return portion;
+}
+FLASHMEM void serviceKitWithFeedback(bool flush) {
+    const bool wasWriting = writing >= 0;
+    if (flush || wasWriting)
+        serviceKit();
+    if (!wasWriting && writing >= 0 && !kitSaveVisual) {
+        kitSaveTracks = 0;
+        kitSaveCompleted = 0;
+        for (int i = 0; i < Tracks; ++i)
+            if (voice[i] && saved[i] != engine->tracks[i].revision)
+                ++kitSaveTracks;
+        storageTransferBegin(true, true);
+        storageTransferShowKitSave();
+        kitSaveVisual = true;
+    }
+    if (!kitSaveVisual)
+        return;
+    if (!storageTransferIs(true, true)) {
+        kitSaveVisual = false;
+        return;
+    }
+    if (storeError || (!wasWriting && writing < 0)) {
+        storageTransferFinish(!storeError, false);
+        kitSaveVisual = false;
+        return;
+    }
+    if (wasWriting && writing < 0)
+        ++kitSaveCompleted;
+    if (writing >= 0)
+        storageTransferProgress((kitSaveCompleted * 100 + kitTrackSaveProgress()) /
+                                std::max(kitSaveTracks, kitSaveCompleted + 1));
+}
 FLASHMEM void service() {
     if (!ready)
         return;
@@ -712,6 +772,8 @@ FLASHMEM void service() {
         if (storeError)
             return;
         int state = looperSeedKit(kit, !seedStarted);
+        if (state == 1 && !seedStarted)
+            storageTransferShowKitSave();
         seedStarted = state == 1;
         if (state == 2) {
             char marker[48];
@@ -728,9 +790,10 @@ FLASHMEM void service() {
     syncPattern();
     // A stop starts one flush. Finish in-flight transactions if playback resumes.
     bool flush = saveOnStop && !appIsPlaying();
-    if (!patternWriting && (flush || writing >= 0))
-        serviceKit();
-    if (((flush && patternDirty) || patternWriting) && engine->owner < 0 && writing < 0 && !storeError) {
+    if (!patternWriting && !kitSavePending() && (flush || writing >= 0 || kitSaveVisual))
+        serviceKitWithFeedback(flush);
+    if ((patternWriting || (flush && patternDirty && !storageResultVisible())) &&
+        engine->owner < 0 && writing < 0 && !kitSaveVisual && !kitSavePending() && !storeError) {
         int state = looperSavePattern(kit, !patternWriting);
         if (!patternWriting && state == 1)
             patternDirty = false;

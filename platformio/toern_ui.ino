@@ -539,6 +539,7 @@ struct StorageVisualCanvas {
   void text(const char *label,int x,int y,toern_storage_visual::Color color){drawText(label,x,y,CRGB(color.r,color.g,color.b));}
 };
 static bool storageVisualActive=false,storageVisualKit=false,storageVisualSaving=false;
+static bool storageVisualShowKitSave=false;
 static bool storageVisualResult=false,storageVisualSuccess=false,storageVisualWhite=false;
 static bool storageVisualHadProgress=false;
 static bool storageVisualFailed=false;
@@ -547,7 +548,7 @@ static uint32_t storageVisualResultAt=0,storageVisualLastPresent=0;
 
 bool storageTransferIs(bool kit,bool saving){return storageVisualActive&&storageVisualKit==kit&&storageVisualSaving==saving;}
 bool storageResultVisible(){return storageVisualResult&&millis()-storageVisualResultAt<toern_storage_visual::resultDuration+(storageVisualHadProgress?100u:0u);}
-bool storageProgressVisible(){return storageVisualActive&&(!storageVisualKit||!storageVisualSaving||currentMode==&set_SamplePack);}
+bool storageProgressVisible(){return storageVisualActive&&(!storageVisualKit||!storageVisualSaving||storageVisualShowKitSave||currentMode==&set_SamplePack);}
 bool storageTransferVisible(){return storageProgressVisible()||storageResultVisible();}
 void drawStorageResultFrame(bool success,bool white,uint32_t elapsed){StorageVisualCanvas canvas;toern_storage_visual::result(canvas,maxX,success,white,elapsed,white);}
 void drawStorageTransferOverlay(){
@@ -560,9 +561,12 @@ void drawStorageTransferOverlay(){
 }
 void storageTransferBegin(bool kit,bool saving){
   storageVisualActive=true;storageVisualResult=false;storageVisualKit=kit;storageVisualSaving=saving;
-  storageVisualFailed=false;
+  storageVisualFailed=false;storageVisualShowKitSave=false;
   storageVisualPercent=0;storageVisualPart=0;storageVisualParts=1;storageVisualLastPresent=0;
   noteUserActivity();FastLEDshow();
+}
+void storageTransferShowKitSave(){
+  if(storageTransferIs(true,true))storageVisualShowKitSave=true;
 }
 void storageTransferProgress(unsigned percent){
   if(!storageVisualActive)return;

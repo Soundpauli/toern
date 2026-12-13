@@ -15,6 +15,13 @@ void looperOpenDraw();
 bool looperRecallSession(unsigned slot);
 int looperSeedKit(unsigned slot, bool start);
 int looperSavePattern(unsigned slot, bool start);
+void storageTransferBegin(bool kit, bool saving);
+void storageTransferShowKitSave();
+bool storageTransferIs(bool kit, bool saving);
+void storageTransferProgress(unsigned percent);
+void storageTransferFinish(bool success, bool white);
+bool storageResultVisible();
+bool kitSavePending();
 void looperPrintState();
 void looperFootCommand(unsigned cc, unsigned value);
 #endif
