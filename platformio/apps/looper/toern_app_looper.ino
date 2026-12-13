@@ -179,7 +179,6 @@ FLASHMEM void enter() {
             looperRecallSession(kit);
         for (auto &t : engine->tracks)
             t.grid = false;
-        rebuildPattern = true;
         setSettings(false);
         syncControls();
     }
