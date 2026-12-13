@@ -11,3 +11,6 @@
 #appStatus:empty { display: none; }
 
 #appPassword { padding: .65rem; margin: .4rem 0 1rem; border: 1px solid var(--grid-line); border-radius: 5px; font: inherit; max-width: 100%; }
+#savedAppPicker[hidden] { display: none; }
+#savedAppPicker { margin: 1rem 0; }
+#savedAppList { margin-left: .5rem; padding: .5rem; max-width: 100%; }

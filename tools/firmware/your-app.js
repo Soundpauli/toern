@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import './your-app.css';
-import { saveApp } from './custom-apps.js';
+import { saveApp, savedApps } from './custom-apps.js';
 
 const byId = id => document.getElementById(id);
 const form = byId('appForm');
@@ -29,6 +29,31 @@ function openFile() {
   editor.value = file.content;
   editor.setAttribute('aria-label', 'Edit ' + file.name);
 }
+
+function showProject(result) {
+  project = result;
+  selector.replaceChildren(...project.files.map(file => new Option(file.name, file.name)));
+  selector.value = 'toern_app_' + project.slug + '.ino';
+  openFile();
+  byId('appFolder').textContent = 'platformio/apps/' + project.slug + '/';
+  workspace.hidden = false;
+}
+
+function updateSavedList() {
+  const saved = savedApps();
+  const list = byId('savedAppList');
+  list.replaceChildren(new Option('Choose an app',''), ...saved.map(p => new Option(p.slug,p.slug)));
+  list.value = project?.slug || '';
+  byId('savedAppPicker').hidden = !saved.length;
+}
+byId('savedAppList').addEventListener('change', event => {
+  const saved = savedApps().find(p => p.slug === event.target.value);
+  if (saved) {
+    showProject(saved);
+    status.textContent = 'Opened saved app. Edits are saved in this browser.';
+  }
+});
+updateSavedList();
 
 function storeEdits() {
   try {
@@ -69,13 +94,9 @@ form.addEventListener('submit', async event => {
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'App generation failed.');
-    project = result;
-    selector.replaceChildren(...project.files.map(file => new Option(file.name, file.name)));
-    selector.value = 'toern_app_' + project.slug + '.ino';
-    openFile();
-    byId('appFolder').textContent = 'platformio/apps/' + project.slug + '/';
-    workspace.hidden = false;
+    showProject(result);
     if (storeEdits()) status.textContent = 'Saved in this browser. Select this app in Beta → Customize firmware → Apps, or download its ZIP.';
+    updateSavedList();
     selector.focus();
   } catch (error) {
     status.textContent = error.message;
