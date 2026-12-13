@@ -57,10 +57,15 @@ def flags(c):
         result['TOERN_USB_HOST'] = int(c['usbHost'])
         result.update({'TOERN_APP_'+a[0]: int(a[0] in c['apps']) for a in APPS})
         result['TOERN_APP_FIRE'] = 0
+        for project in c.get('customApps', []):
+            name = 'TOERN_APP_' + project['slug'].upper()
+            if name in result:
+                raise ValueError('Custom app folder conflicts with a built-in app flag: ' + project['slug'])
+            result[name] = 1
     return result
 
 def key(c, source):
-    return hashlib.sha256(json.dumps({'options': c, 'source': source, 'builder': 1}, sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps({'options': c, 'source': source, 'builder': 2 if c.get('customApps') else 1}, sort_keys=True).encode()).hexdigest()
 
 def default_config(channel='default', hardware='normal'):
     return dict(channel=channel, hardware=hardware, apps=DEFAULT_APPS[:] if channel == 'beta' else [],

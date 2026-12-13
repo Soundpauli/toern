@@ -52,6 +52,8 @@ def prepare(config):
                 and not any(re.search(r'\b'+re.escape(name)+r'\b', line) for name in overrides)
                 and 'USBHOST_PRINT_DEBUG' not in line]
     selected += [f'-D {name}={value}' for name,value in overrides.items()]
+    if config.get('customApps'):
+        selected.append('-Wl,--wrap=setup')
     parser['env:custom'] = {'extends': 'env:teensy41', 'build_flags': '\n'+'\n'.join(selected)}
     with (dest/'platformio.ini').open('w') as stream:
         parser.write(stream)
@@ -75,11 +77,7 @@ def run_compiler(job, scratch):
     hexfile = dest/'.pio/build/custom/firmware.hex'
     if projects := job['config'].get('customApps'):
         apps = scratch/'apps'
-        for project in projects:
-            folder = apps/project['slug']
-            folder.mkdir(parents=True)
-            for file in project['files']:
-                (folder/file['name']).write_text(file['content'])
+        custom_build.write_apps(apps, projects)
         hexfile = scratch/'result.hex'
         hexfile.touch()
         command = custom_build.command(SOURCE/channel/'platformio', dest, STATE/'cores'/channel, apps, hexfile, PIO)
@@ -130,6 +128,8 @@ def create_job(raw, ip):
     if not isinstance(projects, list) or len(projects) > 8:
         raise ValueError('Select up to eight custom apps.')
     if projects:
+        if len(projects) + len(config['apps']) > 16:
+            raise ValueError('The device app registry supports up to 16 selected apps.')
         if config['channel'] != 'beta':
             raise ValueError('Custom apps require beta firmware.')
         try:

@@ -141,7 +141,11 @@ Generation returns editable source only. The ZIP extracts at the repository
 root. Generated files and editor changes are saved in local storage by app
 folder name. In Beta → Customize firmware → Apps, select saved apps or import
 a downloaded ZIP. Each build accepts up to eight custom apps within the 512 KiB
-request limit. Their exact files participate in the build cache key.
+request limit and the 16-entry device registry. Each selected custom folder
+gets a matching compiler flag (for example, `TOERN_APP_MATZE=1`). The custom
+build links its descriptors into the startup hook and registers them at the
+front of MENU → APPS. A compiled-out descriptor fails the link. App source and
+the custom builder revision participate in the build cache key.
 
 Install `bubblewrap` on the builder host and enable unprivileged user namespaces.
 Warm a standard beta build first to populate its pinned libraries and toolchain.

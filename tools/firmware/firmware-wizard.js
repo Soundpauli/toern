@@ -26,6 +26,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
   const summary = el('p','Looking for your update…', {className:'firmware-summary'});
   const choose = el('button','Customize firmware', {type:'button', className:'teensy-btn', disabled:true});
   const progress = el('p','', {role:'status', className:'firmware-notice'});
+  const activity = el('progress',undefined,{hidden:true,ariaLabel:'Firmware build in progress',className:'firmware-activity'});
   const download = el('a','Download HEX', {hidden:true, className:'firmware-download'});
   const log = el('details');
   const logHeading = el('summary','Build details and compiler output');
@@ -39,7 +40,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
   const actions = el('div', undefined, {className:'firmware-actions'});
   actions.append(choose,download);
   const details = el('div', undefined, {className:'firmware-build', hidden:true});
-  details.append(summary,progress,actions,log);
+  details.append(summary,progress,activity,actions,log);
   root.append(models,details,dialog);
   let catalog, selected=defaultConfig(), draft, step=0, generation=0, waiting=false, flashing=false, timer;
   let channelChosen=false, modelChosen=false;
@@ -72,6 +73,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     });
   }
   function setBusy() {
+    activity.hidden = !waiting;
     modelStep.hidden=!channelChosen;
     installStep.hidden=details.hidden=!modelChosen;
     for (const control of channels.children) {
@@ -177,6 +179,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       const details=el('details');details.append(el('summary','Source & compiler flags'));
       const flags={TOERN_EXT_TOUCH:Number(draft.hardware==='modular'),TOERN_LAUNCHPAD_HOST:Number(draft.usbHost&&(draft.channel==='default'||draft.apps.includes('LAUNCHPAD'))),TOERN_REMOTE_CONTROL:Number(draft.mcp),TOERN_TREEVERB_QUALITY:draft.reverb,TOERN_AUDIO_MEMORY_BLOCKS:draft.audioBlocks,TOERN_NEOSLIDERS:Number(draft.sliders),TOERN_NEOSLIDER_LEDS:Number(draft.sliderLeds)};
       if(draft.channel==='beta'){flags.TOERN_USB_HOST=Number(draft.usbHost);for(const app of catalog.apps)flags[app.flag]=Number(draft.apps.includes(app.id));}
+      for (const app of draft.customApps || []) flags['TOERN_APP_' + app.slug.toUpperCase()] = 1;
       details.append(el('pre',`816 MHz · USB MIDI / Audio / Serial · smallest-code optimization\nSource: ${release.branch}\nCommit: ${release.commit}\nSnapshot: ${release.source}\n\n`+Object.entries(flags).map(([k,v])=>`${k}=${v}`).join('\n')));content.append(details);
     }
   }
@@ -193,7 +196,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     appNames.push(...(selected.customApps || []).map(p=>p.slug));
     summary.textContent=base+' · '+(selected.channel==='beta'?(appNames.join(', ')||'basic framework'):'built-in features');
     if(job.status==='ready') {
-      waiting=false;setBusy();progress.textContent='Build ready. Checking firmware…';
+      waiting=true;setBusy();progress.textContent='Build ready. Checking firmware…';
       output.textContent=job.log||'';log.hidden=!output.textContent;
       try {
         await onReady(job,`${API}/jobs/${job.id}/firmware.hex`);
@@ -203,6 +206,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
         output.textContent=['Build '+job.id,job.memory,job.log].filter(Boolean).join('\n');log.hidden=!output.textContent;
         download.href=`${API}/jobs/${job.id}/firmware.hex`;download.download=`toern-${selected.channel}-${selected.hardware}-${job.id.slice(0,12)}.hex`;download.hidden=false;
       } catch(error) {if(token===generation)progress.textContent='Could not load firmware: '+error.message;}
+      finally {if(token===generation){waiting=false;setBusy();}}
     } else if(job.status==='failed') {
       waiting=false;setBusy();progress.textContent=job.error;output.textContent=job.log||'';log.hidden=!output.textContent;
     } else {
@@ -242,7 +246,12 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
         channelChosen=modelChosen=true;
         const token=++generation;
         setBusy();
-        await track(await api('/jobs/'+saved.id),token);
+        const job = await api('/jobs/'+saved.id);
+        if (selected.customApps?.some(app=>job.flags?.['TOERN_APP_'+app.slug.toUpperCase()] !== 1)) {
+          onInvalidate();
+          summary.textContent = 'Your custom app selection is saved.';
+          progress.textContent = 'Choose Customize firmware and build again to include your apps in the updated launcher.';
+        } else await track(job,token);
       }
     } catch (error) {
       if (modelChosen) progress.textContent='Couldn’t load your build. Choose your model again to retry.';

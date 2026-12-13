@@ -16,3 +16,6 @@
 .firmware-download {display:inline-block;margin:12px 0}
 .firmware-download[hidden] {display:none}
 .firmware-dialog :focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+
+.firmware-activity { width: 100%; height: .55rem; margin-bottom: .6rem; accent-color: var(--tool-blue); }
+.firmware-activity[hidden] { display: none; }
