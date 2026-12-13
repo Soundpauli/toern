@@ -1,5 +1,6 @@
 // Exercise the firmware storage state machine against files in a disposable directory.
 #include "apps/looper/engine.h"
+#include "src/toern_pattern_slots.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -92,14 +93,26 @@ int main() {
     assert(fs::is_empty(fs::current_path()));
     Engine first(pcm);
     engine = &first;
-    assert(openKit() && restoreTracks());
-    const fs::path folder = "kits/999";
+    fs::create_directory("99");
+    assert(!openKit() && !fs::exists("looper.id"));
+    fs::remove("99");
+    std::ofstream("99-B.txt") << "existing pattern";
+    assert(!openKit() && !fs::exists("looper.id"));
+    fs::remove("99-B.txt");
+    fs::create_directories("kits/99");
+    assert(!openKit() && !fs::exists("looper.id"));
+    fs::remove("kits/99");
+    SD.rejectInstall = "looper.tmp";
+    assert(!openKit() && !fs::exists("looper.id"));
+    SD.rejectInstall.clear();
+    assert(openKit() && kit == 99 && openKit() && restoreTracks());
+    const fs::path folder = "kits/99";
     capture(310);
     flushTrack();
     assert(!storeError);
     auto original = bytes(folder / "1.wav");
     capture(940);
-    SD.rejectInstall = "kits/999/1.loop-next";
+    SD.rejectInstall = "kits/99/1.loop-next";
     flushTrack();
     assert(storeError && bytes(folder / "1.wav") == original && disk[0].generation == 1);
     auto replacement = bytes(folder / "1.loop-next");

@@ -73,26 +73,30 @@ FLASHMEM bool openKit() {
         kit = slot;
         return true;
     }
-    for (slot = 999; slot; --slot) {
-        char folder[32], legacy[24], pattern[32];
-        snprintf(folder, sizeof(folder), "kits/%u", slot);
-        snprintf(legacy, sizeof(legacy), "%u", slot);
-        snprintf(pattern, sizeof(pattern), "patterns/%u", slot);
-        if (SD.exists(folder) || SD.exists(legacy) || SD.exists(pattern))
-            continue;
+    slot = 99;
+    if (!SD.exists("kits/99")) {
+        if (SD.exists("99") || SD.exists("patterns/99"))
+            return false;
+        char pattern[48];
+        for (unsigned letter = 0; letter < toern_pattern_slots::count; ++letter)
+            if (toern_pattern_slots::resolve(pattern, sizeof(pattern), slot, letter,
+                                             [](const char *name) { return SD.exists(name); }))
+                return false;
         if (!SD.exists("kits") && !SD.mkdir("kits"))
             return false;
-        if (!SD.mkdir(folder))
+        const char *staging = "kits/.looper-99-new";
+        if (!SD.exists(staging) && !SD.mkdir(staging))
             return false;
-        char owner[64];
-        snprintf(owner, sizeof(owner), "%s/LOOPER.ID", folder);
-        if (!writeBlob(owner, &slot, sizeof(slot)) || !writeBlob("looper.tmp", &slot, sizeof(slot)) ||
-            !SD.rename("looper.tmp", "looper.id"))
+        if (!writeBlob("kits/.looper-99-new/LOOPER.ID", &slot, sizeof(slot)) ||
+            !SD.rename(staging, "kits/99"))
             return false;
-        kit = slot;
-        return true;
     }
-    return false;
+    uint16_t owner = 0;
+    if (!readBlob("kits/99/LOOPER.ID", &owner, sizeof(owner)) || owner != slot ||
+        !writeBlob("looper.tmp", &slot, sizeof(slot)) || !SD.rename("looper.tmp", "looper.id"))
+        return false;
+    kit = slot;
+    return true;
 }
 FLASHMEM bool validRef(const TakeRef &ref) {
     return ref.file ? (ref.frames && ref.frames <= MaxFrames && ref.steps && ref.steps <= 256)

@@ -2,6 +2,7 @@
 #if TOERN_APP_LOOPER
 #include "toern_app_api.h"
 #include "src/toern_audio_runtime.h"
+#include "src/toern_pattern_slots.h"
 #include "engine.h"
 #include <Audio.h>
 #include <SD.h>
