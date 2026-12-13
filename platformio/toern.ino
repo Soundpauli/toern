@@ -8783,7 +8783,7 @@ void play(bool fromStart) {
 
 void pause(bool skipSave) {
 #if TOERN_APP_LOOPER
-  looperTransportStop();
+  if (looperTransportStop()) skipSave = true;
 #endif
   appStopPerformance();
   cancelMidiTransportStart();

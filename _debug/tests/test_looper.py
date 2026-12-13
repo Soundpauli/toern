@@ -163,4 +163,8 @@ with tempfile.TemporaryDirectory() as d:
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
     subprocess.run(['c++','-std=c++17',*flags,'-I',root,p/'test.cpp','-o',p/'test'],check=True)
     subprocess.run([p/'test'],check=True)
-print('Passed quantized capture, fresh-take replacement, undo/redo and interrupted take checks.')
+    storage_source = pathlib.Path(__file__).with_name('test_looper_storage.cpp')
+    subprocess.run(['c++','-std=c++17',*flags,'-I',root,storage_source,'-o',p/'storage'],check=True)
+    (p/'card').mkdir()
+    subprocess.run([p/'storage'],cwd=p/'card',check=True)
+print('Passed quantized capture, fresh-take replacement, undo/redo and SD save/recovery checks.')

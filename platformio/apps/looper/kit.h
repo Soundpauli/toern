@@ -27,15 +27,20 @@ unsigned offset = 0;
 TrackFile nextFile{};
 uint32_t snapshotRevision = 0;
 File sink, mirror;
-enum class Io { Idle, Assets, Pcm, Publish, Mirror, Manifest } io = Io::Idle;
+enum class Io { Idle, Assets, Pcm, VerifyAsset, Publish, Mirror, VerifyMirror, Manifest } io = Io::Idle;
 bool storeError = false;
-uint32_t retryAt = 0;
-char asset[64], temporary[64], standard[64];
+bool mirrorNeedsPublish[Tracks]{};
+DMAMEM int16_t verifySamples[Page];
+char asset[64], temporary[64], standard[64], backup[64];
 FLASHMEM void trackPath(char *path, int i, char suffix) {
     snprintf(path, 64, "kits/%u/L%d%c.bin", kit, i + 1, suffix);
 }
 FLASHMEM void audioPath(char *path, int i, uint32_t id) {
     snprintf(path, 64, "kits/%u/L%d-%lu.wav", kit, i + 1, (unsigned long)id);
+}
+// A backup belongs to the manifest generation whose numbered WAV it preserves.
+FLASHMEM void backupPath(char *path, unsigned channel, uint32_t generation) {
+    snprintf(path, 64, "kits/%u/B%u-%lu.wav", kit, channel, (unsigned long)generation);
 }
 FLASHMEM File openOutput(const char *path) {
     File f = SD.open(path, FILE_WRITE_BEGIN);
@@ -101,13 +106,30 @@ FLASHMEM bool readTrack(int i, char suffix, TrackFile &info) {
            info.voice <= 8 && info.level <= 100 && info.pitch >= -12 && info.pitch <= 12 &&
            validRef(info.active) && validRef(info.undo);
 }
-FLASHMEM int loadTake(int i, const TakeRef &ref) {
-    if (!ref.file)
-        return -1;
-    char path[64];
-    audioPath(path, i, ref.file);
-    File f = SD.open(path);
-    if (!f || f.size() != 44 + ref.frames * 2 || !f.seek(44))
+FLASHMEM void makeHeader(uint8_t (&header)[44], unsigned n) {
+    static const uint8_t base[44] = {'R',  'I',  'F', 'F', 0, 0, 0,  0, 'W', 'A', 'V',  'E',  'f', 'm',
+                          't',  ' ',  16,  0,   0, 0, 1,  0, 1,   0,   0x44, 0xac, 0,   0,
+                          0x88, 0x58, 1,   0,   2, 0, 16, 0, 'd', 'a', 't',  'a'};
+    memcpy(header, base, sizeof(base));
+    uint32_t bytes = n * 2, riff = bytes + 36;
+    memcpy(header + 4, &riff, 4);
+    memcpy(header + 40, &bytes, 4);
+}
+FLASHMEM bool writeHeader(File &f, unsigned frames) {
+    uint8_t header[44];
+    makeHeader(header, frames);
+    return f.write(header, sizeof(header)) == sizeof(header);
+}
+FLASHMEM bool openAudio(File &f, const char *path, unsigned frames) {
+    uint8_t expected[44], actual[44];
+    makeHeader(expected, frames);
+    f = SD.open(path);
+    return f && f.size() == sizeof(actual) + 2 * frames &&
+           f.read(actual, sizeof(actual)) == sizeof(actual) && !memcmp(actual, expected, sizeof(actual));
+}
+FLASHMEM int loadAudio(const char *path, const TakeRef &ref) {
+    File f;
+    if (!openAudio(f, path, ref.frames))
         return -2;
     int id = engine->reserve(ref.frames);
     if (id < 0)
@@ -124,6 +146,28 @@ FLASHMEM int loadTake(int i, const TakeRef &ref) {
     c.frames = ref.frames;
     c.steps = ref.steps;
     c.fileId = ref.file;
+    return id;
+}
+FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice = 0) {
+    if (!ref.file)
+        return -1;
+    char path[64];
+    audioPath(path, i, ref.file);
+    int id = loadAudio(path, ref);
+    if (id != -2 || !mirrorVoice)
+        return id;
+    // The numbered WAV is a second copy of the published active take.
+    // Undo and an uncommitted staging file have different identities.
+    backupPath(path, mirrorVoice, disk[i].generation);
+    if (!SD.exists(path))
+        snprintf(path, sizeof(path), "kits/%u/%u.wav", kit, mirrorVoice);
+    id = loadAudio(path, ref);
+    if (id >= 0) {
+        // The card can list intact WAVs whose clusters are marked free.
+        // Another allocation could overwrite a different voice.
+        recoveryOnly = true;
+        engine->clips[id].fileId = 0;
+    }
     return id;
 }
 FLASHMEM bool restoreTracks() {
@@ -146,10 +190,18 @@ FLASHMEM bool restoreTracks() {
             return false;
         claimed[m.voice] = true;
         auto &t = engine->tracks[i];
-        t.current = loadTake(i, m.active);
+        t.current = loadTake(i, m.active, m.voice);
         t.previous = loadTake(i, m.undo);
         if (t.current == -2 || t.previous == -2)
             return false;
+        char previous[64];
+        backupPath(previous, m.voice, m.generation);
+        if (SD.exists(previous)) {
+            // Power loss between the two renames or before the manifest commit.
+            // Rebuild the numbered WAV from the committed take on the next Stop.
+            mirrorNeedsPublish[i] = true;
+            ++t.revision;
+        }
         voice[i] = m.voice;
         t.undoable = m.undoable;
         t.muted = m.muted;
@@ -187,22 +239,13 @@ FLASHMEM void ioFailed(int line) {
     writing = -1;
     io = Io::Idle;
     storeError = true;
-    retryAt = millis() + 3000;
+    saveOnStop = false;
 }
 FLASHMEM TakeRef refOf(int id) {
     if (id < 0)
         return {};
     auto &c = engine->clips[id];
     return {c.fileId, c.frames, c.steps};
-}
-FLASHMEM bool writeHeader(File &f, unsigned n) {
-    uint8_t header[44] = {'R',  'I',  'F', 'F', 0, 0, 0,  0, 'W', 'A', 'V',  'E',  'f', 'm',
-                          't',  ' ',  16,  0,   0, 0, 1,  0, 1,   0,   0x44, 0xac, 0,   0,
-                          0x88, 0x58, 1,   0,   2, 0, 16, 0, 'd', 'a', 't',  'a'};
-    uint32_t bytes = n * 2, riff = bytes + 36;
-    memcpy(header + 4, &riff, 4);
-    memcpy(header + 40, &bytes, 4);
-    return f.write(header, 44) == 44;
 }
 // A rotated take may cross a non-contiguous RAM page or its wrap point.
 FLASHMEM bool writeAudioChunk(File &out, int id) {
@@ -215,7 +258,7 @@ FLASHMEM bool writeAudioChunk(File &out, int id) {
     return true;
 }
 FLASHMEM void serviceKit() {
-    if (storeError && int32_t(millis() - retryAt) < 0)
+    if (storeError || recoveryOnly)
         return;
     if (io == Io::Idle) {
         for (int i = 0; i < Tracks; ++i) {
@@ -271,7 +314,8 @@ FLASHMEM void serviceKit() {
             io = Io::Pcm;
             return;
         }
-        io = nextFile.active.file == disk[writing].active.file ? Io::Manifest : Io::Publish;
+        io = nextFile.active.file == disk[writing].active.file && !mirrorNeedsPublish[writing]
+                 ? Io::Manifest : Io::Publish;
         return;
     }
     if (io == Io::Pcm) {
@@ -286,14 +330,70 @@ FLASHMEM void serviceKit() {
                 return;
             }
             sink.close();
+            offset = 0;
+            if (!openAudio(sink, asset, ref.frames)) {
+                ioFailed(__LINE__);
+                return;
+            }
+            io = Io::VerifyAsset;
+        }
+        return;
+    }
+    if (io == Io::VerifyAsset || io == Io::VerifyMirror) {
+        bool isAsset = io == Io::VerifyAsset;
+        int id = isAsset ? pcmId : srcId;
+        auto &file = isAsset ? sink : mirror;
+        if (id >= 0 && offset < engine->clips[id].frames) {
+            const auto &clip = engine->clips[id];
+            unsigned source = clip.sourceFrame(offset);
+            unsigned count = std::min({Page - source % Page, clip.frames - source, clip.frames - offset});
+            unsigned bytes = count * sizeof(int16_t);
+            if (file.read(verifySamples, bytes) != int(bytes) ||
+                memcmp(verifySamples, &engine->sample(id, source), bytes)) {
+                ioFailed(__LINE__);
+                return;
+            }
+            offset += count;
+            return;
+        }
+        file.close();
+        if (isAsset) {
+            const auto &ref = pcmId == srcId ? nextFile.active : nextFile.undo;
             engine->clips[pcmId].fileId = ref.file;
             io = Io::Assets;
+            return;
         }
+        mirrorNeedsPublish[writing] = true;
+        if (SD.exists(standard)) {
+            char displaced[64];
+            const char *destination = backup;
+            if (SD.exists(backup)) {
+                // Both files survived an interrupted publish. Keep the known
+                // previous generation and park the uncommitted numbered WAV.
+                unsigned sequence = 0;
+                do {
+                    snprintf(displaced, sizeof(displaced), "kits/%u/R%u-%u.wav", kit, voice[writing], sequence++);
+                } while (SD.exists(displaced));
+                destination = displaced;
+            }
+            if (!SD.rename(standard, destination)) {
+                ioFailed(__LINE__);
+                return;
+            }
+        }
+        if (!SD.rename(temporary, standard)) {
+            if (!SD.exists(standard) && SD.exists(backup))
+                SD.rename(backup, standard);
+            ioFailed(__LINE__);
+            return;
+        }
+        io = Io::Manifest;
         return;
     }
     if (io == Io::Publish) {
         snprintf(standard, sizeof(standard), "kits/%u/%u.wav", kit, voice[writing]);
-        snprintf(temporary, sizeof(temporary), "kits/%u/%u.loop-tmp", kit, voice[writing]);
+        snprintf(temporary, sizeof(temporary), "kits/%u/%u.loop-next", kit, voice[writing]);
+        backupPath(backup, voice[writing], disk[writing].generation);
         mirror = openOutput(temporary);
         if (!mirror || !writeHeader(mirror, nextFile.active.frames)) {
             ioFailed(__LINE__);
@@ -312,15 +412,12 @@ FLASHMEM void serviceKit() {
             return;
         }
         mirror.close();
-        if (SD.exists(standard) && !SD.remove(standard)) {
+        offset = 0;
+        if (!openAudio(mirror, temporary, nextFile.active.frames)) {
             ioFailed(__LINE__);
             return;
         }
-        if (!SD.rename(temporary, standard)) {
-            ioFailed(__LINE__);
-            return;
-        }
-        io = Io::Manifest;
+        io = Io::VerifyMirror;
         return;
     }
     char path[64];
@@ -328,7 +425,9 @@ FLASHMEM void serviceKit() {
     TrackFile obsolete{};
     bool hadOld = readTrack(writing, (nextFile.generation & 1) ? 'A' : 'B', obsolete);
     nextFile.checksum = hashBytes(&nextFile, offsetof(TrackFile, checksum));
-    if (!writeBlob(path, &nextFile, sizeof(nextFile))) {
+    TrackFile written{};
+    if (!writeBlob(path, &nextFile, sizeof(nextFile)) ||
+        !readBlob(path, &written, sizeof(written)) || memcmp(&written, &nextFile, sizeof(written))) {
         ioFailed(__LINE__);
         return;
     }
@@ -339,9 +438,17 @@ FLASHMEM void serviceKit() {
             if (ref.file && ref.file != nextFile.active.file && ref.file != nextFile.undo.file &&
                 ref.file != disk[writing].active.file && ref.file != disk[writing].undo.file) {
                 audioPath(path, writing, ref.file);
-                SD.remove(path);
+                File old;
+                bool valid = openAudio(old, path, ref.frames);
+                old.close();
+                if (valid)
+                    SD.remove(path);
             }
         }
+    if (mirrorNeedsPublish[writing]) {
+        SD.remove(backup);
+        mirrorNeedsPublish[writing] = false;
+    }
     disk[writing] = nextFile;
     saved[writing] = snapshotRevision;
     writing = -1;

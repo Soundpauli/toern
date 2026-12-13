@@ -12,8 +12,8 @@ using Guard = toern_audio::StateGuard;
 EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
-bool ready, inDraw, lost;
-volatile bool saveOnStop;
+bool ready, inDraw, lost, recoveryOnly;
+volatile bool saveOnStop, stopRequested;
 bool clickEnabled = true, sessionForeground = false;
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
@@ -98,12 +98,14 @@ void looperClockStep(unsigned position, float bpm) {
         clickFrequency = engine->stepInBar == 1 ? 2000 : 1400;
     }
 }
-void looperTransportStop() {
+bool looperTransportStop() {
     if (ready) {
         Guard lock;
         engine->stop();
-        saveOnStop = true;
+        saveOnStop = !recoveryOnly;
+        stopRequested = true;
     }
+    return recoveryOnly;
 }
 bool looperGridHit(int ch) {
     if (!ready || ch < 1)
@@ -209,6 +211,8 @@ FLASHMEM void enter() {
         ready = true;
     }
     if (ready) {
+        if (recoveryOnly)
+            tell("SD READ");
         if (!needsSeed && !returningToSession)
             looperRecallSession(kit);
         for (auto &t : engine->tracks)
@@ -218,6 +222,10 @@ FLASHMEM void enter() {
     }
 }
 FLASHMEM void record() {
+    if (recoveryOnly) {
+        tell("SD READ");
+        return;
+    }
     if (!ready || !voice[selected]) {
         tell("NO VOICE");
         return;
@@ -278,7 +286,7 @@ FLASHMEM void shiftEncoder(bool held) {
         int delta = appGetEncoder(3) - ShiftCenter;
         if (delta) {
             appSetEncoder(3, ShiftCenter);
-            if (writing != selected) {
+            if (writing != selected && !recoveryOnly) {
                 Guard lock;
                 if (engine->shiftTake(selected, delta))
                     feedback[selected] = {TileHint::Shift, millis()};
@@ -420,6 +428,10 @@ FLASHMEM void buttons(const uint8_t s[4]) {
     if (!ready)
         return;
     if (!settings && s[0] == 2) {
+        if (recoveryOnly) {
+            tell("SD READ");
+            return;
+        }
         if (writing == selected) {
             tell("SAVING");
             return;
@@ -683,8 +695,21 @@ FLASHMEM void service() {
                 carry2 = now;
         }
     }
+    {
+        Guard lock;
+        if (stopRequested) {
+            stopRequested = false;
+            storeError = false;
+            if (recoveryOnly)
+                tell("SD READ");
+        }
+    }
+    if (recoveryOnly) {
+        syncPattern();
+        return;
+    }
     if (needsSeed) {
-        if (storeError && int32_t(millis() - retryAt) < 0)
+        if (storeError)
             return;
         int state = looperSeedKit(kit, !seedStarted);
         seedStarted = state == 1;
@@ -703,10 +728,9 @@ FLASHMEM void service() {
     syncPattern();
     // A stop starts one flush. Finish in-flight transactions if playback resumes.
     bool flush = saveOnStop && !appIsPlaying();
-    if (flush || writing >= 0)
+    if (!patternWriting && (flush || writing >= 0))
         serviceKit();
-    if (((flush && patternDirty) || patternWriting) && engine->owner < 0 && writing < 0 &&
-        (!storeError || int32_t(millis() - retryAt) >= 0)) {
+    if (((flush && patternDirty) || patternWriting) && engine->owner < 0 && writing < 0 && !storeError) {
         int state = looperSavePattern(kit, !patternWriting);
         if (!patternWriting && state == 1)
             patternDirty = false;

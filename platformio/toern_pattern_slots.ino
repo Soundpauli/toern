@@ -722,10 +722,13 @@ FLASHMEM static void queuePatternFamilySave(unsigned target) {
   patternFamilyTarget=target;patternFamilySlot=0;patternFamilyPart=0;
   patternFamilyPhase=FamilyConfirmScan;
 }
+FLASHMEM static bool patternFamilySaveBusy() {
+  return patternFamilyBusy() || subpatternPageCopyBusy || subpatternSelector || subpatternSwitchArmed ||
+         subpatternReady || fastRecordActive || isRecording;
+}
 FLASHMEM static void beginPatternFamilySave(unsigned target,bool overwrite) {
   lastPatternSaveOk=false;
-  if(patternFamilyBusy()||subpatternPageCopyBusy||subpatternSelector||subpatternSwitchArmed||subpatternReady
-      ||target<1||target>999||fastRecordActive||isRecording){subpatternFailure();return;}
+  if(patternFamilySaveBusy()||target<1||target>999){subpatternFailure();return;}
   if(!prepareManualPatternSave())return;
   cancelSubpatternContentRead();cancelLaunchpadSlotMasks();
   patternFamilyTarget=target;patternFamilySource=loadedPatternFile();patternFamilyOverwrite=overwrite;
@@ -1244,7 +1247,7 @@ bool appControllerCopyKeysCell(uint8_t target,unsigned page) {
 #if TOERN_APP_LOOPER
 FLASHMEM int looperSavePattern(unsigned slot,bool start){
   if(start){
-    if(patternFamilyBusy() || fastRecordActive || isRecording)return 0;
+    if(patternFamilySaveBusy())return 0;
     beginPatternFamilySave(slot,true);
     patternSaveFromLooper=patternFamilyBusy();
   }
