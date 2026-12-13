@@ -88,14 +88,14 @@ class LoopAudio : public AudioStream {
 } loopAudio;
 } // namespace
 void looperClockStep(unsigned position, float bpm) {
-    if (!ready || lost)
+    if (!ready || lost || !position)
         return;
     Guard lock;
     engine->step(position, bpm);
-    if (clickEnabled && sessionForeground && engine->tick % 4 == 0) {
+    if (clickEnabled && sessionForeground && (engine->stepInBar - 1) % 4 == 0) {
         clickFrames = 880;
         clickPhase = 0;
-        clickFrequency = engine->tick % 16 == 0 ? 2000 : 1400;
+        clickFrequency = engine->stepInBar == 1 ? 2000 : 1400;
     }
 }
 void looperTransportStop() {
@@ -113,6 +113,7 @@ bool looperGridHit(int ch) {
         if (voice[i] == ch) {
             if (!engine->tracks[i].grid)
                 return true;
+            engine->tracks[i].origin = engine->tick;
             engine->restart(engine->tracks[i]);
             return true;
         }
@@ -511,24 +512,48 @@ FLASHMEM void drawScreen() {
             ++t.revision;
         }
         lengthChoice[selected] = appGetEncoder(3);
-        for (int i = 0; i < Tracks; ++i) {
-            auto &lane = engine->tracks[i];
-            int x = 1 + (i % 2) * 16, y = 10 - (i / 2) * 8;
-            snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
-            CRGB color = engine->owner == i ? (engine->recording ? UI_RED : UI_YELLOW)
-                         : lane.current < 0 ? UI_DIM_WHITE
-                         : lane.muted       ? UI_ORANGE
-                                            : UI_GREEN;
-            appDrawText(text, x, y, color);
-            for (int j = 0; j < 14; ++j)
-                appSetPixel(x + j, y - 1, i == selected ? UI_WHITE : UI_BG_DARK);
-            bool capturing = engine->recording && engine->owner == i;
-            if (engine->running && (capturing || (lane.current >= 0 && !lane.muted))) {
-                unsigned steps = capturing ? engine->length : engine->clips[lane.current].steps;
-                uint32_t origin = capturing ? engine->beginAt : lane.origin;
-                appSetPixel(x + Engine::playheadDot(engine->tick, origin, steps), y - 1,
-                            capturing ? UI_RED : UI_GREEN);
+        struct Lane {
+            bool queued, capturing, loaded, muted;
+            unsigned dot;
+        } lanes[Tracks]{};
+        bool running, clickBeat;
+        {
+            // Latch one sequencer step for all cursors and the metronome LED.
+            Guard lock;
+            running = engine->running;
+            clickBeat = (engine->stepInBar - 1) % 4 == 0;
+            for (int i = 0; i < Tracks; ++i) {
+                const auto &track = engine->tracks[i];
+                auto &lane = lanes[i];
+                lane.queued = engine->owner == i;
+                lane.capturing = lane.queued && engine->recording;
+                lane.loaded = track.current >= 0;
+                lane.muted = track.muted;
+                if (running && (lane.capturing || (!lane.queued && lane.loaded && !lane.muted))) {
+                    unsigned steps = lane.capturing ? engine->length : engine->clips[track.current].steps;
+                    lane.dot = Engine::playheadDot(engine->tick, lane.capturing ? engine->beginAt : track.origin, steps);
+                }
             }
+        }
+        for (int i = 0; i < Tracks; ++i) {
+            const auto &lane = lanes[i];
+            int x = 1 + (i % 2) * LaneDots, y = 10 - (i / 2) * 8;
+            snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
+            const CRGB color = voice[i] ? appVoiceColor(voice[i]) : CRGB(colors[i]);
+            CRGB label = color;
+            if (!lane.queued && (!lane.loaded || lane.muted))
+                label.nscale8_video(88);
+            appDrawText(text, x, y, label);
+            for (unsigned j = 1; j <= LaneDots; ++j) {
+                CRGB pixel = color;
+                if (j != lane.dot) {
+                    const bool division = (j - 1) % 4 == 0;
+                    pixel.nscale8_video(i == selected ? (division ? 95 : 52) : (division ? 38 : 20));
+                }
+                appSetPixel(x + j - 1, y - 1, pixel);
+            }
+            if (lane.queued || (lane.loaded && lane.muted))
+                appSetPixel(x + 14, y + 5, lane.queued ? (lane.capturing ? UI_RED : UI_YELLOW) : UI_ORANGE);
         }
         const char *alert = storeError         ? "SD ERR"
                             : lost             ? "CLOCK?"
@@ -541,8 +566,8 @@ FLASHMEM void drawScreen() {
             appClearLeds();
             drawLabel(alert, 7, UI_ORANGE);
         }
-        if (clickEnabled && sessionForeground && engine->running)
-            appSetPixel(appMatrixWidth(), 16, engine->tick % 4 == 0 ? UI_WHITE : UI_DIM_WHITE);
+        if (clickEnabled && sessionForeground && running)
+            appSetPixel(appMatrixWidth(), 16, clickBeat ? UI_WHITE : UI_DIM_WHITE);
         if (writing >= 0 || needsSeed || patternWriting)
             appSetPixel(appMatrixWidth(), 10, UI_YELLOW);
     }

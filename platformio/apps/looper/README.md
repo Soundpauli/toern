@@ -2,16 +2,16 @@
 
 Choose Beta → Customize firmware → Apps → LOOPER. On the instrument, open MENU → APPS → LOOPER.
 
-1. Turn encoder 1 to select a voice. Its tile has a white underline.
+1. Turn encoder 1 to select a voice. Its tile has the brightest colored line.
 2. Turn encoder 4 to choose 1, 2, 4 or 8 bars for that voice. Press encoder 3 to hear the beat.
-3. Tap Touch 4 ahead of the downbeat. Yellow means armed. Red means recording. At the end of the phrase, the voice turns green and plays the new take.
+3. Tap Touch 4 ahead of the downbeat. A yellow light above the label means armed. It turns red when recording starts. At the end of the phrase the light goes out and playback starts on dot 1.
 4. Choose another voice to layer another part. Recording again on an occupied voice replaces that voice's take. Touch 4+5 restores the preceding take. Repeat the chord to redo.
 
 ## The display
 
 Four tiles fill the 32×16 matrix. Each shows the voice number and loop length in bars. Encoder 4 directly selects 1B, 2B, 4B or 8B for the next recording on that voice. Changing it leaves the existing audio playing at its recorded length. The steady tile label shows your selection. The moving dot follows the recording being captured, or the actual playback period on an occupied voice.
 
-Dim means empty, green means a take is loaded, orange means playback of that voice is stopped. A moving dot shows position. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
+Each label and its 16-dot line use the same voice color as DRAW. The moving dot starts at the left edge on the first recorded step. For one bar, beats 1, 2, 3 and 4 land on dots 1, 5, 9 and 13. Longer takes spread evenly across the same line. A bright line marks the selected voice. A dim label marks an empty or stopped voice, and a stopped take has an orange light above it. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
 
 ## Controls
 

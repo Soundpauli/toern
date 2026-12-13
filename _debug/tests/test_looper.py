@@ -82,14 +82,29 @@ int main(){
  assert(!longLoop.recording && longLoop.tracks[0].current>=0);
  auto &eight=longLoop.clips[longLoop.tracks[0].current];
  assert(eight.steps==128 && eight.frames==705600);
- // Every supported duration visibly starts at the first pixel and ends at the last.
+ // The first step is dot 1. Beats 1–4 in a one-bar take land on 1,5,9,13.
  for(unsigned steps : {16u,32u,64u,128u}){
-   bool seen[14]{};
-   for(unsigned n=0;n<steps;++n)seen[Engine::playheadDot(128+n,128,steps)]=true;
-   for(bool dot:seen)assert(dot);
-   assert(Engine::playheadDot(128+steps-1,128,steps)==13);
-   assert(Engine::playheadDot(128+steps,128,steps)==0);
+   for(unsigned origin : {0u,37u,UINT32_MAX-7}){
+     for(unsigned n=0;n<steps;++n)
+       assert(Engine::playheadDot(origin+n,origin,steps)==1+n/(steps/16));
+     assert(Engine::playheadDot(origin+steps,origin,steps)==1);
+   }
  }
+ // A transport pickup or page jump must quantize to the played grid column.
+ Engine pickup(longPcm);
+ pickup.step(0,120);assert(!pickup.running);
+ pickup.step(10,120);assert(pickup.arm(0,16,120));
+ pickup.step(13,120);assert(!pickup.recording);
+ pickup.step(17,120);assert(pickup.recording && pickup.stepInBar==1);
+ for(unsigned n=0;n<16;n++){
+   assert(Engine::playheadDot(pickup.tick,pickup.beginAt,16)==n+1);
+   pickup.capture(input,128);pickup.step(18+n,120);
+ }
+ assert(!pickup.recording && pickup.stepInBar==1);
+ assert(Engine::playheadDot(pickup.tick,pickup.tracks[0].origin,16)==1);
+ pickup.quantum=4;assert(pickup.arm(1,16,120));
+ pickup.step(3,120);assert(!pickup.recording);
+ pickup.step(5,120);assert(pickup.recording && pickup.stepInBar==5);
  int keep=free.current;
  e.clearVoice(3);assert(free.current<0 && !free.sounding && free.previous==keep);
  e.undo(3);assert(free.current==keep);

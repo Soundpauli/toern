@@ -7,6 +7,7 @@
 
 namespace looper {
 constexpr int Tracks = 4, Page = 1024, Pages = 2304;
+constexpr unsigned LaneDots = 16;
 constexpr unsigned MaxFrames = Pages * Page;
 enum class Action { None, Record, Undo, Toggle };
 struct Clip {
@@ -31,7 +32,7 @@ struct Engine {
     Track tracks[Tracks]{};
     uint32_t tick = 0, end = 0;
     int work = -1, owner = -1;
-    unsigned length = 32, quantum = 16, countIn = 0;
+    unsigned length = 32, quantum = 16, countIn = 0, stepInBar = 1;
     uint32_t beginAt = 0;
     bool muteAtEnd = false, openLength = false, freeLength = false;
     float captureBpm = 120;
@@ -82,7 +83,7 @@ struct Engine {
             if (recording && freeLength)
                 finish();
             else if (recording && openLength)
-                end = tick + quantum - tick % quantum;
+                end = tick + quantum - (stepInBar - 1) % quantum;
             else if (!recording)
                 cancel();
             return true;
@@ -152,7 +153,8 @@ struct Engine {
         ++t.revision;
     }
     static unsigned playheadDot(uint32_t tick, uint32_t origin, unsigned steps) {
-        return steps < 2 ? 0 : ((tick - origin) % steps) * 13 / (steps - 1);
+        // Display coordinates are one-based. Every dot spans an equal part of a fixed-length take.
+        return 1 + (steps ? ((tick - origin) % steps) * LaneDots / steps : 0);
     }
     void stop() {
         cancel();
@@ -188,8 +190,12 @@ struct Engine {
         cancel();
     }
     void step(unsigned column, float bpm) {
+        if (!column)
+            return;
+        stepInBar = 1 + (column - 1) % 16;
+        const bool boundary = (stepInBar - 1) % quantum == 0;
         if (!running) {
-            tick = (column - 1) % 16;
+            tick = stepInBar - 1;
             running = true;
         } else
             ++tick;
@@ -205,7 +211,7 @@ struct Engine {
                 wrap = true;
                 t.origin = tick;
             }
-            if (t.pending == Action::Toggle && tick % quantum == 0) {
+            if (t.pending == Action::Toggle && boundary) {
                 t.muted = !t.muted;
                 ++t.revision;
                 t.pending = Action::None;
@@ -220,7 +226,6 @@ struct Engine {
                 t.durationRate = clips[t.current].frames * bpm / (44100.f * 15 * clips[t.current].steps);
             if (wrap && !t.grid)
                 restart(t);
-            bool boundary = tick % quantum == 0;
             if (i == owner && !recording && int32_t(tick - beginAt) >= 0 && boundary) {
                 recording = true;
                 beginAt = tick;
