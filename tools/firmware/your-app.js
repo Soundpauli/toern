@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import './your-app.css';
+import { saveApp } from './custom-apps.js';
 
 const byId = id => document.getElementById(id);
 const form = byId('appForm');
@@ -29,9 +30,19 @@ function openFile() {
   editor.setAttribute('aria-label', 'Edit ' + file.name);
 }
 
+function storeEdits() {
+  try {
+    saveApp(project);
+    return true;
+  } catch {
+    status.textContent = 'Browser storage is unavailable or full. Download your ZIP to use it in Customize firmware.';
+    return false;
+  }
+}
 selector.addEventListener('change', openFile);
 editor.addEventListener('input', () => {
   project.files[selector.selectedIndex].content = editor.value;
+  storeEdits();
 });
 
 form.addEventListener('submit', async event => {
@@ -50,7 +61,7 @@ form.addEventListener('submit', async event => {
   try {
     const response = await fetch('/api/firmware/your-app', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Toern-Beta-Password': byId('appPassword').value },
       body: JSON.stringify({ idea: idea.value.trim() }),
     });
     if (!response.headers.get('content-type')?.includes('application/json')) {
@@ -64,7 +75,7 @@ form.addEventListener('submit', async event => {
     openFile();
     byId('appFolder').textContent = 'platformio/apps/' + project.slug + '/';
     workspace.hidden = false;
-    status.textContent = 'App files ready. Review the source and build instructions in README.md.';
+    if (storeEdits()) status.textContent = 'Saved in this browser. Select this app in Beta → Customize firmware → Apps, or download its ZIP.';
     selector.focus();
   } catch (error) {
     status.textContent = error.message;

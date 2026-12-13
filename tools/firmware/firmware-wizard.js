@@ -1,3 +1,4 @@
+import { savedApps, readAppZip } from './custom-apps.js';
 const API = '/api/firmware';
 const SESSION_KEY = 'toern-firmware-build-v1';
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { ...(text === undefined ? {} : {textContent:text}), ...props });
@@ -98,6 +99,41 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     box.addEventListener('change',()=>{draft[key]=box.checked;if(!draft.usbHost)draft.apps=draft.apps.filter(a=>a!=='LAUNCHPAD');if(!draft.sliders)draft.sliderLeds=false;render();});
     wrap.append(box,el('span',label+(help?' — '+help:'')));content.append(wrap);
   }
+  let availableApps = [];
+  function customAppFields() {
+    content.append(el('h4','Your apps'));
+    for (const project of availableApps) {
+      const row = el('label',undefined,{className:'firmware-check'});
+      const checkbox = el('input',undefined,{type:'checkbox', checked:draft.customApps?.some(p=>p.slug===project.slug) || false});
+      checkbox.addEventListener('change',()=>{
+        draft.customApps = (draft.customApps || []).filter(p=>p.slug!==project.slug);
+        if (checkbox.checked) draft.customApps.push(project);
+      });
+      row.append(checkbox,el('span',project.slug));
+      content.append(row);
+    }
+    const label = el('label','Import an app ZIP');
+    const upload = el('input',undefined,{type:'file',accept:'.zip,application/zip'});
+    upload.addEventListener('change',async()=>{
+      if (!upload.files.length) return;
+      const currentDraft = draft;
+      next.disabled = true;
+      try {
+        const project = await readAppZip(upload.files[0]);
+        if (draft !== currentDraft || !dialog.open) return;
+        availableApps = [...availableApps.filter(p=>p.slug!==project.slug),project];
+        draft.customApps = [...(draft.customApps || []).filter(p=>p.slug!==project.slug),project];
+        render();
+        notice.textContent = project.slug + ' imported and selected.';
+      } catch (error) {
+        notice.textContent = error.message;
+      } finally {
+        next.disabled = false;
+      }
+    });
+    label.append(upload);
+    content.append(label);
+  }
   function render() {
     content.replaceChildren();notice.textContent='';
     stepText.textContent=step===0 ? '1 / 2 · Apps and features' : '2 / 2 · Review';
@@ -109,7 +145,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
         const buttons=el('div',undefined,{className:'teensy-buttons'});
         for(const [label,apps]of [['Default apps',catalog.defaultApps],['No apps',[]]]) {
           const b=el('button',label,{type:'button',className:'teensy-btn secondary'});
-          b.addEventListener('click',()=>{draft.apps=[...apps];if(apps.includes('LAUNCHPAD'))draft.usbHost=true;render();});buttons.append(b);
+          b.addEventListener('click',()=>{draft.apps=[...apps];delete draft.customApps;if(apps.includes('LAUNCHPAD'))draft.usbHost=true;render();});buttons.append(b);
         }
         content.append(buttons);
         for(const app of catalog.apps) {
@@ -119,6 +155,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
           label.append(box,el('span',`${app.name} — ${app.description}`));content.append(label);
         }
         content.append(el('p','FIRE is archived and unavailable. REMOTE with USB-HOST off can act as CONTROLLER only.'));
+        customAppFields();
       } else content.append(el('p','This release keeps the original built-in functions. Individual app selection is available in beta.'));
       content.append(el('h3','Features'));
       check('USB-HOST','usbHost','NOVATION requires this; REMOTE uses it on MAIN');
@@ -133,6 +170,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       const release=catalog.channels[draft.channel];
       content.append(el('h3',`${channelLabel(draft.channel)} ${release.version} · ${draft.hardware==='normal'?'Normal':'Modular'}`));
       const names=catalog.apps.filter(a=>draft.apps.includes(a.id)).map(a=>a.name);
+      names.push(...(draft.customApps || []).map(p=>p.slug));
       content.append(el('p',draft.channel==='beta'?`Apps: ${names.join(', ')||'none — basic framework'}`:'Original integrated firmware from 782d781.'));
       content.append(el('p',`USB-HOST ${draft.usbHost?'on':'off'} · MCP ${draft.mcp?'on':'off'} · Reverb ${['light','balanced','full'][draft.reverb]} · ${draft.audioBlocks} audio blocks`));
       content.append(el('p','A cached matching HEX is used immediately. New combinations compile on the server and can take several minutes. Only a successful build can be downloaded or flashed.'));
@@ -142,11 +180,17 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       details.append(el('pre',`816 MHz · USB MIDI / Audio / Serial · smallest-code optimization\nSource: ${release.branch}\nCommit: ${release.commit}\nSnapshot: ${release.source}\n\n`+Object.entries(flags).map(([k,v])=>`${k}=${v}`).join('\n')));content.append(details);
     }
   }
-  function show() {if(!catalog||flashing)return;draft=structuredClone(selected);step=0;render();dialog.showModal();setBusy();}
+  function show() {if(!catalog||flashing)return;draft=structuredClone(selected);
+    const projects = new Map((draft.customApps || []).map(p=>[p.slug,p]));
+    for (const saved of savedApps()) projects.set(saved.slug,saved);
+    availableApps = [...projects.values()];
+    if (draft.customApps) draft.customApps = draft.customApps.map(p=>projects.get(p.slug));
+    step=0;render();dialog.showModal();setBusy();}
   async function track(job, token) {
     if(token!==generation)return;
     const base=`${channelLabel(selected.channel)} ${catalog.channels[selected.channel].version} · ${selected.hardware==='normal'?'Normal':'Modular'}`;
     const appNames=catalog.apps.filter(a=>selected.apps.includes(a.id)).map(a=>a.name);
+    appNames.push(...(selected.customApps || []).map(p=>p.slug));
     summary.textContent=base+' · '+(selected.channel==='beta'?(appNames.join(', ')||'basic framework'):'built-in features');
     if(job.status==='ready') {
       waiting=false;setBusy();progress.textContent='Build ready. Checking firmware…';
@@ -167,9 +211,13 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     }
   }
   async function requestBuild() {
+    if ((draft.customApps?.length || 0) > 8 || new Blob([JSON.stringify(draft)]).size > 524288) {
+      notice.textContent = 'Select up to eight custom apps with a combined build request under 512 KB.';
+      return;
+    }
     selected=structuredClone(draft);const token=++generation;clearTimeout(timer);download.hidden=true;log.hidden=true;
     onInvalidate();summary.textContent='Preparing the update for your model…';progress.textContent='Requesting build…';if(dialog.open)dialog.close();waiting=true;setBusy();
-    try {const job=await api('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(selected)});if(token!==generation)return;try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:job.id,config:job.config,source:job.release.source}));}catch{}await track(job,token);}
+    try {const job=await api('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(selected)});if(token!==generation)return;try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:job.id,config:selected,source:job.release.source}));}catch{}await track(job,token);}
     catch(e){if(token===generation){waiting=false;setBusy();progress.textContent=e.message;}}
   }
   choose.addEventListener('click',show);

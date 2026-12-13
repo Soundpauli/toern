@@ -9,3 +9,5 @@
 #appFolder { overflow-wrap: anywhere; margin-top: 0; font: 1rem var(--font-tech); }
 #appFiles { margin: .35rem 0; font: .85rem var(--font-tech); }
 #appStatus:empty { display: none; }
+
+#appPassword { padding: .65rem; margin: .4rem 0 1rem; border: 1px solid var(--grid-line); border-radius: 5px; font: inherit; max-width: 100%; }

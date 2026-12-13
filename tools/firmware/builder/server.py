@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Loopback-only queued firmware builder. No request can supply code or shell flags."""
+"""Loopback-only queued firmware builder. Custom app sources compile in a disposable sandbox."""
 import configparser
 import hashlib
+import hmac
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -15,6 +17,7 @@ import threading
 import time
 from urllib.parse import urlsplit
 import app_generator
+import custom_build
 from catalog import normalize, flags, key, default_config
 
 SOURCE = Path(os.environ.get('TOERN_SOURCES', '/opt/toern-firmware/sources'))
@@ -55,14 +58,33 @@ def prepare(config):
     return dest
 
 def compile_job(job):
+    STATE.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=STATE) as folder:
+        run_compiler(job, Path(folder))
+
+def run_compiler(job, scratch):
     job.update(status='building', started=int(time.time()))
     save(job)
     dest = prepare(job['config'])
     directory = STATE/'jobs'/job['id']
     log = directory/'build.log'
-    env = dict(os.environ, PLATFORMIO_CORE_DIR=str(STATE/'cores'/job['config']['channel']), PLATFORMIO_SETTING_ENABLE_TELEMETRY='no', GIT_TERMINAL_PROMPT='0')
+    channel = job['config']['channel']
+    env = {k: os.environ[k] for k in ('HOME', 'PATH', 'LANG') if k in os.environ}
+    env.update(PLATFORMIO_CORE_DIR=str(STATE/'cores'/channel), PLATFORMIO_SETTING_ENABLE_TELEMETRY='no', GIT_TERMINAL_PROMPT='0')
+    command = [PIO, 'run', '-d', str(dest), '-e', 'custom', '-j', '2']
+    hexfile = dest/'.pio/build/custom/firmware.hex'
+    if projects := job['config'].get('customApps'):
+        apps = scratch/'apps'
+        for project in projects:
+            folder = apps/project['slug']
+            folder.mkdir(parents=True)
+            for file in project['files']:
+                (folder/file['name']).write_text(file['content'])
+        hexfile = scratch/'result.hex'
+        hexfile.touch()
+        command = custom_build.command(SOURCE/channel/'platformio', dest, STATE/'cores'/channel, apps, hexfile, PIO)
     with log.open('wb') as output:
-        proc = subprocess.Popen([PIO, 'run', '-d', str(dest), '-e', 'custom', '-j', '2'], stdout=output, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        proc = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, env=env, start_new_session=True)
         try:
             code = proc.wait(timeout=1200)
         except subprocess.TimeoutExpired:
@@ -76,8 +98,7 @@ def compile_job(job):
             job['error'] = 'Build timed out after 20 minutes. Try a smaller configuration.'
     text = log.read_text(errors='replace')
     job['log'] = text[-18000:]
-    hexfile = dest/'.pio/build/custom/firmware.hex'
-    if code == 0 and hexfile.exists():
+    if code == 0 and hexfile.is_file() and hexfile.stat().st_size:
         shutil.copyfile(hexfile, directory/'firmware.hex')
         job.update(status='ready', sha256=hashlib.sha256(hexfile.read_bytes()).hexdigest(), bytes=hexfile.stat().st_size)
         # Teensy linker size report includes real ITCM/DTCM headroom.
@@ -101,7 +122,25 @@ def worker():
             QUEUE.task_done()
 
 def create_job(raw, ip):
-    config = normalize(raw)
+    if not isinstance(raw, dict):
+        raise ValueError('Expected build configuration')
+    options = dict(raw)
+    projects = options.pop('customApps', [])
+    config = normalize(options)
+    if not isinstance(projects, list) or len(projects) > 8:
+        raise ValueError('Select up to eight custom apps.')
+    if projects:
+        if config['channel'] != 'beta':
+            raise ValueError('Custom apps require beta firmware.')
+        try:
+            checked = [app_generator.validate_project(p, SOURCE/'beta/platformio/apps') for p in projects]
+        except (KeyError, TypeError, ValueError):
+            raise ValueError('Invalid app package. Import a ZIP downloaded from Your app.') from None
+        if len({p['slug'] for p in checked}) != len(checked):
+            raise ValueError('Each custom app must have a unique folder name.')
+        for project in checked:
+            project['files'].sort(key=lambda file: file['name'])
+        config['customApps'] = sorted(checked, key=lambda project: project['slug'])
     release = MANIFEST['channels'][config['channel']]
     identity = key(config, release['source'])
     with LOCK:
@@ -133,6 +172,10 @@ class Handler(BaseHTTPRequestHandler):
         self.connection.settimeout(15)
     server_version = 'ToernBuilder/1'
     def respond(self, status, value, content='application/json'):
+        if isinstance(value, dict) and 'config' in value and 'customApps' in value['config']:
+            config = dict(value['config'])
+            config['customAppNames'] = [p['slug'] for p in config.pop('customApps')]
+            value = dict(value, config=config)
         data = json.dumps(value).encode() if content == 'application/json' else value
         self.send_response(status)
         self.send_header('Content-Type', content)
@@ -167,9 +210,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, {'error': 'Open the firmware tool to make this request'})
         if self.headers.get('Content-Type','').split(';')[0] != 'application/json':
             return self.respond(415, {'error': 'Expected JSON'})
+        if app_request:
+            expected = os.getenv('TOERN_BETA_PASSWORD')
+            supplied = self.headers.get('X-Toern-Beta-Password', '')
+            if not expected or not hmac.compare_digest(supplied.encode(), expected.encode()):
+                return self.respond(403, {'error': 'Enter the beta access password to generate an app.'})
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= (16384 if app_request else 4096):
+            if not 0 < size <= (16384 if app_request else 524288):
                 raise ValueError('Invalid request size')
             # Apache replaces this header with the actual client address.
             ip = self.headers.get('X-Toern-Client-IP', self.client_address[0])

@@ -98,6 +98,8 @@
             <p>Describe what you’d like to play or control on your TŒRN. Generate an app for the beta framework, edit its source files and download them together.</p>
           </header>
           <form id="appForm" class="tool-card">
+            <label for="appPassword">Beta access password</label>
+            <input id="appPassword" type="password" autocomplete="current-password" required>
             <label for="appIdea">App idea</label>
             <textarea id="appIdea" required maxlength="2000" rows="4" placeholder="Use the five touch pads as a drum kit and encoder 2 to control velocity."></textarea>
             <button type="submit" class="teensy-btn" id="generateApp">Generate app</button>

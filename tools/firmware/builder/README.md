@@ -64,8 +64,7 @@ ProxyPassReverse /api/firmware/ http://127.0.0.1:8876/api/firmware/
 
 Enable `proxy`, `proxy_http`, `headers`; validate with `apache2ctl configtest`
 before reloading Apache. Allowed request origins are firmware.toern.app, firmware.toern.live and
-firmware.tyng.app. The build endpoint accepts only fixed, typed choices; it never accepts
-source, arbitrary compiler flags, commands, paths or environment names.
+firmware.tyng.app. The beta build endpoint also accepts validated custom app packages.
 
 After deployment, request `default_config(channel, hardware)` for both channels
 and both hardware types to warm all four recommended builds. `GET /catalog`
@@ -116,7 +115,7 @@ verify a failed link never publishes a previous combination's stale HEX.
 ## Your app generator
 
 The same service handles `POST /api/firmware/your-app` with a JSON `idea`
-string. Set `TOERN_APP_AI_KEY` in a root-readable `/etc/toern-firmware.env`.
+string. Set `TOERN_APP_AI_KEY` and a long random `TOERN_BETA_PASSWORD` in a mode-0600, root-owned `/etc/toern-firmware.env`. Generation requires the password in the `X-Toern-Beta-Password` header. Restart the service to rotate either secret.
 Optionally set `TOERN_APP_AI_BASE_URL` (defaults to the OpenAI v1 endpoint)
 and `TOERN_APP_AI_MODEL` (defaults to `gpt-4.1`). The provider must support
 chat completions with JSON object output and a context window large enough
@@ -130,10 +129,22 @@ firmware proxy rule and the specific Location **after** the general Location:
 
 ```apache
 ProxyPass /api/firmware/your-app http://127.0.0.1:8876/api/firmware/your-app connectiontimeout=5 timeout=180
+<Location /api/firmware/jobs>
+    LimitRequestBody 524288
+</Location>
 <Location /api/firmware/your-app>
     LimitRequestBody 16384
 </Location>
 ```
 
 Generation returns editable source only. The ZIP extracts at the repository
-root. Users review and build locally against the matching beta framework.
+root. Generated files and editor changes are saved in local storage by app
+folder name. In Beta → Customize firmware → Apps, select saved apps or import
+a downloaded ZIP. Each build accepts up to eight custom apps within the 512 KiB
+request limit. Their exact files participate in the build cache key.
+
+Install `bubblewrap` on the builder host and enable unprivileged user namespaces.
+Warm a standard beta build first to populate its pinned libraries and toolchain.
+Custom compilations get a fresh offline namespace, private temporary source and
+dependency copies, and one writable HEX output. Built-in-only jobs retain the
+existing reusable compiler workspace.
