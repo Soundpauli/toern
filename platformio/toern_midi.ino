@@ -1011,6 +1011,11 @@ void checkMidi() {
     processedMessages++;
 
     switch (miditype) {
+#if TOERN_APP_LOOPER
+      case midi::ControlChange:
+        if(MIDI.getChannel()==16)looperFootCommand(MIDI.getData1(),MIDI.getData2());
+        break;
+#endif
       case midi::Stop:
         logMidiRxSimple("Stop");
         handleStop();
@@ -1295,6 +1300,9 @@ void cancelMidiTransportStart() {
 void handleStop() {
   midiFollower.onTransportBoundary();
   if (!MIDI_TRANSPORT_RECEIVE) return;
+#if TOERN_APP_LOOPER
+  looperTransportStop();
+#endif
   cancelMidiTransportStart();
   // External Stop must also work immediately after Start, without debounce.
   if (isNowPlaying) pause(true);
@@ -1650,3 +1658,11 @@ void handleSongPosition(uint16_t beats) {
   //Serial.print("Song Position Pointer Received: ");
   //Serial.println(beats);
 }
+
+#if TOERN_APP_LOOPER
+bool looperClockLost() {
+  if(clockMode==1)return false;
+  const uint32_t last=analogExtClock?analogClockLastUs:lastMidiClockUs;
+  return !last || uint32_t(micros()-last)>NO_CLOCK_TIMEOUT_US;
+}
+#endif

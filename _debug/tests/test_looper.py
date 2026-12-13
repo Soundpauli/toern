@@ -1,0 +1,61 @@
+"""Run the Looper firmware's audio/transport state machine with deterministic PCM."""
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+root=pathlib.Path(__file__).resolve().parents[2]/'platformio'
+source=r'''
+#include "apps/looper/engine.h"
+#include <cassert>
+float ToernWsola::weights[ToernWsola::Hop];
+using namespace looper;
+static int16_t pcm[Pages][Page];
+int main(){
+ Engine e(pcm);
+ int16_t input[128],output[128];
+ std::fill_n(input,128,1000);
+ // Pre-arm with stopped transport; no wall-clock recording. At 120 BPM each
+ // sixteenth contains 5512.5 frames. Vary block boundaries to model the ADC.
+ assert(e.arm(0,32,120));e.capture(input,128);assert(!e.recording);
+ auto feed=[&](int n){while(n){int k=std::min(n,128);e.capture(input,k);n-=k;}};
+ for(int tick=0;tick<32;tick++){
+   e.step(1+tick%16,120);assert(e.recording);feed(5512+(tick&1));
+ }
+ e.step(1,120);
+ auto &t=e.tracks[0];int first=t.current;
+ assert(!e.recording && e.clips[first].frames==176400 && t.sounding);
+ assert(e.sample(first,10)==1000);
+ // One quantized overdub. The old audio is available for playback and undo.
+ assert(e.arm(0,16,120));
+ for(int i=1;i<=32;i++)e.step(1+i%16,120);
+ assert(e.recording);
+ for(int i=0;i<32;i++){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
+ int dub=t.current;assert(dub!=first && t.previous==first && e.sample(dub,200)==2000);
+ e.render(0,output,128);assert(output[40]==2000);
+ e.undo(0);assert(t.current==dub);
+ for(int i=1;i<=32;i++)e.step(1+i%16,120);
+ assert(t.current==first && e.sample(t.current,200)==1000);
+ e.stop();e.undo(0);assert(t.current==dub);
+ // Undo during capture cancels only the open pass. Clock loss/Stop discards it.
+ assert(e.arm(1,16,120));e.step(1,120);feed(128);e.undo(1);
+ assert(e.owner<0 && e.tracks[1].current<0 && t.current==dub);
+ assert(e.arm(1,16,120));e.stop();assert(e.owner<0);
+ // First take undo gives an empty track; redo restores the exact samples.
+ assert(e.arm(1,16,120));e.step(1,120);
+ for(int i=0;i<16;i++){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
+ e.stop();int recorded=e.tracks[1].current;e.undo(1);assert(e.tracks[1].current<0);
+ e.undo(1);assert(e.tracks[1].current==recorded);
+ // Capacity, lost input and stopped transport must never publish partial PCM.
+ assert(!e.arm(2,128,60));
+ assert(e.arm(2,16,120));e.step(1,120);e.capture(nullptr,128);
+ assert(e.noInput && e.tracks[2].current<0 && e.owner<0);
+}
+'''
+with tempfile.TemporaryDirectory() as d:
+    p=pathlib.Path(d)
+    (p/'test.cpp').write_text(source)
+    flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
+    subprocess.run(['c++','-std=c++17',*flags,'-I',root,p/'test.cpp','-o',p/'test'],check=True)
+    subprocess.run([p/'test'],check=True)
+print('Passed quantized capture, sample-exact overdub, undo/redo and interrupted take checks.')

@@ -13,6 +13,9 @@ FLASHMEM void remotePrintUiState() {
     Serial.printf("\"cell\":{\"step\":%u,\"row\":%u,\"voice\":%u,\"velocity\":%u,\"probability\":%u,\"condition\":%u}",
         step, GLOB.y, cell.channel, cell.velocity, cell.probability, cell.condition);
   } else Serial.print("\"cell\":null");
+#if TOERN_APP_LOOPER
+  looperPrintState();
+#endif
   Serial.print(",\"autogen\":");appPrintPerformanceState();
 }
 

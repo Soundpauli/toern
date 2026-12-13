@@ -666,3 +666,39 @@ void appSetImageMode(bool enabled) {
   saveSingleModeToEEPROM(48, imageMode ? 1 : 0);
   if (imageMode) enforceImageModeConstraints();
 }
+
+#if TOERN_APP_LOOPER
+FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[5]) {
+  static AudioConnection connections[6];
+  for(auto &c:connections)c.disconnect();
+  if(connections[0].connect(recInputHpfMix,0,stream,0))return false;
+  for(unsigned i=0;i<5;++i){
+    if(!voices[i])continue;
+    auto* sum=samplePolySums[voices[i]];
+    sum->gain(3,1.f);
+    if(connections[i+1].connect(stream,i,*sum,3))return false;
+  }
+  return true;
+}
+unsigned looperGridSpan(){return std::max(1u,lastPage)*maxX;}
+bool looperExtendGrid(unsigned steps){
+  if(steps>unsigned(effectivePageCount())*maxX)return false;
+  if(steps>looperGridSpan())loopLength=(steps+maxX-1)/maxX;
+  return true;
+}
+FLASHMEM bool looperRecallSession(unsigned slot) {
+  if(samplePackID!=slot)loadSamplePack(slot,false,false);
+  char path[64];
+  if(loadedPatternFile()!=slot && toern_pattern_slots::resolve(path,sizeof(path),slot,0,
+       [](const char* file){return SD.exists(file);}))loadPattern(false,slot);
+  return samplePackID==slot;
+}
+FLASHMEM void looperOpenDraw() {
+  appDisableHome();
+  const bool previous = bypassModeSwitchDebounce;
+  bypassModeSwitchDebounce = true;
+  switchMode(&draw);
+  bypassModeSwitchDebounce = previous;
+  GLOB.singleMode=false;
+}
+#endif

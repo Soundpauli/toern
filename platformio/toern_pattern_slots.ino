@@ -682,6 +682,7 @@ static SubpatternReader patternFamilyReader;
 static SubpatternWriter patternFamilyWriter;
 static Device patternFamilySettings;
 static bool patternFamilySaveVisual=false;
+static bool patternSaveFromLooper=false;
 static File patternFamilyIn,patternFamilyOut;
 static uint8_t patternFamilyBuffer[512];
 static size_t patternFamilyLeft=0,patternFamilyCount=0,patternFamilyWritten=0,patternFamilyCopyTotal=0;
@@ -698,7 +699,7 @@ FLASHMEM static void patternFamilyFinish(bool ok) {
   if(patternFamilyIn)patternFamilyIn.close();if(patternFamilyOut)patternFamilyOut.close();
   patternFamilyPhase=FamilyIdle;lastPatternSaveOk=ok;++patternStorageRevision;
   if(patternFamilySaveVisual&&storageTransferIs(false,true))storageTransferFinish(ok,false);
-  patternFamilySaveVisual=false;
+  patternFamilySaveVisual=false;patternSaveFromLooper=false;
   if(ok){subpatternErrorUntil=0;subpatternSuccessUntil=millis()+700;}else subpatternFailure();
   preventPaintUnpaint=false;
 }
@@ -907,7 +908,7 @@ FLASHMEM static void servicePatternFamilyJob() {
         subpatternFile=SMP.file=patternFamilyTarget;
         if(patternFamilySource<1||!subpatternCache[subpatternSlot])subpatternNotePagesLoaded();
         subpatternDirtyMask=0;deletedSubpatternSlots=0;subpatternEmptyMask=0;subpatternAvailable=patternFamilySourceMask;
-        if(currentMode!=&draw)switchMode(&draw);patternFamilyFinish(true);return;
+        if(!patternSaveFromLooper && currentMode!=&draw)switchMode(&draw);patternFamilyFinish(true);return;
       }
       if(patternFamilySourceMask&(1u<<patternFamilySlot)){++patternFamilySlot;patternFamilyPart=0;return;}
       patternFamilyPath(path,sizeof(path),patternFamilyTarget,patternFamilySlot,patternFamilyPart);
@@ -1239,3 +1240,15 @@ bool appControllerCopyKeysCell(uint8_t target,unsigned page) {
   serviceSubpatternPageCopy();
   return true;
 }
+
+#if TOERN_APP_LOOPER
+FLASHMEM int looperSavePattern(unsigned slot,bool start){
+  if(start){
+    if(patternFamilyBusy() || fastRecordActive || isRecording)return 0;
+    beginPatternFamilySave(slot,true);
+    patternSaveFromLooper=patternFamilyBusy();
+  }
+  if(patternFamilyBusy())return 1;
+  return lastPatternSaveOk && patternFamilyTarget==slot ? 2 : -1;
+}
+#endif

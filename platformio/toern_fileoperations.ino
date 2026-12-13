@@ -975,3 +975,14 @@ FLASHMEM bool loadVoicePreset(int ch, uint16_t slot) {
   invalidateVoicePresetUi();
   return true;
 }
+
+#if TOERN_APP_LOOPER
+FLASHMEM int looperSeedKit(unsigned slot,bool start){
+  if(start){
+    if(kitSavePending() || fastRecordActive || isRecording)return 0;
+    beginKitSave(slot);
+  }
+  if(kitSavePending())return 1;
+  return kitSaveJob.result()==toern_kit_io::Result::Saved && kitSaveTarget==slot ? 2 : -1;
+}
+#endif

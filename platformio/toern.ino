@@ -97,6 +97,7 @@ volatile uint16_t isrDbgLoopCountValue = 0;
 #include "font_3x5.h"
 #include "icons.h"
 #include "toern_app_api.h"
+#include "apps/looper/host.h"
 
 // === Core types (must be defined early for Arduino auto-prototype generation) ===
 enum ValueDisplayMode : uint8_t {
@@ -685,7 +686,12 @@ int peakRecIndex = 0;
 
 uint8_t ledBrightness = 83;
 bool drawBaseColorMode = true;  // true = channel colors, false = black
-const long ram = 14461440;                               // 15MB−1.21MB for 11×~1.3 s delay lines; ~18.2s/voice @ 44.1kHz mono 16-bit
+// The optional looper shares the fixed PSRAM budget with sample slots.
+#if TOERN_APP_LOOPER
+const long ram = 9L * 1081344; // 12.26 seconds per ordinary sample voice
+#else
+const long ram = 14461440;
+#endif
 const unsigned int MAX_STEPS = MATRIX_WIDTH * maxPages;  // Fixed total steps (16 pages * 16 cols = 256)
 const unsigned int maxlen = MAX_STEPS + 1;               // Note array width (1-based)
 const unsigned int SONG_LEN = MAX_STEPS;                 // Song length equals total steps
@@ -4460,6 +4466,9 @@ void triggerSamplerVoice(int ch, int pitch, int vel, bool retrigger, bool sendSi
   extern void sidechainOnVoice(uint8_t);
   if (sendSidechain) sidechainOnVoice((uint8_t)ch);
   if (channelSidechainOnly(ch)) return;
+#if TOERN_APP_LOOPER
+  if (looperGridHit(ch)) return;
+#endif
   toern_audio::StateGuard guard;  // amplitude, reader reset/rate and envelope are one transaction
   if (isNeoSliderControlledChannel(ch)) {
     neoSliderLastVelNorm[ch - 1] = noteN;
@@ -8773,6 +8782,9 @@ void play(bool fromStart) {
 }
 
 void pause(bool skipSave) {
+#if TOERN_APP_LOOPER
+  looperTransportStop();
+#endif
   appStopPerformance();
   cancelMidiTransportStart();
   // Send MIDI Stop FIRST via priority realtime TX
@@ -9608,6 +9620,9 @@ void playNote() {
     }
   }
   beatForUI = beat;
+#if TOERN_APP_LOOPER
+  looperClockStep(beat, SMP.bpm);
+#endif
   serviceFillStepBoundaries();
   servicePendingTouchFill(beat);
   sequencerPreviousRecordBeat =
