@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.10",
-      "commit": "b59abb19cf4c32d52bbea647dd1e4dfc7c640871",
-      "source": "358a8daf59afa55861693a287206c9fcbb00932fcd038fb5866ad3c9328419b2",
+      "commit": "1451b813a82194339b393cc8dd109032ae8ee994",
+      "source": "fb41f34c0d596cf06f092e1f0f33b25566ffa68fc14e21ea6b42cd129cb5dfd3",
       "label": "Beta",
       "branch": "codex/framework-standalone-apps (current snapshot)"
     }
@@ -67,7 +67,7 @@
     {
       "id": "LOOPER",
       "name": "LOOPER",
-      "description": "Clocked live loops with overdub, undo and an automatic session kit",
+      "description": "Four recording voices with clock sync, undo and an automatic session kit",
       "flag": "TOERN_APP_LOOPER"
     },
     {
