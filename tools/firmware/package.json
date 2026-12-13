@@ -12,5 +12,8 @@
   },
   "devDependencies": {
     "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
   }
 }

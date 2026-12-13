@@ -12,6 +12,7 @@ Restart=on-failure
 RestartSec=5
 Environment=HOME=/var/lib/toern-firmware
 Environment=PATH=/opt/toern-firmware/venv/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/etc/toern-firmware.env
 StateDirectory=toern-firmware
 UMask=0027
 NoNewPrivileges=true

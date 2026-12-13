@@ -14,12 +14,13 @@ import subprocess
 import threading
 import time
 from urllib.parse import urlsplit
+import app_generator
 from catalog import normalize, flags, key, default_config
 
 SOURCE = Path(os.environ.get('TOERN_SOURCES', '/opt/toern-firmware/sources'))
 STATE = Path(os.environ.get('TOERN_STATE', '/var/lib/toern-firmware'))
 PIO = os.environ.get('TOERN_PIO', '/opt/toern-firmware/venv/bin/pio')
-ALLOWED_ORIGINS = {'https://firmware.toern.live', 'https://firmware.tyng.app'}
+ALLOWED_ORIGINS = {'https://firmware.toern.app', 'https://firmware.toern.live', 'https://firmware.tyng.app'}
 MANIFEST = {}
 LOCK = threading.RLock()
 JOBS = {}
@@ -159,22 +160,28 @@ class Handler(BaseHTTPRequestHandler):
             result['position'] = 1+sum(j['status'] in ('queued','building') and j['created'] < job['created'] for j in JOBS.values()) if job['status'] == 'queued' else 0
         self.respond(200, result)
     def do_POST(self):
-        if self.path != '/api/firmware/jobs':
+        app_request = self.path == '/api/firmware/your-app'
+        if not app_request and self.path != '/api/firmware/jobs':
             return self.respond(404, {'error': 'Unknown endpoint'})
         if self.headers.get('Origin') not in ALLOWED_ORIGINS:
-            return self.respond(403, {'error': 'Open the firmware tool to request a build'})
+            return self.respond(403, {'error': 'Open the firmware tool to make this request'})
         if self.headers.get('Content-Type','').split(';')[0] != 'application/json':
             return self.respond(415, {'error': 'Expected JSON'})
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= 4096:
+            if not 0 < size <= (16384 if app_request else 4096):
                 raise ValueError('Invalid request size')
             # Apache replaces this header with the actual client address.
             ip = self.headers.get('X-Toern-Client-IP', self.client_address[0])
-            job = create_job(json.loads(self.rfile.read(size)), ip)
+            data = json.loads(self.rfile.read(size))
+            if app_request:
+                return self.respond(200, app_generator.generate(data, ip, SOURCE))
+            job = create_job(data, ip)
             self.respond(200 if job['status'] == 'ready' else 202, job)
         except (ValueError, TypeError) as error:
             self.respond(400, {'error': str(error)})
+        except app_generator.GeneratorError as error:
+            self.respond(error.status, {'error': str(error)})
         except OverflowError as error:
             self.respond(429, {'error': str(error)})
 

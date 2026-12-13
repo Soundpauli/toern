@@ -1,0 +1,11 @@
+.tool-sections { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--grid-line); margin-bottom: 2rem; }
+.tool-sections a { padding: .5rem 0; color: var(--text-muted); text-decoration: none; }
+.tool-sections a[aria-current] { color: var(--text-p); border-bottom: 2px solid #c83027; }
+#your-app label { display: block; font-weight: 600; }
+#your-app textarea, #appFiles { box-sizing: border-box; max-width: 100%; padding: .75rem; background: var(--tool-inset); color: var(--text-p); border: 1px solid var(--grid-line); border-radius: 5px; }
+#your-app textarea { display: block; width: 100%; margin: .5rem 0 1rem; resize: vertical; font: inherit; }
+#your-app #appEditor { min-height: 22rem; font: .85rem/1.6 var(--font-tech); tab-size: 2; }
+#generateApp, #downloadApp { background: #b42c24; color: white; }
+#appFolder { overflow-wrap: anywhere; margin-top: 0; font: 1rem var(--font-tech); }
+#appFiles { margin: .35rem 0; font: .85rem var(--font-tech); }
+#appStatus:empty { display: none; }

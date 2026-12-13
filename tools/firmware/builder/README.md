@@ -63,8 +63,8 @@ ProxyPassReverse /api/firmware/ http://127.0.0.1:8876/api/firmware/
 ```
 
 Enable `proxy`, `proxy_http`, `headers`; validate with `apache2ctl configtest`
-before reloading Apache. Allowed request origins are firmware.toern.live and
-firmware.tyng.app. The API accepts only fixed, typed choices; it never accepts
+before reloading Apache. Allowed request origins are firmware.toern.app, firmware.toern.live and
+firmware.tyng.app. The build endpoint accepts only fixed, typed choices; it never accepts
 source, arbitrary compiler flags, commands, paths or environment names.
 
 After deployment, request `default_config(channel, hardware)` for both channels
@@ -112,3 +112,28 @@ npm run build --prefix tools/firmware
 
 The backend tests reject injected/unknown choices, check cache identity, and
 verify a failed link never publishes a previous combination's stale HEX.
+
+## Your app generator
+
+The same service handles `POST /api/firmware/your-app` with a JSON `idea`
+string. Set `TOERN_APP_AI_KEY` in a root-readable `/etc/toern-firmware.env`.
+Optionally set `TOERN_APP_AI_BASE_URL` (defaults to the OpenAI v1 endpoint)
+and `TOERN_APP_AI_MODEL` (defaults to `gpt-4.1`). The provider must support
+chat completions with JSON object output and a context window large enough
+for the framework reference plus 10,000 output tokens.
+
+Export and deploy the snapshot as above, including `app-reference.txt` at
+the source root. The export assembles the beta public headers, starter app,
+app catalog and developer guides. Restart the service after configuring it.
+In the Apache vhost, put this specific proxy rule **before** the general
+firmware proxy rule and the specific Location **after** the general Location:
+
+```apache
+ProxyPass /api/firmware/your-app http://127.0.0.1:8876/api/firmware/your-app connectiontimeout=5 timeout=180
+<Location /api/firmware/your-app>
+    LimitRequestBody 16384
+</Location>
+```
+
+Generation returns editable source only. The ZIP extracts at the repository
+root. Users review and build locally against the matching beta framework.

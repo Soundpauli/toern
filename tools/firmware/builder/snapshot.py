@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+from app_generator import framework_reference
 from catalog import APPS, DEFAULT_APPS
 
 root = Path(__file__).resolve().parents[3]
@@ -43,5 +44,6 @@ for channel in ('default', 'beta'):
         commit=stable if channel == 'default' else subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
         source=digest.hexdigest(), label='Default' if channel == 'default' else 'Beta',
         branch='782d781' if channel == 'default' else 'codex/framework-standalone-apps (current snapshot)')
+(out/'app-reference.txt').write_text(framework_reference(out/'beta/platformio', root/'docs/devdocs/docs'))
 (out/'releases.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest['channels'],indent=2))
