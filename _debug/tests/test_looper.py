@@ -50,6 +50,25 @@ int main(){
  assert(!e.arm(2,128,60));
  assert(e.arm(2,16,120));e.step(1,120);e.capture(nullptr,128);
  assert(e.noInput && e.tracks[2].current<0 && e.owner<0);
+ // Count-in waits one whole bar even before transport start. Open ends on
+ // the next chosen beat after the second tap, including mid-bar launches.
+ e.stop();e.quantum=4;e.countIn=1;
+ assert(e.arm(2,0,120));
+ for(int i=0;i<16;++i){e.step(1+i%16,120);assert(!e.recording);}
+ e.step(1,120);assert(e.recording);
+ for(int i=0;i<5;++i){feed(5512);e.step(2+i,120);}
+ assert(e.arm(2,0,120));assert(e.recording);
+ for(int i=0;i<3;++i){feed(5512);e.step(7+i,120);}
+ assert(!e.recording && e.clips[e.tracks[2].current].steps==8);
+ // Free capture works with stopped transport, closes immediately and loops.
+ e.stop();assert(e.arm(3,0,120,true));assert(e.recording);
+ feed(22050);assert(e.arm(3,0,120));auto& free=e.tracks[3];
+ assert(free.sounding && e.clips[free.current].frames==22050);
+ free.position=22049;e.render(3,output,128);assert(free.sounding && output[80]==1000);
+ // WSOLA runs at audible output level and follows the musical duration rate.
+ ToernWsola::init();free.stretch=true;free.rate=1.189207f;free.durationRate=.9f;
+ e.restart(free);e.render(3,output,128);
+ assert(output[100]>900 && std::abs(free.position-115.2f)<.1f);
 }
 '''
 with tempfile.TemporaryDirectory() as d:

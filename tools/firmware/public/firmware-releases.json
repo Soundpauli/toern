@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.10",
-      "commit": "1636144d1747c138403114643e1ea63ea46391ed",
-      "source": "3a8db8a7e0969458257aaae115ea9edce9f9b80c7cd2c80ba70fce00d252a3ac",
+      "commit": "031176f1823a066a2c0ed47e583ca66ac1ced1a1",
+      "source": "e4d2bf81e5ca7730d3d42e452c16dfbfef7b083d6bcdb91fc5a468cba1a3f38f",
       "label": "Beta",
       "branch": "codex/framework-standalone-apps (current snapshot)"
     }
@@ -63,6 +63,12 @@
       "name": "PONG",
       "description": "Bouncing-ball note generator",
       "flag": "TOERN_APP_PONG"
+    },
+    {
+      "id": "LOOPER",
+      "name": "LOOPER",
+      "description": "Clocked live loops with overdub, undo and an automatic session kit",
+      "flag": "TOERN_APP_LOOPER"
     },
     {
       "id": "SONG",
