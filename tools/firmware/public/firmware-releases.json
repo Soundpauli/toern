@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.10",
-      "commit": "4037da286dcb04a9f56d096c7022eb5f1532ac05",
-      "source": "ce4cef8f15894d933a6857671ade16db06efd8ac99ade85ab00d635d4736048b",
+      "commit": "10254870952fd0738b8f0a99514ad3c45e9db885",
+      "source": "062f2c9cee5c74619f70dd02458754dad2cfb9abab5d6a6107412668366397c6",
       "label": "Beta",
       "branch": "codex/framework-standalone-apps (current snapshot)"
     }
