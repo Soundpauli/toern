@@ -91,7 +91,7 @@ bool looperGridHit(int ch) {
 namespace {
 #include "kit.h"
 bool pendingUndo[Tracks]{};
-bool settings, exitPrompt, carry2, touchDown[5]{};
+bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
 uint8_t chord;
 uint32_t chordAt, nextFrame, drawHintUntil;
 char controlValue[18];
@@ -111,8 +111,9 @@ FLASHMEM void setSettings(bool open) {
     appSetEncoderRange(3, 0, open ? 4 : 5, open ? 0 : barsIndex);
 }
 FLASHMEM void enter() {
-    if (inDraw)
+    if (inDraw || inFx)
         patternDirty = true;
+    inFx = false;
     inDraw = false;
     carry2 = appReadTouch(1);
     settings = exitPrompt = false;
@@ -399,8 +400,10 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         else
             appPlay(true);
     }
-    if (s[1] == 1 && voice[selected])
+    if (s[1] == 1 && voice[selected]) {
+        inFx = true;
         appOpenFilterScreen(voice[selected]);
+    }
     if (s[2] == 1) {
         Guard lock;
         auto &t = engine->tracks[selected];
@@ -478,7 +481,7 @@ FLASHMEM void drawScreen() {
                                 ? (engine->recording ? (t.current >= 0 ? "DUB" : "REC") : "ARM")
                             : t.grid         ? "GRID"
                             : t.muted        ? "MUTE"
-                            : t.current >= 0 ? "PLAY"
+                            : t.current >= 0 ? (t.sounding || engine->running ? "PLAY" : "RDY")
                                              : "NEW";
         if (message && int32_t(messageUntil - millis()) > 0)
             state = message;

@@ -121,7 +121,10 @@ struct Engine {
         auto &t = tracks[i];
         std::swap(t.current, t.previous);
         ++t.revision;
-        restart(t);
+        if (running && !t.grid)
+            restart(t);
+        else
+            t.sounding = false;
     }
     void undo(int i) {
         if (owner == i) {

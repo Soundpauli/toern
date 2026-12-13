@@ -36,7 +36,7 @@ int main(){
  e.undo(0);assert(t.current==dub);
  for(int i=1;i<=32;i++)e.step(1+i%16,120);
  assert(t.current==first && e.sample(t.current,200)==1000);
- e.stop();e.undo(0);assert(t.current==dub);
+ e.stop();e.undo(0);assert(t.current==dub && !t.sounding);
  // Undo during capture cancels only the open pass. Clock loss/Stop discards it.
  assert(e.arm(1,16,120));e.step(1,120);feed(128);e.undo(1);
  assert(e.owner<0 && e.tracks[1].current<0 && t.current==dub);
