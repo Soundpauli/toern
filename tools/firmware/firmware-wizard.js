@@ -154,7 +154,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
           box.addEventListener('change',()=>{draft.apps=draft.apps.filter(a=>a!==app.id);if(box.checked)draft.apps.push(app.id);if(box.checked&&app.id==='LAUNCHPAD')draft.usbHost=true;render();});
           label.append(box,el('span',`${app.name} — ${app.description}`));content.append(label);
         }
-        content.append(el('p','FIRE is archived and unavailable. REMOTE with USB-HOST off can act as CONTROLLER only.'));
+        content.append(el('p','REMOTE with USB-HOST off can act as CONTROLLER only.'));
         customAppFields();
       } else content.append(el('p','This release keeps the original built-in functions. Individual app selection is available in beta.'));
       content.append(el('h3','Features'));
@@ -176,7 +176,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       content.append(el('p','A cached matching HEX is used immediately. New combinations compile on the server and can take several minutes. Only a successful build can be downloaded or flashed.'));
       const details=el('details');details.append(el('summary','Source & compiler flags'));
       const flags={TOERN_EXT_TOUCH:Number(draft.hardware==='modular'),TOERN_LAUNCHPAD_HOST:Number(draft.usbHost&&(draft.channel==='default'||draft.apps.includes('LAUNCHPAD'))),TOERN_REMOTE_CONTROL:Number(draft.mcp),TOERN_TREEVERB_QUALITY:draft.reverb,TOERN_AUDIO_MEMORY_BLOCKS:draft.audioBlocks,TOERN_NEOSLIDERS:Number(draft.sliders),TOERN_NEOSLIDER_LEDS:Number(draft.sliderLeds)};
-      if(draft.channel==='beta'){flags.TOERN_USB_HOST=Number(draft.usbHost);for(const app of catalog.apps)flags[app.flag]=Number(draft.apps.includes(app.id));flags.TOERN_APP_FIRE=0;}
+      if(draft.channel==='beta'){flags.TOERN_USB_HOST=Number(draft.usbHost);for(const app of catalog.apps)flags[app.flag]=Number(draft.apps.includes(app.id));}
       details.append(el('pre',`816 MHz · USB MIDI / Audio / Serial · smallest-code optimization\nSource: ${release.branch}\nCommit: ${release.commit}\nSnapshot: ${release.source}\n\n`+Object.entries(flags).map(([k,v])=>`${k}=${v}`).join('\n')));content.append(details);
     }
   }
