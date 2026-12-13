@@ -47,7 +47,7 @@ int main(){
  e.stop();int recorded=e.tracks[1].current;e.undo(1);assert(e.tracks[1].current<0);
  e.undo(1);assert(e.tracks[1].current==recorded);
  // Capacity, lost input and stopped transport must never publish partial PCM.
- assert(!e.arm(2,128,60));
+ assert(!e.arm(2,128,24));
  assert(e.arm(2,16,120));e.step(1,120);e.capture(nullptr,128);
  assert(e.noInput && e.tracks[2].current<0 && e.owner<0);
  // Replacement keeps undo audio and records only the new input.
@@ -71,6 +71,17 @@ int main(){
  feed(22050);assert(e.arm(3,0,120));auto& free=e.tracks[3];
  assert(free.sounding && e.clips[free.current].frames==22050);
  free.position=22049;e.render(3,output,128);assert(free.sounding && output[80]==1000);
+ // An eight-bar recording at a common live tempo spans 128 clock steps.
+ static int16_t longPcm[Pages][Page];
+ Engine longLoop(longPcm);
+ assert(longLoop.arm(0,128,120));longLoop.step(1,120);
+ for(int i=0;i<128;i++){
+   for(int n=5512+(i&1);n>0;n-=128)longLoop.capture(input,std::min(n,128));
+   longLoop.step(1+(i+1)%16,120);
+ }
+ assert(!longLoop.recording && longLoop.tracks[0].current>=0);
+ auto &eight=longLoop.clips[longLoop.tracks[0].current];
+ assert(eight.steps==128 && eight.frames==705600);
  // Every supported duration visibly starts at the first pixel and ends at the last.
  for(unsigned steps : {16u,32u,64u,128u}){
    bool seen[14]{};

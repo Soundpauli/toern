@@ -6,11 +6,11 @@
 #include "src/toern_wsola.h"
 
 namespace looper {
-constexpr int Tracks = 4, Page = 1024, Pages = 2304, MaxPages = 517;
-constexpr unsigned MaxFrames = 44100 * 12;
+constexpr int Tracks = 4, Page = 1024, Pages = 2304;
+constexpr unsigned MaxFrames = Pages * Page;
 enum class Action { None, Record, Undo, Toggle };
 struct Clip {
-    uint16_t pages[MaxPages]{};
+    uint16_t pages[Pages]{};
     unsigned allocated = 0, frames = 0, steps = 0;
     uint32_t fileId = 0;
 };
@@ -93,10 +93,11 @@ struct Engine {
         openLength = !length;
         freeLength = openLength && freeFirst;
         captureBpm = bpm;
-        float estimate = openLength ? MaxFrames : 44100.f * 15.f / bpm * length;
-        if (estimate > MaxFrames)
+        float estimate = openLength ? 44100.f * 12 : 44100.f * 15.f / bpm * length;
+        unsigned available = std::count(used, used + Pages, false) * Page;
+        if (estimate > available)
             return false;
-        work = reserve(std::min(MaxFrames, (unsigned)(estimate * 1.12f) + 256));
+        work = reserve(std::min(available, (unsigned)(estimate * 1.12f) + 256));
         if (work < 0)
             return false;
         owner = i;

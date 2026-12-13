@@ -45,7 +45,7 @@ The default is next bar, no count-in, click on, and two bars per new voice. Leng
 
 ## Clock, pattern and storage
 
-Internal clock follows project BPM. External mode follows the selected MIDI or analog clock. Arm before transport Start to record on the scheduled downbeat. Stop or external clock loss discards an unfinished take. After clock recovery, arm again. The 12-second maximum means the longest settings only fit at sufficiently fast tempos. All four voices and their undo buffers share roughly 53 seconds of mono PCM. One voice records at a time.
+Internal clock follows project BPM. External mode follows the selected MIDI or analog clock. Arm before transport Start to record on the scheduled downbeat. Stop or external clock loss discards an unfinished take. After clock recovery, arm again. Eight bars at 120 BPM uses 16 seconds. All four voices, the incoming recording and their undo buffers share roughly 53 seconds of mono audio. NO ROOM / BUSY when arming means another voice is recording or the selected length needs more memory than is free. One voice records at a time.
 
 The dry mono input is captured. Playback and monitoring pass through the voice effects. Recording, undo/redo and voice stop/resume regenerate the dedicated pattern. Each voice gets triggers at its own interval. Unused voices are muted in that pattern. Touch 1 exits into DRAW. Moving notes in DRAW survives the return gesture. Save a separate pattern copy to keep a hand-edited arrangement independently of regeneration.
 
