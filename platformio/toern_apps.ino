@@ -668,11 +668,11 @@ void appSetImageMode(bool enabled) {
 }
 
 #if TOERN_APP_LOOPER
-FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[5]) {
+FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[4]) {
   static AudioConnection connections[7];
   for(auto &c:connections)c.disconnect();
   if(connections[0].connect(recInputHpfMix,0,stream,0))return false;
-  for(unsigned i=0;i<5;++i){
+  for(unsigned i=0;i<4;++i){
     if(!voices[i])continue;
     auto* sum=samplePolySums[voices[i]];
     sum->gain(3,1.f);
@@ -685,10 +685,10 @@ FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[5]) 
 void looperPreparePattern(){
   clearPatternNotes();loopLength=1;GLOB.edit=GLOB.page=1;updateLastPage();
 }
-void looperPatternVoices(const unsigned char voices[5],const bool active[5]){
+void looperPatternVoices(const unsigned char voices[4],const bool active[4]){
   for(unsigned ch=1;ch<=14;++ch){
     bool enabled=false;
-    for(unsigned i=0;i<5;++i)if(voices[i]==ch && active[i])enabled=true;
+    for(unsigned i=0;i<4;++i)if(voices[i]==ch && active[i])enabled=true;
     if(getMuteState(ch)==enabled)setMuteState(ch,!enabled);
   }
 }

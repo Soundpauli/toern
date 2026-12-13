@@ -13,16 +13,16 @@ EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
 bool ready, inDraw, lost;
-bool clickEnabled = true, replaceRecording = false, sessionForeground = false;
+bool clickEnabled = true, sessionForeground = false;
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
-int observedTake[Tracks] = {-2, -2, -2, -2, -2};
+int observedTake[Tracks] = {-2, -2, -2, -2};
 bool observedMute[Tracks]{};
 bool rebuildPattern = true;
 bool needsSeed, seedStarted, patternDirty, patternWriting;
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
 Mode loopMode = {
-    "LOOP", {1, 0, 0, 0}, {5, 100, 24, 5}, {1, 100, 12, 1}, {0x20ff40, 0x4444ff, 0xff8040, 0xffffff}};
+    "LOOP", {1, 0, 0, 0}, {4, 100, 24, 3}, {1, 100, 12, 1}, {0x20ff40, 0x4444ff, 0xff8040, 0xffffff}};
 int selected;
 const char *message;
 uint32_t messageUntil;
@@ -123,20 +123,32 @@ bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
 uint8_t chord;
 uint32_t chordAt, nextFrame, drawHintUntil;
 char controlValue[18];
-unsigned barsIndex = 1, menuItem = 0;
-const unsigned lengths[] = {16, 32, 64, 128, 0, 0};
+unsigned lengthChoice[Tracks] = {1, 1, 1, 1};
+const uint32_t colors[] = {0x00aa55, 0xff8822, 0x3377ff, 0xcc33aa};
+const unsigned lengths[] = {16, 32, 64, 128};
 
 FLASHMEM void syncControls() {
     auto &t = engine->tracks[selected];
     appSetEncoder(0, Tracks - selected);
     appSetEncoder(1, t.level);
     appSetEncoder(2, t.pitch + 12);
-    appSetEncoder(3, barsIndex);
+    appSetEncoder(3, lengthChoice[selected]);
 }
 FLASHMEM void setSettings(bool open) {
     settings = open;
-    menuItem = 0;
-    appSetEncoderRange(3, 0, open ? 4 : 5, open ? 0 : barsIndex);
+    if (open) {
+        int values[] = {engine->quantum == 16, int(engine->countIn), int(clickEnabled),
+                        int(engine->tracks[selected].stretch)};
+        for (int i = 0; i < 4; ++i)
+            appSetEncoderRange(i, 0, 1, values[i]);
+    } else {
+        appSetEncoderRange(0, 1, Tracks, Tracks - selected);
+        appSetEncoderRange(1, 0, 100, engine->tracks[selected].level);
+        appSetEncoderRange(2, 0, 24, engine->tracks[selected].pitch + 12);
+        appSetEncoderRange(3, 0, 3, lengthChoice[selected]);
+    }
+    for (int i = 0; i < 4; ++i)
+        appSetEncoderColor(i, colors[i]);
 }
 FLASHMEM void enter() {
     if (inDraw || inFx)
@@ -171,6 +183,15 @@ FLASHMEM void enter() {
         char backing[48];
         snprintf(backing, sizeof(backing), "patterns/%u/%u.txt", kit, kit);
         patternDirty = needsSeed || !SD.exists(backing);
+        for (int i = 0; i < Tracks; ++i) {
+            auto &t = engine->tracks[i];
+            if (t.current < 0)
+                t.muted = false;
+            else
+                for (unsigned k = 0; k < 4; ++k)
+                    if (engine->clips[t.current].steps == lengths[k])
+                        lengthChoice[i] = k;
+        }
         ToernWsola::init();
         ready = true;
     }
@@ -193,17 +214,12 @@ FLASHMEM void record() {
         engine->arm(selected, 0, appBpm());
         return;
     }
-    if (!replaceRecording && engine->tracks[selected].current >= 0 &&
-        (engine->tracks[selected].pitch || engine->tracks[selected].stretch)) {
-        tell("DUB AT 0");
-        return;
-    }
     if (needsSeed || writing == selected || engine->tracks[selected].revision != saved[selected]) {
         tell("SAVING");
         return;
     }
     Guard lock;
-    if (!engine->arm(selected, lengths[barsIndex], appBpm(), barsIndex == 5, replaceRecording))
+    if (!engine->arm(selected, lengths[lengthChoice[selected]], appBpm()))
         tell("NO ROOM / BUSY");
 }
 FLASHMEM void undo() {
@@ -221,21 +237,9 @@ FLASHMEM void undo() {
 }
 FLASHMEM void toggle() {
     Guard lock;
-    if (engine->owner == selected) {
-        if (!engine->recording) {
-            engine->cancel();
-            return;
-        }
-        if (engine->openLength) {
-            engine->muteAtEnd = true;
-            engine->arm(selected, 0, appBpm());
-            return;
-        }
-        engine->muteAtEnd = true;
-        tell("END AT WRAP");
-        return;
-    }
     auto &t = engine->tracks[selected];
+    if (engine->owner == selected || t.current < 0)
+        return;
     if (engine->running)
         t.pending = Action::Toggle;
     else {
@@ -262,11 +266,6 @@ FLASHMEM void touches() {
         edge[i] = held[i] && !touchDown[i];
         touchDown[i] = held[i];
     }
-    // The four-button MODULR panel uses its third button for record.
-#if TOERN_EXT_TOUCH
-    edge[3] = edge[3] || edge[2];
-    held[3] = held[3] || held[2];
-#endif
     if (edge[0]) {
         if (settings) {
             setSettings(false);
@@ -280,6 +279,12 @@ FLASHMEM void touches() {
         return;
     }
     if (!ready)
+        return;
+    if (edge[2] && !exitPrompt) {
+        setSettings(!settings);
+        return;
+    }
+    if (settings)
         return;
     if (exitPrompt) {
         if (edge[4]) {
@@ -388,6 +393,30 @@ FLASHMEM void syncPattern() {
 FLASHMEM void buttons(const uint8_t s[4]) {
     if (!ready)
         return;
+    if (settings) {
+        for (int i = 0; i < 4; ++i)
+            if (s[i] == 1)
+                appSetEncoder(i, !appGetEncoder(i));
+        return;
+    }
+#if TOERN_EXT_TOUCH
+    if (s[3] == 1) {
+        if (exitPrompt) {
+            exitPrompt = false;
+            sessionForeground = false;
+            inDraw = false;
+            for (auto &t : engine->tracks)
+                t.grid = true;
+            looperOpenDraw();
+        } else
+            record();
+        return;
+    }
+    if (s[3] == 2) {
+        undo();
+        return;
+    }
+#endif
     if (s[2] == 1) {
         if (appIsPlaying())
             appPause();
@@ -395,43 +424,10 @@ FLASHMEM void buttons(const uint8_t s[4]) {
             appPlay(true);
         return;
     }
-    if (s[3] == 2) {
-        setSettings(!settings);
-        return;
-    }
-    if (settings) {
-        menuItem = appGetEncoder(3);
-        if (s[3] == 1) {
-            if (menuItem == 0)
-                engine->quantum = engine->quantum == 16 ? 4 : 16;
-            if (menuItem == 1)
-                engine->countIn = !engine->countIn;
-            if (menuItem == 2)
-                clickEnabled = !clickEnabled;
-            if (menuItem == 3) {
-                Guard lock;
-                auto &t = engine->tracks[selected];
-                if (engine->owner != selected) {
-                    t.stretch = !t.stretch;
-                    t.dsp.reset();
-                    ++t.revision;
-                }
-            }
-            if (menuItem == 4)
-                setSettings(false);
-        }
-        return;
-    }
-    if (s[0] == 1) {
-        replaceRecording = !replaceRecording;
-        tell(replaceRecording ? "RECORD" : "OVERDUB");
-    }
     if (s[1] == 1 && voice[selected]) {
         inFx = true;
         appOpenFilterScreen(voice[selected]);
     }
-    if (s[3] == 1)
-        setSettings(true);
 }
 FLASHMEM void drawLabel(const char *label, int row, CRGB color) {
     int width = -1;
@@ -461,13 +457,21 @@ FLASHMEM void drawScreen() {
         drawLabel("4 END", 10, UI_GREEN);
         drawLabel("5 DROP", 4, UI_ORANGE);
     } else if (settings) {
-        const char *labels[] = {engine->quantum == 16 ? "NEXT BAR" : "NEXT BEAT",
-                                engine->countIn ? "COUNT 1 BAR" : "COUNT OFF",
-                                clickEnabled ? "CLICK ON" : "CLICK OFF",
-                                engine->tracks[selected].stretch ? "STRETCH" : "TAPE", "BACK"};
-        menuItem = appGetEncoder(3);
-        drawLabel(labels[menuItem], 9, UI_YELLOW);
-        appDrawText("SET", 1, 3, UI_DIM_WHITE);
+        engine->quantum = appGetEncoder(0) ? 16 : 4;
+        engine->countIn = appGetEncoder(1);
+        clickEnabled = appGetEncoder(2);
+        auto &t = engine->tracks[selected];
+        bool stretch = appGetEncoder(3);
+        if (t.stretch != stretch && engine->owner != selected) {
+            Guard lock;
+            t.stretch = stretch;
+            t.dsp.reset();
+            ++t.revision;
+        }
+        const char *labels[] = {engine->quantum == 16 ? "BAR" : "BEAT", engine->countIn ? "IN 1" : "IN 0",
+                                clickEnabled ? "CLK+" : "CLK-", t.stretch ? "STR" : "TAPE"};
+        for (int i = 0; i < 4; ++i)
+            appDrawText(labels[i], 1 + (i % 2) * 16, 10 - (i / 2) * 8, CRGB(colors[i]));
     } else {
         int next = Tracks - appGetEncoder(0);
         if (next >= 0 && next < Tracks && next != selected) {
@@ -492,43 +496,41 @@ FLASHMEM void drawScreen() {
             t.dsp.reset();
             ++t.revision;
         }
-        barsIndex = std::min(5u, (unsigned)appGetEncoder(3));
-        const char *state =
-            lost               ? "CLOCK?"
-            : storeError       ? "SD ERR"
-            : engine->overflow ? "FULL"
-            : engine->noInput  ? "INPUT?"
-            : engine->owner == selected
-                ? (engine->recording ? (t.current >= 0 && !engine->replacePass ? "OVERDUB" : "REC") : "ARM")
-            : t.muted        ? "MUTE"
-            : t.current >= 0 ? (t.sounding || engine->running ? "PLAY" : "RDY")
-                             : "NEW";
-        if (message && int32_t(messageUntil - millis()) > 0)
-            state = message;
-        snprintf(text, sizeof(text), "%d %s", selected + 1, state);
-        drawLabel(text, 11, storeError ? UI_ORANGE : engine->recording ? UI_RED : UI_WHITE);
-        if (barsIndex < 4)
-            snprintf(text,sizeof(text),"%uB %s",1u<<barsIndex,replaceRecording?"REC":"DUB");
-        else
-            snprintf(text,sizeof(text),"%s %s",barsIndex==4?"OPEN":"FREE",replaceRecording?"REC":"DUB");
-        drawLabel(text, 6, UI_CYAN);
+        lengthChoice[selected] = appGetEncoder(3);
         for (int i = 0; i < Tracks; ++i) {
-            const auto &lane = engine->tracks[i];
-            CRGB color = engine->owner == i  ? (engine->recording ? UI_RED : UI_YELLOW)
-                         : lane.muted        ? UI_ORANGE
-                         : lane.current >= 0 ? UI_GREEN
-                                             : UI_BG_DARK;
-            int y = 5 - i;
-            for (int x = 3; x <= appMatrixWidth(); ++x)
-                appSetPixel(x, y, UI_BG_DARK);
-            appSetPixel(1, y, i == selected ? UI_WHITE : color);
-            appSetPixel(2, y, color);
-            unsigned period = lane.current >= 0 ? engine->clips[lane.current].steps : engine->length;
-            if (period && engine->running) {
-                unsigned progress = (engine->tick - lane.origin) % period;
-                unsigned x = 3 + progress * (appMatrixWidth() - 3) / period;
-                appSetPixel(x, y, color);
+            auto &lane = engine->tracks[i];
+            int x = 1 + (i % 2) * 16, y = 10 - (i / 2) * 8;
+            unsigned planned = lengths[lengthChoice[i]];
+            unsigned recorded = lane.current >= 0 ? engine->clips[lane.current].steps : planned;
+            // Alternate only when the next take has a different length.
+            bool preview = recorded != planned && (millis() / 900) % 2;
+            unsigned steps = preview ? planned : recorded;
+            if (steps % 16)
+                snprintf(text, sizeof(text), "%d %uS", i + 1, steps);
+            else
+                snprintf(text, sizeof(text), "%d%s%uB", i + 1, preview ? ">" : " ", steps / 16);
+            CRGB color = engine->owner == i ? (engine->recording ? UI_RED : UI_YELLOW)
+                         : lane.current < 0 ? UI_DIM_WHITE
+                         : lane.muted       ? UI_ORANGE
+                                            : UI_GREEN;
+            appDrawText(text, x, y, color);
+            for (int j = 0; j < 14; ++j)
+                appSetPixel(x + j, y - 1, i == selected ? UI_WHITE : UI_BG_DARK);
+            if (lane.current >= 0 && engine->running && !lane.muted) {
+                unsigned period = engine->clips[lane.current].steps;
+                appSetPixel(x + (engine->tick - lane.origin) % period * 13 / period, y - 1, UI_GREEN);
             }
+        }
+        const char *alert = storeError         ? "SD ERR"
+                            : lost             ? "CLOCK?"
+                            : engine->overflow ? "FULL"
+                            : engine->noInput  ? "INPUT?"
+                                               : nullptr;
+        if (message && int32_t(messageUntil - millis()) > 0)
+            alert = message;
+        if (alert) {
+            appClearLeds();
+            drawLabel(alert, 7, UI_ORANGE);
         }
         if (clickEnabled && sessionForeground && engine->running)
             appSetPixel(appMatrixWidth(), 16, engine->tick % 4 == 0 ? UI_WHITE : UI_DIM_WHITE);

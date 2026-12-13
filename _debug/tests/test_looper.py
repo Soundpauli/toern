@@ -26,13 +26,13 @@ int main(){
  auto &t=e.tracks[0];int first=t.current;
  assert(!e.recording && e.clips[first].frames==176400 && t.sounding);
  assert(e.sample(first,10)==1000);
- // One quantized overdub. The old audio is available for playback and undo.
- assert(e.arm(0,16,120));
- for(int i=1;i<=32;i++)e.step(1+i%16,120);
+ // One quantized replacement. The old audio is available for playback and undo.
+ assert(e.arm(0,32,120));
+ for(int i=1;i<=16;i++)e.step(1+i%16,120);
  assert(e.recording);
  for(int i=0;i<32;i++){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
- int dub=t.current;assert(dub!=first && t.previous==first && e.sample(dub,200)==2000);
- e.render(0,output,128);assert(output[40]==2000);
+ int dub=t.current;assert(dub!=first && t.previous==first && e.sample(dub,200)==1000);
+ e.render(0,output,128);assert(output[40]==1000);
  e.undo(0);assert(t.current==dub);
  for(int i=1;i<=32;i++)e.step(1+i%16,120);
  assert(t.current==first && e.sample(t.current,200)==1000);
@@ -52,7 +52,7 @@ int main(){
  assert(e.noInput && e.tracks[2].current<0 && e.owner<0);
  // Replacement keeps undo audio and records only the new input.
  e.stop();e.tracks[0].muted=false;
- assert(e.arm(0,16,120,false,true));e.step(1,120);
+ assert(e.arm(0,16,120));e.step(1,120);
  for(int i=0;i<16;++i){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
  assert(e.sample(e.tracks[0].current,200)==1000);
  assert(e.tracks[0].previous==dub);
@@ -83,4 +83,4 @@ with tempfile.TemporaryDirectory() as d:
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
     subprocess.run(['c++','-std=c++17',*flags,'-I',root,p/'test.cpp','-o',p/'test'],check=True)
     subprocess.run([p/'test'],check=True)
-print('Passed quantized capture, sample-exact overdub, undo/redo and interrupted take checks.')
+print('Passed quantized capture, fresh-take replacement, undo/redo and interrupted take checks.')

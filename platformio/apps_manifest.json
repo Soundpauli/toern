@@ -9,7 +9,7 @@
       "flag": "TOERN_APP_LOOPER",
       "defaultEnabled": false,
       "source": "platformio/apps/looper/toern_app_looper.ino",
-      "description": "Clocked five-track recording with overdub, undo and a private SD kit."
+      "description": "Clocked four-voice recording with undo and a private SD kit."
     },
     {
       "id": "TCHY",

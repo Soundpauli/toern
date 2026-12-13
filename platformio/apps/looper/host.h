@@ -3,8 +3,8 @@
 #if TOERN_APP_LOOPER
 class AudioStream;
 void looperPreparePattern();
-void looperPatternVoices(const unsigned char voices[5], const bool active[5]);
-bool looperConnect(AudioStream &stream, const unsigned char voices[5]);
+void looperPatternVoices(const unsigned char voices[4], const bool active[4]);
+bool looperConnect(AudioStream &stream, const unsigned char voices[4]);
 void looperClockStep(unsigned position, float bpm);
 void looperTransportStop();
 unsigned looperGridSpan();

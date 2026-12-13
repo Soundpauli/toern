@@ -6,9 +6,9 @@
 #include "src/toern_wsola.h"
 
 namespace looper {
-constexpr int Tracks = 5, Page = 1024, Pages = 2304, MaxPages = 517;
+constexpr int Tracks = 4, Page = 1024, Pages = 2304, MaxPages = 517;
 constexpr unsigned MaxFrames = 44100 * 12;
-enum class Action { None, Record, Dub, Undo, Toggle };
+enum class Action { None, Record, Undo, Toggle };
 struct Clip {
     uint16_t pages[MaxPages]{};
     unsigned allocated = 0, frames = 0, steps = 0;
@@ -34,7 +34,6 @@ struct Engine {
     unsigned length = 32, quantum = 16, countIn = 0;
     uint32_t beginAt = 0;
     bool muteAtEnd = false, openLength = false, freeLength = false;
-    bool replacePass = false;
     float captureBpm = 120;
     bool running = false, recording = false, overflow = false, noInput = false;
     explicit Engine(int16_t (*memory)[Page]) : pcm(memory) {}
@@ -77,7 +76,7 @@ struct Engine {
         work = owner = -1;
         recording = muteAtEnd = openLength = freeLength = false;
     }
-    bool arm(int i, unsigned steps, float bpm, bool freeFirst = false, bool replace = false) {
+    bool arm(int i, unsigned steps, float bpm, bool freeFirst = false) {
         auto &t = tracks[i];
         if (owner == i) {
             if (recording && freeLength)
@@ -88,14 +87,10 @@ struct Engine {
                 cancel();
             return true;
         }
-        if (owner >= 0 || t.muted || bpm < 1)
+        if (owner >= 0 || bpm < 1)
             return false;
-        bool dub = t.current >= 0 && !replace;
-        replacePass = replace;
-        if (dub && (t.pitch || t.stretch))
-            return false;
-        length = dub ? clips[t.current].steps : steps;
-        openLength = !dub && !length;
+        length = steps;
+        openLength = !length;
         freeLength = openLength && freeFirst;
         captureBpm = bpm;
         float estimate = openLength ? MaxFrames : 44100.f * 15.f / bpm * length;
@@ -106,7 +101,7 @@ struct Engine {
             return false;
         owner = i;
         overflow = noInput = false;
-        t.pending = dub ? Action::Dub : Action::Record;
+        t.pending = Action::Record;
         beginAt = running ? tick + 1 + countIn * 16 : countIn * 16;
         if (freeLength) {
             recording = true;
@@ -166,8 +161,7 @@ struct Engine {
             while (c.allocated > (c.frames + Page - 1) / Page)
                 used[c.pages[--c.allocated]] = false;
             t.origin = tick;
-            if (muteAtEnd)
-                t.muted = true;
+            t.muted = muteAtEnd;
             ++t.revision;
             work = -1;
             restart(t);
@@ -207,7 +201,7 @@ struct Engine {
                 t.durationRate = clips[t.current].frames * bpm / (44100.f * 15 * clips[t.current].steps);
             if (wrap && !t.grid)
                 restart(t);
-            bool boundary = t.pending == Action::Dub ? wrap : tick % quantum == 0;
+            bool boundary = tick % quantum == 0;
             if (i == owner && !recording && int32_t(tick - beginAt) >= 0 && boundary) {
                 recording = true;
                 beginAt = tick;
@@ -225,7 +219,7 @@ struct Engine {
             return;
         }
         auto &c = clips[work];
-        int old = replacePass ? -1 : tracks[owner].current;
+
         if (c.frames + count > std::min(MaxFrames, c.allocated * Page)) {
             overflow = true;
             cancel();
@@ -233,8 +227,7 @@ struct Engine {
         }
         for (int k = 0; k < count; ++k) {
             int inputSample = input[k];
-            if (old >= 0 && c.frames < clips[old].frames)
-                inputSample += sample(old, c.frames);
+
             sample(work, c.frames++) = std::max(-32768, std::min(32767, inputSample));
         }
     }
