@@ -22,12 +22,12 @@ unsigned kit;
 TrackFile disk[Tracks]{};
 unsigned saved[Tracks]{};
 int writing = -1;
-int srcId = -1;
+int srcId = -1, undoId = -1, pcmId = -1;
 unsigned offset = 0;
 TrackFile nextFile{};
 uint32_t snapshotRevision = 0;
 File sink, mirror;
-enum class Io { Idle, Pcm, Publish, Mirror, Manifest } io = Io::Idle;
+enum class Io { Idle, Assets, Pcm, Publish, Mirror, Manifest } io = Io::Idle;
 bool storeError = false;
 uint32_t retryAt = 0;
 char asset[64], temporary[64], standard[64];
@@ -217,6 +217,7 @@ FLASHMEM void serviceKit() {
                 writing = i;
                 snapshotRevision = t.revision;
                 srcId = t.current;
+                undoId = t.previous;
                 nextFile = {0x31504f4c,
                             disk[i].generation + 1,
                             refOf(t.current),
@@ -231,37 +232,54 @@ FLASHMEM void serviceKit() {
                             gridBase[i],
                             0};
             }
-            // No second pass can start on this track until its last take is durable.
-            if (srcId >= 0 && !nextFile.active.file) {
-                nextFile.active.file = nextFile.generation;
-                audioPath(asset, i, nextFile.active.file);
-                sink = openOutput(asset);
-                if (!sink || !writeHeader(sink, nextFile.active.frames)) {
-                    ioFailed(__LINE__);
-                    return;
-                }
-                offset = 0;
-                io = Io::Pcm;
-            } else
-                io = nextFile.active.file == disk[i].active.file ? Io::Manifest : Io::Publish;
+            io = Io::Assets;
             return;
         }
         return;
     }
+    if (io == Io::Assets) {
+        // Several replacements can now occur before Stop. Save both RAM clips
+        // before publishing a manifest which references either of them.
+        for (int id : {undoId, srcId}) {
+            if (id < 0 || engine->clips[id].fileId)
+                continue;
+            pcmId = id;
+            auto &ref = id == srcId ? nextFile.active : nextFile.undo;
+            ref.file = nextFile.generation;
+            do {
+                audioPath(asset, writing, ref.file);
+                if (!SD.exists(asset))
+                    break;
+                ++ref.file;
+            } while (true);
+            sink = openOutput(asset);
+            if (!sink || !writeHeader(sink, ref.frames)) {
+                ioFailed(__LINE__);
+                return;
+            }
+            offset = 0;
+            io = Io::Pcm;
+            return;
+        }
+        io = nextFile.active.file == disk[writing].active.file ? Io::Manifest : Io::Publish;
+        return;
+    }
     if (io == Io::Pcm) {
-        unsigned count = std::min<unsigned>(Page, nextFile.active.frames - offset);
-        if (sink.write(&engine->sample(srcId, offset), count * 2) != count * 2) {
+        auto &ref = pcmId == srcId ? nextFile.active : nextFile.undo;
+        unsigned count = std::min<unsigned>(Page, ref.frames - offset);
+        if (sink.write(&engine->sample(pcmId, offset), count * 2) != count * 2) {
             ioFailed(__LINE__);
             return;
         }
         offset += count;
-        if (offset == nextFile.active.frames) {
+        if (offset == ref.frames) {
             if (sink.size() != 44 + offset * 2) {
                 ioFailed(__LINE__);
                 return;
             }
             sink.close();
-            io = Io::Publish;
+            engine->clips[pcmId].fileId = ref.file;
+            io = Io::Assets;
         }
         return;
     }

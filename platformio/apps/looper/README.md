@@ -9,7 +9,7 @@ Choose Beta → Customize firmware → Apps → LOOPER. On the instrument, open 
 
 ## The display
 
-Four tiles fill the 32×16 matrix. Each shows the voice number and loop length in bars. An empty voice shows its next recording length. Changing the length of an occupied voice leaves its audio intact. Its tile alternates between the recorded length and the next length, marked with an arrow. Older takes with fractional bar lengths show their length in sixteenth-note steps (S).
+Four tiles fill the 32×16 matrix. Each shows the voice number and loop length in bars. Encoder 4 directly selects 1B, 2B, 4B or 8B for the next recording on that voice. Changing it leaves the existing audio playing at its recorded length. The steady tile label shows your selection. The moving dot follows the recording being captured, or the actual playback period on an occupied voice.
 
 Dim means empty, green means a take is loaded, orange means playback of that voice is stopped. A moving dot shows position. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
 
@@ -17,7 +17,7 @@ Dim means empty, green means a take is loaded, orange means playback of that voi
 
 | Control | Turn | Press |
 | --- | --- | --- |
-| Encoder 1 | Select voice 1–4 | — |
+| Encoder 1 | Select voice 1–4 | Hold to clear the selected voice. Touch 4+5 restores the cleared take. |
 | Encoder 2 | Voice volume, four percentage points per count | Open voice FX. Touch 1 returns. |
 | Encoder 3 | Transpose ±12 semitones | Play/pause the transport |
 | Encoder 4 | Set this voice's next length | — on the five-pad instrument |
@@ -49,6 +49,6 @@ Internal clock follows project BPM. External mode follows the selected MIDI or a
 
 The dry mono input is captured. Playback and monitoring pass through the voice effects. Recording, undo/redo and voice stop/resume regenerate the dedicated pattern. Each voice gets triggers at its own interval. Unused voices are muted in that pattern. Touch 1 exits into DRAW. Moving notes in DRAW survives the return gesture. Save a separate pattern copy to keep a hand-edited arrangement independently of regeneration.
 
-LOOPER automatically saves the current take, previous take, standard sample WAVs and backing pattern to a private numbered kit. When upgrading an existing five-voice session, the recorder reopens voices 1–4. The former fifth voice's files remain on SD and its triggers are omitted from the regenerated pattern.
+LOOPER keeps new takes, undo audio, FX and arrangement edits in RAM during performance. Stopping transport writes the changed voices and pattern to the private numbered kit. Returning from FX or DRAW does not start a save. If you edit while stopped, play and stop once to commit those changes. Wait for the save light to finish before powering down. First-time kit creation performs an initial SD write. A save already in progress may finish if playback resumes. When upgrading an existing five-voice session, the recorder reopens voices 1–4. The former fifth voice's files remain on SD and its triggers are omitted from the regenerated pattern.
 
 DIN MIDI channel 16 accepts CC80 to arm, CC81 to undo, CC82 to stop/resume the selected voice and CC83 to stop transport. Values 64–127 activate a command. SAVING means a write is pending, FULL indicates capacity, INPUT? means input blocks were unavailable, CLOCK? means external clock loss and SD ERR indicates a write that will be retried.

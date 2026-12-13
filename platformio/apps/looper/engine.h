@@ -136,12 +136,30 @@ struct Engine {
         else
             swapTake(i);
     }
+    void clearVoice(int i) {
+        if (owner == i)
+            cancel();
+        auto &t = tracks[i];
+        t.pending = Action::None;
+        if (t.current < 0)
+            return;
+        release(t.previous);
+        t.previous = t.current;
+        t.current = -1;
+        t.sounding = t.muted = false;
+        t.undoable = true;
+        ++t.revision;
+    }
+    static unsigned playheadDot(uint32_t tick, uint32_t origin, unsigned steps) {
+        return steps < 2 ? 0 : ((tick - origin) % steps) * 13 / (steps - 1);
+    }
     void stop() {
         cancel();
         running = false;
         tick = 0;
         for (auto &t : tracks) {
             t.pending = Action::None;
+            t.origin = 0;
             t.sounding = false;
         }
     }

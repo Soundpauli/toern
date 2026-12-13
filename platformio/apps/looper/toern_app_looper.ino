@@ -13,6 +13,7 @@ EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
 bool ready, inDraw, lost;
+volatile bool saveOnStop;
 bool clickEnabled = true, sessionForeground = false;
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
@@ -101,6 +102,7 @@ void looperTransportStop() {
     if (ready) {
         Guard lock;
         engine->stop();
+        saveOnStop = true;
     }
 }
 bool looperGridHit(int ch) {
@@ -151,7 +153,8 @@ FLASHMEM void setSettings(bool open) {
         appSetEncoderColor(i, colors[i]);
 }
 FLASHMEM void enter() {
-    if (inDraw || inFx)
+    const bool returningToSession = inDraw || inFx;
+    if (returningToSession)
         patternDirty = true;
     inFx = false;
     inDraw = false;
@@ -196,7 +199,7 @@ FLASHMEM void enter() {
         ready = true;
     }
     if (ready) {
-        if (!needsSeed)
+        if (!needsSeed && !returningToSession)
             looperRecallSession(kit);
         for (auto &t : engine->tracks)
             t.grid = false;
@@ -214,7 +217,7 @@ FLASHMEM void record() {
         engine->arm(selected, 0, appBpm());
         return;
     }
-    if (needsSeed || writing == selected || engine->tracks[selected].revision != saved[selected]) {
+    if (needsSeed || writing == selected) {
         tell("SAVING");
         return;
     }
@@ -228,7 +231,7 @@ FLASHMEM void undo() {
         engine->cancel();
         return;
     }
-    if (engine->tracks[selected].revision != saved[selected] || writing == selected) {
+    if (writing == selected) {
         pendingUndo[selected] = true;
         return;
     }
@@ -393,6 +396,17 @@ FLASHMEM void syncPattern() {
 FLASHMEM void buttons(const uint8_t s[4]) {
     if (!ready)
         return;
+    if (!settings && s[0] == 2) {
+        if (writing == selected) {
+            tell("SAVING");
+            return;
+        }
+        Guard lock;
+        pendingUndo[selected] = false;
+        engine->clearVoice(selected);
+        tell("CLEAR");
+        return;
+    }
     if (settings) {
         for (int i = 0; i < 4; ++i)
             if (s[i] == 1)
@@ -500,15 +514,7 @@ FLASHMEM void drawScreen() {
         for (int i = 0; i < Tracks; ++i) {
             auto &lane = engine->tracks[i];
             int x = 1 + (i % 2) * 16, y = 10 - (i / 2) * 8;
-            unsigned planned = lengths[lengthChoice[i]];
-            unsigned recorded = lane.current >= 0 ? engine->clips[lane.current].steps : planned;
-            // Alternate only when the next take has a different length.
-            bool preview = recorded != planned && (millis() / 900) % 2;
-            unsigned steps = preview ? planned : recorded;
-            if (steps % 16)
-                snprintf(text, sizeof(text), "%d %uS", i + 1, steps);
-            else
-                snprintf(text, sizeof(text), "%d%s%uB", i + 1, preview ? ">" : " ", steps / 16);
+            snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
             CRGB color = engine->owner == i ? (engine->recording ? UI_RED : UI_YELLOW)
                          : lane.current < 0 ? UI_DIM_WHITE
                          : lane.muted       ? UI_ORANGE
@@ -516,9 +522,12 @@ FLASHMEM void drawScreen() {
             appDrawText(text, x, y, color);
             for (int j = 0; j < 14; ++j)
                 appSetPixel(x + j, y - 1, i == selected ? UI_WHITE : UI_BG_DARK);
-            if (lane.current >= 0 && engine->running && !lane.muted) {
-                unsigned period = engine->clips[lane.current].steps;
-                appSetPixel(x + (engine->tick - lane.origin) % period * 13 / period, y - 1, UI_GREEN);
+            bool capturing = engine->recording && engine->owner == i;
+            if (engine->running && (capturing || (lane.current >= 0 && !lane.muted))) {
+                unsigned steps = capturing ? engine->length : engine->clips[lane.current].steps;
+                uint32_t origin = capturing ? engine->beginAt : lane.origin;
+                appSetPixel(x + Engine::playheadDot(engine->tick, origin, steps), y - 1,
+                            capturing ? UI_RED : UI_GREEN);
             }
         }
         const char *alert = storeError         ? "SD ERR"
@@ -578,8 +587,11 @@ FLASHMEM void service() {
         return;
     }
     syncPattern();
-    serviceKit();
-    if ((patternDirty || patternWriting) && engine->owner < 0 && writing < 0 &&
+    // A stop starts one flush. Finish in-flight transactions if playback resumes.
+    bool flush = saveOnStop && !appIsPlaying();
+    if (flush || writing >= 0)
+        serviceKit();
+    if (((flush && patternDirty) || patternWriting) && engine->owner < 0 && writing < 0 &&
         (!storeError || int32_t(millis() - retryAt) >= 0)) {
         int state = looperSavePattern(kit, !patternWriting);
         if (!patternWriting && state == 1)
@@ -593,11 +605,21 @@ FLASHMEM void service() {
             storeError = false;
     }
     for (int i = 0; i < Tracks; ++i)
-        if (pendingUndo[i] && saved[i] == engine->tracks[i].revision && writing != i) {
+        if (pendingUndo[i] && writing != i) {
             Guard lock;
             pendingUndo[i] = false;
             engine->undo(i);
         }
+    if (saveOnStop && writing < 0 && !patternWriting && !patternDirty) {
+        bool clean = true;
+        for (int i = 0; i < Tracks; ++i)
+            if (voice[i] && saved[i] != engine->tracks[i].revision)
+                clean = false;
+        if (clean)
+            saveOnStop = false;
+    }
+    if (appIsPlaying())
+        saveOnStop = false;
 }
 uint8_t mask() { return inDraw && appInPatternEditor() ? 2 : 0; }
 ToernApp looperApp = {"LOOP",
@@ -638,8 +660,8 @@ FLASHMEM void looperPrintState() {
         selected + 1, kit, (unsigned long)engine->tick, engine->owner, int(engine->recording),
         t.current >= 0 ? engine->clips[t.current].frames : 0,
         t.previous >= 0 ? engine->clips[t.previous].frames : 0,
-        int(needsSeed || patternWriting || patternDirty || writing >= 0 || t.revision != saved[selected]),
-        int(storeError), int(inDraw), int(lost));
+        int(needsSeed || patternWriting || writing >= 0 || saveOnStop), int(storeError), int(inDraw),
+        int(lost));
     Serial.printf(",\"looper_io\":%d,\"looper_write\":%d,\"looper_errline\":%d,\"looper_pattern\":%d",
                   int(io), writing, errorLine, int(patternDirty || patternWriting));
     Serial.printf(",\"looper_take\":%lu",

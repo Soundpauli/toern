@@ -71,6 +71,20 @@ int main(){
  feed(22050);assert(e.arm(3,0,120));auto& free=e.tracks[3];
  assert(free.sounding && e.clips[free.current].frames==22050);
  free.position=22049;e.render(3,output,128);assert(free.sounding && output[80]==1000);
+ // Every supported duration visibly starts at the first pixel and ends at the last.
+ for(unsigned steps : {16u,32u,64u,128u}){
+   bool seen[14]{};
+   for(unsigned n=0;n<steps;++n)seen[Engine::playheadDot(128+n,128,steps)]=true;
+   for(bool dot:seen)assert(dot);
+   assert(Engine::playheadDot(128+steps-1,128,steps)==13);
+   assert(Engine::playheadDot(128+steps,128,steps)==0);
+ }
+ int keep=free.current;
+ e.clearVoice(3);assert(free.current<0 && !free.sounding && free.previous==keep);
+ e.undo(3);assert(free.current==keep);
+ assert(e.arm(3,16,120));e.clearVoice(3);
+ assert(e.owner<0 && free.current<0 && e.tracks[0].current>=0);
+ e.undo(3);
  // WSOLA runs at audible output level and follows the musical duration rate.
  ToernWsola::init();free.stretch=true;free.rate=1.189207f;free.durationRate=.9f;
  e.restart(free);e.render(3,output,128);
