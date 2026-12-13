@@ -189,11 +189,15 @@ FLASHMEM void enter() {
         char marker[48];
         snprintf(marker, sizeof(marker), "kits/%u/backing.ok", kit);
         needsSeed = !SD.exists(marker);
-        if (!needsSeed && !looperRecallSession(kit)) {
+        if (!needsSeed && !looperRecallSession(kit, true)) {
             tell("KIT ERR");
             return;
         }
-        looperPreparePattern();
+        char backing[48];
+        snprintf(backing, sizeof(backing), "patterns/%u/%u.txt", kit, kit);
+        patternDirty = needsSeed || !SD.exists(backing);
+        if (patternDirty)
+            looperPreparePattern();
         storageTransferBegin(true, false);
         const bool restored = restoreTracks(storageTransferProgress) && looperConnect(loopAudio, voice);
         storageTransferFinish(restored, false);
@@ -201,9 +205,6 @@ FLASHMEM void enter() {
             tell("KIT ERR");
             return;
         }
-        char backing[48];
-        snprintf(backing, sizeof(backing), "patterns/%u/%u.txt", kit, kit);
-        patternDirty = needsSeed || !SD.exists(backing);
         for (int i = 0; i < Tracks; ++i) {
             auto &t = engine->tracks[i];
             if (t.current < 0)
@@ -212,6 +213,14 @@ FLASHMEM void enter() {
                 for (unsigned k = 0; k < 4; ++k)
                     if (engine->clips[t.current].steps == lengths[k])
                         lengthChoice[i] = k;
+        }
+        if (!patternDirty) {
+            // The recalled DRAW arrangement is authoritative until a take changes.
+            for (int i = 0; i < Tracks; ++i) {
+                observedTake[i] = engine->tracks[i].current;
+                observedMute[i] = engine->tracks[i].muted;
+            }
+            rebuildPattern = false;
         }
         ToernWsola::init();
         ready = true;

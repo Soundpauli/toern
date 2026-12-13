@@ -698,10 +698,10 @@ bool looperExtendGrid(unsigned steps){
   if(steps>looperGridSpan())loopLength=(steps+maxX-1)/maxX;
   return true;
 }
-FLASHMEM bool looperRecallSession(unsigned slot) {
+FLASHMEM bool looperRecallSession(unsigned slot, bool reloadPattern) {
   if(samplePackID!=slot)loadSamplePack(slot,false,false);
   char path[64];
-  if(loadedPatternFile()!=slot && toern_pattern_slots::resolve(path,sizeof(path),slot,0,
+  if((reloadPattern || loadedPatternFile()!=slot) && toern_pattern_slots::resolve(path,sizeof(path),slot,0,
        [](const char* file){return SD.exists(file);}))loadPattern(false,slot);
   return samplePackID==slot;
 }

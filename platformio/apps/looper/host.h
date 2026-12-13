@@ -12,7 +12,7 @@ bool looperExtendGrid(unsigned steps);
 bool looperGridHit(int voice);
 bool looperClockLost();
 void looperOpenDraw();
-bool looperRecallSession(unsigned slot);
+bool looperRecallSession(unsigned slot, bool reloadPattern = false);
 int looperSeedKit(unsigned slot, bool start);
 int looperSavePattern(unsigned slot, bool start);
 void storageTransferBegin(bool kit, bool saving);
