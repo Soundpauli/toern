@@ -24,6 +24,16 @@ struct Track {
     uint32_t origin = 0, revision = 0;
     Action pending = Action::None;
     ToernWsola dsp;
+
+    void setMix(int newLevel, int semitones) {
+        level = newLevel;
+        if (pitch != semitones) {
+            pitch = semitones;
+            rate = powf(2.f, semitones / 12.f);
+            dsp.reset();
+        }
+        ++revision;
+    }
 };
 struct Engine {
     int16_t (*pcm)[Page];
@@ -275,7 +285,7 @@ struct Engine {
                     continue;
                 }
             }
-            float v = t.stretch ? t.dsp.next(read, t.rate, t.durationRate) : read(t.position, false);
+            float v = t.stretch ? t.dsp.next(read, t.rate, t.durationRate, t.position) : read(t.position, false);
             float fade = std::min(1.f, std::min(t.position + 1, n - t.position) / 32.f);
             out[k] = (int16_t)(v * fade * t.level * .01f);
             t.position += t.stretch ? t.durationRate : t.rate;

@@ -115,6 +115,20 @@ int main(){
  ToernWsola::init();free.stretch=true;free.rate=1.189207f;free.durationRate=.9f;
  e.restart(free);e.render(3,output,128);
  assert(output[100]>900 && std::abs(free.position-115.2f)<.1f);
+ // Compare a live volume edit with uninterrupted playback of the same changing waveform.
+ for(unsigned n=0;n<e.clips[free.current].frames;n++)e.sample(free.current,n)=(n*31)%12000-6000;
+ for(bool stretch : {false,true}){
+   free.stretch=stretch;free.setMix(100,3);e.restart(free);
+   for(int block=0;block<10;block++)e.render(3,output,128);
+   e.tracks[0]=free;
+   int16_t reference[128];
+   for(int level : {96,52,0,84,100}){
+     free.setMix(level,3);
+     e.render(0,reference,128);e.render(3,output,128);
+     assert(free.position==e.tracks[0].position);
+     for(int n=0;n<128;n++)assert(std::abs(output[n]-reference[n]*level/100.f)<2.f);
+   }
+ }
 }
 '''
 with tempfile.TemporaryDirectory() as d:

@@ -125,7 +125,12 @@ bool pendingUndo[Tracks]{};
 bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
 uint8_t chord;
 uint32_t chordAt, nextFrame, drawHintUntil;
-char controlValue[18];
+enum class TileHint { None, Clear, Volume, Transpose };
+struct TileFeedback {
+    TileHint hint;
+    uint32_t since;
+};
+TileFeedback feedback[Tracks]{};
 unsigned lengthChoice[Tracks] = {1, 1, 1, 1};
 const uint32_t colors[] = {0x00aa55, 0xff8822, 0x3377ff, 0xcc33aa};
 const unsigned lengths[] = {16, 32, 64, 128};
@@ -227,6 +232,7 @@ FLASHMEM void record() {
         tell("NO ROOM / BUSY");
 }
 FLASHMEM void undo() {
+    feedback[selected].hint = TileHint::None;
     if (engine->owner == selected) {
         Guard lock;
         engine->cancel();
@@ -405,7 +411,7 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         Guard lock;
         pendingUndo[selected] = false;
         engine->clearVoice(selected);
-        tell("CLEAR");
+        feedback[selected] = {TileHint::Clear, millis()};
         return;
     }
     if (settings) {
@@ -497,19 +503,10 @@ FLASHMEM void drawScreen() {
         int level = constrain(t.level + 4 * (appGetEncoder(1) - t.level), 0, 100),
             pitch = appGetEncoder(2) - 12;
         if (voice[selected] && engine->owner != selected && (level != t.level || pitch != t.pitch)) {
-            if (pitch != t.pitch)
-                snprintf(controlValue, sizeof(controlValue), "%+d ST", pitch);
-            else
-                snprintf(controlValue, sizeof(controlValue), "%d%%", level);
-            tell(controlValue);
-            float rate = powf(2.f, pitch / 12.f);
-            Guard lock;
-            t.level = level;
+            feedback[selected] = {pitch != t.pitch ? TileHint::Transpose : TileHint::Volume, millis()};
             appSetEncoder(1, level);
-            t.pitch = pitch;
-            t.rate = rate;
-            t.dsp.reset();
-            ++t.revision;
+            Guard lock;
+            t.setMix(level, pitch);
         }
         lengthChoice[selected] = appGetEncoder(3);
         struct Lane {
@@ -538,22 +535,44 @@ FLASHMEM void drawScreen() {
         for (int i = 0; i < Tracks; ++i) {
             const auto &lane = lanes[i];
             int x = 1 + (i % 2) * LaneDots, y = 10 - (i / 2) * 8;
-            snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
-            const CRGB color = voice[i] ? appVoiceColor(voice[i]) : CRGB(colors[i]);
-            CRGB label = color;
-            if (!lane.queued && (!lane.loaded || lane.muted))
-                label.nscale8_video(88);
-            appDrawText(text, x, y, label);
+            CRGB color = voice[i] ? appVoiceColor(voice[i]) : CRGB(colors[i]);
+            if (i != selected) {
+                uint8_t peak = std::max({color.r, color.g, color.b});
+                color = blend(color, CRGB(peak, peak, peak), 80);
+                color.nscale8_video(178);
+            }
+
+            auto &hint = feedback[i];
+            if (millis() - hint.since >= 1400 || lane.queued)
+                hint.hint = TileHint::None;
+            const char *label = text;
+            CRGB ink = color;
+            if (lane.capturing) {
+                label = "REC";
+                ink = UI_RED;
+            } else if (hint.hint == TileHint::Clear) {
+                label = "CLR";
+                ink = UI_WHITE;
+            } else if (hint.hint == TileHint::Volume)
+                snprintf(text, sizeof(text), "%d%%", engine->tracks[i].level);
+            else if (hint.hint == TileHint::Transpose)
+                snprintf(text, sizeof(text), "%+dT", engine->tracks[i].pitch);
+            else
+                snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
+            appDrawText(label, x, y, ink);
             for (unsigned j = 1; j <= LaneDots; ++j) {
+                const bool division = (j - 1) % 4 == 0;
+                if (!lane.loaded && !lane.capturing && !division)
+                    continue;
                 CRGB pixel = color;
-                if (j != lane.dot) {
-                    const bool division = (j - 1) % 4 == 0;
-                    pixel.nscale8_video(i == selected ? (division ? 95 : 52) : (division ? 38 : 20));
-                }
+                if (j != lane.dot)
+                    pixel.nscale8_video(division ? 95 : 52);
                 appSetPixel(x + j - 1, y - 1, pixel);
             }
-            if (lane.queued || (lane.loaded && lane.muted))
-                appSetPixel(x + 14, y + 5, lane.queued ? (lane.capturing ? UI_RED : UI_YELLOW) : UI_ORANGE);
+            if (lane.queued && !lane.capturing)
+                appSetPixel(x + 14, y + 5, UI_YELLOW);
+            else if (!lane.capturing && lane.loaded && lane.muted)
+                appSetPixel(x + 14, y + 5, UI_ORANGE);
         }
         const char *alert = storeError         ? "SD ERR"
                             : lost             ? "CLOCK?"
