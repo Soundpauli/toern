@@ -2,7 +2,7 @@
 
 Choose Beta → Customize firmware → Apps → LOOPER. On the instrument, open MENU → APPS → LOOPER.
 
-1. Turn encoder 1 to select a voice. Its tile has the brightest colored line.
+1. Turn encoder 1 to select a voice. A frame in the voice color marks the selected tile. Press encoder 2 to open that voice’s filters and Touch 1 to return.
 2. Turn encoder 4 to choose 1, 2, 4 or 8 bars for that voice. Press encoder 3 to hear the beat.
 3. Tap Touch 4 ahead of the downbeat. A yellow light above the label means armed. Red REC appears in that tile during capture. At the end of the phrase the bar label returns and playback starts on dot 1.
 4. Choose another voice to layer another part. Recording again on an occupied voice replaces that voice's take. Touch 4+5 restores the preceding take. Repeat the chord to redo.
@@ -11,7 +11,7 @@ Choose Beta → Customize firmware → Apps → LOOPER. On the instrument, open 
 
 Four tiles fill the 32×16 matrix. Each shows the voice number and loop length in bars. Encoder 4 directly selects 1B, 2B, 4B or 8B for the next recording on that voice. Changing it leaves the existing audio playing at its recorded length. The steady tile label shows your selection. The moving dot follows the recording being captured, or the actual playback period on an occupied voice.
 
-Each label and its 16-dot line use the same voice color as DRAW. The moving dot starts at the left edge on the first recorded step. For one bar, beats 1, 2, 3 and 4 land on dots 1, 5, 9 and 13. Longer takes spread evenly across the same line. The selected tile uses the full voice color. Other tiles are 30% dimmer and tinted toward white. Four separated dots mark an empty voice. A continuous 16-dot line marks a voice with a take, including while its playback is stopped. An orange light marks a stopped take. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
+Each label and its 16-dot line use the same voice color as DRAW. The moving dot starts at the left edge on the first recorded step. For one bar, beats 1, 2, 3 and 4 land on dots 1, 5, 9 and 13. Longer takes spread evenly across the same line. The selected tile has a frame in its voice color, with the 16-dot progress line as its bottom edge. A black column on each side separates the text from the frame. Other tiles are 30% dimmer and tinted toward white. Four separated dots mark an empty voice. A continuous 16-dot line marks a voice with a take, including while its playback is stopped. An orange light marks a stopped take. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
 
 ## Controls
 

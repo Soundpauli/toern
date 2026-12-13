@@ -462,6 +462,38 @@ FLASHMEM void drawLabel(const char *label, int row, CRGB color) {
     }
     appDrawText(label, x, row, color);
 }
+// A 16-pixel tile leaves 12 columns for ink after its sides and gutters.
+FLASHMEM void drawTileLabel(const char *label, int x, int y, CRGB ink) {
+    if (strlen(label) < 4) {
+        appDrawText(label, x + 2, y, ink);
+        return;
+    }
+    if (label[1] == ' ') {
+        char number[] = {label[0], 0};
+        appDrawText(number, x + 2, y, ink);
+        appDrawText(label + 2, x + 7, y, ink);
+        return;
+    }
+    // The four-character readouts (100%, +/-10T through +/-12T) all contain
+    // a 1. Use a single stroke for it and set the unit against the number.
+    int pen = x + 2;
+    for (int i = 0; i < 4; ++i) {
+        if (label[i] == '1') {
+            for (int row = 0; row < 5; ++row)
+                appSetPixel(pen, y + row, ink);
+            ++pen;
+        } else {
+            char glyph[] = {label[i], 0};
+            CRGB color = ink;
+            if (i == 3)
+                color.nscale8_video(145);
+            appDrawText(glyph, pen, y, color);
+            pen += appGlyphWidth(label[i]);
+        }
+        if (i < 2)
+            ++pen;
+    }
+}
 FLASHMEM void drawEditorHint() {
     if (inDraw && int32_t(drawHintUntil - millis()) > 0)
         appDrawText("T2", 1, 10, UI_CYAN);
@@ -559,7 +591,17 @@ FLASHMEM void drawScreen() {
                 snprintf(text, sizeof(text), "%+dT", engine->tracks[i].pitch);
             else
                 snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
-            appDrawText(label, x, y, ink);
+            if (i == selected) {
+                CRGB border = color;
+                border.nscale8_video(88);
+                for (unsigned j = 0; j < LaneDots; ++j)
+                    appSetPixel(x + j, y + 6, border);
+                for (int row = y; row < y + 6; ++row) {
+                    appSetPixel(x, row, border);
+                    appSetPixel(x + LaneDots - 1, row, border);
+                }
+            }
+            drawTileLabel(label, x, y, ink);
             for (unsigned j = 1; j <= LaneDots; ++j) {
                 const bool division = (j - 1) % 4 == 0;
                 if (!lane.loaded && !lane.capturing && !division)
@@ -570,9 +612,9 @@ FLASHMEM void drawScreen() {
                 appSetPixel(x + j - 1, y - 1, pixel);
             }
             if (lane.queued && !lane.capturing)
-                appSetPixel(x + 14, y + 5, UI_YELLOW);
+                appSetPixel(x + 12, y + 5, UI_YELLOW);
             else if (!lane.capturing && lane.loaded && lane.muted)
-                appSetPixel(x + 14, y + 5, UI_ORANGE);
+                appSetPixel(x + 12, y + 5, UI_ORANGE);
         }
         const char *alert = storeError         ? "SD ERR"
                             : lost             ? "CLOCK?"
@@ -586,9 +628,9 @@ FLASHMEM void drawScreen() {
             drawLabel(alert, 7, UI_ORANGE);
         }
         if (clickEnabled && sessionForeground && running)
-            appSetPixel(appMatrixWidth(), 16, clickBeat ? UI_WHITE : UI_DIM_WHITE);
+            appSetPixel(appMatrixWidth() - 2, 15, clickBeat ? UI_WHITE : UI_DIM_WHITE);
         if (writing >= 0 || needsSeed || patternWriting)
-            appSetPixel(appMatrixWidth(), 10, UI_YELLOW);
+            appSetPixel(appMatrixWidth() - 5, 15, UI_YELLOW);
     }
     appShowLeds();
 }
