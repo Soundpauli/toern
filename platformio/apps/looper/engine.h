@@ -34,6 +34,7 @@ struct Engine {
     unsigned length = 32, quantum = 16, countIn = 0;
     uint32_t beginAt = 0;
     bool muteAtEnd = false, openLength = false, freeLength = false;
+    bool replacePass = false;
     float captureBpm = 120;
     bool running = false, recording = false, overflow = false, noInput = false;
     explicit Engine(int16_t (*memory)[Page]) : pcm(memory) {}
@@ -76,7 +77,7 @@ struct Engine {
         work = owner = -1;
         recording = muteAtEnd = openLength = freeLength = false;
     }
-    bool arm(int i, unsigned steps, float bpm, bool freeFirst = false) {
+    bool arm(int i, unsigned steps, float bpm, bool freeFirst = false, bool replace = false) {
         auto &t = tracks[i];
         if (owner == i) {
             if (recording && freeLength)
@@ -87,9 +88,10 @@ struct Engine {
                 cancel();
             return true;
         }
-        if (owner >= 0 || t.grid || t.muted || bpm < 1)
+        if (owner >= 0 || t.muted || bpm < 1)
             return false;
-        bool dub = t.current >= 0;
+        bool dub = t.current >= 0 && !replace;
+        replacePass = replace;
         if (dub && (t.pitch || t.stretch))
             return false;
         length = dub ? clips[t.current].steps : steps;
@@ -223,7 +225,7 @@ struct Engine {
             return;
         }
         auto &c = clips[work];
-        int old = tracks[owner].current;
+        int old = replacePass ? -1 : tracks[owner].current;
         if (c.frames + count > std::min(MaxFrames, c.allocated * Page)) {
             overflow = true;
             cancel();

@@ -50,6 +50,12 @@ int main(){
  assert(!e.arm(2,128,60));
  assert(e.arm(2,16,120));e.step(1,120);e.capture(nullptr,128);
  assert(e.noInput && e.tracks[2].current<0 && e.owner<0);
+ // Replacement keeps undo audio and records only the new input.
+ e.stop();e.tracks[0].muted=false;
+ assert(e.arm(0,16,120,false,true));e.step(1,120);
+ for(int i=0;i<16;++i){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
+ assert(e.sample(e.tracks[0].current,200)==1000);
+ assert(e.tracks[0].previous==dub);
  // Count-in waits one whole bar even before transport start. Open ends on
  // the next chosen beat after the second tap, including mid-bar launches.
  e.stop();e.quantum=4;e.countIn=1;

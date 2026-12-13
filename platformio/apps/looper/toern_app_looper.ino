@@ -13,6 +13,12 @@ EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
 bool ready, inDraw, lost;
+bool clickEnabled = true, replaceRecording = false, sessionForeground = false;
+volatile unsigned clickFrames = 0;
+float clickPhase = 0, clickFrequency = 1400;
+int observedTake[Tracks] = {-2, -2, -2, -2, -2};
+bool observedMute[Tracks]{};
+bool rebuildPattern = true;
 bool needsSeed, seedStarted, patternDirty, patternWriting;
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
 Mode loopMode = {
@@ -32,6 +38,21 @@ class LoopAudio : public AudioStream {
     void update() override {
         audio_block_t *b = receiveReadOnly();
         if (ready) {
+            if (clickFrames) {
+                auto *click = allocate();
+                if (click) {
+                    for (int n = 0; n < AUDIO_BLOCK_SAMPLES; ++n) {
+                        click->data[n] =
+                            clickFrames ? int16_t(sinf(clickPhase) * 1800.f * clickFrames / 880.f) : 0;
+                        if (clickFrames) {
+                            --clickFrames;
+                            clickPhase += 6.2831853f * clickFrequency / 44100.f;
+                        }
+                    }
+                    transmit(click, 5);
+                    release(click);
+                }
+            }
             engine->capture(b ? b->data : nullptr, AUDIO_BLOCK_SAMPLES);
             for (int i = 0; i < Tracks; ++i) {
                 auto &t = engine->tracks[i];
@@ -70,6 +91,11 @@ void looperClockStep(unsigned position, float bpm) {
         return;
     Guard lock;
     engine->step(position, bpm);
+    if (clickEnabled && sessionForeground && engine->tick % 4 == 0) {
+        clickFrames = 880;
+        clickPhase = 0;
+        clickFrequency = engine->tick % 16 == 0 ? 2000 : 1400;
+    }
 }
 void looperTransportStop() {
     if (ready) {
@@ -82,7 +108,9 @@ bool looperGridHit(int ch) {
         return false;
     Guard lock;
     for (int i = 0; i < Tracks; ++i)
-        if (voice[i] == ch && engine->tracks[i].grid) {
+        if (voice[i] == ch) {
+            if (!engine->tracks[i].grid)
+                return true;
             engine->restart(engine->tracks[i]);
             return true;
         }
@@ -100,7 +128,7 @@ const unsigned lengths[] = {16, 32, 64, 128, 0, 0};
 
 FLASHMEM void syncControls() {
     auto &t = engine->tracks[selected];
-    appSetEncoder(0, selected + 1);
+    appSetEncoder(0, Tracks - selected);
     appSetEncoder(1, t.level);
     appSetEncoder(2, t.pitch + 12);
     appSetEncoder(3, barsIndex);
@@ -120,6 +148,7 @@ FLASHMEM void enter() {
     chord = 0;
     for (int p = 0; p < 5; ++p)
         touchDown[p] = appReadTouch(p);
+    sessionForeground = true;
     if (!ready) {
         memset(voice, 0, sizeof(voice));
         engine = new (engineStorage) Engine(loopMemory);
@@ -134,6 +163,7 @@ FLASHMEM void enter() {
             tell("KIT ERR");
             return;
         }
+        looperPreparePattern();
         if (!restoreTracks() || !looperConnect(loopAudio, voice)) {
             tell("KIT ERR");
             return;
@@ -147,6 +177,9 @@ FLASHMEM void enter() {
     if (ready) {
         if (!needsSeed)
             looperRecallSession(kit);
+        for (auto &t : engine->tracks)
+            t.grid = false;
+        rebuildPattern = true;
         setSettings(false);
         syncControls();
     }
@@ -161,7 +194,7 @@ FLASHMEM void record() {
         engine->arm(selected, 0, appBpm());
         return;
     }
-    if (engine->tracks[selected].current >= 0 &&
+    if (!replaceRecording && engine->tracks[selected].current >= 0 &&
         (engine->tracks[selected].pitch || engine->tracks[selected].stretch)) {
         tell("DUB AT 0");
         return;
@@ -171,7 +204,7 @@ FLASHMEM void record() {
         return;
     }
     Guard lock;
-    if (!engine->arm(selected, lengths[barsIndex], appBpm(), barsIndex == 5))
+    if (!engine->arm(selected, lengths[barsIndex], appBpm(), barsIndex == 5, replaceRecording))
         tell("NO ROOM / BUSY");
 }
 FLASHMEM void undo() {
@@ -217,8 +250,11 @@ FLASHMEM void exitApp() {
         if (engine->owner >= 0)
             engine->cancel();
     }
+    sessionForeground = false;
+    for (auto &t : engine->tracks)
+        t.grid = true;
     inDraw = false;
-    appExitToApps();
+    looperOpenDraw();
 }
 FLASHMEM void touches() {
     bool held[5], edge[5];
@@ -258,7 +294,10 @@ FLASHMEM void touches() {
             }
             exitPrompt = false;
             inDraw = false;
-            appExitToApps();
+            sessionForeground = false;
+            for (auto &t : engine->tracks)
+                t.grid = true;
+            looperOpenDraw();
         }
         if (edge[1])
             exitPrompt = false;
@@ -267,6 +306,8 @@ FLASHMEM void touches() {
     if (edge[1]) {
         if (settings)
             setSettings(false);
+        for (auto &t : engine->tracks)
+            t.grid = true;
         inDraw = true;
         carry2 = true;
         drawHintUntil = millis() + 1100;
@@ -297,81 +338,64 @@ FLASHMEM void touches() {
         }
     }
 }
-FLASHMEM void placeGrid() {
-    auto &t = engine->tracks[selected];
-    if (t.current < 0 || engine->owner == selected) {
-        tell("NO TAKE");
+// Regenerate the session arrangement only after take/undo/mute changes.
+FLASHMEM void syncPattern() {
+    bool changed = rebuildPattern;
+    for (int i = 0; i < Tracks; ++i)
+        changed |= observedTake[i] != engine->tracks[i].current || observedMute[i] != engine->tracks[i].muted;
+    if (!changed || engine->owner >= 0)
         return;
-    }
-    unsigned v = voice[selected], row = appVoicePitchRow(v), steps = engine->clips[t.current].steps;
+    unsigned span = 16;
+    for (auto &t : engine->tracks)
+        if (t.current >= 0) {
+            unsigned steps = engine->clips[t.current].steps;
+            unsigned a = span, b = steps;
+            while (b) {
+                unsigned remainder = a % b;
+                a = b;
+                b = remainder;
+            }
+            span = std::min<unsigned>(APP_PATTERN_STEPS, span / a * steps);
+        }
+    looperPreparePattern();
+    looperExtendGrid(span);
+    bool active[Tracks]{};
     auto &p = appPattern();
-    if (row < 1 || row > APP_PATTERN_ROWS) {
-        tell("NO CELL");
-        return;
-    }
-    if (steps < 4) {
-        tell("TOO SHORT");
-        return;
-    }
-    if (t.grid) {
-        const unsigned base = 1u + gridBase[selected];
+    {
         Guard lock;
-        for (unsigned n = 0; n < gridRepeats[selected]; ++n) {
-            unsigned x = base + n * steps;
-            if (x > APP_PATTERN_STEPS)
-                break;
-            auto &cell = p.grid[x][row];
-            if (cell.channel == v && cell.velocity == 127 && cell.probability == 100 && !cell.condition &&
-                cell.midiPitch == NOTE_MIDI_PITCH_NONE)
-                cell = {};
-        }
-        t.grid = false;
-        t.sounding = false;
-        t.origin = engine->tick + 1;
-        ++t.revision;
-        gridRepeats[selected] = 0;
-        patternDirty = true;
-    } else {
-        unsigned base = (p.edit - 1) * appPatternWidth() + 1;
-        unsigned end = std::max(looperGridSpan(), base + steps - 1);
-        if (end > APP_PATTERN_STEPS) {
-            tell("GRID FULL");
-            return;
-        }
-        for (unsigned x = base; x <= end; ++x) {
-            for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y)
-                if (p.grid[x][y].channel == v) {
-                    tell("VOICE USED");
-                    return;
-                }
-            if ((x - base) % steps == 0 && p.grid[x][row].channel) {
-                tell("CELL USED");
-                return;
+        for (int i = 0; i < Tracks; ++i) {
+            auto &t = engine->tracks[i];
+            observedTake[i] = t.current;
+            observedMute[i] = t.muted;
+            active[i] = t.current >= 0 && !t.muted;
+            gridRepeats[i] = gridBase[i] = 0;
+            if (t.current < 0 || !voice[i])
+                continue;
+            unsigned period = engine->clips[t.current].steps, row = appVoicePitchRow(voice[i]);
+            if (!period || row < 1 || row > APP_PATTERN_ROWS)
+                continue;
+            for (unsigned x = 1; x <= span; x += period) {
+                p.grid[x][row] = {voice[i], 127, 100, 0, NOTE_MIDI_PITCH_NONE};
+                ++gridRepeats[i];
             }
         }
-        if (!looperExtendGrid(end)) {
-            tell("GRID FULL");
-            return;
-        }
-        Guard lock;
-        gridBase[selected] = base - 1;
-        gridRepeats[selected] = 0;
-        for (unsigned x = base; x + steps - 1 <= end; x += steps) {
-            p.grid[x][row] = {uint8_t(v), 127, 100, 0, NOTE_MIDI_PITCH_NONE};
-            ++gridRepeats[selected];
-        }
-        t.grid = true;
-        t.sounding = false;
-        ++t.revision;
-        patternDirty = true;
     }
+    looperPatternVoices(voice, active);
     appUpdatePatternLength();
     appRequestRedraw();
-    tell(t.grid ? "GRID" : "LIVE");
+    patternDirty = true;
+    rebuildPattern = false;
 }
 FLASHMEM void buttons(const uint8_t s[4]) {
     if (!ready)
         return;
+    if (s[2] == 1) {
+        if (appIsPlaying())
+            appPause();
+        else
+            appPlay(true);
+        return;
+    }
     if (s[3] == 2) {
         setSettings(!settings);
         return;
@@ -384,10 +408,15 @@ FLASHMEM void buttons(const uint8_t s[4]) {
             if (menuItem == 1)
                 engine->countIn = !engine->countIn;
             if (menuItem == 2)
-                placeGrid();
+                clickEnabled = !clickEnabled;
             if (menuItem == 3) {
-                appPause();
-                looperTransportStop();
+                Guard lock;
+                auto &t = engine->tracks[selected];
+                if (engine->owner != selected) {
+                    t.stretch = !t.stretch;
+                    t.dsp.reset();
+                    ++t.revision;
+                }
             }
             if (menuItem == 4)
                 setSettings(false);
@@ -395,24 +424,12 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         return;
     }
     if (s[0] == 1) {
-        if (appIsPlaying())
-            appPause();
-        else
-            appPlay(true);
+        replaceRecording = !replaceRecording;
+        tell(replaceRecording ? "RECORD" : "OVERDUB");
     }
     if (s[1] == 1 && voice[selected]) {
         inFx = true;
         appOpenFilterScreen(voice[selected]);
-    }
-    if (s[2] == 1) {
-        Guard lock;
-        auto &t = engine->tracks[selected];
-        if (engine->owner != selected) {
-            t.stretch = !t.stretch;
-            t.dsp.reset();
-            ++t.revision;
-            tell(t.stretch ? "STR" : "TAPE");
-        }
     }
     if (s[3] == 1)
         setSettings(true);
@@ -445,19 +462,22 @@ FLASHMEM void drawScreen() {
         drawLabel("4 END", 10, UI_GREEN);
         drawLabel("5 DROP", 4, UI_ORANGE);
     } else if (settings) {
-        const char *labels[] = {engine->quantum == 16 ? "BAR" : "BEAT", engine->countIn ? "CNT 1" : "CNT 0",
-                                "GRID", "STOP", "BACK"};
+        const char *labels[] = {engine->quantum == 16 ? "NEXT BAR" : "NEXT BEAT",
+                                engine->countIn ? "COUNT 1 BAR" : "COUNT OFF",
+                                clickEnabled ? "CLICK ON" : "CLICK OFF",
+                                engine->tracks[selected].stretch ? "STRETCH" : "TAPE", "BACK"};
         menuItem = appGetEncoder(3);
         drawLabel(labels[menuItem], 9, UI_YELLOW);
         appDrawText("SET", 1, 3, UI_DIM_WHITE);
     } else {
-        int next = appGetEncoder(0) - 1;
+        int next = Tracks - appGetEncoder(0);
         if (next >= 0 && next < Tracks && next != selected) {
             selected = next;
             syncControls();
         }
         auto &t = engine->tracks[selected];
-        int level = appGetEncoder(1), pitch = appGetEncoder(2) - 12;
+        int level = constrain(t.level + 4 * (appGetEncoder(1) - t.level), 0, 100),
+            pitch = appGetEncoder(2) - 12;
         if (voice[selected] && engine->owner != selected && (level != t.level || pitch != t.pitch)) {
             if (pitch != t.pitch)
                 snprintf(controlValue, sizeof(controlValue), "%+d ST", pitch);
@@ -467,47 +487,54 @@ FLASHMEM void drawScreen() {
             float rate = powf(2.f, pitch / 12.f);
             Guard lock;
             t.level = level;
+            appSetEncoder(1, level);
             t.pitch = pitch;
             t.rate = rate;
             t.dsp.reset();
             ++t.revision;
         }
         barsIndex = std::min(5u, (unsigned)appGetEncoder(3));
-        const char *state = lost               ? "CLOCK?"
-                            : storeError       ? "SD ERR"
-                            : engine->overflow ? "FULL"
-                            : engine->noInput  ? "INPUT?"
-                            : engine->owner == selected
-                                ? (engine->recording ? (t.current >= 0 ? "DUB" : "REC") : "ARM")
-                            : t.grid         ? "GRID"
-                            : t.muted        ? "MUTE"
-                            : t.current >= 0 ? (t.sounding || engine->running ? "PLAY" : "RDY")
-                                             : "NEW";
+        const char *state =
+            lost               ? "CLOCK?"
+            : storeError       ? "SD ERR"
+            : engine->overflow ? "FULL"
+            : engine->noInput  ? "INPUT?"
+            : engine->owner == selected
+                ? (engine->recording ? (t.current >= 0 && !engine->replacePass ? "OVERDUB" : "REC") : "ARM")
+            : t.muted        ? "MUTE"
+            : t.current >= 0 ? (t.sounding || engine->running ? "PLAY" : "RDY")
+                             : "NEW";
         if (message && int32_t(messageUntil - millis()) > 0)
             state = message;
-        drawLabel(state, 10, storeError ? UI_ORANGE : engine->recording ? UI_RED : UI_WHITE);
+        snprintf(text, sizeof(text), "%d %s", selected + 1, state);
+        drawLabel(text, 11, storeError ? UI_ORANGE : engine->recording ? UI_RED : UI_WHITE);
         if (barsIndex < 4)
-            snprintf(text, sizeof(text), "%d %uB", selected + 1, 1u << barsIndex);
+            snprintf(text,sizeof(text),"%uB %s",1u<<barsIndex,replaceRecording?"REC":"DUB");
         else
-            snprintf(text, sizeof(text), "%d %s", selected + 1, barsIndex == 4 ? "OPEN" : "FREE");
-        drawLabel(text, 4, UI_CYAN);
+            snprintf(text,sizeof(text),"%s %s",barsIndex==4?"OPEN":"FREE",replaceRecording?"REC":"DUB");
+        drawLabel(text, 6, UI_CYAN);
         for (int i = 0; i < Tracks; ++i) {
             const auto &lane = engine->tracks[i];
             CRGB color = engine->owner == i  ? (engine->recording ? UI_RED : UI_YELLOW)
                          : lane.muted        ? UI_ORANGE
-                         : lane.grid         ? UI_BLUE
                          : lane.current >= 0 ? UI_GREEN
                                              : UI_BG_DARK;
-            int x = 1 + i * 3;
-            appSetPixel(x, 2, color);
-            appSetPixel(x + 1, 2, color);
-            if (i == selected)
-                appSetPixel(x, 3, UI_WHITE);
+            int y = 5 - i;
+            for (int x = 3; x <= appMatrixWidth(); ++x)
+                appSetPixel(x, y, UI_BG_DARK);
+            appSetPixel(1, y, i == selected ? UI_WHITE : color);
+            appSetPixel(2, y, color);
+            unsigned period = lane.current >= 0 ? engine->clips[lane.current].steps : engine->length;
+            if (period && engine->running) {
+                unsigned progress = (engine->tick - lane.origin) % period;
+                unsigned x = 3 + progress * (appMatrixWidth() - 3) / period;
+                appSetPixel(x, y, color);
+            }
         }
-        if (engine->running)
-            appSetPixel(1 + engine->tick % 16, 1, engine->recording ? UI_RED : UI_GREEN);
+        if (clickEnabled && sessionForeground && engine->running)
+            appSetPixel(appMatrixWidth(), 16, engine->tick % 4 == 0 ? UI_WHITE : UI_DIM_WHITE);
         if (writing >= 0 || needsSeed || patternWriting)
-            appSetPixel(appMatrixWidth(), 2, UI_YELLOW);
+            appSetPixel(appMatrixWidth(), 10, UI_YELLOW);
     }
     appShowLeds();
 }
@@ -549,6 +576,7 @@ FLASHMEM void service() {
             ioFailed(__LINE__);
         return;
     }
+    syncPattern();
     serviceKit();
     if ((patternDirty || patternWriting) && engine->owner < 0 && writing < 0 &&
         (!storeError || int32_t(millis() - retryAt) >= 0)) {

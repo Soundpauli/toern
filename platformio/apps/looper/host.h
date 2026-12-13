@@ -2,6 +2,8 @@
 #include "toern_apps_config.h"
 #if TOERN_APP_LOOPER
 class AudioStream;
+void looperPreparePattern();
+void looperPatternVoices(const unsigned char voices[5], const bool active[5]);
 bool looperConnect(AudioStream &stream, const unsigned char voices[5]);
 void looperClockStep(unsigned position, float bpm);
 void looperTransportStop();
