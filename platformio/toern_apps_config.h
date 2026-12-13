@@ -1,10 +1,11 @@
 #pragma once
 
 #ifndef TOERN_APP_LOOPER
-#define TOERN_APP_LOOPER 0
+#define TOERN_APP_LOOPER 1
 #endif
 
-// Full default firmware includes all ten active apps, including REMOTE.
+// Default firmware includes AGENT, KITTY, NOVATION, REMOTE and LOOPER.
+// Other available apps are opt-in through their TOERN_APP_* flags.
 // teensy41-base explicitly disables them; every TOERN_APP_* flag accepts 0/1.
 
 #ifndef TOERN_APP_REMOTE
@@ -12,7 +13,7 @@
 #endif
 
 #ifndef TOERN_APP_4DEMO
-#define TOERN_APP_4DEMO 1
+#define TOERN_APP_4DEMO 0
 #endif
 
 // One host controller is shared by hardware apps. Device-side REMOTE also works
@@ -27,10 +28,10 @@
 #endif
 
 #ifndef TOERN_APP_IMG
-#define TOERN_APP_IMG 1
+#define TOERN_APP_IMG 0
 #endif
 #ifndef TOERN_APP_PONG
-#define TOERN_APP_PONG 1
+#define TOERN_APP_PONG 0
 #endif
 
 // =============================================================================
@@ -46,11 +47,11 @@
 #endif
 
 #ifndef TOERN_APP_BACK
-#define TOERN_APP_BACK 1
+#define TOERN_APP_BACK 0
 #endif
 
 #ifndef TOERN_APP_SONG
-#define TOERN_APP_SONG 1
+#define TOERN_APP_SONG 0
 #endif
 
 #ifndef TOERN_APP_AGEN
@@ -58,7 +59,7 @@
 #endif
 
 #ifndef TOERN_APP_AUTO
-#define TOERN_APP_AUTO 1
+#define TOERN_APP_AUTO 0
 #endif
 
 #ifndef TOERN_APP_LAUNCHPAD

@@ -1,6 +1,6 @@
 # LOOPER · four recording voices
 
-Choose Beta → Customize firmware → Apps → LOOPER. On the instrument, open MENU → APPS → LOOPER.
+LOOPER is included in the default Beta firmware for Normal and Modular. On the instrument, open MENU → APPS → LOOPER.
 
 1. Turn encoder 1 to select a voice. A frame in the voice color marks the selected tile. Press encoder 2 to open that voice’s filters and Touch 1 to return.
 2. Turn encoder 4 to choose 1, 2, 4 or 8 bars for that voice. Press encoder 3 to hear the beat.

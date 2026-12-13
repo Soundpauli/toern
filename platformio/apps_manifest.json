@@ -7,7 +7,7 @@
       "label": "Looper",
       "kind": "instrument",
       "flag": "TOERN_APP_LOOPER",
-      "defaultEnabled": false,
+      "defaultEnabled": true,
       "source": "platformio/apps/looper/toern_app_looper.ino",
       "description": "Clocked four-voice recording with undo and a private SD kit."
     },
@@ -25,7 +25,7 @@
       "label": "Backing Track Player",
       "kind": "player",
       "flag": "TOERN_APP_BACK",
-      "defaultEnabled": true,
+      "defaultEnabled": false,
       "source": "platformio/apps/backing/toern_app_backing.ino",
       "description": "Standalone SD card WAV backing-track player with folder browser, loop, and auto-next. Disabling frees ~32 KB RAM2."
     },
@@ -34,7 +34,7 @@
       "label": "Song Arranger",
       "kind": "sequencer",
       "flag": "TOERN_APP_SONG",
-      "defaultEnabled": true,
+      "defaultEnabled": false,
       "source": "platformio/apps/song/toern_app_song.ino",
       "description": "64-step pattern chain arranger for full song playback."
     },
@@ -52,7 +52,7 @@
       "label": "Auto Song Generator",
       "kind": "generator",
       "flag": "TOERN_APP_AUTO",
-      "defaultEnabled": true,
+      "defaultEnabled": false,
       "source": "platformio/apps/auto/toern_app_auto.ino",
       "description": "One-shot multi-page song generator from your current base pages."
     },

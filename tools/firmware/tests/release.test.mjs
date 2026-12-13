@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { defaultConfig } from '../firmware-wizard.js';
 import { FirmwareFile } from '../Teensy-Loader.js';
 const read = path => readFileSync(new URL(path, import.meta.url));
 
@@ -10,7 +11,11 @@ test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
   assert.equal(releases.channels.default.version, 'v3.05');
   assert.equal(releases.channels.beta.version, 'v3.10');
   assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
-  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE']);
+  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER']);
+  for (const hardware of ['normal','modular']) {
+    assert.deepEqual(defaultConfig('beta',hardware).apps,releases.defaultApps);
+    assert.deepEqual(defaultConfig('default',hardware).apps,[]);
+  }
   assert.equal(releases.apps.length,11);
   assert.ok(releases.apps.some(app => app.flag === 'TOERN_APP_LOOPER'));
 });

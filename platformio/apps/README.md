@@ -15,6 +15,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [MP3-PLAY](backing/README.md) | Folder browser, play/pause/previous/next icons, clock, scrolling and transport in `toern_app_backing.ino`; `play_backing_track.*` owns the WAV player | `teensy41-app-backing` | `TOERN_APP_BACK` |
 | [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` | `TOERN_APP_AUTO` |
 | [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` | `TOERN_APP_SONG` |
+| [LOOPER](looper/README.md) | Four clock-synced recording voices with undo and a private SD kit | `teensy41-app-looper` | `TOERN_APP_LOOPER` |
 | [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` | `TOERN_APP_TCHY` |
 | [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` | `TOERN_APP_LAUNCHPAD` |
 | [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |
@@ -28,14 +29,15 @@ For example, build the framework plus AGENT only:
 pio run -d platformio -e teensy41-app-agen
 ```
 
-`teensy41-base` contains no optional apps. `teensy41` includes all apps. These
+`teensy41-base` contains no optional apps. `teensy41` includes AGENT, KITTY, NOVATION, REMOTE and LOOPER. These
 profiles produce firmware for the same instrument; “standalone” means independent
 app modules using the framework, not firmware for different hardware.
 
 ## App selection and other build options
 
-All ten active apps above default to `1` in the full `teensy41` firmware,
-including REMOTE. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
+In the default `teensy41` firmware, AGENT, KITTY, NOVATION, REMOTE and LOOPER default
+to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN default to `0`
+and remain available as opt-in apps through their flags or standalone profiles. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
 `=0` to omit its UI, registration and engine. This is separate from the app's
 runtime ON/OFF preference. `teensy41-base` explicitly sets all app flags to `0`.
 FIRE is archived: `TOERN_APP_FIRE=0`; setting it to `1` alone cannot compile the
@@ -116,7 +118,7 @@ Do not add private `extern` declarations or app-specific branches to core files.
 
 ## Validation
 
-Build the full firmware, base and all ten app profiles, then run:
+Build the default firmware, base and all eleven single-app profiles, then run:
 
 ```sh
 python3 _debug/tests/test_app_builds.py

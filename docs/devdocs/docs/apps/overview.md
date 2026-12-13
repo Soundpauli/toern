@@ -68,8 +68,9 @@ Each app has its own README explaining behavior, APIs, functions, and graphics. 
 | [PAINT](https://github.com/Soundpauli/toern/blob/main/platformio/apps/img/README.md) | App-owned image-paint settings using the shared editor | `TOERN_APP_IMG` |
 | [PONG](https://github.com/Soundpauli/toern/blob/main/platformio/apps/pong/README.md) | App-owned ball physics, muted-note retriggers and editor overlay | `TOERN_APP_PONG` |
 
-All ten bundled app flags default to `1` in the full `teensy41` build, including
-REMOTE; `teensy41-base` sets all ten to `0`. Set app flags with `-D FLAG=1` or
+The default `teensy41` build enables AGENT, KITTY, NOVATION, REMOTE and LOOPER.
+AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN default to `0` but remain
+available as opt-in apps. `teensy41-base` sets all eleven to `0`. Set app flags with `-D FLAG=1` or
 `-D FLAG=0`. Compilation is separate from the runtime ON/OFF switch.
 Single-app profiles and a combined-profile example are listed in the
 [source app/flag catalogue](https://github.com/Soundpauli/toern/blob/main/platformio/apps/README.md#app-selection-and-other-build-options).
@@ -82,7 +83,7 @@ and `USBHOST_PRINT_DEBUG` (host logging). These do not add APPS entries. Stock
 sample/synth voices, sequencing, recording and storage remain part of the basic
 framework. Instrument-definition plugins have not been implemented.
 
-All ten UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
+All compiled UI apps launch from **MENU → APPS**, using encoder 4 to browse and short-press to launch; hold it to return to the root menu. Exiting an app returns to the APPS list with that app selected. App entries show a name and a single navigation indicator. MODES contains only FLOW, P-MODE, LOOP, V-MODE, and CHILD.
 
 Start with [Build an app](./build-an-app). For memory and hardware context, see [memory](../contributing/memory), [audio graph](../audio/graph), and [MIDI/clock](../subsystems/midi-clock).
 

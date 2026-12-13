@@ -8,7 +8,7 @@ nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
 apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp','remote':'remotePanelApp','looper':'(anonymous namespace)::looperApp'}
 parser=argparse.ArgumentParser()
 parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
-profiles={'teensy41':set(apps),'teensy41-base':set()}
+profiles={'teensy41':{'agen','touchy','launchpad','remote','looper'},'teensy41-base':set()}
 profiles.update({'teensy41-app-'+app:{app} for app in apps})
 parser.add_argument('--profiles',nargs='+',choices=list(profiles),help='Check only these already-built profiles')
 args=parser.parse_args()
