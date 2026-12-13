@@ -208,7 +208,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           // Unlit cells get a faint dark-grey base instead of pure black so the
-          // 16×16 grid is always visible in the previews — mirrors how the
+          // grid is always visible in the previews — mirrors how the
           // device itself never quite "disappears" between LEDs in real light.
           if (r + g + b <= 2) {
             ctx.fillStyle = "#1b1b22";

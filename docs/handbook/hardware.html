@@ -7,6 +7,11 @@
   <link rel="preload" href="fonts/jetbrains-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin="">
   <link rel="stylesheet" href="handbook-fonts.css?v=20261011d">
   <link rel="stylesheet" href="handbook.css?v=20261212chapters">
+<style>
+.hardware-overview { position: relative; }
+.hardware-overview img { display: block; width: 100%; height: auto; }
+.hardware-overview .encoder-label { position: absolute; top: 72%; transform: translateX(-50%); color: white; font: bold clamp(.65rem, 1.7vw, 1rem)/1.2 var(--font-tech); text-shadow: 0 1px 3px black; }
+</style>
 </head>
 <body class="hb-body">
 <a class="hb-skip" href="#hb-content">Skip to content</a>
@@ -23,171 +28,64 @@
     <div id="hb-content" class="hb-main__scroll" tabindex="-1">
       <div class="wrap">
         <section class="handbook-page" id="page-hardware">
-          <h2 class="handbook-page__title" data-hb-copy="hardware.001">The device</h2>
-          <p class="handbook-page__summary" data-hb-copy="hardware.002">Every port, button, and jack on a <span class="hb-brand">TŒRN</span> unit — what it does and when you use it.</p>
-
-          <p class="hb-tip">Earlier enclosure reference: connector positions and jack sizes in this photograph are revision-specific. For revJ, use the interactive board below.</p>
-          <figure class="hb-figure hb-figure--full" id="device-map">
-            <img src="annotated.png" alt="Annotated TŒRN overview: encoders, touch pads, matrix voice rows, and all ports labelled" width="2480" height="1392" loading="eager">
-          </figure>
-
-          <section class="hb-sub" id="board-explorer">
-            <h2>Explore the revJ hardware</h2>
-            <p data-hb-copy="hardware.explorer">Rotate the board, select a component and inspect its pins and connected parts. The model shows the board assembly; enclosure photographs below show an earlier panel. <a href="https://inside.toern.live/" target="_blank" rel="noopener">Open the full board explorer</a>.</p>
-            <iframe src="https://inside.toern.live/#J4" title="Interactive TŒRN revJ board explorer" loading="lazy" style="width:100%;height:560px;border:0;border-radius:12px"></iframe>
-            <p>Find <a href="https://inside.toern.live/#J4" target="_blank" rel="noopener">USB device / power (J4)</a>, <a href="https://inside.toern.live/#J33" target="_blank" rel="noopener">USB host (J33)</a>, <a href="https://inside.toern.live/#J8" target="_blank" rel="noopener">microSD (J8)</a>, <a href="https://inside.toern.live/#J25" target="_blank" rel="noopener">clock out (J25)</a>, <a href="https://inside.toern.live/#J26" target="_blank" rel="noopener">clock in (J26)</a> and <a href="https://inside.toern.live/#J27" target="_blank" rel="noopener">sidechain out (J27)</a>. USB host availability depends on the assembled hardware and firmware profile.</p>
-          </section>
-          <section class="hb-sub" id="overview">
-            <h2 data-hb-copy="hardware.003">Top-down overview</h2>
-            <p class="lede" data-hb-copy="hardware.004">The current handbook follows the <strong>32×16 panel</strong>, with four RGB encoders and firmware support for <strong>five touch inputs</strong>. Touch 1 selects SINGLE, touch 2 opens menus, touch 3 records, touch 4 auditions and touch 5 holds FN. Capacitive-pad placement depends on the panel revision. The external-button build uses A/B/C for touch 1/2/3 and D for FN; touch 4 has no separate external button. The photographs below document an older enclosure; use the <a href="#board-explorer">revJ board explorer</a> for connector identity.</p>
-
-            <div class="hb-portmap" aria-label="Annotated device map">
-              <figure class="hb-portmap__photo">
-                <img src="topview.jpg" alt="TŒRN top-down photo of the device" loading="lazy">
-                <figcaption data-hb-copy="hardware.005">Earlier enclosure, shown for orientation. Port positions and exposed touch pads vary by panel revision; the revJ explorer below identifies board connectors.</figcaption>
-              </figure>
-              <svg viewBox="-90 0 780 800" role="img" aria-label="Hardware port map" class="hb-portmap__svg">
-                <defs>
-                  <linearGradient id="encRgb" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#2eb9ff"></stop>
-                    <stop offset="35%" stop-color="#34c759"></stop>
-                    <stop offset="65%" stop-color="#ffcc00"></stop>
-                    <stop offset="100%" stop-color="#ff3b30"></stop>
-                  </linearGradient>
-                </defs>
-                <!-- Chassis (portrait, 3:4 aspect ratio) -->
-                <rect x="60" y="40" width="480" height="640" fill="#0a0a0e" stroke="#2a2a32" stroke-width="2"></rect>
-                <!-- Matrix area -->
-                <rect data-hb-matrix-area="" x="100" y="180" width="400" height="200" fill="#111114" stroke="#252530" stroke-width="2"></rect>
-                <text x="300" y="285" fill="#5a5a68" font-family="system-ui, sans-serif" font-size="18" text-anchor="middle">RGB LED grid</text>
-                <!-- Touch 1 / Touch 2 — circular pads between matrix and encoders -->
-                <circle cx="165" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
-                <text x="165" y="506" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">1</text>
-                <text x="165" y="528" fill="#8a8a98" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">L</text>
-                <circle cx="435" cy="502" r="16" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
-                <text x="435" y="506" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">2</text>
-                <text x="435" y="528" fill="#8a8a98" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">R</text>
-
-                <!-- Encoders: 15% tighter spacing, centered on chassis; centers at 147, 249, 351, 453 -->
-                <g>
-                  <circle cx="147" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
-                  <text x="147" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">1</text>
-                  <circle cx="249" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
-                  <text x="249" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">2</text>
-                  <circle cx="351" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
-                  <text x="351" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">3</text>
-                  <circle cx="453" cy="565" r="28" fill="#161620" stroke="url(#encRgb)" stroke-width="3"></circle>
-                  <text x="453" y="572" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">4</text>
-                </g>
-
-                <!-- Bottom-edge ports (G–K) -->
-                <text x="115" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">G</text>
-                <text x="195" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">H</text>
-                <text x="275" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">I</text>
-                <text x="355" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">J</text>
-                <text x="445" y="640" fill="#cfcfdf" font-size="14" text-anchor="middle" font-weight="700" font-family="JetBrains Mono, monospace">K</text>
-                <g>
-                  <!-- G · Internal mic capsule -->
-                  <circle cx="115" cy="660" r="9" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="115" cy="660" r="3" fill="#3a3a4a"></circle>
-                  <!-- H · Micro SD slot -->
-                  <rect x="178" y="652" width="34" height="16" fill="#202028" stroke="#3a3a4a"></rect>
-                  <!-- I · Mic in 6.35 mm jack -->
-                  <circle cx="275" cy="660" r="11" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="275" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
-                  <!-- J · Line in 6.35 mm jack -->
-                  <circle cx="355" cy="660" r="11" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="355" cy="660" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
-                  <!-- K · Touch 3 — circular pad -->
-                  <circle cx="445" cy="660" r="15" fill="#1a1a26" stroke="#4a4a5a" stroke-width="1.5"></circle>
-                  <text x="445" y="664" fill="#cfcfdf" font-size="9" text-anchor="middle" font-family="JetBrains Mono, monospace">3</text>
-                </g>
-                <text x="115" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Internal mic</text>
-                <text x="195" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Micro SD</text>
-                <text x="275" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Mic in</text>
-                <text x="275" y="713" fill="#0e1622" font-size="10" text-anchor="middle">(6.35 mm)</text>
-                <text x="355" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Line in</text>
-                <text x="355" y="713" fill="#0e1622" font-size="10" text-anchor="middle">(6.35 mm)</text>
-                <text x="445" y="700" fill="#0e1622" font-size="11" text-anchor="middle" font-weight="600">Touch 3</text>
-
-                <!-- A–C: lower left edge; glyphs on chassis, labels outside (black text) -->
-                <g>
-                  <rect x="62" y="516" width="16" height="14" fill="#202028" stroke="#3a3a4a"></rect>
-
-                  <rect x="66" y="566" width="12" height="14" fill="#202028" stroke="#3a3a4a"></rect>
-
-                  <circle cx="70" cy="616" r="11" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="70" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
-
-                </g>
-
-                <!-- D–F: lower right edge (F→E→D top to bottom); glyphs on chassis, labels outside -->
-                <g>
-                  <rect x="518" y="516" width="18" height="12" fill="#202028" stroke="#3a3a4a"></rect>
-
-                  <circle cx="530" cy="568" r="11" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="530" cy="568" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
-
-                  <circle cx="530" cy="616" r="11" fill="#202028" stroke="#3a3a4a"></circle>
-                  <circle cx="530" cy="616" r="4" fill="#0a0a0e" stroke="#3a3a4a"></circle>
-
-                </g>
-              </svg>
-              <dl class="hb-portmap__legend">
-                <div><dt>A</dt><dd data-hb-copy="hardware.006"><strong>Line out</strong> — 6.35&nbsp;mm stereo TRS (tip left, ring right) on the <em>lower left</em> edge (below the matrix). Send to a mixer or interface. Independent level.</dd></div>
-                <div><dt>B</dt><dd data-hb-copy="hardware.007"><strong>USB-C</strong> — lower left edge. Power, firmware updates, serial access and USB audio output to a computer.</dd></div>
-                <div><dt>C</dt><dd data-hb-copy="hardware.008"><strong>Headphone out</strong> — 6.35&nbsp;mm (¼″) stereo TRS on the lower left edge. Use headphones or in-ears; level is adjustable.</dd></div>
-                <div><dt>D</dt><dd data-hb-copy="hardware.009"><strong>MIDI in (TRS)</strong> — lower right edge, Type-A TRS. Standard MIDI from another device.</dd></div>
-                <div><dt>E</dt><dd data-hb-copy="hardware.010"><strong>MIDI out (TRS)</strong> — lower right edge, Type-A TRS. Clock and notes.</dd></div>
-                <div><dt>F</dt><dd data-hb-copy="hardware.011"><strong>Power switch</strong> — physical slide on the lower right edge. Turns the unit on and off.</dd></div>
-                <div><dt>G</dt><dd data-hb-copy="hardware.012"><strong>Internal mic</strong> — capsule on the bottom edge.</dd></div>
-                <div><dt>H</dt><dd data-hb-copy="hardware.013"><strong>Micro&nbsp;SD slot</strong> — bottom edge. Holds samples, kits, patterns and songs. Push to seat, push again to eject. Only insert or eject with the unit <em>off</em>.</dd></div>
-                <div><dt>I</dt><dd data-hb-copy="hardware.014"><strong>Mic in (6.35&nbsp;mm)</strong> — external microphone jack on the bottom edge, between the SD slot and the line-in. Sits next to the line-in so you can keep a vocal mic and a synth cable plugged in at the same time. Gain is adjustable.</dd></div>
-                <div><dt>J</dt><dd data-hb-copy="hardware.015"><strong>Line in</strong> — 6.35&nbsp;mm stereo TRS (tip left, ring right) on the bottom edge. The current recording path uses the left input only and saves mono WAVs. Sample synths, drum machines or modular gear. </dd></div>
-                <div><dt>K</dt><dd data-hb-copy="hardware.016"><strong>Touch&nbsp;3</strong> — third capacitive pad on the right bottom edge. Recording control: live/fast-rec from the grid and hold-to-enter record mode from the sample browser. </dd></div>
-              </dl>
-            </div>
-          </section>
-
-
-          <hr>
-
-
-          <section class="hb-sub" id="controls">
-            <h2 data-hb-copy="hardware.017">Controls at a glance</h2>
-            <p data-hb-copy="hardware.018">Three input families are wired to the firmware:</p>
-            <ul>
-              <li data-hb-copy="hardware.019"><strong>Four RGB-lit rotary encoders</strong> (1–4, left to right) on the front edge — each one turns, short-presses, and long-presses. Their function changes per screen. Row&nbsp;1 of the matrix paints additional small hints just above the encoders.</li>
-              <li data-hb-copy="hardware.pads">Five firmware touch inputs: touch 1 SINGLE, touch 2 MENU, touch 3 recording, touch 4 audition, touch 5 FN. See <a href="controls.html#touch">Controls</a> for gestures and external-button mapping.</li>
-              <li data-hb-copy="hardware.021"><strong>Right-side power switch</strong> — physical on/off.</li>
-            </ul>
-            <p data-hb-copy="hardware.022">There are no menu buttons or screens beyond the matrix itself. Everything the firmware needs to communicate appears as lit pixels in known regions of the LED grid, explained in <a href="matrix.html">The matrix</a>.</p>
-          </section>
-
-
-          <hr>
-
-
-          <section class="hb-sub" id="internals">
-            <h2 data-hb-copy="hardware.023">Internals</h2>
-            <ul>
-              <li data-hb-copy="hardware.024"><strong>Battery:</strong> internal LiPo battery.</li>
-              <li data-hb-copy="hardware.025"><strong>Speaker:</strong> small internal speaker.</li>
-              <li data-hb-copy="hardware.026"><strong>Internal mic + Mic-in jack:</strong> built-in microphone and a 6.35&nbsp;mm input for an external microphone.</li>
-            </ul>
-          </section>
-
-
-          <hr>
-
-
-
-
-
-          <hr>
-
-
-
+          <h2 class="handbook-page__title">Hardware — find your way around TŒRN</h2>
+<p class="handbook-page__summary">The grid and four encoders let you build and play a pattern. Around the edges are the connections for listening, recording, controlling other instruments and keeping everything in time.</p>
+<figure class="hb-figure hb-figure--full" id="device-map">
+<div class="hardware-overview"><img src="images/revj-top.png" alt="Top view of the revJ desktop assembly, captured from the TŒRN 3D model." width="1235" height="1000" loading="eager">
+<span class="encoder-label" style="left:26%">1</span><span class="encoder-label" style="left:41%">2</span><span class="encoder-label" style="left:57%">3</span><span class="encoder-label" style="left:72%">4</span></div>
+<figcaption>RevJ desktop assembly, viewed from above. Read the grid with the four encoders towards you. The image is a static capture of the 3D model at inside.toern.live. Enclosure and connector positions can differ on earlier units.</figcaption>
+</figure>
+<section class="hb-sub" id="overview">
+<h2>The playing surface</h2>
+<p>The <strong>32×16 LED matrix</strong> is both the pattern display and the menu screen. On the DRAW grid, rows contain voices and columns represent steps in time. Move to a row with encoder 1 and a step with encoder 4, then short-press encoder 4 to place a note. Short-press encoder 3 to start or pause playback. The same knobs change their jobs when you enter a menu or an editor.</p>
+<p>The <strong>four encoders</strong> are numbered 1–4 from left to right. Each can turn, short-press and long-press. Encoder 1 usually chooses the row or voice. Encoder 2 changes the page or the selected voice’s volume, according to PREFS → CONTROL. Encoder 3 turns the grid’s fast-filter control and starts or pauses playback on a short press. Encoder 4 moves through time on the grid and browses menus. In a menu, short-press encoder 4 to enter the selected item.</p>
+<p>The encoder lights and the hint strip on matrix row 1 tell you which controls are active. Their meaning follows the screen you are using. The matrix also gives you the values you are changing, so you can work directly from the instrument.</p>
+</section>
+<section class="hb-sub" id="controls">
+<h2>Touch controls — a second action while your hands play</h2>
+<p><strong>Touch 1</strong> selects SINGLE to focus on one voice. <strong>Touch 2</strong> opens the menu from the grid and returns you to the grid when you leave it. <strong>Touch 3</strong> controls recording. From the grid it provides live/fast recording, and a hold from the sample browser enters record mode. <strong>Touch 4</strong> auditions sounds. Hold <strong>touch 5</strong> for FN while operating another control.</p>
+<p>Pad placement depends on the panel revision. The external-button build maps A, B and C to touch 1, 2 and 3, with D acting as FN. It has no separate external button for touch 4. The full gesture list explains what a tap or hold does on each screen.</p>
+<p><a href="controls.html#touch">Touch gestures and button mapping →</a></p>
+</section>
+<figure class="hb-figure hb-figure--full">
+<img src="images/revj-perspective.png" alt="Perspective view of the revJ desktop assembly showing the raised matrix, front controls and enclosure edges." width="1200" loading="lazy">
+<figcaption>RevJ in perspective. The grid occupies the upper playing surface, with the encoders below it. Use the connector names on your unit to identify a socket before connecting a cable.</figcaption>
+</figure>
+<section class="hb-sub" id="audio">
+<h2>Listen through the speaker, headphones or a mixer</h2>
+<p>The <strong>internal speaker</strong> lets you hear a pattern without external audio equipment. The <strong>headphone output</strong> carries stereo audio for headphones or in-ears. Start at a low headphone level in VOLUME and raise it while the pattern plays.</p>
+<p><strong>LINE OUT</strong> sends stereo audio to a mixer, audio interface or powered speakers. On the 6.35 mm stereo TRS output, tip carries left, ring carries right and sleeve is ground. To feed two mono mixer inputs, use a stereo TRS-to-two-mono cable. Headphone and line-out levels have their own adjustments, so you can balance your personal listening level separately from the signal sent to a mixer.</p>
+<p><a href="volume.html">Set speaker, headphone and line-out levels →</a></p>
+<h2>Bring sound into TŒRN</h2>
+<p>The <strong>internal microphone</strong> can capture your voice, a clap or another sound in the room. <strong>MIC IN</strong> accepts an external microphone through its microphone input. Choose the mic source in REC and adjust input gain to get a useful recording level.</p>
+<p><strong>LINE IN</strong> is for an external instrument or other line-level source. Connect a synth or drum machine, select the line source in REC and set its input level. The current recording path takes the <strong>left input channel</strong> and saves a mono WAV. Put the signal you want to record on the left channel when connecting a stereo source. MIC IN and LINE IN can stay connected while you choose which source to record.</p>
+<p>Input monitoring lets you hear the incoming signal while setting it up. On DRAW row 1, with CONTROL set to VOLUME and monitoring ON or ALL, encoder 2 adjusts the selected input gain. Once recorded, the sound becomes material you can play and sequence.</p>
+<p><a href="record.html">Select an input and record a sample →</a></p>
+</section>
+<section class="hb-sub" id="connections">
+<h2>USB — computer connection and controller connection</h2>
+<p>The <strong>USB device/power port (J4)</strong> connects TŒRN to a computer using a data cable. It provides the connection for browser firmware updates and serial access, and carries USB audio output to the computer. Power can also come through USB.</p>
+<p>The revJ <strong>USB host socket (J33)</strong> connects supported USB controllers to TŒRN. It requires the host hardware to be fitted and a firmware profile with USB host enabled. For example, the NOVATION app uses host support for its controller connection.</p>
+<h2>MIDI — play another instrument or follow its tempo</h2>
+<p><strong>MIDI IN</strong> receives notes, clock and transport messages from another device according to your MIDI settings. Connect a controller’s MIDI OUT here to play TŒRN, or receive clock from another sequencer. <strong>MIDI OUT</strong> sends notes and clock to other gear. Connect it to a synth’s MIDI IN and match the MIDI channel to play that synth from your sequence.</p>
+<p>The TRS MIDI sockets use <strong>Type A</strong> wiring. Use a Type A adapter when connecting to a five-pin DIN MIDI socket. Receiving clock also requires choosing the appropriate external clock source in BPM. Enable the messages you want to send or receive in MIDI.</p>
+<p><a href="midi.html">MIDI notes, clock and transport →</a></p>
+<h2>Analog clock and voice triggers</h2>
+<p><strong>Clock OUT (J25)</strong> sends timing pulses to another sequencer. Set the outgoing rate, width and polarity in MIDI → PQ-O. <strong>Clock IN (J26)</strong> receives pulses from external equipment. Set its rate in MIDI → PQ-I and choose the orange EXT clock source in BPM. Match the pulses per quarter note at both devices so a bar lasts the same amount of musical time on each.</p>
+<p><strong>Sidechain OUT (J27)</strong> can pulse whenever a chosen voice plays. Select that voice in MIDI → TRIG, for example to trigger external gear from your kick pattern. OFF disables it. The pulse is positive, rests low and uses the width set in PQ-O.</p>
+<p><a href="tempo-midi.html">Set up synchronization →</a></p>
+</section>
+<section class="hb-sub" id="internals">
+<h2>Power and storage</h2>
+<p>The <strong>power switch</strong> turns the instrument on and off. The internal LiPo battery lets you play away from USB power. The <strong>microSD card</strong> holds samples, kits, patterns and songs. Switch TŒRN off before inserting or ejecting it. Push the card in until it seats, and push again to release it.</p>
+<p>Saving a pattern preserves your sequence for the next session. Keeping a copy of the card on a computer gives you a backup of the files stored on it.</p>
+<p><a href="sd-card.html">Card preparation and file organization →</a></p>
+</section>
+<section class="hb-sub" id="board-explorer">
+<h2>Identify a connector on revJ</h2>
+<p>The images above show the revJ model. For exact board references, the model can open with a connector selected. J4 is USB device/power, J33 is USB host, J8 is microSD, J25 is clock out, J26 is clock in and J27 is sidechain out.</p>
+<p><a href="https://inside.toern.live/">Open the revJ board reference →</a></p>
+</section>
         </section>
 
 

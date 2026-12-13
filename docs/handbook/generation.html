@@ -121,7 +121,7 @@
     <h2 data-hb-copy="generation.043">Why generated notes do not need a huge CENT adjustment</h2>
     <p data-hb-copy="generation.044">Generated notes use the same pitch reference as the motif. CH11, CH13 and CH14 keep their raw MIDI register, and playback applies the existing OCTV, CENT, transpose and fine tuning once, just as it does for motif notes. AGENT does not cancel a patch octave or force melodic synth notes into a higher default register.</p>
     <p data-hb-copy="generation.045">For sample voices, including CH6, MIDI 60 means the sample’s root playback rate. The source row maps to <code>60 + row − (channel + 1)</code>; the sample’s configured root, OCTV and DTNE are then applied by normal playback. A sampler table index is not a MIDI note number. Keeping those domains separate prevents two-octave jumps between the motif and generated notes.</p>
-    <p data-hb-copy="generation.046">Tonal movement stays near the motif’s register instead of accumulating octave jumps. CH13/14 use small, occasional passing-note changes and repeat a melodic phrase across a nominal four-bar window: two 32-step pages or four 16-step pages. A section transition or a motif edit can start a fresh phrase earlier. Drum buildups and the drop keep their own timing.</p>
+    <p data-hb-copy="generation.046">Tonal movement stays near the motif’s register instead of accumulating octave jumps. CH13/14 use small, occasional passing-note changes and repeat a melodic phrase across a nominal four-bar window: two 32-step pages. A section transition or a motif edit can start a fresh phrase earlier. Drum buildups and the drop keep their own timing.</p>
   </section>
 
   <section class="hb-sub" id="rhythm">

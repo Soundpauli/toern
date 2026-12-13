@@ -62,7 +62,7 @@ independent edition, and its wording is not edited to accommodate this edition.
 
 ## Current accuracy baseline
 
-The 2026-12-12 update follows firmware v3.10 (default AGENT/KITTY/NOVATION/REMOTE, MAIN/CONTROLLER, musical delay divisions and unobscured ADSR readouts) and leads with 32×16. Keep 16×16 under the explicit Legacy panel choice. Native banks are A–H; the browser MIDI importer currently fills A–E only. Preserve that distinction. Fun copy must retain current ranges, deadlines, gestures and save consequences; check the English source and firmware together before rewriting a technical paragraph. Recheck attack curves, output tapers and hardware revision before reusing older explanations.
+The 2026-12-12 update follows firmware v3.10 (default AGENT/KITTY/NOVATION/REMOTE, MAIN/CONTROLLER, musical delay divisions and unobscured ADSR readouts) and leads with 32×16. Document the 32×16 panel throughout. Native banks are A–H; the browser MIDI importer currently fills A–E only. Preserve that distinction. Fun copy must retain current ranges, deadlines, gestures and save consequences; check the English source and firmware together before rewriting a technical paragraph. Recheck attack curves, output tapers and hardware revision before reusing older explanations.
 
 ## Chapter ownership
 

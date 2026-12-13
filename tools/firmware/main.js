@@ -20,19 +20,10 @@ const setupWizard = mountSetupWizard(document.getElementById('setupWizard'), {
     if (serialManager.serialPort) await serialManager.closeSerialPort();
   },
   installFirmware: () => {
-    document.getElementById('uploadFirmwareBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (document.getElementById('installStep').hidden ? document.getElementById('firmwareChannels') : document.getElementById('uploadFirmwareBtn')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     setStatus('Install the current firmware (MODULR for an external-touch panel), then reconnect in guided setup. Your answers are kept.');
   },
 });
-
-/**
- * Helper to update both a status box in the UI and the console.
- * If message is empty or null, hides the status box.
- * @param {string} message
- */
-function setLoaded(message) {
-  document.getElementById('firmwareLoaded').textContent = message || '';
-}
 
 function setStatus(message) {
   const statusElem = document.getElementById('status');
@@ -53,6 +44,8 @@ serialManager.onData = (line) => {
 };
 
 const uploadBtn = document.getElementById('uploadFirmwareBtn');
+const flashProgress = document.getElementById('flashProgress');
+const deviceHelp = document.getElementById('deviceHelp');
 uploadBtn.disabled = true;
 const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWizard'), {
   onInvalidate() {
@@ -60,7 +53,8 @@ const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWiza
     firmwareData = null;
     firmwareName = null;
     uploadBtn.disabled = true;
-    setLoaded('');
+    setStatus('');
+    flashProgress.hidden = true;
   },
   onBusy(busy) { uploadBtn.disabled = busy || !firmwareData; },
   async onReady(job, url) {
@@ -73,7 +67,7 @@ const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWiza
     if (request !== firmwareLoadRequest) return;
     firmwareData = new Uint8Array(buf);
     firmwareName = `toern-${job.config.channel}-${job.config.hardware}-${job.id.slice(0,12)}.hex`;
-    setLoaded(`${job.release.label} ${job.release.version} · ${job.config.hardware} · ${job.id.slice(0,12)}`);
+
     uploadBtn.disabled = false;
   },
 });
@@ -99,14 +93,14 @@ const selectBtn = document.getElementById('selectDeviceBtn');
 
 function showHidChoice(message) {
   awaitingHid = true;
-  selectBtn.hidden = false;
+  deviceHelp.open = true;
   setStatus(message);
 }
 
 async function chooseRunningPort() {
   // Always ask. A stored port can be a stale bootloader session, and the HID
   // list cannot see a sketch that is still running.
-  setStatus('Choose the running Teensy serial port.');
+  setStatus('Select Teensy in the device list, then click Connect.');
   return navigator.serial.requestPort({ filters: [{ usbVendorId: 0x16c0 }] });
 }
 
@@ -132,12 +126,12 @@ async function rebootIntoBootloader() {
   if (port.readable || port.writable) {
     try { await port.close(); } catch (_) {}
   }
-  setStatus('Rebooting into programming mode…');
+  setStatus('Getting your TŒRN ready. Keep it plugged in…');
   await port.open({ baudRate: REBOOT_BAUD });
   const gone = await waitForDisconnect(port, 4000);
   try { await port.close(); } catch (_) {}
   if (!gone) {
-    throw new Error('The Teensy stayed on its serial port. Close any other serial program and try Upload again.');
+    throw new Error('The Teensy stayed on its serial port. Close any other serial program and click Update my TŒRN again.');
   }
   await sleep(800);
 }
@@ -163,10 +157,8 @@ async function ensureBootloader() {
   const appeared = await waitForPermittedBootloader(2500);
   if (appeared) {
     awaitingHid = false;
-    selectBtn.hidden = false;
     return appeared;
   }
-  showHidChoice('Teensy is in programming mode. Click Choose Teensy bootloader.');
   return null;
 }
 
@@ -178,7 +170,7 @@ selectBtn.addEventListener('click', async () => {
     if (devices && devices.length > 0) {
       selectedDevice = devices[0];
       awaitingHid = false;
-      selectBtn.hidden = false;
+      deviceHelp.open = false;
       setStatus(`Teensy ready: ${selectedDevice.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
     } else {
       setStatus('No device selected. Press the Teensy programming button so its red LED is on.');
@@ -200,6 +192,7 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     return;
   }
 
+  flashProgress.hidden = true;
   uploadBtn.disabled = true;
   firmwareWizard.setFlashing(true);
   setupWizard.setFlashing(true);
@@ -207,7 +200,7 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     await setupWizard.disconnect();
     const device = selectedDevice || await ensureBootloader();
     if (!device) {
-      showHidChoice('Teensy is in programming mode. Click Choose Teensy bootloader, then Upload Firmware.');
+      showHidChoice('The red light means your TŒRN is ready. Click Choose Teensy bootloader below and select it from the list.');
       return;
     }
     selectedDevice = null;
@@ -215,20 +208,22 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     const fw = new FirmwareFile(firmwareData, firmwareName, device.productId);
     const blocks = await fw.buildBlocks();
 
-    document.getElementById('flashProgress').value = 0;
-    setStatus('Flashing firmware...');
+    flashProgress.value = 0;
+    flashProgress.hidden = false;
+    setStatus('Updating your TŒRN. Keep the USB cable plugged in.');
 
     await flasher.flashFirmware(blocks, device, (progress) => {
-      document.getElementById('flashProgress').value = progress;
+      flashProgress.value = progress;
     });
 
-    setStatus('Flash complete! You can now configure your device in guided setup below.');
+    setStatus('Update complete! Your TŒRN will restart. Once it lights up again, you’re ready to play.');
     setupWizard.afterFlash();
   } catch (err) {
     selectedDevice = null;
     const blocked = err && (err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError');
+    deviceHelp.open = true;
     setStatus(blocked
-      ? 'Factory firmware or no serial port? Press the Teensy programming button, then Choose Teensy bootloader and upload.'
+      ? 'No device connected. Try Update my TŒRN again, or use the connection help below.'
       : `Flashing error: ${err}`);
     console.error('Flashing error:', err);
   } finally {
