@@ -2796,9 +2796,11 @@
                             }
                         });
                     },
-                    onShippingAddressChange: function(data, actions) {
-                        var code = data && data.shippingAddress && data.shippingAddress.countryCode;
-                        if (!EU_COUNTRIES[String(code || "").toUpperCase()]) return actions.reject();
+                    // This client-side integration needs onShippingChange: its actions
+                    // include order.patch. onShippingAddressChange does not expose it.
+                    onShippingChange: function(data, actions) {
+                        var code = String(data && data.shipping_address && data.shipping_address.country_code || "").trim().toUpperCase();
+                        if (!EU_COUNTRIES[code]) return actions.reject();
                         var zone = zoneForCountry(code);
                         return actions.order.patch([{
                             op: "replace",
