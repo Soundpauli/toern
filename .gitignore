@@ -33,3 +33,6 @@ _shooting/
 _old-code/
 
 /_debug/*-results.json
+
+# Unreleased local enclosure prototypes
+/hardware/housing/aluminium/

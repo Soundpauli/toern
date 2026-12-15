@@ -59,7 +59,6 @@ housing/
     production/          verified 750×500 mm four-set 32×16 cutting sheet
   modular/               Eurorack cutting files, fonts, notes and previews
   exports/               source geometry, regeneration scripts and audit reports
-  aluminium/             existing aluminium enclosure work
 ```
 
 The modular clearance-guide DXF is reference material; it is not a cutting master. The modular ZIP separates those reference files and includes the required font and laser notes.
