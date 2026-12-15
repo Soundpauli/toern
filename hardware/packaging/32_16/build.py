@@ -17,6 +17,8 @@ from shapely.geometry import Point, Polygon, box
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 WIDTH, HEIGHT = 365, 285
+SVG_UNITS_PER_MM = 4
+SVG_STROKE_MM = 2
 SHEET = box(0, 0, WIDTH, HEIGHT)
 CENTRE_RAIL = box(184, 5, 188, 280)
 CABLE_WIDTH = 10
@@ -145,13 +147,18 @@ def write_cut(directory, name, cuts, *, has_outline):
     msp = doc.modelspace()
     doc.layers.new("SCHNITT", dxfattribs={"color": 7})
     svg_paths = []
-    for cut in cuts:
+    svg_stroke = SVG_STROKE_MM * SVG_UNITS_PER_MM
+    for index, cut in enumerate(cuts):
         assert SHEET.covers(cut) and cut.is_valid
         points = outline(cut)
         dxf_points = [(x, round(HEIGHT - y, 3)) for x, y in points]
         msp.add_lwpolyline(dxf_points, close=True, dxfattribs={"layer": "SCHNITT"})
-        d = " L ".join(f"{x:g} {y:g}" for x, y in points)
-        svg_paths.append(f'  <path d="M {d} Z"/>')
+        d = " L ".join(f"{x * SVG_UNITS_PER_MM:.3f} {y * SVG_UNITS_PER_MM:.3f}"
+                       for x, y in points)
+        # Half of the perimeter stroke sits outside the SVG viewport.
+        at_edge = has_outline and index == len(cuts) - 1
+        stroke_override = f' stroke-width="{2 * svg_stroke}"' if at_edge else ""
+        svg_paths.append(f'  <path d="M {d} Z"{stroke_override}/>')
     doc.set_modelspace_vport(height=310, center=(WIDTH / 2, HEIGHT / 2))
     target = directory / f"{name}.dxf"
     doc.saveas(target)
@@ -172,8 +179,8 @@ def write_cut(directory, name, cuts, *, has_outline):
         assert cuts[-1].equals(SHEET)
     (directory / f"{name}.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}mm" height="{HEIGHT}mm"'
-        f' viewBox="0 0 {WIDTH} {HEIGHT}">\n'
-        '<g fill="none" stroke="#000000" stroke-width="0.05">\n'
+        f' viewBox="0 0 {WIDTH * SVG_UNITS_PER_MM} {HEIGHT * SVG_UNITS_PER_MM}">\n'
+        f'<g fill="none" stroke="#000000" stroke-width="{svg_stroke}">\n'
         + "\n".join(svg_paths) + "\n</g>\n</svg>\n"
     )
 

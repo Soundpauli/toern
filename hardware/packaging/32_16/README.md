@@ -15,6 +15,11 @@ Alle Vektoren sind geschlossene Schnittkonturen. Innenkonturen zuerst
 schneiden. Die Maße sind nominal, die Schnittfuge wird beim Import bzw. an
 der Maschine kompensiert.
 
+Die SVGs verwenden vier Koordinateneinheiten pro Millimeter. Eine Strecke
+von 120 mm entspricht 480 SVG-Einheiten. Die dargestellten Schnittlinien
+sind mindestens 2 mm breit. Für den Laserschnitt zählt jeweils ihre
+Pfadmitte.
+
 | Schnittdatei | Je Set | Verwendung |
 |---|---:|---|
 | `00_Zwischenboden_Boden_Decklage` | 2× oder 4× | Zwei Zwischenböden. Zwei zusätzliche Bögen für einen separaten Boden und eine separate Decklage. |
