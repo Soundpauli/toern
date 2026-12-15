@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=loose-cables-20261215';
+import { makeJstPlug } from './housing-assembly.js?v=radial-harness-20261215';
 
 // Viewer-only harnesses. Coordinates and nets come from the current PCB data.
 // Local +Y is the panel front; the PCB component face points towards -Y.

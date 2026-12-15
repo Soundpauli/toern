@@ -132,12 +132,15 @@ Modular inspection restores the pre-scene studio environment, 0.72 environment i
 Blue sketch is the default in standalone and embedded views. Background preferences use v2 keys so earlier oak defaults migrate to blue once; subsequent explicit selections persist independently for Modular.
 
 The **Assembled / Exploded / Side by side** controls separate mechanical units
-in either layout. Exploded uses up to four shared mechanical levels, staggered sideways to
-keep the stack short. Side by side lays panels flat and nests boards, accessories
+in either layout. Exploded uses up to four shared mechanical levels and spreads parts outward
+from the assembly centre, preserving their original left/right and front/back sides. Side by side lays panels flat and nests boards, accessories
 and cable tails with 6 mm clearance. It tries quarter-turn rotations and several
 packing widths, filling the space beside thin cable tails to reduce wasted area. Soldered PCB components stay on their boards. Harnesses unplug from the carrier and keep their assembled lead lengths.
 In Side by side they extend toward the bottom of the floor layout, with space
 reserved for each lead; in Exploded they hang down from their component.
+Touch 1–5 pack as one harness in Side by side: each lead remains attached to
+its own electrode and fans into the single shared J13 plug, retaining its length.
+Cable ownership is explicit for touch studs, panel jacks, matrix, battery and speaker.
 Their original routing and plugged connections return in Assembled. Case dimensions are available only in Assembled.
 Share an arrangement with `?arrangement=exploded` or
 `?layout=modular&arrangement=side-by-side`.

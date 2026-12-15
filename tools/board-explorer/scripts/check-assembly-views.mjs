@@ -84,9 +84,52 @@ const levelRoots=Array.from({length:16},(_,i)=>{
  root.position.set((i%4)*35,i*2,Math.floor(i/4)*30);levelScene.add(root);return root;
 });
 const levelViews=createAssemblyViews({scene:levelScene,roots:levelRoots,objects:new Map(),boxes:new Map(),floorY:0});
+const originalLevelBoxes=levelRoots.map(root=>new THREE.Box3().setFromObject(root));
 levelViews.set('exploded');
 const levelBoxes=levelRoots.map(root=>new THREE.Box3().setFromObject(root));
 assert.equal(new Set(levelBoxes.map(box=>box.min.y)).size,4,'Many parts share four exploded levels');
 assert.ok(Math.max(...levelBoxes.map(box=>box.max.y))<160,'Exploded stack stays short');
 for(const [i,a] of levelBoxes.entries())for(const b of levelBoxes.slice(i+1))assert.ok(!a.intersectsBox(b),'Exploded parts do not overlap');
 console.log(`Compact packing: ${Math.round(packedArea)} mm², 90° rotations, cable-side nesting, clearances and four shared exploded levels passed.`);
+
+// Explosion must preserve left/right, front/back and upper/lower membership.
+const originalEnvelope=new THREE.Box3();
+for(const box of originalLevelBoxes)originalEnvelope.union(box);
+const middle=originalEnvelope.getCenter(new THREE.Vector3());
+for(const [i,box] of levelBoxes.entries()){
+ const before=originalLevelBoxes[i].getCenter(new THREE.Vector3()).sub(middle),after=box.getCenter(new THREE.Vector3()).sub(middle);
+ for(const axis of ['x','y','z'])if(Math.abs(before[axis])>1e-8)assert.ok(before[axis]*after[axis]>0,`Explosion preserves ${axis} side`);
+ for(const axis of ['x','z'])assert.ok(Math.abs(after[axis])>=Math.abs(before[axis])-1e-8,'Explosion moves outward from the centre');
+}
+
+// Five separately selectable electrodes, with different lead lengths, remain a
+// single floor harness terminating at the original five pins of one rigid JST.
+const harnessScene=new THREE.Scene(),touchObjects=new Map(),touchBoxes=new Map(),touchRoots=[],touchLeads=[];
+const touchHarness=new THREE.Group();touchHarness.userData.assemblyHarness=true;harnessScene.add(touchHarness);
+const sharedPlug=new THREE.Mesh(new THREE.BoxGeometry(11,3,4),material);sharedPlug.position.set(0,5,0);touchHarness.add(sharedPlug);
+for(let i=0;i<5;i++){
+ const ref=`TOUCH${i+1}`,root=new THREE.Group();root.name=ref;root.position.set((i-2)*28,20+i*4,-70-i*20);root.rotation.z=i*Math.PI/6;
+ root.add(new THREE.Mesh(new THREE.CylinderGeometry(5,5,5,12),material));harnessScene.add(root);root.updateWorldMatrix(true,true);
+ const attachment=new THREE.Vector3(8,-1,0).applyMatrix4(root.matrixWorld),free=new THREE.Vector3((i-2)*2,7,0);
+ const lead=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([free,free.clone().add(new THREE.Vector3(0,20,-30)),attachment]),48,.4,8),material);
+ Object.assign(lead.userData,{assemblyWire:true,attachmentRef:ref,attachmentEnd:'end',harnessRef:'J13'});touchHarness.add(lead);
+ touchLeads.push({lead,attachment,free,length:lead.geometry.parameters.path.getLength(),geometry:lead.geometry});touchObjects.set(ref,root);touchBoxes.set(ref,new THREE.Box3().setFromObject(root));touchRoots.push(root);
+}
+const touchViews=createAssemblyViews({scene:harnessScene,roots:[...touchRoots,touchHarness],objects:touchObjects,boxes:touchBoxes,floorY:0});
+for(const arrangement of ['side-by-side','exploded','side-by-side']){
+ touchViews.set(arrangement);
+ const ends=[];
+ for(const [i,w] of touchLeads.entries()){
+  const path=w.lead.geometry.parameters.path,start=path.getPoint(0).applyMatrix4(w.lead.matrixWorld),end=path.getPoint(1).applyMatrix4(w.lead.matrixWorld);ends.push(end);
+  assert.ok(start.distanceTo(touchViews.transformPoint(w.attachment.clone(),touchRoots[i]))<1e-8,'Each touch lead follows its own electrode');
+  assert.ok(Math.abs(start.distanceTo(end)-w.length)<.03,'Touch fan retains assembled lead lengths');
+ }
+ if(arrangement==='side-by-side'){
+  for(let i=1;i<5;i++)assert.ok(Math.abs(ends[i].distanceTo(ends[0])-touchLeads[i].free.distanceTo(touchLeads[0].free))<1e-8,'All touch leads terminate at one JST with preserved pin spacing');
+  const actualTouchBoxes=touchRoots.map(root=>new THREE.Box3().setFromObject(root));
+  for(const [i,a] of actualTouchBoxes.entries())for(const b of actualTouchBoxes.slice(i+1))assert.ok(!a.intersectsBox(b),'Grouped electrodes retain separate clearance');
+ }
+}
+touchViews.set('assembled');
+touchLeads.forEach(w=>assert.equal(w.lead.geometry,w.geometry,'Shared harness routing restores exactly'));
+console.log('Centre-out explosion keeps original sides; five touch leads stay attached to their own buttons and one shared JST.');

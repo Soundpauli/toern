@@ -736,7 +736,7 @@ function makeWireCurve(points, radius, color, segments=44){
  const curve=new THREE.CatmullRomCurve3(points);
  const geo=new THREE.TubeGeometry(curve, segments, radius, 8, false);
  const mat=new THREE.MeshStandardMaterial({color, roughness:.62, metalness:.05});
- const wire=new THREE.Mesh(geo, mat);wire.userData.assemblyWire=true;return wire;
+ const wire=new THREE.Mesh(geo, mat);wire.userData.assemblyWire=true;wire.userData.attachmentRef=points.at(-1).attachmentRef;wire.userData.attachmentEnd='end';wire.userData.harnessRef=points.at(-1).harnessRef;return wire;
 }
 
 export function makeJstPlug(pins, position, rotationY=0){
@@ -991,6 +991,7 @@ export function makeLedMatrix(origin){
    p(35.5+w.offX,   2.9+w.offY,  -59.5),
   ], 0.48, w.color));
  }
+ cableGroup.traverse(mesh=>{if(mesh.userData.assemblyWire){mesh.userData.attachmentRef='MATRIX';mesh.userData.attachmentEnd='end';}});
  root.add(cableGroup);
 
  return {root, body, cable:cableGroup, cx, cz, yTop:yTop+0.77, updateLeds:paintDrawMode, lightTexture};
@@ -1168,6 +1169,7 @@ function makeBattery(origin){
   p(186.0, 6.8, 28.5),
  ], 0.48, 0xd42c26));
 
+ cableGroup.traverse(mesh=>{if(mesh.userData.assemblyWire){mesh.userData.attachmentRef='BAT1';mesh.userData.attachmentEnd='start';}});
  root.add(cableGroup);
 
  return {root, body, cable:cableGroup, cx, cz, yTop:yBot+h};
@@ -1254,9 +1256,9 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
  const solderBeadGeo=new THREE.SphereGeometry(0.72, 10, 8);
 
- function addBead(group, worldPos){
+ function addBead(group, worldPos,ref){
   const m=new THREE.Mesh(solderBeadGeo, materials.solderTin);
-  m.position.copy(worldPos);
+  m.position.copy(worldPos);m.userData.attachmentRef=ref;
   group.add(m);
  }
 
@@ -1269,7 +1271,8 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  function touchFlagTerm(ref){
   const t=touchTerminals.get(ref);
   if(!t)return null;
-  addBead(touchWires, t.flagEyelet);
+  addBead(touchWires, t.flagEyelet,t.ref);
+  t.wireEnd.attachmentRef=t.ref;t.wireEnd.harnessRef='J13';
   return t.wireEnd;
  }
 
@@ -1359,7 +1362,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  pjWires.add(j25Plug);
  const pjOut=pjTerminals.get('J25');
  if(pjOut){
-  addBead(pjWires, pjOut.tip);addBead(pjWires, pjOut.sleeve);
+  addBead(pjWires, pjOut.tip,pjOut.ref);addBead(pjWires, pjOut.sleeve,pjOut.ref);
   // Pin 1 signal (149.20, 60.25) -> PJ4 Tip lug
   pjWires.add(makeWireCurve([
    p(149.20, 7.2, 60.25),
@@ -1388,7 +1391,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  pjWires.add(j26Plug);
  const pjIn=pjTerminals.get('J26');
  if(pjIn){
-  addBead(pjWires, pjIn.tip);addBead(pjWires, pjIn.sleeve);
+  addBead(pjWires, pjIn.tip,pjIn.ref);addBead(pjWires, pjIn.sleeve,pjIn.ref);
   // Pin 1 signal (149.20, 53.25) -> PJ5 Tip lug (passes left of J25 plug inside GAP 3-4, then south of ENC4 shaft)
   pjWires.add(makeWireCurve([
    p(149.20, 7.2, 53.25),
@@ -1420,7 +1423,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  pjWires.add(j27Plug);
  const pjSidec=pjTerminals.get('J27');
  if(pjSidec){
-  addBead(pjWires, pjSidec.tip);addBead(pjWires, pjSidec.sleeve);
+  addBead(pjWires, pjSidec.tip,pjSidec.ref);addBead(pjWires, pjSidec.sleeve,pjSidec.ref);
   // Pin 1 signal (185.25, 68.15) -> PJ3 Tip lug
   pjWires.add(makeWireCurve([
    p(185.25, 7.2, 68.15),
@@ -1818,7 +1821,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
      const flagEyelet=localEyelet.clone().applyQuaternion(studAssembly.quaternion).add(studAssembly.position);
      const localWireEnd=new THREE.Vector3(Math.cos(flagYaw)*9.2, -(depth+0.62), -Math.sin(flagYaw)*9.2);
      const wireEnd=localWireEnd.clone().applyQuaternion(studAssembly.quaternion).add(studAssembly.position);
-     touchTerminals.set(spec.wireRef??spec.ref, {worldOuter:worldOuter.clone(), outwardNormal:outwardNormal.clone(), flagEyelet, wireEnd});
+     touchTerminals.set(spec.wireRef??spec.ref, {ref,worldOuter:worldOuter.clone(), outwardNormal:outwardNormal.clone(), flagEyelet, wireEnd});
      added.push({
       ref:spec.ref,
       title:spec.title,
@@ -1910,6 +1913,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    // Compute exact world positions of Tip (local x=+2.25, y=-15.6, z=-1.10) & Sleeve (local x=0, y=-16.4, z=+2.20) solder lugs
    const tipWorld=new THREE.Vector3(2.25, -15.6, -1.10).applyQuaternion(jack.quaternion).add(jack.position);
    const sleeveWorld=new THREE.Vector3(0.0, -16.4, 2.20).applyQuaternion(jack.quaternion).add(jack.position);
+   tipWorld.attachmentRef=ref;sleeveWorld.attachmentRef=ref;
    pjTerminals.set(clkSpec.headerRef, {ref, tip:tipWorld, sleeve:sleeveWorld});
    pads=[
     {number:'T', net:clkSpec.signalNet, label:clkSpec.tipLabel, x:tipWorld.x+origin.x, z:tipWorld.z+origin.z, height:tipWorld.y+origin.y, size:[2,2], peers:[]},

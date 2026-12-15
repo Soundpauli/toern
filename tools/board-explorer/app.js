@@ -1,11 +1,11 @@
-import { createAssemblyViews } from './assembly-views.js?v=compact-nesting-20261215';
+import { createAssemblyViews } from './assembly-views.js?v=radial-harness-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=branding-strip-center-20261209';
-import { addHousingAssembly } from './housing-assembly.js?v=loose-cables-20261215';
+import { addHousingAssembly } from './housing-assembly.js?v=radial-harness-20261215';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js?v=loose-cables-20261215';
 import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=branding-strip-center-20261209';
@@ -217,7 +217,7 @@ function buildStudioFloor(bounds){
  aoPlane.position.set(center.x, y + 0.04, center.z);
  g.add(aoPlane);
  scene.add(g);
- studioFloorGroup = deskSetting.group;studioFloorGroup.userData.contactShadows=g;
+ studioFloorGroup = deskSetting.group;studioFloorGroup.userData.contactShadows=g;studioFloorGroup.userData.floorY=y;
 }
 const modelGroup = new THREE.Group();
 modelGroup.scale.setScalar(1000);
@@ -712,6 +712,11 @@ for(const b of $('views').querySelectorAll('button'))b.onclick=()=>fit(b.dataset
 function setArrangement(mode){
  if(!assemblyViews)return;
  assemblyViews.set(mode);clearPins();selectedPin=null;
+ if(studioFloorGroup){
+  const base=studioFloorGroup.userData.floorY;
+  const drop=mode==='exploded'?Math.min(0,assemblyViews.bounds().min.y-base-.2):0;
+  studioFloorGroup.position.y=drop;studioFloorGroup.userData.contactShadows.position.y=drop;studioFloorY=base+drop;
+ }
  if(dimensionsGroup)dimensionsGroup.visible=mode==='assembled'&&$('dimensions-toggle').checked;
  $('dimensions-toggle').disabled=mode!=='assembled';
  camera.up.set(0,modular&&mode==='assembled'?0:1,modular&&mode==='assembled'?-1:0);

@@ -58,6 +58,45 @@ export function packFootprints(items,{gap=6,cell=3}={}){
  return best.result.map(p=>({...p,x:p.x-best.width/2,z:p.z-best.depth/2}));
 }
 
+// Keep each part in its original quadrant while separating shared height levels.
+export function explodeFromCentre(units){
+ const envelope=new THREE.Box3();for(const u of units)envelope.union(u.box);
+ const middle=envelope.getCenter(new THREE.Vector3());
+ const centers=units.map(u=>u.box.getCenter(new THREE.Vector3()));
+ const min=Math.min(...centers.map(p=>p.y)),max=Math.max(...centers.map(p=>p.y));
+ const bands=Array.from({length:4},()=>[]);
+ units.forEach((u,i)=>{const y=centers[i].y;const band=y<middle.y?(y<(min+middle.y)/2?0:1):(y<(max+middle.y)/2?2:3);bands[band].push({unit:u,center:centers[i]});});
+ const result=new Map();
+ const spacing=Math.max(...units.map(u=>u.box.max.y-u.box.min.y))+40;
+ for(const [level,entries] of bands.entries()){
+  const positions=entries.map(({unit,center})=>({unit,center,target:new THREE.Vector3(middle.x+(center.x-middle.x)*1.6,middle.y+(level-1.5)*spacing,middle.z+(center.z-middle.z)*1.6)}));
+  // Resolve same-level overlaps by moving the outer part farther out, never
+  // exchanging left/right or front/back sides in order to fill a packing slot.
+  for(let pass=0;pass<units.length*2;pass++){
+   let changed=false;
+   for(let i=0;i<positions.length;i++)for(let j=i+1;j<positions.length;j++){
+    const a=positions[i],b=positions[j];
+    const boxA=a.unit.box.clone().translate(a.target.clone().sub(a.center)).expandByScalar(7);
+    const boxB=b.unit.box.clone().translate(b.target.clone().sub(b.center)).expandByScalar(7);
+    const dx=Math.min(boxA.max.x,boxB.max.x)-Math.max(boxA.min.x,boxB.min.x);
+    const dz=Math.min(boxA.max.z,boxB.max.z)-Math.max(boxA.min.z,boxB.min.z);
+    if(dx<=0||dz<=0)continue;
+    const axis=dx<dz?'x':'z',distance=(axis==='x'?dx:dz)+.1;
+    const oa=a.center[axis]-middle[axis],ob=b.center[axis]-middle[axis];
+    if(oa*ob<0){a.target[axis]+=Math.sign(oa)*distance/2;b.target[axis]+=Math.sign(ob)*distance/2;}
+    else{
+     const outer=Math.abs(oa)>Math.abs(ob)?a:b;
+     outer.target[axis]+=(Math.sign(outer.center[axis]-middle[axis])||1)*distance;
+    }
+    changed=true;
+   }
+   if(!changed)break;
+  }
+  for(const p of positions)result.set(p.unit,p.target.clone().sub(p.center));
+ }
+ return result;
+}
+
 // Move mechanical units, retaining soldered components on their PCB. Store the
 // original matrices and geometries so returning to Assembled is lossless.
 export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
@@ -89,6 +128,7 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
   let harness=mesh.parent;
   while(harness&&!harness.userData.assemblyHarness)harness=harness.parent;
   if(!attachmentEnd)attachmentEnd=harness?.name==='BAT1_CABLE'||mesh.userData.attachmentRef==='SPK1'?'start':'end';
+  wire.harness=harness;
   wire.attachment=attachmentEnd==='start'?wire.start:wire.end;
   wire.free=attachmentEnd==='start'?wire.end:wire.start;
   wire.unit=owner(objects.get(mesh.userData.attachmentRef))||owner(harness)||nearest(wire.attachment);
@@ -103,9 +143,40 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
   if(!node.parent?.userData.assemblyHarness||node.userData.assemblyWire)return;
   const box=new THREE.Box3().setFromObject(node);if(box.isEmpty())return;
   const center=box.getCenter(new THREE.Vector3());
-  const wire=wires.reduce((best,w)=>Math.min(w.start.distanceTo(center),w.end.distanceTo(center))<Math.min(best.start.distanceTo(center),best.end.distanceTo(center))?w:best,wires[0]);
+  const candidates=wires.filter(w=>w.harness===node.parent&&(!node.userData.attachmentRef||w.mesh.userData.attachmentRef===node.userData.attachmentRef));
+  const wire=candidates.reduce((best,w)=>Math.min(w.start.distanceTo(center),w.end.distanceTo(center))<Math.min(best.start.distanceTo(center),best.end.distanceTo(center))?w:best,candidates[0]);
+  if(!wire)return;
   fittings.push({node,box,world:node.matrixWorld.clone(),wire,attached:wire.attachment.distanceTo(center)<wire.free.distanceTo(center)});
  });
+ // The five touch electrodes and their single J13 plug form one floor item.
+ const touchWires=wires.filter(w=>w.mesh.userData.harnessRef==='J13');
+ let touchBundle=null;
+ if(touchWires.length===5&&new Set(touchWires.map(w=>w.unit)).size===5){
+  const freeCenter=touchWires.reduce((p,w)=>p.add(w.free),new THREE.Vector3()).multiplyScalar(1/5);
+  const connector=new THREE.Matrix4().makeTranslation(0,6,0).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)).multiply(new THREE.Matrix4().makeTranslation(...freeCenter.clone().negate().toArray()));
+  const members=new Map(),bounds=new THREE.Box3(),rectangles=[];
+  touchWires.sort((a,b)=>a.mesh.userData.attachmentRef.localeCompare(b.mesh.userData.attachmentRef));
+  for(const [index,w] of touchWires.entries()){
+   const u=w.unit,center=u.box.getCenter(new THREE.Vector3());
+   const rotation=new THREE.Matrix4().makeRotationFromQuaternion(u.root.getWorldQuaternion(new THREE.Quaternion()).invert());
+   const around=new THREE.Matrix4().makeTranslation(...center.toArray()).multiply(rotation).multiply(new THREE.Matrix4().makeTranslation(...center.clone().negate().toArray()));
+   const box=solidBox(u.root,around).translate(center.clone().negate());
+   const localAttachment=w.attachment.clone().applyMatrix4(around).sub(center),free=w.free.clone().applyMatrix4(connector);
+   const dx=Math.max(-w.length*.65,Math.min(w.length*.65,(index-2)*24));
+   const y=-box.min.y+localAttachment.y,dy=y-free.y;
+   const attachment=new THREE.Vector3(free.x+dx,y,free.z-Math.sqrt(Math.max(0,w.length*w.length-dx*dx-dy*dy)));
+   const target=attachment.clone().sub(localAttachment);
+   const delta=new THREE.Matrix4().makeTranslation(...target.toArray()).multiply(rotation).multiply(new THREE.Matrix4().makeTranslation(...center.clone().negate().toArray()));
+   members.set(u,delta);const solid=solidBox(u.root,delta);bounds.union(solid);
+   rectangles.push({x:solid.min.x,z:solid.min.z,width:solid.max.x-solid.min.x,depth:solid.max.z-solid.min.z});
+   rectangles.push({x:Math.min(attachment.x,free.x)-4,z:Math.min(attachment.z,free.z)-4,width:Math.abs(attachment.x-free.x)+8,depth:Math.abs(attachment.z-free.z)+8});
+  }
+  for(const f of fittings.filter(f=>!f.attached&&touchWires.includes(f.wire))){
+   const plug=f.box.clone().applyMatrix4(connector);bounds.union(plug);
+   rectangles.push({x:plug.min.x,z:plug.min.z,width:plug.max.x-plug.min.x,depth:plug.max.z-plug.min.z});
+  }
+  touchBundle={members,connector,variant:{rotation:new THREE.Matrix4(),bounds,rectangles}};
+ }
  let mode='assembled';
  function set(next){
   mode=next;
@@ -114,7 +185,9 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
   const ordered=[...units].sort((a,b)=>a.box.getCenter(new THREE.Vector3()).y-b.box.getCenter(new THREE.Vector3()).y);
   const placements=new Map();
   if(next==='side-by-side'){
-   const variants=ordered.map(u=>{
+   const floorUnits=ordered.filter(u=>!touchBundle?.members.has(u));if(touchBundle)floorUnits.push(touchBundle);
+   const variants=floorUnits.map(u=>{
+    if(u===touchBundle)return [u.variant];
     const center=u.box.getCenter(new THREE.Vector3()),flat=new THREE.Matrix4();
     if(!u.root.matrixAutoUpdate){
      const normal=new THREE.Vector3(0,0,1).transformDirection(u.world);
@@ -145,26 +218,18 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
     });
    });
    const packed=packFootprints(variants);
-   ordered.forEach((u,i)=>placements.set(u,packed[i]));
+   floorUnits.forEach((u,i)=>placements.set(u,packed[i]));
   }else if(next==='exploded'){
-   // Share four mechanical levels instead of assigning one height per part.
-   const heights=ordered.map(u=>u.box.getCenter(new THREE.Vector3()).y);
-   const min=Math.min(...heights),range=Math.max(...heights)-min;
-   const levels=Array.from({length:4},()=>[]);
-   ordered.forEach((u,i)=>levels[Math.min(3,Math.floor((heights[i]-min)/(range||1)*4))].push(u));
-   let y=floorY;
-   const populated=levels.filter(level=>level.length);
-   for(const [index,level] of populated.entries()){
-    const variants=level.map(u=>[{rectangles:[{x:u.box.min.x,z:u.box.min.z,width:u.box.max.x-u.box.min.x,depth:u.box.max.z-u.box.min.z}]}]);
-    const packed=packFootprints(variants,{gap:18,cell:4});
-    level.forEach((u,i)=>placements.set(u,{x:packed[i].x+(index-(populated.length-1)/2)*80,z:packed[i].z+(index-(populated.length-1)/2)*20,y:y-u.box.min.y}));
-    y+=Math.max(...level.map(u=>u.box.max.y-u.box.min.y))+40;
-   }
+   const exploded=explodeFromCentre(ordered);
+   for(const [u,delta] of exploded)placements.set(u,delta);
+
   }
   for(const u of ordered){
    const center=u.box.getCenter(new THREE.Vector3());
    if(next==='exploded'){
-    const p=placements.get(u);u.delta.makeTranslation(p.x,p.y,p.z);
+    const p=placements.get(u);u.delta.makeTranslation(...p.toArray());
+   }else if(next==='side-by-side'&&touchBundle?.members.has(u)){
+    const p=placements.get(touchBundle);u.delta.makeTranslation(p.x,floorY,p.z).multiply(touchBundle.members.get(u));
    }else if(next==='side-by-side'){
     const p=placements.get(u);
     const target=new THREE.Vector3(p.x,floorY-p.variant.bounds.min.y,p.z);
@@ -180,7 +245,9 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
    if(w.mesh.geometry!==w.geometry)w.mesh.geometry.dispose();
    if(next==='assembled'){w.mesh.geometry=w.geometry;continue;}
    const start=w.attachment.clone().applyMatrix4(w.unit.delta),end=start.clone().addScaledVector(direction,w.length);
-   w.freeTransform=new THREE.Matrix4().makeTranslation(...end.toArray())
+   const touch=next==='side-by-side'&&touchBundle&&touchWires.includes(w);
+   if(touch){const p=placements.get(touchBundle);w.freeTransform=new THREE.Matrix4().makeTranslation(p.x,floorY,p.z).multiply(touchBundle.connector);end.copy(w.free).applyMatrix4(w.freeTransform);}
+   else w.freeTransform=new THREE.Matrix4().makeTranslation(...end.toArray())
     .multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(w.freeDirection,direction)))
     .multiply(new THREE.Matrix4().makeTranslation(...w.free.clone().negate().toArray()));
    const inverse=w.mesh.matrixWorld.clone().invert();
@@ -198,5 +265,5 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
    if(original)boxes.set(ref,original.clone().applyMatrix4(unit?.delta||new THREE.Matrix4()));
   }
  }
- return {set,get mode(){return mode;},transformPoint:(p,node)=>p.applyMatrix4(owner(node)?.delta||new THREE.Matrix4())};
+ return {set,bounds:()=>{const box=new THREE.Box3();for(const root of roots)box.expandByObject(root);return box;},get mode(){return mode;},transformPoint:(p,node)=>p.applyMatrix4(owner(node)?.delta||new THREE.Matrix4())};
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=loose-cables-20261215';
+import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=radial-harness-20261215';
 
 // Two formed parts: top/end shell and base/side tray. Inner width matches the 160 mm PCB.
 export function addMinimalHousing({scene,origin,encoderCenters,byRef,objects,boxes,pickMeshes,logo,pcbOffsetMm=0}){

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, makeHexNutGeometry } from './housing-assembly.js?v=loose-cables-20261215';
+import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, makeHexNutGeometry } from './housing-assembly.js?v=radial-harness-20261215';
 
 import { addModularWiring } from './modular-wiring.js?v=loose-cables-20261215';
 
