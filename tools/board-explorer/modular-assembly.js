@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, makeHexNutGeometry } from './housing-assembly.js?v=modular-hardware-20261207';
+import { makeLedMatrix, makeHousingMaterials, makeJackMaterials, makePJ392A, makeHexNutGeometry } from './housing-assembly.js?v=loose-cables-20261215';
 
-import { addModularWiring } from './modular-wiring.js?v=usb-large-panel-icons-20261208';
+import { addModularWiring } from './modular-wiring.js?v=loose-cables-20261215';
 
 // CAD panel XY becomes viewer X/-Z, with the front facing +Y.
 export function addModularAssembly({scene, housingData:data, byRef, objects, boxes, pickMeshes, boardPoint, branding}){
@@ -42,7 +42,7 @@ export function addModularAssembly({scene, housingData:data, byRef, objects, box
   const shape=new THREE.Shape(region.outer.map(p=>new THREE.Vector2(...p)));
   for(const hole of region.holes)shape.holes.push(new THREE.Path(hole.map(p=>new THREE.Vector2(...p))));
   const geometry=new THREE.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);
-  const fill=new THREE.Mesh(geometry,engravingMaterial);fill.position.copy(position(0,0,.012));group.add(fill);
+  const fill=new THREE.Mesh(geometry,engravingMaterial);fill.position.copy(position(0,0,.012));base.attach(fill);
  }
  const front=plate(data.front,data.cover.slice(0,2),stack.coverBottom,stack.coverThickness,[coverMaterial,plexiCutEdgeMaterial]);group.add(front);
  // Native filled warft_labs wordmark and logo, 90° clockwise in panel XY.
@@ -55,7 +55,7 @@ export function addModularAssembly({scene, housingData:data, byRef, objects, box
    const shape=new THREE.Shape(region.outer.map(transform));
    for(const hole of region.holes)shape.holes.push(new THREE.Path(hole.map(transform)));
    const geometry=new THREE.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);
-   const mark=new THREE.Mesh(geometry,engravingMaterial);mark.position.copy(position(0,0,.025));group.add(mark);
+   const mark=new THREE.Mesh(geometry,engravingMaterial);mark.position.copy(position(0,0,.025));base.attach(mark);
   }
  }
  register('MOD.FRONT','Modular matrix cover','172 × 86 × 3.2 mm PLEXIGLAS LED Black & White II 9H04 SC, with the same satin finish and diffused LED transmission as the desktop 32×16 housing. LED emitters sit 0.29 mm behind its inner face.',front,'172 × 86 × 3.2 mm · 9H04 SC');

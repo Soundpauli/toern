@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=usb-large-panel-icons-20261208';
+import { makeJstPlug } from './housing-assembly.js?v=loose-cables-20261215';
 
 // Viewer-only harnesses. Coordinates and nets come from the current PCB data.
 // Local +Y is the panel front; the PCB component face points towards -Y.
@@ -14,12 +14,12 @@ export function addModularWiring({data,byRef,boxes,boardPoint,position,register,
  function wire(group,points,color,radius=.4,from,to){
   const curve=new THREE.CatmullRomCurve3(points.map(vec),false,'centripetal');
   if(!insulation.has(color))insulation.set(color,new THREE.MeshStandardMaterial({color,roughness:.76,metalness:0}));
-  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,Math.ceil(curve.getLength()/2)),radius,8,false),insulation.get(color));group.add(mesh);
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,Math.ceil(curve.getLength()/2)),radius,8,false),insulation.get(color));mesh.userData.assemblyWire=true;mesh.userData.attachmentRef=group.userData.attachmentRef;mesh.userData.attachmentEnd=group.userData.attachmentRef==='MATRIX'?'end':'start';group.add(mesh);
   bead(group,vec(points[0]));
   routes.push({from,to,color,radius,length_mm:Math.round(curve.getLength()),points:points.map(p=>vec(p).toArray())});
  }
  function harness(owner,ref,title,description,ownerRef,build){
-  const group=new THREE.Group();group.name=title;owner.add(group);groups.push(group);
+  const group=new THREE.Group();group.name=title;group.userData.assemblyHarness=true;group.userData.attachmentRef=ownerRef;owner.add(group);groups.push(group);
   const start=routes.length;build(group);
   const part=register(ref,title,description,group,`${routes.length-start} insulated leads`);
   part.cableOwnerRef=ownerRef;part.wiring=routes.slice(start);

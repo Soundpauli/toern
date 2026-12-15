@@ -736,7 +736,7 @@ function makeWireCurve(points, radius, color, segments=44){
  const curve=new THREE.CatmullRomCurve3(points);
  const geo=new THREE.TubeGeometry(curve, segments, radius, 8, false);
  const mat=new THREE.MeshStandardMaterial({color, roughness:.62, metalness:.05});
- return new THREE.Mesh(geo, mat);
+ const wire=new THREE.Mesh(geo, mat);wire.userData.assemblyWire=true;return wire;
 }
 
 export function makeJstPlug(pins, position, rotationY=0){
@@ -970,7 +970,7 @@ export function makeLedMatrix(origin){
 
  // 3-wire JST-PH cable (yellow DIN, black GND, red +5V) from J9 diagonally across the top of the
  // Moosgummi layer (Y ~ 2.75 mm) under the perforated matrix to the top-left corner, matching open-hackable.jpg.
- const cableGroup=new THREE.Group();
+ const cableGroup=new THREE.Group();cableGroup.userData.assemblyHarness=true;
  cableGroup.name='MATRIX_CABLE';
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
  cableGroup.add(makeJstPlug(3, p(80.4, 5.1, 30.0), 0));
@@ -1145,7 +1145,7 @@ function makeBattery(origin){
  body.add(kapton);
 
  // Red (+ VBAT -> J16 pin 2 at X=186.0) & Black (- GND -> J16 pin 1 at X=188.0) silicone leads + JST-PH 2-pin plug
- const cableGroup=new THREE.Group();
+ const cableGroup=new THREE.Group();cableGroup.userData.assemblyHarness=true;
  cableGroup.name='BAT1_CABLE';
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
  cableGroup.add(makeJstPlug(2, p(187.0, 5.1, 28.5), 0));
@@ -1248,9 +1248,9 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  //  - 3x 2-wire JST-PH harnesses on J25 (CLK-OUT), J26 (CLK-IN), J27 (SIDEC-5V) -> PJ4, PJ5, PJ3
  // Touch and jack harnesses are separate groups so each follows its own layer toggle.
  const touchWires=new THREE.Group();
- touchWires.name='Touch button wiring';
+ touchWires.name='Touch button wiring';touchWires.userData.assemblyHarness=true;
  const pjWires=new THREE.Group();
- pjWires.name='3.5 mm jack wiring';
+ pjWires.name='3.5 mm jack wiring';pjWires.userData.assemblyHarness=true;
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
  const solderBeadGeo=new THREE.SphereGeometry(0.72, 10, 8);
 

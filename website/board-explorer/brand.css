@@ -151,3 +151,6 @@ input[type=checkbox]{accent-color:var(--accent)}
 
 .workspace[data-background="oak"]{background:#403a30}
 .workspace[data-background="white"]{background:#d7d6d2 url('./assets/background-grain.webp') center/512px 512px repeat}
+
+.viewer-controls #arrangements{flex-direction:column}
+.viewer-controls #arrangements button{padding:7px;text-align:left;white-space:nowrap}

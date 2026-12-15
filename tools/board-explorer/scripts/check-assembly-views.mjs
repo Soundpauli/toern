@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import * as THREE from '../vendor/three/three.module.js';
+
+// The browser resolves "three" with an import map; use the same vendored module.
+const moduleUrl=new URL('../assembly-views.js',import.meta.url);
+const source=(await readFile(moduleUrl,'utf8')).replace("'three'",JSON.stringify(new URL('../vendor/three/three.module.js',import.meta.url).href));
+const {createAssemblyViews}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const scene=new THREE.Scene(),board=new THREE.Group(),panel=new THREE.Group();
+const material=new THREE.MeshBasicMaterial();
+board.add(new THREE.Mesh(new THREE.BoxGeometry(100,2,70),material));
+board.position.y=8;scene.add(board);
+const part=new THREE.Mesh(new THREE.BoxGeometry(6,4,8),material);part.position.set(12,3,7);board.add(part);
+panel.add(new THREE.Mesh(new THREE.BoxGeometry(80,40,2),material));
+panel.matrixAutoUpdate=false;panel.matrix.makeTranslation(0,40,0);scene.add(panel);
+const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(12,11,7),new THREE.Vector3(18,30,8),new THREE.Vector3(0,40,0)]),32,.4,8),material);
+wire.userData.assemblyWire=true;wire.userData.attachmentEnd='start';wire.userData.attachmentRef='part';
+const harness=new THREE.Group();harness.userData.assemblyHarness=true;board.add(harness);harness.add(wire);
+const plug=new THREE.Mesh(new THREE.BoxGeometry(3,2,2),material);plug.position.copy(wire.geometry.parameters.path.getPoint(1));harness.add(plug);
+scene.updateMatrixWorld(true);
+const roots=[board,panel],originals=roots.map(r=>r.matrixWorld.clone()),originalWire=wire.geometry;
+const boxes=new Map([['part',new THREE.Box3().setFromObject(part)]]),originalBox=boxes.get('part').clone();
+const originalPlug=plug.matrixWorld.clone();
+const originalLength=originalWire.parameters.path.getLength();
+const originalAttachment=originalWire.parameters.path.getPoint(0).applyMatrix4(wire.matrixWorld);
+const views=createAssemblyViews({scene,roots,objects:new Map([['part',part]]),boxes,floorY:0});
+for(const mode of ['side-by-side','exploded','side-by-side','assembled']){
+ views.set(mode);scene.updateMatrixWorld(true);
+ assert.equal(views.mode,mode);
+ if(mode==='side-by-side'){
+  const boardBox=new THREE.Box3().setFromObject(board.children[0]);
+  const panelBox=new THREE.Box3().setFromObject(panel);
+  assert.ok(Math.abs(boardBox.min.y)<1e-8,'Board rests on floor');
+  assert.ok(Math.abs(panelBox.min.y)<1e-8,'Panel rests on floor');
+  assert.ok(panelBox.max.y-panelBox.min.y<2.001,'Panel lies flat');
+  assert.ok(!boardBox.intersectsBox(panelBox),'Units do not overlap');
+ }
+ if(mode!=='assembled'){
+  assert.ok(wire.geometry.parameters.path.isLineCurve3,'Cable is straight');
+  const path=wire.geometry.parameters.path;
+  const start=path.getPoint(0).applyMatrix4(wire.matrixWorld),end=path.getPoint(1).applyMatrix4(wire.matrixWorld);
+  assert.ok(Math.abs(start.distanceTo(end)-originalLength)<.01,'Assembled cable length retained');
+  const attached=views.transformPoint(originalAttachment.clone(),part);
+  assert.ok(start.distanceTo(attached)<1e-8,'Cable remains attached to its component');
+  const direction=end.clone().sub(start).normalize();
+  assert.ok(plug.getWorldPosition(new THREE.Vector3()).distanceTo(end)<1e-8,'Unplugged connector follows free cable end');
+  assert.ok(direction.distanceTo(mode==='side-by-side'?new THREE.Vector3(0,0,1):new THREE.Vector3(0,-1,0))<1e-8,'Cable points down from its component');
+  const actual=new THREE.Box3().setFromObject(part);
+  assert.ok(boxes.get('part').min.distanceTo(actual.min)<1e-8&&boxes.get('part').max.distanceTo(actual.max)<1e-8,'Selection bounds follow moved part');
+ }
+}
+roots.forEach((root,i)=>root.matrixWorld.elements.forEach((n,j)=>assert.ok(Math.abs(n-originals[i].elements[j])<1e-8,'Assembly restores original matrix')));
+plug.matrixWorld.elements.forEach((n,j)=>assert.ok(Math.abs(n-originalPlug.elements[j])<1e-8,'Plug restores original position'));
+assert.equal(wire.geometry,originalWire,'Original cable routing restored');
+assert.ok(boxes.get('part').equals(originalBox),'Selection bounds restored');
+console.log('Assembly views: floor placement, flat panels, non-overlap, preserved cable lengths, unplugged connectors, cable direction, selection bounds and repeated restoration passed.');

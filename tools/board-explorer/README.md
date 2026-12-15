@@ -130,3 +130,13 @@ The Minimal mechanical concept remains available at `?layout=minimal` but is omi
 Modular inspection restores the pre-scene studio environment, 0.72 environment intensity, 0.52 hemisphere light, and original 1.72 / 0.62 / 0.78 key / fill / rim intensities and offsets. The rig follows the camera through front/rear/edge orbits; the additional ambient flood has been removed. Its moving rig casts no dynamic shadows, avoiding stale cached shadows and per-frame shadow-map updates. Desktop and Minimal retain the fixed window-light setup.
 
 Blue sketch is the default in standalone and embedded views. Background preferences use v2 keys so earlier oak defaults migrate to blue once; subsequent explicit selections persist independently for Modular.
+
+The **Assembled / Exploded / Side by side** controls separate mechanical units
+in either layout. Exploded spreads the stack vertically; Side by side lays the
+panels flat and packs boards and accessories onto the floor with space between
+parts. Soldered PCB components stay on their boards. Harnesses unplug from the carrier and keep their assembled lead lengths.
+In Side by side they extend toward the bottom of the floor layout, with space
+reserved for each lead; in Exploded they hang down from their component.
+Their original routing and plugged connections return in Assembled. Case dimensions are available only in Assembled.
+Share an arrangement with `?arrangement=exploded` or
+`?layout=modular&arrangement=side-by-side`.

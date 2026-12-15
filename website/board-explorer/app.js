@@ -1,15 +1,16 @@
+import { createAssemblyViews } from './assembly-views.js?v=loose-cables-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=branding-strip-center-20261209';
-import { addHousingAssembly } from './housing-assembly.js?v=branding-strip-center-20261209';
+import { addHousingAssembly } from './housing-assembly.js?v=loose-cables-20261215';
 import { createLightRenderer } from './led-lighting.js';
-import { addSpeakerAssembly } from './speaker-assembly.js';
+import { addSpeakerAssembly } from './speaker-assembly.js?v=loose-cables-20261215';
 import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=branding-strip-center-20261209';
 import { applyMinimalPcb } from './minimal-pcb.js?v=branding-strip-center-20261209';
-import { addModularAssembly } from './modular-assembly.js?v=branding-strip-center-20261209';
+import { addModularAssembly } from './modular-assembly.js?v=loose-cables-20261215';
 
 const $ = (id) => document.getElementById(id);
 $('dimensions-toggle').closest('label').hidden=false;
@@ -17,7 +18,7 @@ const embedded = document.body.classList.contains('embedded');
 const requestedLayout=new URLSearchParams(location.search).get('layout');
 const layout=['modular','minimal'].includes(requestedLayout)?requestedLayout:'desktop';
 const modular=layout==='modular',minimal=layout==='minimal';
-let minimalModel=null,dimensionsGroup=null;
+let minimalModel=null,dimensionsGroup=null,assemblyViews=null;
 const boardTransform=new THREE.Matrix4();
 for(const button of document.querySelectorAll('[data-layout]')){
  button.setAttribute('aria-pressed',button.dataset.layout===layout);
@@ -309,7 +310,7 @@ function setPcbColor(value){
 const dotMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false});
 const peerMaterial = new THREE.MeshBasicMaterial({color:0xff3b30,depthTest:false});
 const guideMaterial = new THREE.LineBasicMaterial({color:0xff3b30,transparent:true,opacity:.55,depthTest:false});
-const point = (p, height=3.2) => new THREE.Vector3(p.x-origin.x, (p.height??height)-origin.y, p.z-origin.z).applyMatrix4(boardTransform);
+const point = (p, height=3.2, ref) => {const v=new THREE.Vector3(p.x-origin.x, (p.height??height)-origin.y, p.z-origin.z).applyMatrix4(boardTransform);return assemblyViews?assemblyViews.transformPoint(v,objects.get(ref)||modelGroup):v;};
 const sanitize = THREE.PropertyBinding.sanitizeNodeName;
 const categoryMatches = (p) => category==='All' || (category==='Connectors' ? ['I/O','JST','Audio'].includes(p.category) && p.ref!=='MK1' : category==='Housing' ? p.category==='Housing'||Boolean(p.housing) : p.category===category);
 const queryMatches = (p) => !query || `${p.ref} ${p.title} ${p.value} ${p.footprint} ${p.description} ${p.pads.map(x=>x.net).join(' ')}`.toLowerCase().includes(query);
@@ -525,11 +526,11 @@ function selectPin(index){
  const unique=[...new Set(endpoints.map(x=>x.ref))];
  $('pin-detail').innerHTML=`<p><strong>Pad ${esc(pad.number)}</strong> · ${esc(pad.net||'No net')}<br>${unique.length?`${unique.length} other component${unique.length===1?'':'s'} on this net.`:'No other components on this net.'}</p><div class="peer-list">${unique.map(ref=>`<button data-peer="${esc(ref)}">${esc(ref)}</button>`).join('')}</div>${unique.length?'<p style="margin-top:10px">Straight guides show electrical connections, not physical traces.</p>':''}`;
  for(const b of $('pin-detail').querySelectorAll('[data-peer]'))b.onclick=()=>select(b.dataset.peer);
- const pos=point(pad,3.8), marker=new THREE.Mesh(new THREE.SphereGeometry(.85,14,10),dotMaterial);
+ const pos=point(pad,3.8,selected.ref), marker=new THREE.Mesh(new THREE.SphereGeometry(.85,14,10),dotMaterial);
  marker.position.copy(pos);marker.renderOrder=30;pinGroup.add(marker);
  for(const ref of unique.slice(0,80)){
   const peer=byRef.get(ref);if(!peer)continue;
-  const peerPad=peer.pads.find(x=>x.net===pad.net),end=point(peerPad||peer,4);
+  const peerPad=peer.pads.find(x=>x.net===pad.net),end=point(peerPad||peer,4,ref);
   const dot=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),peerMaterial);dot.position.copy(end);dot.renderOrder=25;pinGroup.add(dot);
   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos,end]),guideMaterial);line.renderOrder=21;pinGroup.add(line);
  }
@@ -624,6 +625,7 @@ function fit(view='iso',focus=false){
   const offset=new THREE.Vector3(x,y,z).sub(target),depth=offset.dot(direction);
   distance=Math.max(distance,depth+Math.abs(offset.dot(right))/(tangent*camera.aspect),depth+Math.abs(offset.dot(up))/tangent);
  }
+ controls.maxDistance=Math.max(650,distance*2);
  distance*=focus?1.28:(view==='iso'?1.23:(camera.aspect<1?1.06:1.04));
  animation={start:performance.now(),fromPosition:camera.position.clone(),fromTarget:controls.target.clone(),toPosition:target.clone().addScaledVector(direction,distance),toTarget:target};
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)animation.start-=500;
@@ -707,6 +709,17 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',()=>{$('hover').hidden=true;});
 canvas.addEventListener('dblclick',e=>{const ref=hitPart(e);if(ref){select(ref);fit(currentView,true);}});
 for(const b of $('views').querySelectorAll('button'))b.onclick=()=>fit(b.dataset.view);
+function setArrangement(mode){
+ if(!assemblyViews)return;
+ assemblyViews.set(mode);clearPins();selectedPin=null;
+ if(dimensionsGroup)dimensionsGroup.visible=mode==='assembled'&&$('dimensions-toggle').checked;
+ $('dimensions-toggle').disabled=mode!=='assembled';
+ camera.up.set(0,modular&&mode==='assembled'?0:1,modular&&mode==='assembled'?-1:0);
+ for(const b of $('arrangements').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.arrangement===mode);
+ const url=new URL(location.href);if(mode==='assembled')url.searchParams.delete('arrangement');else url.searchParams.set('arrangement',mode);history.replaceState(null,'',url);
+ renderer.shadowMap.needsUpdate=true;fit();updateSelection();
+}
+for(const b of $('arrangements').querySelectorAll('button'))b.onclick=()=>setArrangement(b.dataset.arrangement);
 for(const b of document.querySelectorAll('#mobile-dock [data-panel]')){
  b.addEventListener('click',()=>{
   const name=b.dataset.panel;
@@ -956,13 +969,18 @@ async function init(){
   const proxy=new THREE.Mesh(new THREE.BoxGeometry(Math.max(size.x,2.4),Math.max(size.y,1.5),Math.max(size.z,2.4)),new THREE.MeshBasicMaterial({visible:false}));
   proxy.position.copy(box.getCenter(new THREE.Vector3()));
   proxy.userData.ref=p.ref;
-  scene.add(proxy);
+  modelGroup.attach(proxy);
   objects.set(p.ref,proxy);
   pickMeshes.push(proxy);
  }
- ready=true;resize();fit();updateSelection();updateGeometryNotice();$('loading').hidden=true;
+ const roots=[modelGroup,...[housingGroup,endCapsGroup,encoderGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup].filter(Boolean).flatMap(g=>g.children),...(speakerGroup?[speakerGroup]:[])];
+ assemblyViews=createAssemblyViews({scene,roots,objects,boxes,floorY:studioFloorY+1});
+ ready=true;resize();fit();
+ const arrangement=new URLSearchParams(location.search).get('arrangement');
+ if(['exploded','side-by-side'].includes(arrangement))setArrangement(arrangement);
+ updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,layout,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit};
+ window.boardExplorer={getState:()=>({ready,layout,arrangement:assemblyViews?.mode,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit,setArrangement};
 }
 let lastLabels=0;
 let canvasVisible=true;

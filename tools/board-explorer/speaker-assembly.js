@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=warft-front-smaller-left-20261202';
+import { makeJstPlug } from './housing-assembly.js?v=loose-cables-20261215';
 
 const DATASHEET='https://www.sameskydevices.com/product/resource/ces-402414-28-l200.pdf';
 export const SPEAKER_SIZE={width:40.5,depth:24.9,height:16.3};
@@ -95,7 +95,7 @@ export function makeSpeakerModel(){
 function speakerLeads(points,endpoints){
  const centerline=new THREE.CatmullRomCurve3(points),length=centerline.getLength();
  const frames=centerline.computeFrenetFrames(160,false);
- const group=new THREE.Group();group.name='Red and black speaker leads';
+ const group=new THREE.Group();group.name='Red and black speaker leads';group.userData.assemblyHarness=true;
  for(const [index,color] of [0xd52d27,0x151719].entries()){
   const route=[];
   for(let i=0;i<=160;i++){
@@ -109,7 +109,7 @@ function speakerLeads(points,endpoints){
   }
   const geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(route),240,.26,8,false);
   const material=new THREE.MeshStandardMaterial({color,roughness:.62,metalness:0});
-  const wire=new THREE.Mesh(geometry,material);wire.name=index===0?'Red: J10 pin 1 (ROUT+)':'Black: J10 pin 2 (ROUT−)';
+  const wire=new THREE.Mesh(geometry,material);wire.userData.assemblyWire=true;wire.userData.attachmentRef='SPK1';wire.name=index===0?'Red: J10 pin 1 (ROUT+)':'Black: J10 pin 2 (ROUT−)';
   group.add(wire);
  }
  return group;
@@ -135,7 +135,7 @@ export function addSpeakerAssembly({scene,origin,byRef,objects,boxes,pickMeshes,
  ];
  const leads=speakerLeads(route,terminals);group.add(leads);
  const plug=makeJstPlug(2,p(midpoint.x+origin.x,5.1,midpoint.z+origin.z),Math.PI/2);
- plug.name='SPEAKER JST-PH plug (J10)';group.add(plug);
+ plug.name='SPEAKER JST-PH plug (J10)';leads.add(plug);
  scene.add(group);
  group.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.ref='SPK1';pickMeshes.push(mesh);}});
  group.updateWorldMatrix(true,true);
