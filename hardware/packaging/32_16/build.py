@@ -12,8 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from shapely import affinity
-from shapely.geometry import MultiPolygon, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.geometry import Point, Polygon, box
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -28,7 +27,7 @@ PREVIEW = HERE / "Packplan.png"
 @dataclass(frozen=True)
 class Pocket:
     label: str
-    body: Polygon | MultiPolygon
+    body: Polygon
     channel: Polygon | None = None
 
     @property
@@ -79,46 +78,27 @@ def plate_pockets():
         yield Pocket(name, affinity.translate(opening, x - left, y - top))
 
 
-def touch_harness():
-    # Keep the five soldered electrodes and the single 5-pin plug together.
-    # The plug's 11.8 mm axis follows the trunk; its other in-plane axis is 6.85 mm.
-    trunk = wire_slot(194, 230, 157)
-    electrodes = [
-        (pocket("T3", 193, 208.5, 12, 19), wire_slot(194, 226, 10, vertical=True)),
-        (pocket("T1", 260, 203.5, 12, 19), wire_slot(261, 221, 15, vertical=True)),
-        (pocket("T2", 308, 209, 19, 19), wire_slot(312.5, 226, 10, vertical=True)),
-        (pocket("T5", 281.5, 245.5, 12, 19), wire_slot(282.5, 234, 13, vertical=True)),
-        (pocket("T4", 324.5, 245.5, 12, 19), wire_slot(325.5, 234, 13, vertical=True)),
-    ]
-    return trunk, electrodes
-
-
 def layout():
-    trunk, electrodes = touch_harness()
     return [
         ("01_Gehaeuse", "01  Gehäuseteile", 4, list(plate_pockets())),
-        ("02_Platinen", "02  Platinen und Encoder", 28, [
+        ("02_Platinen", "02  Platinen und Encoder", 36, [
             pocket("Carrier revJ", 10, 15, 172, 81),
             pocket("Teensy 4.1", 205, 15, 72, 23),
             pocket("Stiftleiste 1", 205, 50, 64, 13),
             pocket("Stiftleiste 2", 281, 50, 64, 13),
             pocket("4× Buchsenleisten", 205, 77, 68, 31),
-            pocket("microSD / PSRAM", 286, 77, 59, 31),
-            *[pocket(f"ENC {n}", x, 119, 36, 28)
-              for n, x in enumerate((12, 56, 100, 144), 1)],
-            pocket("Schrauben / Muttern", 14, 175, 75, 46),
-            pocket("Abstandshalter", 101, 175, 72, 46),
-            pocket("Touch-Inlay", 15, 237, 150, 30),
+            pocket("microSD", 205, 132, 28, 24),
+            pocket("PSRAM 1", 252, 132, 28, 24),
+            pocket("PSRAM 2", 299, 132, 28, 24),
+            *[pocket(f"ENC {n}", x, 119, 28, 28)
+              for n, x in enumerate((14, 54, 94, 134), 1)],
+            pocket("Touch-Inlay", 15, 172, 150, 30),
         ]),
         ("03_Matrix_Touch", "03  Matrix und Touch-Kabelbaum", 12, [
             Pocket("LED-Matrix 32×16", rect(15, 145, 162, 82.4),
                    wire_slot(16, 23, 124, vertical=True)),
             pocket("Moosgummi", 195, 17, 160, 81),
-            Pocket("BAT1  ·  optional", rect(194, 115, 62, 40),
-                   wire_slot(254, 116, 49)),
-            Pocket("Touch-Kabelbaum",
-                   unary_union([p.body for p, _ in electrodes]),
-                   unary_union([trunk, *(branch for _, branch in electrodes)])),
+            pocket("T1–T5 mit Kabelbaum und J13\n160 × 157 mm", 195, 111, 160, 157),
         ]),
         ("04_Audio_Zubehoer", "04  Audio und Zubehör", 20, [
             Pocket("SPK1  ·  J10", rect(16, 22, 44, 28), wire_slot(59, 39, 120)),
@@ -127,9 +107,8 @@ def layout():
             Pocket("J27", rect(16, 141, 23, 13), wire_slot(38, 142.5, 50)),
             pocket("PJ2", 16, 175, 23, 13),
             *[round_pocket("", x, 224, 19) for x in (28, 58, 88, 118)],
-            *[round_pocket("", x, 40, 14) for x in (215, 255, 295, 335)],
-            *[round_pocket("", x, 87, 25) for x in (215, 255, 295, 335)],
-            pocket("USB-C-Kabel", 204, 125, 145, 121),
+            pocket("4× Füße\n40 × 40 mm", 206, 22, 40, 40),
+            *[round_pocket("", x, 103, 25) for x in (215, 255, 295, 335)],
         ]),
     ]
 
@@ -230,23 +209,15 @@ def preview(levels):
             fill(ax, p.cut, color=paper, edgecolor="#8c7358", linewidth=.75)
             if p.channel is not None:
                 fill(ax, p.channel.difference(p.body), color=cable, linewidth=0)
-            if p.label and p.label != "Touch-Kabelbaum":
+            if p.label:
                 center = p.body.representative_point()
                 width = p.body.bounds[2] - p.body.bounds[0]
-                label_size = min(7.1, max(5.5, 1.55 * width / len(p.label)))
+                label_length = max(map(len, p.label.splitlines()))
+                label_size = min(7.1, max(4.8, 1.4 * width / label_length))
                 ax.text(center.x, center.y, p.label, fontsize=label_size,
                         ha="center", va="center", color=ink)
-        if number == 3:
-            _, electrodes = touch_harness()
-            for pad, _ in electrodes:
-                x, y = pad.body.centroid.coords[0]
-                ax.text(x, y, pad.label, fontsize=5.8, ha="center", va="center", color=ink)
-            ax.text(341, 234.8, "J13", fontsize=5.8, ha="center", va="center", color=ink)
-            ax.text(272, 277, "T1–T5 gemeinsam mit J13 einlegen", fontsize=7,
-                    ha="center", va="center", color=ink)
         if number == 4:
-            for x, y, label in ((73, 248, "4× Kappen"), (275, 58, "4× Füße"),
-                                 (275, 108, "4× Knöpfe")):
+            for x, y, label in ((73, 248, "4× Kappen"), (275, 124, "4× Knöpfe")):
                 ax.text(x, y, label, fontsize=7.1, ha="center", va="center", color=ink)
         ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0), aspect="equal")
         ax.axis("off")
@@ -272,7 +243,7 @@ def main():
             write_cut(directory, name, [*(p.cut for p in pockets), SHEET], has_outline=True)
         write_cut(directory, "00_Boden_Zwischenboeden_Decklage_5x", [SHEET], has_outline=True)
         write_cut(directory, "05_Stege_4_4_8", rails([4, 4, 8]), has_outline=False)
-        write_cut(directory, "06_Stege_12_20", rails([12, 20]), has_outline=False)
+        write_cut(directory, "06_Stege_12_28", rails([12, 28]), has_outline=False)
         with ZipFile(ARCHIVE, "w") as archive:
             for file in sorted(directory.iterdir()):
                 add_to_zip(archive, file, f"{file.suffix[1:].upper()}/{file.name}")
