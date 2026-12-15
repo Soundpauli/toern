@@ -102,9 +102,19 @@ On sample channels, filter UI page 1 includes **TIME** (`ARR_STRETCH`): independ
 
 During play, encoder #3 can adjust a per-channel “default fast filter” target (`defaultFastFilter`, `setDefaultFastFilterValue`) without entering full filter mode — useful when tracing runtime parameter paths.
 
+## Filter value placement
+
+The active slider's numeric/unit readout is measured using the actual font width.
+It is placed entirely to the left or right of that slider with a one-pixel gap.
+If neither side fits, it temporarily uses the headline band (rows 12–16), above
+the bar. On narrow layouts long millisecond values can be formatted as compact
+seconds. The background clear follows the final text rectangle, so it cannot
+erase the active slider. The parameter title returns after the interaction
+timeout. This also covers percent and musical delay labels.
+
 ## Sample page 3 — DLAY and VOLUME
 
-DLAY is a per-voice PSRAM delay on all sound voices; it follows BPM. Slider N selects N/32 of one quarter-note beat, 0 disables the tap, dry remains unity and the tap mix is 0.5. Feedback varies from 0.52 to 0.68. Synths expose DLAY on CRF, samples on page 3.
+DLAY is a per-voice PSRAM delay on all sound voices; it follows BPM. The readout uses whole-note fractions instead of milliseconds: OFF, 1/128, 1/96, 3/256, 1/64, 1/48, 3/128, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4. The saved 0–32 control range remains: 0 disables the tap, and each pair of positive positions shares one musical time step while feedback still changes across all 32 positions. Dry remains unity and the tap mix is 0.5. At slow tempos, the selection falls back to the longest division that fits the delay buffer, so the readout always matches the actual tap time. Existing saved values load into this new musical mapping without changing the preset format. Feedback varies from 0.52 to 0.68. Synths expose DLAY on CRF, samples on page 3.
 
 Only samples 1–8 expose **V** / VOLUME (`ARR_GAIN`) beside DLAY, encoder 2. The raw 0–32 value displays −16…+16: raw 0 = silence, raw 16 = unity, raw 32 = 2×. `sampleFilterGain[ch-1]` scales the complete voice output after effects/delay and before the sample bus. It is independent of channel volume, bitcrusher compensation and fader amplitude. Page reset and full reset restore raw 16. See [storage encoding](../contributing/firmware-edits#sample-voice-gain).
 

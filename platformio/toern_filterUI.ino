@@ -141,23 +141,19 @@ FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const Sli
   } else {
     x = (encoderIndex < 2) ? 10 : 2;
   }
-  const uint8_t y = 5;
-  const uint8_t w = 6, h = 7;
-
-  // Clear background
-  for (uint8_t dx = 0; dx <= w; ++dx) {
-    for (uint8_t dy = 0; dy < h; ++dy) {
-      light(x + dx, y + dy - 1, CRGB::Black);
-    }
-  }
+  uint8_t y = 5;
+  const uint8_t h = 7;
 
   char buf[8];
   uint8_t shownVal = scaleToDisplay(meta, val);
   const bool bipolar = isBipolarCenteredParam(meta);
   bool timeLabel = false;
 
-  if (meta.arr == ARR_PARAM && (meta.idx == ATTACK || meta.idx == DECAY || meta.idx == SUSTAIN
-      || meta.idx == RELEASE || meta.idx == DELAY)) {
+  if (meta.arr == ARR_PARAM && meta.idx == DELAY) {
+    timeLabel = true;
+    snprintf(buf, sizeof(buf), "%s", voiceDelayLabelForSlider(val));
+  } else if (meta.arr == ARR_PARAM && (meta.idx == ATTACK || meta.idx == DECAY || meta.idx == SUSTAIN
+      || meta.idx == RELEASE)) {
     timeLabel = true;
     int ms = 0;
     if (meta.idx == SUSTAIN) {
@@ -167,7 +163,6 @@ FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const Sli
       if (meta.idx == ATTACK) ms = (int)lroundf(getAttackDuration(GLOB.currentChannel));
       else if (meta.idx == DECAY) ms = (int)lroundf(mapf((float)val, 0.0f, 32.0f, 0.0f, maxParamVal[DECAY]));
       else if (meta.idx == RELEASE) ms = (int)lroundf(mapf((float)val, 0.0f, 32.0f, 0.0f, maxParamVal[RELEASE]));
-      else if (meta.idx == DELAY) ms = val <= 0 ? 0 : (int)lroundf(voiceDelayMsForSlider(val));
       if (ms >= 10000) snprintf(buf, sizeof(buf), "%ds", ms / 1000);
       else if (ms >= 1000) snprintf(buf, sizeof(buf), "%d.%ds", ms / 1000, (ms % 1000) / 100);
       else snprintf(buf, sizeof(buf), "%dms", ms);
@@ -217,9 +212,6 @@ FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const Sli
     // Signed labels (e.g. -16, -10%) need a wider clear than the default 6px box.
     int width = -1;
     for (const char *p = buf; *p; ++p) width += alphabet[*p - 32][0] + 1;
-    x = constrain((int)x, 1, max(1, (int)maxX - width + 1));
-    for (int px = x; px < x + width && px <= maxX; ++px)
-      for (uint8_t py = y - 1; py < y + h - 1; ++py) light(px, py, CRGB::Black);
     if (meta.arr == ARR_STRETCH) {
       textColor = val == 11 ? CRGB(100,100,100) : CRGB::Green;
     } else if (meta.arr == ARR_FILTER && meta.idx == OCTAVE) {
@@ -231,6 +223,35 @@ FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const Sli
       textColor = CRGB::White;
     }
   }
+  int width = -1;
+  for (const char *p = buf; *p; ++p) width += alphabet[*p - 32][0] + 1;
+  uint8_t sx0, sx1;
+  getFilterSliderCols(encoderIndex, sx0, sx1);
+  const bool fitsLeft = width <= (int)sx0 - 2;
+  const bool fitsRight = width <= (int)maxX - sx1 - 1;
+  if (fitsRight && (encoderIndex < 2 || !fitsLeft)) {
+    x = sx1 + 2;
+  } else if (fitsLeft) {
+    x = sx0 - width - 1;
+  } else {
+    // Narrow layouts cannot always hold value + unit beside a two-pixel bar.
+    // Temporarily use the headline band; the normal title returns on timeout.
+    y = 12;
+    if (width > (int)maxX && timeLabel && meta.arr == ARR_PARAM &&
+        (meta.idx == ATTACK || meta.idx == DECAY || meta.idx == RELEASE)) {
+      const char *msSuffix = strstr(buf, "ms");
+      if (msSuffix) snprintf(buf, sizeof(buf), "%.1fs", atoi(buf) / 1000.0f);
+      width = -1;
+      for (const char *p = buf; *p; ++p) width += alphabet[*p - 32][0] + 1;
+    }
+    x = max(1, ((int)maxX - width) / 2 + 1);
+    for (int px = 1; px <= (int)maxX; ++px)
+      for (int py = 12; py <= 16; ++py) light(px, py, CRGB::Black);
+  }
+  // Clear only the final text rectangle, never the active slider columns.
+  if (y != 12)
+    for (int px = x; px < x + width && px <= (int)maxX; ++px)
+      for (int py = y - 1; py < y + h - 1; ++py) light(px, py, CRGB::Black);
   drawText(buf, x, y, textColor);
 }
 

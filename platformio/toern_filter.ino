@@ -125,18 +125,18 @@ void applyVoiceCuts(int index) {
 
 // ch13/14 CUT·RES·FLT (same letters as ch11). CUT/RES follow the SVF; FLT is
 // octaveControl amount. OCTV stays oscillator pitch only.
-float voiceDelayMsForSlider(int slider) {
-  float bpm = (SMP.bpm > 0.0f) ? SMP.bpm : 100.0f;
-  float beatMs = 60000.0f / bpm;
-  float quantumMs = beatMs / 32.0f;  // fader 32 = 1 beat; 16 = 1/2; 8 = 1/4 …
-  if (quantumMs < 1.0f) quantumMs = 1.0f;
+unsigned voiceDelayDivisionForSlider(int slider) {
   float bufMs = (float)(VOICE_DELAY_SAMPLES - AUDIO_BLOCK_SAMPLES) *
                 1000.0f / AUDIO_SAMPLE_RATE_EXACT;
-  int n = constrain(slider, 1, (int)maxfilterResolution);
-  int nMax = (int)floorf(bufMs / quantumMs);
-  if (nMax < 1) nMax = 1;
-  if (n > nMax) n = nMax;
-  return (float)n * quantumMs;
+  return toern_delay::select(slider,SMP.bpm,bufMs);
+}
+
+float voiceDelayMsForSlider(int slider) {
+  return toern_delay::milliseconds(voiceDelayDivisionForSlider(slider),SMP.bpm);
+}
+
+const char *voiceDelayLabelForSlider(int slider) {
+  return toern_delay::divisions[voiceDelayDivisionForSlider(slider)].label;
 }
 
 void applyVoiceDelay(int ch) {

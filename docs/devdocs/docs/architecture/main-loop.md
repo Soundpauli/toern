@@ -63,3 +63,14 @@ Sample load and file ops call `sdIoBeginAudioSafe()` / `sdIoYield()` / `sdIoEndA
 Resident-bank metadata, preparation and cooperative SD writes run in `loop()`. The ISR may publish a ready bank pointer and precomputed metadata; it must not copy a full grid or scan SD. A–H use eight RAM2 banks plus staging. Dirty-bank persistence runs while stopped and can be preempted by transport/selection. KIT writes are separately cooperative and can continue during playback. See [storage](../subsystems/sd-storage).
 
 The canonical build also services the Launchpad USB host path. MCP service/capture is compiled only in its dedicated profile; it is not merely an inactive default server. [Build setup](../contributing/build-setup#current-build-profiles) defines the actual combinations. Record-time audio cleanup, display overlays and autosave remain independent jobs so a slow card cannot define the lifetime of an effect tail.
+
+## External panel input
+
+Before the exclusive-app dispatch, `toernAppServiceInput()` invokes bounded
+`onInputLoop` callbacks. REMOTE's MAIN receiver therefore stays live on stock
+screens and inside exclusive apps. It drains USB-MIDI fragments even when a
+library `read()` has not yet completed a SysEx message. Already-debounced touches
+and relative turns enter the normal panel/FN/button handlers; physical holds are
+preserved when the remote source is released. CONTROLLER's exclusive loop sends
+changed inputs without a packet timer gate, uses a 20 ms idle heartbeat, and
+renders only the shared intro waves. See [REMOTE](../apps/overview).

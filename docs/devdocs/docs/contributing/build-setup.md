@@ -103,3 +103,14 @@ Treeverb/816 MHz settings as `teensy41-modulr`. It removes
 interrupts, enumeration, DMA and debug traffic without changing the audio profile.
 USB device audio/MIDI/Serial remains available to a connected computer. This is a
 diagnostic profile; the standard firmware-download profiles are unchanged.
+
+## Current default app selection (v3.10)
+
+`pio run -d platformio -e teensy41` builds AGENT, KITTY, NOVATION and REMOTE.
+AUTOGEN (`TOERN_APP_AUTO`), MP3-PLAY (`TOERN_APP_BACK`), PAINT (`TOERN_APP_IMG`),
+PONG (`TOERN_APP_PONG`), SONG (`TOERN_APP_SONG`) and DEMO-BTN
+(`TOERN_APP_4DEMO`) default to `0`, but their standalone profiles remain available.
+The [APPS guide](../apps/overview) lists all flags and services. REMOTE needs the
+standard USB MIDI/Audio/Serial preset; MAIN needs shared host support, while
+CONTROLLER also works in a host-disabled build. Do not confuse `TOERN_APP_REMOTE`
+with the separate computer/MCP `TOERN_REMOTE_CONTROL` flag.

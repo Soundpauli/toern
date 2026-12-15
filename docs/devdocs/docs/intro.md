@@ -13,7 +13,18 @@ If you want to *use* the device (first beat, controls, sequencing), open the **[
 
 ## Source baseline
 
-Updated **8 December 2026** against local firmware **v3.05**. The published flasher presets use `teensy41-no-usbhost` / `teensy41-modulr-no-usbhost` (Launchpad USB host off, MCP off, light Treeverb). The canonical `teensy41` profile still enables Launchpad USB host. Use `teensy41-mcp` for remote control with balanced Treeverb. The main panel is **32×16** (32 steps/page, eight pages); 16×16 is a retained legacy configuration, not the primary development example. [Build profiles](./contributing/build-setup) and [board explorer](./hardware/board-explorer) distinguish firmware configuration from fitted hardware.
+Updated **12 December 2026** against local firmware **v3.10**. The default
+`teensy41` build includes **AGENT, KITTY, NOVATION and REMOTE**. AUTOGEN,
+MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN are opt-in; FIRE is archived. The
+app-free `teensy41-base` and single-app profiles remain available. See the
+[app/flag catalogue](./apps/overview) and [build profiles](./contributing/build-setup).
+
+REMOTE uses MAIN (USB-HOST instrument, normal UI) and CONTROLLER (normal USB
+connection, intro-waves display), with immediate encoder/touch changes through
+native input handlers. Both units use the same firmware image. The default build
+leaves **28,416 bytes of RAM1 headroom** in the current linked image; this is a
+build measurement, not a guarantee of runtime stack margin. The main panel is
+**32×16**; 16×16 remains a legacy layout.
 
 ## What you are looking at
 

@@ -4,6 +4,7 @@
 #include "src/toern_demo.h"
 #include "src/toern_grid_paint.h"
 #include "src/toern_remote_input.h"
+#include "src/toern_delay_division.h"
 #include "toern_control_input.h"
 #include "src/toern_sample_window.h"
 #include <errno.h>
