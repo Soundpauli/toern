@@ -3,7 +3,7 @@
 Run with the housing CAD Python environment (ezdxf, shapely).
 Panel coordinates stay in mm; the viewer maps XY to its horizontal X/-Z plane.
 """
-import json
+import hashlib, json
 from pathlib import Path
 
 import ezdxf
@@ -77,6 +77,7 @@ for text in NATIVE['texts']:
 data = {
     'variant': 'modular', 'width': 182.5, 'height': 128.5, 'hp': 36,
     'source': 'hardware/housing/modular/{modular,modular_front}.dxf',
+    'sourceFiles': {str((SOURCE / name).relative_to(HERE.parents[1])): hashlib.sha256((SOURCE / name).read_bytes()).hexdigest() for name in ['modular.dxf', 'modular_front.dxf']},
     'base': plate('modular.dxf', 27 if spec['matrix_cable_slot_merges_clamp'] else 28),
     'front': plate('modular_front.dxf', 4),
     'cover': spec['cover'], 'led': spec['led'],

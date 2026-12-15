@@ -181,3 +181,14 @@ thin leads. The receiver follows the laid-out model envelope; the assembly-wide
 fake AO is omitted. Oak uses its actual table surface to avoid a doubled shadow.
 Modular uses a fixed floor light rig during this arrangement so cached shadows
 stay aligned while orbiting.
+
+### Housing geometry follows the cutting DXFs
+
+`build-housing.py` reads `hardware/housing/32_16/{32_16,COMMON}.dxf` directly;
+`build-modular.py` reads the corresponding modular DXFs. Rebuild both JSON
+assets with the CAD Python environment, then run
+`scripts/check-housing-dxfs.py` before exporting the model pack. This compares
+cuts, engraving and surface holes to the DXFs within 0.02 mm tessellation
+tolerance. The assets record source SHA-256 hashes; model-pack validation
+rejects stale assets if a cutting DXF changes. Regenerate the GLB model pack
+and synchronize the website embed after a housing update.

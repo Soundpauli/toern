@@ -1,19 +1,22 @@
 """Generate 3D housing plate geometry for board-explorer from the current 32_16 + COMMON sketches.
 
-Reads hardware/housing/exports/fusion_geometry.json (which stays in sync with 32_16.dxf and COMMON.dxf)
+Reads the current manufacturing DXFs directly: hardware/housing/32_16/{32_16,COMMON}.dxf
 and emits tools/board-explorer/assets/housing-32_16.json in KiCad revJ PCB coordinates (mm):
   X: left -> right along the 160 mm PCB edge (X_pcb in [30.98, 190.98])
   Y: vertical height above PCB bottom (PCB occupies Y in [0.0, 1.595])
   Z: front (LED matrix) -> back (audio jacks; PCB occupies Z in [25.04, 96.00])
 """
-import json, math
+import hashlib, json, math
+import ezdxf
+from ezdxf.path import make_path
 from pathlib import Path
 from shapely.geometry import LineString, Polygon
 from shapely.ops import polygonize, unary_union
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parents[1] / 'hardware/housing/exports/fusion_geometry.json'
 OUT = HERE / 'assets/housing-32_16.json'
+DXF_SOURCE = HERE.parents[1] / 'hardware/housing/32_16'
+DXF_FILES = [DXF_SOURCE / name for name in ['COMMON.dxf', '32_16.dxf']]
 
 THICKNESS = 3.2
 # Exact enclosure origin in KiCad revJ mm space, verified to <= 0.2 mm against all 19 connectors/encoders:
@@ -108,14 +111,19 @@ def polygon_records(geometry):
 
 
 def extract_parts():
-    data = json.loads(SOURCE.read_text())
     extracted = {}
-    for s in data['sketches']:
-        cuts = [c for c in s['curves'] if not c['construction'] and not c['fixed']]
-        engr = [c for c in s['curves'] if not c['construction'] and c['fixed']] + [
-            c for t in s.get('texts', []) for c in t['curves']
-        ]
-        cut_lines = [LineString([(round(x, 5), round(y, 5)) for x, y in sample_curve(c, 0.25)]) for c in cuts]
+    for path in DXF_FILES:
+        doc = ezdxf.readfile(path)
+        assert doc.units == 4 and not doc.audit().has_errors, str(path)
+        s = {'name': path.stem}
+        cut_lines, engr = [], []
+        for entity in doc.modelspace():
+            assert entity.dxf.layer in ('SCHNITT', 'GRAVUR'), entity.dxf.layer
+            points = [(round(p.x, 5), round(p.y, 5)) for p in make_path(entity).flattening(distance=.003)]
+            if entity.dxf.layer == 'SCHNITT':
+                cut_lines.append(LineString(points))
+            else:
+                engr.append(points)
         polys = list(polygonize(unary_union(cut_lines)))
         shells = [Polygon(p.exterior) for p in polys]
         outers = [p for p in shells if not any(q.area > p.area + 0.01 and q.buffer(0.001).covers(p) for q in shells)]
@@ -127,8 +135,7 @@ def extract_parts():
             outer_2d = round_pts([(x - x0, y - y0) for x, y in p.exterior.coords], close=True)
             holes_2d = [round_pts([(x - x0, y - y0) for x, y in h.exterior.coords], close=True) for h in holes]
             engr_2d = []
-            for c in engr:
-                raw = sample_curve(c, 0.22)
+            for raw in engr:
                 ls = LineString([(round(x, 5), round(y, 5)) for x, y in raw])
                 if p.buffer(0.01).covers(ls):
                     ep = round_pts([(x - x0, y - y0) for x, y in raw], close=False)
@@ -142,6 +149,8 @@ def extract_parts():
             assert abs(surface.area + pockets.area - plate_region.area) < 1e-5
             extracted[name] = {
                 'name': name,
+                'sourceFile': str(path.relative_to(HERE.parents[1])),
+                'dxfOrigin': [x0, y0],
                 'width': round(x1 - x0, 3),
                 'height': round(y1 - y0, 3),
                 'outer': outer_2d,
@@ -290,6 +299,8 @@ def build():
         src = parts[pl['id']]
         plates.append({
             **pl,
+            'sourceFile': src['sourceFile'],
+            'dxfOrigin': src['dxfOrigin'],
             'width': src['width'],
             'height': src['height'],
             'outer': src['outer'],
@@ -303,7 +314,8 @@ def build():
         'variant': '32_16',
         'thickness': THICKNESS,
         'engravingDepth': 0.2,
-        'source': 'hardware/housing/exports/fusion_geometry.json',
+        'source': 'hardware/housing/32_16/{32_16,COMMON}.dxf',
+        'sourceFiles': {str(p.relative_to(HERE.parents[1])): hashlib.sha256(p.read_bytes()).hexdigest() for p in DXF_FILES},
         'plates': plates,
     }
     OUT.write_text(json.dumps(payload, separators=(',', ':')))

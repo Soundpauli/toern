@@ -16,6 +16,12 @@ def transform(matrix, point):
 
 
 SOURCE = Path(__file__).resolve().parents[1]
+# Housing assets must be generated from the manufacturing files in this checkout.
+for name in ('housing-32_16.json', 'housing-modular.json'):
+    housing = json.loads((SOURCE / 'assets' / name).read_text())
+    assert housing.get('sourceFiles'), f'Regenerate {name} to record DXF provenance'
+    for relative, digest in housing['sourceFiles'].items():
+        assert hashlib.sha256((SOURCE.parents[1] / relative).read_bytes()).hexdigest() == digest, f'Regenerate {name} after changing {relative}'
 with zipfile.ZipFile(SOURCE / 'assets/toern-models.zip') as archive:
     assert archive.testzip() is None, 'Corrupt ZIP member'
     manifest = json.loads(archive.read('manifest.json'))
