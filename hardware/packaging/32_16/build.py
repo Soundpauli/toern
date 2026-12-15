@@ -81,46 +81,41 @@ def plate_pockets():
 def layout():
     return [
         ("01_Gehaeuse", "01  Gehäuseteile", 4, list(plate_pockets())),
-        ("02_Platinen", "02  Platinen und Encoder", 36, [
+        ("02_Platinen_Zubehoer", "02  Platinen und Zubehör", 36, [
             pocket("Carrier revJ", 10, 15, 172, 81),
             pocket("Teensy 4.1", 205, 15, 72, 23),
             pocket("Stiftleiste 1", 205, 50, 64, 13),
             pocket("Stiftleiste 2", 281, 50, 64, 13),
             pocket("4× Buchsenleisten", 205, 77, 68, 31),
             pocket("microSD", 205, 132, 28, 24),
-            pocket("PSRAM 1", 252, 132, 28, 24),
-            pocket("PSRAM 2", 299, 132, 28, 24),
+            pocket("PSRAM 2×", 252, 132, 34, 24),
             *[pocket(f"ENC {n}", x, 119, 28, 28)
               for n, x in enumerate((14, 54, 94, 134), 1)],
             pocket("Touch-Inlay", 15, 172, 150, 30),
+            pocket("4× Füße\n40 × 40 mm", 293, 75, 40, 40),
+            *[round_pocket("", x, 193, 25) for x in (215, 255, 295, 335)],
         ]),
-        ("03_Matrix_Touch", "03  Matrix und Touch-Kabelbaum", 12, [
-            Pocket("LED-Matrix 32×16", rect(15, 145, 162, 82.4),
-                   wire_slot(16, 23, 124, vertical=True)),
+        ("03_Matrix_Audio_Touch", "03  Matrix, Audio und Touch", 20, [
+            Pocket("LED-Matrix 32×16", rect(15, 183, 162, 82.4),
+                   wire_slot(16, 61, 124, vertical=True)),
+            Pocket("SPK1  ·  J10", rect(145, 12, 28, 44),
+                   wire_slot(146, 55, 120, vertical=True)),
+            pocket("J25–J27 mit Leitungen\n101 × 70 mm", 36, 70, 101, 70),
+            pocket("PJ2", 39, 19, 23, 13),
             pocket("Moosgummi", 195, 17, 160, 81),
             pocket("T1–T5 mit Kabelbaum und J13\n160 × 157 mm", 195, 111, 160, 157),
-        ]),
-        ("04_Audio_Zubehoer", "04  Audio und Zubehör", 20, [
-            Pocket("SPK1  ·  J10", rect(16, 22, 44, 28), wire_slot(59, 39, 120)),
-            Pocket("J25", rect(16, 75, 23, 13), wire_slot(38, 76.5, 54)),
-            Pocket("J26", rect(16, 108, 23, 13), wire_slot(38, 109.5, 62)),
-            Pocket("J27", rect(16, 141, 23, 13), wire_slot(38, 142.5, 50)),
-            pocket("PJ2", 16, 175, 23, 13),
-            *[round_pocket("", x, 224, 19) for x in (28, 58, 88, 118)],
-            pocket("4× Füße\n40 × 40 mm", 206, 22, 40, 40),
-            *[round_pocket("", x, 103, 25) for x in (215, 255, 295, 335)],
         ]),
     ]
 
 
 def rails(heights):
     """Two side rails, two end rails and one centre rail per height."""
-    y = 4
+    y = 3
     pieces = []
     for height in heights:
         for length in (363, 363, 275, 275, 275):
             pieces.append(rect((WIDTH - length) / 2, y, length, height))
-            y += height + 4
+            y += height + 2
     return pieces
 
 
@@ -188,6 +183,30 @@ def fill(ax, shape, **style):
         ax.fill(*part.exterior.xy, **style)
 
 
+def preview_stack(ax, levels, ink, cardboard):
+    ax.set_title("Stapel im Querschnitt", loc="left", fontsize=13.2, color=ink,
+                 weight="bold", pad=10)
+    closed = ["Decklage", "Zwischenboden", "Zwischenboden", "Boden"]
+    y = 0
+    for index, (_, title, height, _) in enumerate(reversed(levels)):
+        fill(ax, rect(0, y, 143, 4), color=cardboard)
+        ax.text(156, y + 2, closed[index], fontsize=7.1, va="center", color=ink)
+        y += 4
+        fill(ax, rect(0, y, 143, height), color="#dce8df", edgecolor="#87684d",
+             linewidth=.7)
+        mask_y = y + height - (8 if height > 4 else 4)
+        ax.plot((0, 143), (mask_y + 2, mask_y + 2), color="#87684d", linewidth=.9)
+        ax.text(156, y + height / 2, f"{title}  ·  {height} mm",
+                fontsize=7.2, va="center", color=ink)
+        y += height
+    fill(ax, rect(0, y, 143, 4), color=cardboard)
+    ax.text(156, y + 2, closed[-1], fontsize=7.1, va="center", color=ink)
+    ax.text(0, y + 12, f"3 Lochmasken und 2 Zwischenböden  ·  ca. {y + 4} mm mit Boden und Decklage",
+            fontsize=7.5, va="center", color=ink)
+    ax.set(xlim=(0, WIDTH), ylim=(y + 17, 0))
+    ax.axis("off")
+
+
 def preview(levels):
     ink, cardboard, paper, cable = "#262b27", "#e7d4b8", "#f7f4ed", "#b4d7cc"
     fig, panels = plt.subplots(2, 2, figsize=(13.2, 11.2), facecolor=paper)
@@ -216,12 +235,12 @@ def preview(levels):
                 label_size = min(7.1, max(4.8, 1.4 * width / label_length))
                 ax.text(center.x, center.y, p.label, fontsize=label_size,
                         ha="center", va="center", color=ink)
-        if number == 4:
-            for x, y, label in ((73, 248, "4× Kappen"), (275, 124, "4× Knöpfe")):
-                ax.text(x, y, label, fontsize=7.1, ha="center", va="center", color=ink)
+        if number == 2:
+            ax.text(275, 216, "4× Knöpfe", fontsize=7.1, ha="center", va="center", color=ink)
         ax.set(xlim=(0, WIDTH), ylim=(HEIGHT, 0), aspect="equal")
         ax.axis("off")
-    fig.text(.058, .041, "Boden → 01 → Zwischenboden → 02 → Zwischenboden → 03 → Zwischenboden → 04 → Decklage",
+    preview_stack(panels.flat[-1], levels, ink, cardboard)
+    fig.text(.058, .041, "Boden → 01 → Zwischenboden → 02 → Zwischenboden → 03 → Decklage",
              fontsize=10, color=ink)
     fig.savefig(PREVIEW, dpi=170)
     plt.close(fig)
@@ -241,9 +260,8 @@ def main():
         directory = Path(work)
         for name, _, _, pockets in levels:
             write_cut(directory, name, [*(p.cut for p in pockets), SHEET], has_outline=True)
-        write_cut(directory, "00_Boden_Zwischenboeden_Decklage_5x", [SHEET], has_outline=True)
-        write_cut(directory, "05_Stege_4_4_8", rails([4, 4, 8]), has_outline=False)
-        write_cut(directory, "06_Stege_12_28", rails([12, 28]), has_outline=False)
+        write_cut(directory, "00_Zwischenboden_Boden_Decklage", [SHEET], has_outline=True)
+        write_cut(directory, "04_Stege_4_4_12_28", rails([4, 4, 12, 28]), has_outline=False)
         with ZipFile(ARCHIVE, "w") as archive:
             for file in sorted(directory.iterdir()):
                 add_to_zip(archive, file, f"{file.suffix[1:].upper()}/{file.name}")
