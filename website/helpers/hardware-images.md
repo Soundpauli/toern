@@ -4,6 +4,6 @@ http://127.0.0.1:3815/helpers/render-hardware.html and click **Render current mo
 The local server writes fifteen WebP files and their source/image SHA-256 hashes
 to `assets/img/hardware-model-images.json`.
 
-The header images add nominal 2.54 mm black plastic spacers around the exported
-pin rows. Other component geometry comes directly from the assembly. Existing
+The header rows include their 2.54 mm black plastic spacers in the exported
+assembly. All component geometry comes directly from the assembly. Existing
 photographs remain for Teensy, PSRAM, microSD and the microphone.

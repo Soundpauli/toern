@@ -175,12 +175,14 @@ for(const arrangement of ['side-by-side','exploded','side-by-side','assembled'])
 }
 console.log('JST PHR-2/3/4/5 geometry, rigid port connections for PJ3/PJ4/battery/speaker/matrix and cable lengths passed.');
 
-const {separateTeensy}=await import(await moduleData('teensy-assembly.js'));
+const {separateTeensy,makeTeensyHeader}=await import(await moduleData('teensy-assembly.js'));
 const ts=new THREE.Scene(),carrier=new THREE.Group(),module=new THREE.Group();ts.add(carrier);carrier.position.set(30,4,-12);carrier.rotation.x=Math.PI;
 module.name='U6';module.position.set(10,8,7);module.add(new THREE.Mesh(new THREE.BoxGeometry(60,2,18),material));carrier.add(module);
-for(let row=0;row<2;row++){const header=new THREE.Group();header.userData.teensyHeader=true;const pins=new THREE.InstancedMesh(new THREE.BoxGeometry(.64,8,.64),material,24);
- for(let pin=0;pin<24;pin++)pins.setMatrixAt(pin,new THREE.Matrix4().makeTranslation(pin*2.54,0,0));
- header.add(pins);header.position.z=row?-7.62:7.62;module.add(header);}
+for(let row=0;row<2;row++){
+ const header=makeTeensyHeader(row);header.scale.setScalar(1);module.add(header);
+ assert.equal(header.getObjectByName('Black plastic pin spacer').geometry.parameters.width,60.96);
+}
+
 const to=new Map([['U6',module]]),tb=new Map(),tp=[],tr=new Map(),pick=[];
 for(let i=0;i<4;i++){const ref=`J${28+i}`,socket=new THREE.Mesh(new THREE.BoxGeometry(30,4,2.54),material);socket.position.set(i%2*30,2,Math.floor(i/2)*15.24);carrier.add(socket);to.set(ref,socket);}
 ts.updateMatrixWorld(true);
@@ -198,7 +200,7 @@ for(const mode of ['side-by-side','assembled','side-by-side']){
  const all=[carrier,...separated.roots].map(root=>new THREE.Box3().setFromObject(root)).filter(box=>!box.isEmpty());
  for(const ref of ['U6.HEADER1','U6.HEADER2']){
   const node=to.get(ref),box=new THREE.Box3().setFromObject(node),size=box.getSize(new THREE.Vector3());
-  assert.ok(size.y<1,'Header contacts lie flat after a 90 degree rotation');
+  assert.ok(size.y<3,'Pins and plastic spacer lie flat after a 90 degree rotation');
   assert.ok(Math.max(size.x,size.z)>58,'Packing includes all 24 instanced contacts');
   for(const other of all)if(other.min.distanceTo(box.min)>1e-6)assert.ok(!box.intersectsBox(other),'Full header row clears neighbouring floor components');
  }

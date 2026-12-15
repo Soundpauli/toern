@@ -1,4 +1,4 @@
-import { separateTeensy } from './teensy-assembly.js?v=teensy-jst-20261215-final';
+import { separateTeensy, makeTeensyHeader } from './teensy-assembly.js?v=header-plastic-20261215';
 import { createAssemblyViews } from './assembly-views.js?v=header-floor-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
@@ -827,17 +827,15 @@ async function init(){
   const pinBottom=minimal?-minimalModel.report.teensyPcbBottomMm-.7:-7.2,pinTop=minimal?1.9:2.3;
   const dummy=new THREE.Object3D();
   for(const [row,rz] of [-7.62,7.62].entries()){
-   const header=new THREE.Group();header.name=`U6.HEADER${row+1}`;header.userData.teensyHeader=true;header.scale.setScalar(.001);
-   const pins=new THREE.InstancedMesh(new THREE.BoxGeometry(.64,pinTop-pinBottom,.64),pinGold,24);
+   const header=makeTeensyHeader(row,{pinBottom,pinTop,pinMaterial:pinGold});
    const solderGroup=new THREE.Group();solderGroup.scale.setScalar(.001);
    const domes=new THREE.InstancedMesh(new THREE.ConeGeometry(.74,.56,10),solderTin,24);
    for(let col=0;col<24;col++){
     const rx=(col-11.5)*2.54;
-    dummy.position.set(rx,(pinTop+pinBottom)/2,rz);dummy.updateMatrix();pins.setMatrixAt(col,dummy.matrix);
     dummy.position.set(rx,1.88,rz);dummy.updateMatrix();domes.setMatrixAt(col,dummy.matrix);
    }
-   pins.instanceMatrix.needsUpdate=true;domes.instanceMatrix.needsUpdate=true;
-   header.add(pins);solderGroup.add(domes);teensyNode.add(header,solderGroup);
+   domes.instanceMatrix.needsUpdate=true;
+   solderGroup.add(domes);teensyNode.add(header,solderGroup);
   }
  }
 

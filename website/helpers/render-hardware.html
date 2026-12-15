@@ -52,12 +52,7 @@ button.onclick=async()=>{
     if(config.solidOnly){for(const node of [...copy.children])if(node.userData.assemblyHarness)node.removeFromParent();}
     if(config.faceUp)copy.quaternion.identity();
     copy.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
-    if(config.name==='headers'){
-     copy.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(copy),center=box.getCenter(new THREE.Vector3());
-     const holder=new THREE.Group();holder.add(copy);
-     const spacer=new THREE.Mesh(new THREE.BoxGeometry(box.max.x-box.min.x+.0019,.00254,.00254),new THREE.MeshStandardMaterial({color:0x17191c,roughness:.65}));
-     spacer.position.set(center.x,box.max.y-.0023-.00127,center.z);spacer.castShadow=true;holder.add(spacer);group.add(holder);
-    }else group.add(copy);
+    group.add(copy);
    }
    group.updateMatrixWorld(true);
    if(config.grid){
