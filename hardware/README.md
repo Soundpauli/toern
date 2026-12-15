@@ -42,3 +42,9 @@ the supplied maritime cutting ZIPs already contain the correction.
 
 Directories under `housing/exports/` contain scripts and historical/reference
 exports, not the user cutting masters. Use the packages linked above.
+
+## TestStück fit preview
+
+[Standalone offline 3D preview](teststueck/teststueck.html) ·
+[Fit findings and source snapshot](teststueck/README.md).
+This experimental coupon is separate from the production housing cutting packages.

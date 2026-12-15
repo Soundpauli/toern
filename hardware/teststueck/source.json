@@ -1,0 +1,1120 @@
+{
+  "name": "TestSt\u00fcck",
+  "curves": [
+    {
+      "type": "Line3D",
+      "start": [
+        -286.9745128664672,
+        -118.16242035086454,
+        0.0
+      ],
+      "end": [
+        -286.9745128664672,
+        -98.16242005284133,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -286.9745128664672,
+        -98.16242005284133,
+        0.0
+      ],
+      "end": [
+        -283.7745128664672,
+        -98.16242005284133,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -283.7745128664672,
+        -98.16242005284133,
+        0.0
+      ],
+      "end": [
+        -283.7745128664672,
+        -78.16241975481813,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -283.7745128664672,
+        -78.16241975481813,
+        0.0
+      ],
+      "end": [
+        -286.9745130154788,
+        -78.16241975481813,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -286.9745130154788,
+        -78.16241975481813,
+        0.0
+      ],
+      "end": [
+        -286.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -286.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "end": [
+        -273.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -273.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "end": [
+        -273.9745130154788,
+        -61.36241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -273.9745130154788,
+        -61.36241945679491,
+        0.0
+      ],
+      "end": [
+        -263.9745130154788,
+        -61.36241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -263.9745130154788,
+        -61.36241945679491,
+        0.0
+      ],
+      "end": [
+        -263.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -263.9745130154788,
+        -58.16241945679491,
+        0.0
+      ],
+      "end": [
+        -253.97451256844397,
+        -58.16241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -286.9745128664672,
+        -118.16242035086454,
+        0.0
+      ],
+      "end": [
+        -273.9745128664672,
+        -118.16242035086454,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -273.9745128664672,
+        -118.16242035086454,
+        0.0
+      ],
+      "end": [
+        -273.9745128664672,
+        -114.96242035086453,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -273.9745128664672,
+        -114.96242035086453,
+        0.0
+      ],
+      "end": [
+        -263.9745127174556,
+        -114.96242035086452,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -263.9745127174556,
+        -114.96242035086452,
+        0.0
+      ],
+      "end": [
+        -263.9745127174556,
+        -118.16242035086452,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -263.9745127174556,
+        -118.16242035086452,
+        0.0
+      ],
+      "end": [
+        -253.97451256844397,
+        -118.16242035086452,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -253.97451256844397,
+        -118.16242035086452,
+        0.0
+      ],
+      "end": [
+        -253.97451256844397,
+        -58.16241945679491,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.6539025085164,
+        -94.99999791681766,
+        0.0
+      ],
+      "end": [
+        -300.6539025085164,
+        -114.99999791681766,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.6539025085164,
+        -114.99999791681766,
+        0.0
+      ],
+      "end": [
+        -297.4539025085164,
+        -114.99999791681766,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -297.4539025085164,
+        -114.99999791681766,
+        0.0
+      ],
+      "end": [
+        -297.4539025085164,
+        -134.99999791681768,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -297.4539025085164,
+        -134.99999791681768,
+        0.0
+      ],
+      "end": [
+        -300.6539025085164,
+        -134.99999791681768,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.6539025085164,
+        -134.99999791681768,
+        0.0
+      ],
+      "end": [
+        -300.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "end": [
+        -310.6539025085164,
+        -155.00000223517424,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.6539025085164,
+        -155.00000223517424,
+        0.0
+      ],
+      "end": [
+        -310.6539025085164,
+        -151.80000223517422,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.6539025085164,
+        -151.80000223517422,
+        0.0
+      ],
+      "end": [
+        -320.6539025085164,
+        -151.80000223517422,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.6539025085164,
+        -151.80000223517422,
+        0.0
+      ],
+      "end": [
+        -320.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "end": [
+        -330.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -330.6539025085164,
+        -155.00000223517418,
+        0.0
+      ],
+      "end": [
+        -330.6539025085164,
+        -95.00000134110451,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -330.6539025085164,
+        -95.00000134110451,
+        0.0
+      ],
+      "end": [
+        -320.6539025085164,
+        -95.00000134110451,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.6539025085164,
+        -95.00000134110451,
+        0.0
+      ],
+      "end": [
+        -320.6539025085164,
+        -98.19999791681767,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.6539025085164,
+        -98.19999791681767,
+        0.0
+      ],
+      "end": [
+        -310.6539025085164,
+        -98.19999791681767,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.6539025085164,
+        -98.19999791681767,
+        0.0
+      ],
+      "end": [
+        -310.6539025085164,
+        -94.99999791681766,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.6539025085164,
+        -94.99999791681766,
+        0.0
+      ],
+      "end": [
+        -300.6539025085164,
+        -94.99999791681766,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -330.0000049173832,
+        -90.0000011920929,
+        0.0
+      ],
+      "end": [
+        -320.0000047683716,
+        -90.0000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.0000047683716,
+        -90.0000011920929,
+        0.0
+      ],
+      "end": [
+        -320.0000047683716,
+        -93.2000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -320.0000047683716,
+        -93.2000011920929,
+        0.0
+      ],
+      "end": [
+        -310.00000461935997,
+        -93.2000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.00000461935997,
+        -93.2000011920929,
+        0.0
+      ],
+      "end": [
+        -310.00000461935997,
+        -90.0000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -310.00000461935997,
+        -90.0000011920929,
+        0.0
+      ],
+      "end": [
+        -300.00000447034836,
+        -90.0000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.00000447034836,
+        -90.0000011920929,
+        0.0
+      ],
+      "end": [
+        -300.00000447034836,
+        -80.00000104308128,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.00000447034836,
+        -80.00000104308128,
+        0.0
+      ],
+      "end": [
+        -296.80000447034837,
+        -80.00000104308128,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -296.80000447034837,
+        -80.00000104308128,
+        0.0
+      ],
+      "end": [
+        -296.80000447034837,
+        -70.00000089406967,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -296.80000447034837,
+        -70.00000089406967,
+        0.0
+      ],
+      "end": [
+        -300.00000447034836,
+        -70.00000089406967,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.00000447034836,
+        -70.00000089406967,
+        0.0
+      ],
+      "end": [
+        -300.00000447034836,
+        -60.00000074505806,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -300.00000447034836,
+        -60.00000074505806,
+        0.0
+      ],
+      "end": [
+        -330.0000049173832,
+        -90.0000011920929,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -260.7402064357856,
+        -127.89839713400983,
+        0.0
+      ],
+      "end": [
+        -270.7402064357856,
+        -127.89839713400983,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -290.73963729193207,
+        -157.69839726682503,
+        0.0
+      ],
+      "end": [
+        -260.7402064357856,
+        -127.89839713400983,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -280.7402064357856,
+        -124.69839713400984,
+        0.0
+      ],
+      "end": [
+        -280.7402064357856,
+        -127.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -293.93963729193206,
+        -147.69839726682508,
+        0.0
+      ],
+      "end": [
+        -290.73963729193207,
+        -147.698397266825,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -290.73963729193207,
+        -147.698397266825,
+        0.0
+      ],
+      "end": [
+        -290.73963729193207,
+        -157.69839726682503,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -290.7402064357856,
+        -127.69839713400984,
+        0.0
+      ],
+      "end": [
+        -290.7402064357856,
+        -137.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -270.7402064357856,
+        -127.89839713400983,
+        0.0
+      ],
+      "end": [
+        -270.7402064357856,
+        -124.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -270.7402064357856,
+        -124.69839713400984,
+        0.0
+      ],
+      "end": [
+        -280.7402064357856,
+        -124.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -293.94020643578557,
+        -137.69839713400984,
+        0.0
+      ],
+      "end": [
+        -293.93963729193206,
+        -147.69839726682508,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -290.7402064357856,
+        -137.69839713400984,
+        0.0
+      ],
+      "end": [
+        -293.94020643578557,
+        -137.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    },
+    {
+      "type": "Line3D",
+      "start": [
+        -280.7402064357856,
+        -127.69839713400984,
+        0.0
+      ],
+      "end": [
+        -290.7402064357856,
+        -127.69839713400984,
+        0.0
+      ],
+      "fixed": false,
+      "construction": false
+    }
+  ],
+  "texts": [],
+  "document": "toern_final_v3_v118",
+  "document_modified": true,
+  "dimensions": [
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchOffsetDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    },
+    {
+      "expression": null,
+      "value_mm": null,
+      "type": "adsk::fusion::SketchLinearDimension"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::VerticalConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::PerpendicularConstraint"
+    },
+    {
+      "type": "adsk::fusion::CollinearConstraint"
+    },
+    {
+      "type": "adsk::fusion::HorizontalConstraint"
+    },
+    {
+      "type": "adsk::fusion::VerticalConstraint"
+    },
+    {
+      "type": "adsk::fusion::EqualConstraint"
+    }
+  ],
+  "is_fully_constrained": false,
+  "profile_count": 4
+}
