@@ -4,4 +4,4 @@ Use `32_16.dxf` together with `COMMON.dxf`, or send `toern_32_16_default_laser.z
 
 Native source: [toern_default.f3d](toern_default.f3d).
 
-PJ392A M8 mounting holes: diameter 8.5 mm (legacy Fusion archive: 6.3 mm). The DXFs include this manufacturing correction; the archived F3D does not.
+PJ392A M8 mounting holes: diameter 8.5 mm. The native default F3D, source geometry and cutting DXFs all contain the same 8.5 mm holes.

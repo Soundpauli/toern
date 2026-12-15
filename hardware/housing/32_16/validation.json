@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "COMMON.dxf",
-      "sha256": "9da01baf0ba0028333d3c97d9095d43755dcface79eca0259ee8df595ea20ab1",
+      "sha256": "f5224024d67d452e44bd6ffb40c3a08414fd8e8509c5a751bc5c6273cfbc2741",
       "units": "mm",
       "scale": "1:1",
       "dxf_version": "R2010",
@@ -20,7 +20,7 @@
     },
     {
       "file": "32_16.dxf",
-      "sha256": "f6dc4ba8eace7e7f170dcbfec134107062786064b62f88a1c908422716ea244a",
+      "sha256": "1f83757c66c8ef133b7c0e95debddab07fe39f5ed10d82ba01357ef77a7a33ff",
       "units": "mm",
       "scale": "1:1",
       "dxf_version": "R2010",
@@ -35,7 +35,7 @@
     }
   ],
   "total_parts": 8,
-  "cuts_match_native_source": false,
+  "cuts_match_native_source": true,
   "cuts_match_corrected_source": true,
-  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm (legacy Fusion archive: 6.3 mm)."
+  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm."
 }

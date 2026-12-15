@@ -1,0 +1,79 @@
+{
+  "default": "32_16/toern_32_16_default_laser.zip",
+  "pj392a_mounting_diameter_mm": 8.5,
+  "default_native_source_matches_dxfs": true,
+  "files": {
+    "32_16/16_16/16_16.dxf": {
+      "bytes": 395411,
+      "sha256": "e3b63ecd36eb990f407c92a3cf37c0736bbda154f14a593ad0e8d9def6e91c9c"
+    },
+    "32_16/16_16/COMMON.dxf": {
+      "bytes": 224698,
+      "sha256": "f5224024d67d452e44bd6ffb40c3a08414fd8e8509c5a751bc5c6273cfbc2741"
+    },
+    "32_16/16_16/maritime/16_16.dxf": {
+      "bytes": 444394,
+      "sha256": "7ce1d7ffc8ec1830f5a74b5720b4a99636694b0febf8fa36d4db3c9ba7dc31e1"
+    },
+    "32_16/16_16/maritime/COMMON.dxf": {
+      "bytes": 375456,
+      "sha256": "30928699d6f9c5ae19d85a92d224535ad29d9d0727dae0b64968b3f18c730aaa"
+    },
+    "32_16/16_16/maritime/toern_16_16_maritime_laser.zip": {
+      "bytes": 156586,
+      "sha256": "a95bf26e5cb479579c89ea6d3eb5c0591009671e664a70a0511f2f50ceb2d4ab"
+    },
+    "32_16/16_16/toern_16_16_default_laser.zip": {
+      "bytes": 120870,
+      "sha256": "7f31ae5c94b18cb9e20fc398ef3e35b9632057b92597098417a54476e8cfd992"
+    },
+    "32_16/32_16.dxf": {
+      "bytes": 394670,
+      "sha256": "1f83757c66c8ef133b7c0e95debddab07fe39f5ed10d82ba01357ef77a7a33ff"
+    },
+    "32_16/COMMON.dxf": {
+      "bytes": 224698,
+      "sha256": "f5224024d67d452e44bd6ffb40c3a08414fd8e8509c5a751bc5c6273cfbc2741"
+    },
+    "32_16/maritime/32_16.dxf": {
+      "bytes": 443210,
+      "sha256": "45b62618e6ec2d791467fbe08af116fb2208a4180d0863d529ae495962d7c438"
+    },
+    "32_16/maritime/COMMON.dxf": {
+      "bytes": 375456,
+      "sha256": "30928699d6f9c5ae19d85a92d224535ad29d9d0727dae0b64968b3f18c730aaa"
+    },
+    "32_16/maritime/toern_32_16_maritime_laser.zip": {
+      "bytes": 158099,
+      "sha256": "fcfa382281d61005afb27c0df5d397b6b2c23232dab1f11c2a22e60a836a8236"
+    },
+    "32_16/production/TOERN_COMMON_32_16_750x500_4sets.dxf": {
+      "bytes": 2388648,
+      "sha256": "ad9afee28df9e3935983627f4a4e240ae6ecef5c6de2dd7ceee47bde085269fc"
+    },
+    "32_16/toern_32_16_default_laser.zip": {
+      "bytes": 122233,
+      "sha256": "3a7b18fc99a0cec1f6534fe2f408a5892782b0dbbf749f14409ffaeb45215f81"
+    },
+    "32_16/toern_default.f3d": {
+      "bytes": 4741548,
+      "sha256": "831f362dcfa8c7f16f7f8d06fab1196aa5e6e94ce31d987217fce0a7fe0b5605"
+    },
+    "modular/modular.dxf": {
+      "bytes": 283432,
+      "sha256": "d4b01d0eeca63b20a0bf8d3988bafaddfc18c033c47df2f1be0da2f22abc93a7"
+    },
+    "modular/modular_2parts.dxf": {
+      "bytes": 283190,
+      "sha256": "abb6159396954ce3d4442bfb392aaab4b3cedbbaed1499e217aeae8a086dbc98"
+    },
+    "modular/modular_front.dxf": {
+      "bytes": 16549,
+      "sha256": "6120b23b180c296b9aad16e1cf67eed51131817830bda81b464b1f5c3ddf30a7"
+    },
+    "modular/modular_laser_files.zip": {
+      "bytes": 216452,
+      "sha256": "2d5a3e7535c3db8f35c0a7ef73ac5a89906733d11750d0d16788a95328046161"
+    }
+  }
+}

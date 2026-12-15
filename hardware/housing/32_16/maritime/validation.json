@@ -37,5 +37,5 @@
   "total_parts": 8,
   "cuts_match_native_source": false,
   "cuts_match_corrected_source": true,
-  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm (legacy Fusion archive: 6.3 mm)."
+  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm."
 }

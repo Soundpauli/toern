@@ -57,7 +57,9 @@ def package(folder,size,variant,data):
  folder.mkdir(parents=True,exist_ok=True)
  sketches={s['name']:s for s in data['sketches']}
  checks=[audit(folder/'COMMON.dxf',sketches['COMMON'],3),audit(folder/(size+'.dxf'),sketches[size],5)]
- report={'size':size,'artwork':variant,'default':variant=='default' and size=='32_16','files':checks,'total_parts':8,'cuts_match_native_source':False,'cuts_match_corrected_source':True,'manufacturing_override':NOTE}
+ legacy=any(cut_curve(c) is not c for sk in sketches.values() for c in sk['curves'])
+ source_note='The supplied DXFs include this correction; the historical maritime F3D does not.' if legacy else 'The native default F3D, source geometry and cutting DXFs all contain the same 8.5 mm holes.'
+ report={'size':size,'artwork':variant,'default':variant=='default' and size=='32_16','files':checks,'total_parts':8,'cuts_match_native_source':not legacy,'cuts_match_corrected_source':True,'manufacturing_override':NOTE}
  (folder/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
  archive=DEFAULT/('toern_default.f3d' if variant=='default' else 'maritime/toern_maritime.f3d')
  relative=os.path.relpath(archive,folder)
@@ -68,7 +70,7 @@ Millimetres, 1:1, DXF R2010. SCHNITT = through cut; GRAVUR = engraving.
 All desktop lettering is vector geometry; no font installation is required.
 Use the shop's existing kerf compensation. No second offset is baked into the DXF.
 {NOTE}
-The supplied DXFs include this correction; the archived native F3D does not.
+{source_note}
 
 The three cable slits are 1.7 mm wide, 8 mm deep below the recessed edge, with 0.85 mm radius bottoms.
 
@@ -77,7 +79,7 @@ The default artwork uses menu / eye / REC / heart / fn. Maritime is retained sep
 layout.png is a preview; validation.json records the checked manufacturing files.
 '''
  (folder/'LASER_README.txt').write_text(instructions)
- (folder/'README.md').write_text(f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n\n{NOTE} The DXFs include this manufacturing correction; the archived F3D does not.\n')
+ (folder/'README.md').write_text(f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n\n{NOTE} {source_note}\n')
  name=f'toern_{size}_{variant}_laser.zip'
  with zipfile.ZipFile(folder/name,'w',zipfile.ZIP_DEFLATED) as z:
   for filename in [size+'.dxf','COMMON.dxf','LASER_README.txt','validation.json']:z.write(folder/filename,filename)
@@ -87,7 +89,7 @@ layout.png is a preview; validation.json records the checked manufacturing files
 def main():
  default=json.load(open(ROOT/'fusion_geometry.json'));maritime=json.load(open(DEFAULT/'maritime/source/fusion_geometry.json'))
  assert default['artwork_variant']=='default' and default['default_layout']=='32_16'
- assert {'COMMON','16_16','32_16','modular','modular_front','modular_clearances'}<=set(default['available_sketches'])
+ assert {'COMMON','16_16','32_16','modular','modular_front'}<=set(default['available_sketches'])
  results=[]
  for size,folder,variant,data in [('32_16',DEFAULT,'default',default),('16_16',DEFAULT/'16_16','default',default),('32_16',DEFAULT/'maritime','maritime',maritime),('16_16',DEFAULT/'16_16/maritime','maritime',maritime)]:results.append(package(folder,size,variant,data))
  assert (DEFAULT/'COMMON.dxf').read_bytes()==(DEFAULT/'16_16/COMMON.dxf').read_bytes()

@@ -25,10 +25,11 @@ PJ392A M8 panel sockets, matching the modular panel. The four-set production
 sheet includes the same correction. Hole centres, other cutouts and engraving
 are unchanged. Confirm fit with a coupon in the actual material.
 
-The native F3D archives and their exported geometry snapshots retain the older
-Ø6.3 mm holes. `exports/desktop_connector_clearance.py` applies the explicit
-manufacturing correction during DXF export, nesting and release validation;
-re-export through these scripts rather than cutting directly from the archive.
+The current default native F3D and its geometry snapshot also contain the
+Ø8.5 mm bores in both desktop sizes. The historical maritime F3D retains the
+older Ø6.3 mm holes; `exports/desktop_connector_clearance.py` upgrades those
+legacy circles during DXF export, nesting and release validation. Use the
+current cutting ZIPs or regenerate through the documented scripts.
 
 ## Native Fusion source
 

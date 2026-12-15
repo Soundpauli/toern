@@ -5,6 +5,7 @@ from shapely.geometry import Polygon,Point
 from shapely.ops import unary_union
 HERE=Path(__file__).resolve().parent;LEGACY=HERE.parent/'HoleOutlines'
 sys.path.insert(0,str(HERE.parent));import nest_plate as n
+from desktop_connector_clearance import cut_curve
 sys.path.insert(0,str(LEGACY));from curve_keys import curve_key as key
 sp=importlib.util.spec_from_file_location('housing',HERE.parents[3]/'tools/board-explorer/build-housing.py');m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m)
 sp=importlib.util.spec_from_file_location('top',LEGACY/'add-top-icons.py');top=importlib.util.module_from_spec(sp);sp.loader.exec_module(top)
@@ -14,7 +15,7 @@ assert b.get('artwork_variant')=='default'
 report={'artwork_variant':'default','cuts_and_cable_slits_preserved':True,'encoder_artwork':False,'touch_circles':True,'sketches':[]}
 for old,s in zip(a['sketches'],b['sketches']):
  assert old['name']==s['name']
- cuts=lambda z:collections.Counter(key(c) for c in z['curves'] if not c['fixed'] and not c['construction'])
+ cuts=lambda z:collections.Counter(key(cut_curve(c)) for c in z['curves'] if not c['fixed'] and not c['construction'])
  assert cuts(old)==cuts(s),'Cut geometry changed: '+s['name']
  p=next(x for x in plans['sketches'] if x['name']==s['name'])
  actual=collections.Counter(key(c) for c in s['curves'] if c['fixed'] and not c['construction'])
