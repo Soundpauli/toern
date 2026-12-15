@@ -17,7 +17,7 @@ der Maschine kompensiert.
 
 Die SVGs verwenden vier Koordinateneinheiten pro Millimeter. Eine Strecke
 von 120 mm entspricht 480 SVG-Einheiten. Die dargestellten Schnittlinien
-sind mindestens 2 mm breit. Für den Laserschnitt zählt jeweils ihre
+sind 1 mm breit. Für den Laserschnitt zählt jeweils ihre
 Pfadmitte.
 
 | Schnittdatei | Je Set | Verwendung |
