@@ -117,7 +117,10 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
   root.traverse(mesh=>{
    if(!mesh.geometry||mesh.userData.assemblyWire)return;
    for(let p=mesh;p&&p!==root;p=p.parent)if(p.userData.assemblyHarness)return;
-   mesh.geometry.computeBoundingBox();box.union(mesh.geometry.boundingBox.clone().applyMatrix4(transform.clone().multiply(mesh.matrixWorld)));
+   // Instanced pin rows extend far beyond the single pin geometry.
+   // Reserve every contact when packing, including the solder domes.
+   const geometry=mesh.isInstancedMesh?mesh:mesh.geometry;
+   geometry.computeBoundingBox();box.union(geometry.boundingBox.clone().applyMatrix4(transform.clone().multiply(mesh.matrixWorld)));
   });
   return box;
  }
@@ -195,7 +198,8 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
    const variants=floorUnits.map(u=>{
     if(u===touchBundle)return [u.variant];
     const center=u.box.getCenter(new THREE.Vector3()),flat=new THREE.Matrix4();
-    if(!u.root.matrixAutoUpdate){
+    if(u.root.userData.teensyHeader)flat.makeRotationX(Math.PI/2);
+    else if(!u.root.matrixAutoUpdate){
      const normal=new THREE.Vector3(0,0,1).transformDirection(u.world);
      flat.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(normal,new THREE.Vector3(0,1,0)));
     }else if(u.root.scale.x===1000&&u.world.elements[5]<0)flat.makeRotationX(Math.PI);

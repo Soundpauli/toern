@@ -1,5 +1,5 @@
 import { separateTeensy } from './teensy-assembly.js?v=teensy-jst-20261215-final';
-import { createAssemblyViews } from './assembly-views.js?v=teensy-jst-20261215';
+import { createAssemblyViews } from './assembly-views.js?v=header-floor-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';

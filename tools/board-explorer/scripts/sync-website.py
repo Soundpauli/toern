@@ -38,8 +38,8 @@ html = re.sub(r' <header>.*?</header>\n', '', html)
 html = html.replace('<link rel="stylesheet" href="brand.css?v=model-download-20261215">',
                     '<link rel="stylesheet" href="brand.css?v=model-download-20261215">\n <link rel="stylesheet" href="embed.css?v=sidebar-top-align-20261209">')
 html = html.replace('scroll to zoom', 'Ctrl/⌘ + scroll to zoom')
-html = html.replace(' <script type="module" src="app.js?v=teensy-jst-20261215-final"></script>',
-                    ' <script type="module" src="app.js?v=teensy-jst-20261215-final"></script>\n <script src="embed.js?v=branding-strip-center-20261209" defer></script>')
+html = html.replace(' <script type="module" src="app.js?v=header-floor-20261215-final"></script>',
+                    ' <script type="module" src="app.js?v=header-floor-20261215-final"></script>\n <script src="embed.js?v=branding-strip-center-20261209" defer></script>')
 html = html.replace('use the component list for keyboard selection.',
                     'use the component selector for keyboard selection.')
 
