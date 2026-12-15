@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three/three.module.js';
 // The browser resolves "three" with an import map; use the same vendored module.
 const moduleUrl=new URL('../assembly-views.js',import.meta.url);
 const source=(await readFile(moduleUrl,'utf8')).replace("'three'",JSON.stringify(new URL('../vendor/three/three.module.js',import.meta.url).href));
-const {createAssemblyViews}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const {createAssemblyViews,packFootprints}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 const scene=new THREE.Scene(),board=new THREE.Group(),panel=new THREE.Group();
 const material=new THREE.MeshBasicMaterial();
 board.add(new THREE.Mesh(new THREE.BoxGeometry(100,2,70),material));
@@ -54,3 +54,39 @@ plug.matrixWorld.elements.forEach((n,j)=>assert.ok(Math.abs(n-originalPlug.eleme
 assert.equal(wire.geometry,originalWire,'Original cable routing restored');
 assert.ok(boxes.get('part').equals(originalBox),'Selection bounds restored');
 console.log('Assembly views: floor placement, flat panels, non-overlap, preserved cable lengths, unplugged connectors, cable direction, selection bounds and repeated restoration passed.');
+
+
+// Unequal panels, long strips and small hardware: rotation must reduce waste
+// while maintaining clearance, including when small parts fill cable-side voids.
+const sizes=[[150,80],[130,55],[20,110],[20,110],[35,25],[35,25],[10,10],[10,10],[10,10],[60,20]];
+const variants=sizes.map(([width,depth])=>[false,true].map(rotated=>({rotated,rectangles:[{x:0,z:0,width:rotated?depth:width,depth:rotated?width:depth}]})));
+const packed=packFootprints(variants);
+assert.ok(packed.some(p=>p.variant.rotated),'Quarter-turn rotations used to reduce waste');
+assert.deepEqual(packFootprints(variants),packed,'Packing is deterministic');
+const rectangles=packed.flatMap((p,index)=>p.variant.rectangles.map(r=>({...r,x:r.x+p.x,z:r.z+p.z,index})));
+for(const a of rectangles)for(const b of rectangles){
+ if(a.index>=b.index)continue;
+ const separation=Math.max(b.x-a.x-a.width,a.x-b.x-b.width,b.z-a.z-a.depth,a.z-b.z-b.depth);
+ assert.ok(separation>=6-1e-8,'Parts retain at least 6 mm clearance');
+}
+const packedArea=(Math.max(...rectangles.map(r=>r.x+r.width))-Math.min(...rectangles.map(r=>r.x)))*(Math.max(...rectangles.map(r=>r.z+r.depth))-Math.min(...rectangles.map(r=>r.z)));
+assert.ok(packedArea<38000,'Mixed-size parts occupy a compact envelope');
+const tailed=[{rectangles:[{x:0,z:0,width:100,depth:30},{x:0,z:30,width:8,depth:100}]}];
+const square=[{rectangles:[{x:0,z:0,width:75,depth:75}]}];
+const nested=packFootprints([tailed,square]);
+const body=nested[0],small=nested[1];
+assert.ok(small.x>body.x+8&&small.x+75<=body.x+100&&small.z>=body.z+30&&small.z+75<=body.z+130,'Small part nests beside a cable tail');
+assert.deepEqual(packFootprints([]),[]);
+
+const levelScene=new THREE.Scene();
+const levelRoots=Array.from({length:16},(_,i)=>{
+ const root=new THREE.Mesh(new THREE.BoxGeometry(30+i,4,22),material);
+ root.position.set((i%4)*35,i*2,Math.floor(i/4)*30);levelScene.add(root);return root;
+});
+const levelViews=createAssemblyViews({scene:levelScene,roots:levelRoots,objects:new Map(),boxes:new Map(),floorY:0});
+levelViews.set('exploded');
+const levelBoxes=levelRoots.map(root=>new THREE.Box3().setFromObject(root));
+assert.equal(new Set(levelBoxes.map(box=>box.min.y)).size,4,'Many parts share four exploded levels');
+assert.ok(Math.max(...levelBoxes.map(box=>box.max.y))<160,'Exploded stack stays short');
+for(const [i,a] of levelBoxes.entries())for(const b of levelBoxes.slice(i+1))assert.ok(!a.intersectsBox(b),'Exploded parts do not overlap');
+console.log(`Compact packing: ${Math.round(packedArea)} mm², 90° rotations, cable-side nesting, clearances and four shared exploded levels passed.`);

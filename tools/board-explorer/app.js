@@ -1,4 +1,4 @@
-import { createAssemblyViews } from './assembly-views.js?v=loose-cables-20261215';
+import { createAssemblyViews } from './assembly-views.js?v=compact-nesting-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
