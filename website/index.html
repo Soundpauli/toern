@@ -33,7 +33,7 @@
     <!-- GSAP -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <link rel="stylesheet" href="styles.css?v=20261209-preview-layout">
+    <link rel="stylesheet" href="styles.css?v=20261215-hardware-details">
     <link rel="stylesheet" href="/board-explorer/section.css?v=20261209-preview-layout">
 
 <style>
@@ -714,7 +714,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/pcb.png" alt="Custom PCB" loading="eager">
+                                <img src="assets/img/hardware-pcb.webp" alt="Current TŒRN carrier PCB with assembled components" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">BRAIN + HEART</span>
@@ -741,6 +741,46 @@
                                 <p class="spec-component-desc">The current firmware runs the Teensy 4.1 ARM Cortex-M7 at 816 MHz. It handles the audio engine, sequencing, MIDI and controls, with floating-point and DSP support.</p>
                                 <a class="spec-component-link" href="https://www.pjrc.com/store/teensy41.html" target="_blank" rel="noopener noreferrer">PJRC Teensy 4.1 →</a>
                                 <span class="spec-component-price">ca. €45</span>
+                                <span class="spec-component-price"><span class="highlight">INCLUDED</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="spec-row" role="button" tabindex="0" aria-expanded="false" aria-label="TEENSY SOCKETS – expand for component details">
+                    <div class="spec-row-head">
+                        <span class="spec-label">TEENSY SOCKETS</span>
+                        <span class="spec-val">4× 1×12 low-profile sockets</span>
+                        <span class="spec-extra">2.54 MM · J28–J31</span>
+                    </div>
+                    <div class="spec-row-detail">
+                        <div class="spec-row-detail-inner">
+                            <div class="spec-row-images">
+                                <img src="assets/img/hardware-sockets.webp" alt="Four low-profile 1×12 female sockets for the Teensy" width="1000" height="720" loading="eager">
+                            </div>
+                            <div class="spec-component-info">
+                                <span class="spec-extra-inline">2.54 MM · J28–J31</span>
+                                <p class="spec-component-desc">Four 12-position female sockets support the two Teensy pin rows on the carrier. Each row mates with two sockets. The build uses 3M 929870-01-12-RA at J28–J31.</p>
+                                <a class="spec-component-link" href="https://inside.toern.live/?arrangement=side-by-side#J28" target="_blank" rel="noopener noreferrer">Inspect the sockets in 3D →</a>
+                                <span class="spec-component-price"><span class="highlight">INCLUDED</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="spec-row" role="button" tabindex="0" aria-expanded="false" aria-label="TEENSY HEADERS – expand for component details">
+                    <div class="spec-row-head">
+                        <span class="spec-label">TEENSY HEADERS</span>
+                        <span class="spec-val">2× 1×24 male headers</span>
+                        <span class="spec-extra">2.54 MM · 48 CONTACTS</span>
+                    </div>
+                    <div class="spec-row-detail">
+                        <div class="spec-row-detail-inner">
+                            <div class="spec-row-images">
+                                <img src="assets/img/hardware-headers.webp" alt="Two 24-position male header strips for Teensy 4.1" width="1000" height="720" loading="eager">
+                            </div>
+                            <div class="spec-component-info">
+                                <span class="spec-extra-inline">2.54 MM · 48 CONTACTS</span>
+                                <p class="spec-component-desc">Two 24-position male headers are soldered along the Teensy 4.1 edges. Their 2.54 mm pitch matches the four low-profile carrier sockets, so the module can be removed for servicing.</p>
+                                <a class="spec-component-link" href="https://inside.toern.live/?arrangement=side-by-side#U6.HEADER1" target="_blank" rel="noopener noreferrer">Inspect the headers in 3D →</a>
                                 <span class="spec-component-price"><span class="highlight">INCLUDED</span></span>
                             </div>
                         </div>
@@ -776,7 +816,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/ledmatrix.jpg" alt="RGB LED matrix" loading="eager">
+                                <img src="assets/img/hardware-matrix.webp" alt="32×16 RGB LED matrix from the current TŒRN model" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">512 RGB LEDS</span>
@@ -794,7 +834,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/image-coming-soon.jpg" alt="6.35mm audio jack" loading="eager">
+                                <img src="assets/img/hardware-audio.webp" alt="6.35 mm stereo line input and output jacks" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">6.35mm TRS</span>
@@ -813,7 +853,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/image-coming-soon.jpg" alt="TRS MIDI connectors" loading="eager">
+                                <img src="assets/img/hardware-midi.webp" alt="3.5 mm TRS MIDI input and output jacks" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">TYPE A - CLOCK / NOTES / BOTH</span>
@@ -832,7 +872,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/housing.jpg" alt="Acrylic housing" loading="eager">
+                                <img src="assets/img/hardware-housing.webp" alt="Current laser-cut acrylic TŒRN housing" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">LASER CUT SMOKE BLACK</span>
@@ -852,7 +892,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/encoder.webp" alt="RGB push encoder" loading="eager">
+                                <img src="assets/img/hardware-encoder.webp" alt="DuPPa I²C Encoder V2.1 board with RGB rotary-push encoder" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">I2C</span>
@@ -911,7 +951,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/image-coming-soon.jpg" alt="Headphone output" loading="eager">
+                                <img src="assets/img/hardware-headphones.webp" alt="6.35 mm headphone output jack" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">6.35mm JACK</span>
@@ -930,7 +970,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/image-coming-soon.jpg" alt="USB-C port" loading="eager">
+                                <img src="assets/img/hardware-usb.webp" alt="USB-C device and USB host PCB connectors" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">POWER & DATA</span>
@@ -948,6 +988,7 @@
                     </div>
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
+                            <div class="spec-row-images"><img src="assets/img/hardware-speaker.webp" alt="Enclosed 8 Ω speaker from the TŒRN assembly" width="1000" height="720" loading="eager"><img src="assets/img/hardware-amplifier.webp" alt="PAM8403 speaker amplifier package" width="1000" height="720" loading="eager"></div>
                             <div class="spec-component-info">
                                 <p class="spec-component-desc">The carrier includes a PAM8403 speaker amplifier. For a DIY build, solder a suitable 4 or 8 Ω speaker to a JST-PH 2.00 mm 2-pin mating lead and connect it to J10. Both leads are amplifier outputs; neither connects to ground. Switch the speaker on or off in VOL → SPKR.</p>
                             </div>
@@ -962,6 +1003,7 @@
                     </div>
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
+                            <div class="spec-row-images"><img src="assets/img/hardware-power.webp" alt="Single-cell LiPo battery with JST-PH connection" width="1000" height="720" loading="eager"></div>
                             <div class="spec-component-info">
                                 <p class="spec-component-desc">Power TŒRN over USB-C or add a compatible single-cell LiPo for portable use. The carrier includes a BQ24075 charging circuit and power switch. Purchase the battery separately and check its connector polarity and enclosure fit before connecting it.</p>
                             </div>
@@ -977,7 +1019,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/image-coming-soon.jpg" alt="Capacitive touch buttons" loading="eager">
+                                <img src="assets/img/hardware-touch.webp" alt="Five capacitive touch studs with solder lugs" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">CAPACITIVE</span>
@@ -996,7 +1038,7 @@
                     <div class="spec-row-detail">
                         <div class="spec-row-detail-inner">
                             <div class="spec-row-images">
-                                <img src="assets/img/jst.jpg" alt="JST connectors" loading="eager">
+                                <img src="assets/img/hardware-connectors.webp" alt="JST-PH headers and mating housings in 2-, 3- and 5-pin versions" width="1000" height="720" loading="eager">
                             </div>
                             <div class="spec-component-info">
                                 <span class="spec-extra-inline">NO SOLDERING</span>
@@ -1027,7 +1069,10 @@
                     </div>
                 </details>
                 <details id="pcb-offer" class="pcb-offer">
-                    <summary>Don’t want to fabricate the PCB yourself? Buy a pre-assembled circuit board (PCB only) here</summary>
+                    <summary>
+                        <span class="pcb-offer-question">Don’t want to fabricate the PCB yourself?</span>
+                        <span class="pcb-offer-action">Buy a pre-assembled circuit board <small>(PCB only)</small></span>
+                    </summary>
                     <div class="buy-box build-pcb-buy">
                         <div class="buy-price" id="pcb-price">99€</div>
                         <div class="buy-price-note">Pre-assembled circuit board (PCB only). No Teensy, encoders, panel or case. Price includes EU VAT · plus shipping.</div>
@@ -1477,13 +1522,13 @@
                         <a href="https://haic-award.de/" target="_blank" rel="noopener noreferrer">
                             <img src="assets/img/haic-award-2026-realities-gold.png" alt="HAIC Award 2026 Gold, category Realities" width="1800" height="1800">
                         </a>
-                        <p>toern won Gold in the category Realities at the <a href="https://haic-award.de/" target="_blank" rel="noopener noreferrer">HAIC Award</a>.</p>
+                        <p>TŒRN won Gold in the category Realities at the <a href="https://haic-award.de/" target="_blank" rel="noopener noreferrer">HAIC Award</a>.</p>
                     </article>
                     <article class="sponsor">
                         <a href="https://fez-berlin.de/veranstaltungen2026/minibooth" target="_blank" rel="noopener noreferrer">
                             <img src="assets/img/minibooth.jpeg" alt="MiniBooth Berlin 2026" width="560" height="315">
                         </a>
-                        <p><a href="https://fez-berlin.de/veranstaltungen2026/minibooth" target="_blank" rel="noopener noreferrer">MiniBooth Berlin 2026</a> is where toern was first presented to the public.</p>
+                        <p><a href="https://fez-berlin.de/veranstaltungen2026/minibooth" target="_blank" rel="noopener noreferrer">MiniBooth Berlin 2026</a> is where TŒRN was first presented to the public.</p>
                     </article>
                 </div>
             </div>
@@ -1542,7 +1587,7 @@
                         <p>If you use the withdrawal function (<a href="/widerruf.html#funktion">Vertrag widerrufen</a>), we store your name, email address, the order reference and the text of the withdrawal so we can confirm receipt and process the withdrawal. That record is kept for the statutory retention period, then deleted. You do not need an account, and you do not have to give a reason.</p>
 
                         <h5>Website</h5>
-                        <p>Otherwise, the Catoern.live website does not process, collect, transmit or share personal information. There are no third party services embedded and there is no user tracking. It doesn't even use cookies.</p>
+                        <p>Otherwise, the TŒRN website does not process, collect, transmit or share personal information. There are no third party services embedded and there is no user tracking. It doesn't even use cookies.</p>
                     </div>
                 </div>
             </div>
@@ -2135,17 +2180,31 @@
             function toggle() {
                 var open = row.classList.toggle("is-expanded");
                 row.setAttribute("aria-expanded", open);
+                var detail = row.querySelector(".spec-row-detail");
+                detail.style.maxHeight = open ? detail.scrollHeight + "px" : "0px";
             }
+            row.querySelectorAll("img").forEach(function (image) {
+                image.addEventListener("load", function () {
+                    if (row.classList.contains("is-expanded")) row.querySelector(".spec-row-detail").style.maxHeight = row.querySelector(".spec-row-detail").scrollHeight + "px";
+                });
+            });
             row.addEventListener("click", function (e) {
                 if (e.target.closest("a")) return;
                 e.preventDefault();
                 toggle();
             });
             row.addEventListener("keydown", function (e) {
+                if (e.target.closest("a")) return;
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     toggle();
                 }
+            });
+        });
+
+        window.addEventListener("resize", function () {
+            document.querySelectorAll(".spec-row.is-expanded .spec-row-detail").forEach(function (detail) {
+                detail.style.maxHeight = detail.scrollHeight + "px";
             });
         });
 

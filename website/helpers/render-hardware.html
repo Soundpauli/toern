@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Render hardware images</title>
+<script type="importmap">{"imports":{"three":"../board-explorer/vendor/three/three.module.js","three/addons/":"../board-explorer/vendor/three/examples/jsm/"}}</script>
+<style>body{font:16px system-ui;margin:24px}button{padding:10px 20px}canvas{display:block;width:700px;max-width:100%;margin-top:20px}pre{white-space:pre-wrap}</style>
+<h1>Hardware detail images</h1>
+<button id="render">Render current model</button><pre id="status" role="status">Ready.</pre>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const button=document.querySelector('#render'),status=document.querySelector('#status');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.setSize(1000,720);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe7e7e4);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.65;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8992a1,1.05));
+for(const [color,intensity,position] of [[0xffffff,2,[3,5,4]],[0xdbe7ff,.5,[-4,2,1]],[0xffffff,.8,[1,3,-4]]]){const light=new THREE.DirectionalLight(color,intensity);light.position.set(...position);if(position[0]===3){light.castShadow=true;light.shadow.mapSize.set(2048,2048);Object.assign(light.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.1,far:20});light.shadow.normalBias=.005;light.shadow.bias=-.0001;}scene.add(light);}
+const camera=new THREE.PerspectiveCamera(32,1000/720,.01,100);
+const selectedName=node=>node.userData.exportName||node.name;
+const configurations=[
+ {name:'pcb',board:true},
+ {name:'sockets',refs:['J28','J29','J30','J31'],grid:2},
+ {name:'headers',refs:['U6.HEADER1','U6.HEADER2'],grid:1},
+ {name:'matrix',refs:['MATRIX'],solidOnly:true},
+ {name:'audio',refs:['J5','J6'],grid:2},
+ {name:'midi',refs:['J3','J17'],grid:2},
+ {name:'housing',refs:['32_16_1','COMMON_1','32_16_2','32_16_5','32_16_4','32_16_3','COMMON_3','COMMON_2']},
+ {name:'encoder',refs:['ENC1']},
+ {name:'headphones',refs:['J1']},
+ {name:'usb',refs:['J4','J33'],grid:2},
+ {name:'speaker',refs:['CES-402414-28-L200 enclosure']},
+ {name:'amplifier',refs:['U13']},
+ {name:'power',refs:['BAT1']},
+ {name:'touch',refs:['TOUCH1','TOUCH2','TOUCH3','TOUCH4','TOUCH5'],grid:3,faceUp:true},
+ {name:'connectors',refs:['J16','J9','J13'],plugs:['J16','J9','J13'],grid:3,faceUp:true},
+];
+button.onclick=async()=>{
+ button.disabled=true;
+ try{
+  status.textContent='Loading complete desktop model…';
+  const gltf=await new GLTFLoader().loadAsync('/__hardware/desktop.glb');gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(node=>{const index=gltf.parser.associations.get(node)?.nodes;if(index!==undefined)node.userData.exportName=gltf.parser.json.nodes[index].name;});
+  const assembly=gltf.scene.children[0];
+  const byName=ref=>{let match;gltf.scene.traverse(node=>{if(!match&&selectedName(node)===ref)match=node;});if(!match)throw Error(`Missing component ${ref}`);return match;};
+  for(const config of configurations){
+   status.textContent=`Rendering ${config.name}…`;
+   const group=new THREE.Group();group.name=config.name;
+   const originals=config.board?[assembly.children[0]]:config.refs.map(byName);
+   for(const ref of config.plugs||[]){let plug;gltf.scene.traverse(node=>{if(node.userData.jstPlug?.ref===ref)plug=node;});if(!plug)throw Error(`Missing plug ${ref}`);originals.push(plug);}
+   for(const original of originals){
+    const copy=original.clone(true);original.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);
+    if(config.solidOnly){for(const node of [...copy.children])if(node.userData.assemblyHarness)node.removeFromParent();}
+    if(config.faceUp)copy.quaternion.identity();
+    copy.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+    if(config.name==='headers'){
+     copy.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(copy),center=box.getCenter(new THREE.Vector3());
+     const holder=new THREE.Group();holder.add(copy);
+     const spacer=new THREE.Mesh(new THREE.BoxGeometry(box.max.x-box.min.x+.0019,.00254,.00254),new THREE.MeshStandardMaterial({color:0x17191c,roughness:.65}));
+     spacer.position.set(center.x,box.max.y-.0023-.00127,center.z);spacer.castShadow=true;holder.add(spacer);group.add(holder);
+    }else group.add(copy);
+   }
+   group.updateMatrixWorld(true);
+   if(config.grid){
+    const items=group.children.map(node=>({node,box:new THREE.Box3().setFromObject(node)}));
+    const cellX=Math.max(...items.map(p=>p.box.max.x-p.box.min.x))*1.28;
+    const cellZ=Math.max(...items.map(p=>p.box.max.z-p.box.min.z),cellX*.24)*1.5;
+    items.forEach(({node,box},index)=>{const center=box.getCenter(new THREE.Vector3());node.position.sub(center).add(new THREE.Vector3((index%config.grid)*cellX,-(box.min.y-center.y),Math.floor(index/config.grid)*cellZ));});
+   }
+   group.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(group),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+   const scale=2/Math.max(size.x,size.y,size.z);group.scale.multiplyScalar(scale);group.position.copy(center).multiplyScalar(-scale);scene.add(group);group.updateMatrixWorld(true);
+   const box=new THREE.Box3().setFromObject(group),target=box.getCenter(new THREE.Vector3());
+   const direction=new THREE.Vector3(.65,1.15,1.25).normalize(),right=new THREE.Vector3().crossVectors(camera.up,direction).normalize(),up=new THREE.Vector3().crossVectors(direction,right).normalize(),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+   let distance=1;
+   for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const p=new THREE.Vector3(x,y,z).sub(target);distance=Math.max(distance,p.dot(direction)+Math.abs(p.dot(right))/(tan*camera.aspect),p.dot(direction)+Math.abs(p.dot(up))/tan);}
+   camera.position.copy(target).addScaledVector(direction,distance*1.12);camera.lookAt(target);
+   const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.ShadowMaterial({opacity:.18}));floor.rotation.x=-Math.PI/2;floor.position.y=box.min.y-.006;floor.receiveShadow=true;scene.add(floor);
+   renderer.render(scene,camera);
+   const blob=await new Promise(resolve=>renderer.domElement.toBlob(resolve,'image/webp',.94));
+   const response=await fetch(`/__hardware/${config.name}`,{method:'POST',body:blob});if(!response.ok)throw Error(await response.text());
+   scene.remove(group,floor);floor.geometry.dispose();floor.material.dispose();
+  }
+  status.textContent='Complete: 15 hardware images rendered from the current model.';
+ }catch(error){status.textContent=`Failed: ${error.message}`;button.disabled=false;}
+};
+</script>

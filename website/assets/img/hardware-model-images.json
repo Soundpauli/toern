@@ -1,0 +1,77 @@
+{
+  "hardware-pcb.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "36ccba105eee5d9be61a9e59e1aa322884a28bd6ddc72efd6787e03d67646633"
+  },
+  "hardware-sockets.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "c1356c3ff6618c71c54bf4eb7539d6b791d0c0ed30dc5bc2a54e9d9105c4f6a2"
+  },
+  "hardware-headers.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "f4a2b01e8159ddb31c81a2638e5e1732c44a6051865707a875b792b4c7964c0b"
+  },
+  "hardware-matrix.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "b23a860b4da9a8063f504574819e3d910f8d5f3d36472f3a1ea7bd09f84e572e"
+  },
+  "hardware-audio.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "6e803e8c538bb0f140b273c11957503bc689063c04c983d071547ceaecc308d5"
+  },
+  "hardware-midi.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "4b4d219d1525c31122b5242c15b56c9b18874482ce5cab41b1ac1b8439ce76b6"
+  },
+  "hardware-housing.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "00a5f46cb7681ab9c7b12564e7fa98c086f57806a5fc3fa31d31a4e03f87cac0"
+  },
+  "hardware-encoder.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "ae2b7c4e590e7fab5249945292a8ad25acf28dc1a274cc7b0ca758e2143f85fd"
+  },
+  "hardware-headphones.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "b146ed83297242538e712b06ac1cd85cae5a543c0a3e0827c89fc81fab862f9b"
+  },
+  "hardware-usb.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "5a39d9e41b877e2df4bf1ad0551bf6d5c43e55914c11a19d4472b7e66b85140a"
+  },
+  "hardware-speaker.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "7d082128596a15abec1cda25a58c2efdcfd59b0e459806b6e992598d01369587"
+  },
+  "hardware-amplifier.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "655b12c5fa0c3903498006bd716e085bb16e7e868d3e5b780c0238177211b66a"
+  },
+  "hardware-power.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "a59ffdffbe96c91563e675b6d465598c1aa61d88c09217efebd4036ea8867a30"
+  },
+  "hardware-touch.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "234ebfcb5d2e64ade679b939469ecb97d4e7e22cf20f449cd8129b99393cb7ae"
+  },
+  "hardware-connectors.webp": {
+    "assembly": "desktop",
+    "assembly_sha256": "a7896b5f424c565f67f956de7d040b69f2024476e7dc113332f2232d8e6b50f7",
+    "image_sha256": "c402db27e3bba601f391dddf2114eacfcbd1b7673c6e6c58de7dacb9d8f9e832"
+  }
+}
