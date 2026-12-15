@@ -63,9 +63,13 @@ def package(folder,size,variant,data):
  (folder/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
  archive=DEFAULT/('toern_default.f3d' if variant=='default' else 'maritime/toern_maritime.f3d')
  relative=os.path.relpath(archive,folder)
+ single_set = variant=='default' and size=='32_16'
+ single_files = ['production/TOERN_32_16_1set'+suffix for suffix in ['.dxf','.json','.png']] if single_set else []
+ sheet_note = ('For one complete 32x16 housing on one sheet, use production/TOERN_32_16_1set.dxf.\nOrder 345 x 244 x 3 mm cast acrylic (PMMA), matte surface.\nThis layout has 4 mm between parts and 4 mm edge margins.\nAlternatively cut 32_16.dxf plus COMMON.dxf. Do not cut both alternatives.\n') if single_set else ''
+ pair_note = 'The two individual DXFs are an alternative to the single-sheet layout.' if single_set else 'Cut one copy of '+size+'.dxf and one copy of COMMON.dxf for one complete enclosure (8 parts).'
  instructions=f'''TOERN {size} — {variant} artwork
 
-Cut one copy of {size}.dxf and one copy of COMMON.dxf for one complete enclosure (8 parts).
+{sheet_note}{pair_note}
 Millimetres, 1:1, DXF R2010. SCHNITT = through cut; GRAVUR = engraving.
 All desktop lettering is vector geometry; no font installation is required.
 Use the shop's existing kerf compensation. No second offset is baked into the DXF.
@@ -79,10 +83,10 @@ The default artwork uses menu / eye / REC / heart / fn. Maritime is retained sep
 layout.png is a preview; validation.json records the checked manufacturing files.
 '''
  (folder/'LASER_README.txt').write_text(instructions)
- (folder/'README.md').write_text(f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n\n{NOTE} {source_note}\n')
+ (folder/'README.md').write_text((f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n\n{NOTE} {source_note}\n\n{sheet_note}').rstrip()+'\n')
  name=f'toern_{size}_{variant}_laser.zip'
  with zipfile.ZipFile(folder/name,'w',zipfile.ZIP_DEFLATED) as z:
-  for filename in [size+'.dxf','COMMON.dxf','LASER_README.txt','validation.json']:z.write(folder/filename,filename)
+  for filename in [size+'.dxf','COMMON.dxf','LASER_README.txt','validation.json',*single_files]:z.write(folder/filename,filename)
  with zipfile.ZipFile(folder/name) as z:assert z.testzip() is None
  preview(folder,size,f'TOERN {size} · {variant} artwork')
  return dict(report,path=str(folder.relative_to(HOUSING)),bundle=name)

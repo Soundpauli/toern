@@ -31,6 +31,17 @@ older Ø6.3 mm holes; `exports/desktop_connector_clearance.py` upgrades those
 legacy circles during DXF export, nesting and release validation. Use the
 current cutting ZIPs or regenerate through the documented scripts.
 
+## Material sheet for one 32×16 desktop
+
+The ready-to-cut [single-set layout](32_16/production/TOERN_32_16_1set.dxf)
+fits all eight parts on **345 × 244 mm** of **3 mm cast acrylic (PMMA)**,
+with 4 mm between parts and 4 mm edge margins. Material source:
+[Polyvantis PLEXIGLAS LED Black & White 9H04 SC](https://www.polyvantis-shop.com/de/produkte/plexiglas/plexiglas-led/pl9h04-sc-3-00.html).
+The layout and preview are included in the standard 32×16 ZIP; use that complete
+layout or the two original sheets, not both. The size calculation applies only
+to the 32×16 desktop. Packing uses rectangular envelopes with 90° rotations;
+[parameters and validation](32_16/production/TOERN_32_16_1set.json) record the result.
+
 ## Native Fusion source
 
 - [toern_default.f3d](32_16/toern_default.f3d) is the current local source archive. It contains COMMON, both desktop sizes, the modular sketches and reference assembly.

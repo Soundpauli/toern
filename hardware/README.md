@@ -2,8 +2,17 @@
 
 For the standard **32×16 desktop**, start with
 [housing/32_16/toern_32_16_default_laser.zip](housing/32_16/toern_32_16_default_laser.zip).
-It contains the two DXFs needed for one complete eight-part enclosure:
-`32_16.dxf` and `COMMON.dxf`, plus cutting instructions and validation.
+It contains a complete single-sheet layout for **345 × 244 × 3 mm** cast acrylic,
+plus the individual `32_16.dxf` and `COMMON.dxf` sheets, instructions and validation.
+Use either `production/TOERN_32_16_1set.dxf` or the two individual DXFs; do not
+cut both alternatives. The single-sheet layout includes all eight parts,
+with 4 mm spacing and 4 mm margins.
+
+Material: [PLEXIGLAS LED Black & White 9H04 SC, 3 mm, matte cast PMMA](https://www.polyvantis-shop.com/de/produkte/plexiglas/plexiglas-led/pl9h04-sc-3-00.html).
+Sheet area for one standard 32×16 housing: **0.08418 m²**. The optimization uses
+rectangular part envelopes and 90° rotations; it does not interlock the contours.
+See the [layout preview](housing/32_16/production/TOERN_32_16_1set.png) and
+[packing parameters](housing/32_16/production/TOERN_32_16_1set.json).
 
 | Build | Ready-to-use cutting package |
 |---|---|

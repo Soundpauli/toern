@@ -30,6 +30,15 @@ def main():
             assert z.testzip() is None
             for name in [size+'.dxf','COMMON.dxf','LASER_README.txt','validation.json']:assert z.read(name)==(folder/name).read_bytes()
         files.add(archive)
+    single=HOUSING/'32_16/production/TOERN_32_16_1set'
+    dxf(single.with_suffix('.dxf'),4)
+    plan=json.loads(single.with_suffix('.json').read_text())
+    assert plan['part_count']==8 and plan['actual_min_part_clearance_mm']>=3.998 and plan['actual_min_edge_margin_mm']>=3.998
+    assert hashlib.sha256(single.with_suffix('.dxf').read_bytes()).hexdigest()==plan['dxf_sha256']
+    for path,digest in plan['sourceFiles'].items():assert hashlib.sha256((HOUSING.parents[1]/path).read_bytes()).hexdigest()==digest
+    files.update([single.with_suffix('.json'),single.with_suffix('.png')])
+    with zipfile.ZipFile(HOUSING/'32_16/toern_32_16_default_laser.zip') as archive:
+        for suffix in ['.dxf','.json','.png']:assert archive.read('production/TOERN_32_16_1set'+suffix)==single.with_suffix(suffix).read_bytes()
     modular=HOUSING/'modular'
     for name,bores in [('modular.dxf',6),('modular_front.dxf',0),('modular_2parts.dxf',6)]:dxf(modular/name,bores)
     archive=modular/'modular_laser_files.zip'

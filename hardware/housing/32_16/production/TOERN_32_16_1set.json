@@ -1,0 +1,86 @@
+{
+  "status": "OPTIMAL",
+  "width_mm": 345,
+  "height_mm": 244,
+  "area_mm2": 84180,
+  "area_lower_bound_mm2": 84180.0,
+  "gap_mm": 4,
+  "margin_mm": 4,
+  "parts": [
+    {
+      "name": "COMMON_1",
+      "width_mm": 71.999,
+      "height_mm": 166.0,
+      "x_mm": 4.0,
+      "y_mm": 39.0,
+      "rotation_deg": 90
+    },
+    {
+      "name": "COMMON_2",
+      "width_mm": 166.0,
+      "height_mm": 16.1,
+      "x_mm": 4.0,
+      "y_mm": 115.0,
+      "rotation_deg": 0
+    },
+    {
+      "name": "COMMON_3",
+      "width_mm": 160.001,
+      "height_mm": 13.92,
+      "x_mm": 4.0,
+      "y_mm": 223.3,
+      "rotation_deg": 0
+    },
+    {
+      "name": "32_16_1",
+      "width_mm": 166.0,
+      "height_mm": 166.0,
+      "x_mm": 174.0,
+      "y_mm": 4.0,
+      "rotation_deg": 0
+    },
+    {
+      "name": "32_16_2",
+      "width_mm": 84.198,
+      "height_mm": 166.0,
+      "x_mm": 4.0,
+      "y_mm": 135.1,
+      "rotation_deg": 90
+    },
+    {
+      "name": "32_16_3",
+      "width_mm": 166.4,
+      "height_mm": 31.0,
+      "x_mm": 174.0,
+      "y_mm": 209.0,
+      "rotation_deg": 0
+    },
+    {
+      "name": "32_16_4",
+      "width_mm": 166.0,
+      "height_mm": 31.0,
+      "x_mm": 174.0,
+      "y_mm": 174.0,
+      "rotation_deg": 0
+    },
+    {
+      "name": "32_16_5",
+      "width_mm": 166.0,
+      "height_mm": 31.0,
+      "x_mm": 4.0,
+      "y_mm": 4.0,
+      "rotation_deg": 0
+    }
+  ],
+  "optimization_model": "Rectangular part envelopes rounded up to 0.1 mm, 90 degree rotation, whole-mm stock sizes; not interlocking polygon nesting.",
+  "sheet_thickness_mm": 3,
+  "part_count": 8,
+  "actual_min_part_clearance_mm": 3.9999999999999716,
+  "actual_min_edge_margin_mm": 4.0,
+  "dxf_audit_errors": 0,
+  "sourceFiles": {
+    "hardware/housing/32_16/COMMON.dxf": "f5224024d67d452e44bd6ffb40c3a08414fd8e8509c5a751bc5c6273cfbc2741",
+    "hardware/housing/32_16/32_16.dxf": "1f83757c66c8ef133b7c0e95debddab07fe39f5ed10d82ba01357ef77a7a33ff"
+  },
+  "dxf_sha256": "25bb0299b8332370086a8889784661548e810bbc4e284509538258efda4266f5"
+}

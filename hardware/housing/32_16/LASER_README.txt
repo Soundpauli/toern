@@ -1,6 +1,10 @@
 TOERN 32_16 — default artwork
 
-Cut one copy of 32_16.dxf and one copy of COMMON.dxf for one complete enclosure (8 parts).
+For one complete 32x16 housing on one sheet, use production/TOERN_32_16_1set.dxf.
+Order 345 x 244 x 3 mm cast acrylic (PMMA), matte surface.
+This layout has 4 mm between parts and 4 mm edge margins.
+Alternatively cut 32_16.dxf plus COMMON.dxf. Do not cut both alternatives.
+The two individual DXFs are an alternative to the single-sheet layout.
 Millimetres, 1:1, DXF R2010. SCHNITT = through cut; GRAVUR = engraving.
 All desktop lettering is vector geometry; no font installation is required.
 Use the shop's existing kerf compensation. No second offset is baked into the DXF.

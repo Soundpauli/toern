@@ -47,13 +47,25 @@
       "bytes": 158099,
       "sha256": "fcfa382281d61005afb27c0df5d397b6b2c23232dab1f11c2a22e60a836a8236"
     },
+    "32_16/production/TOERN_32_16_1set.dxf": {
+      "bytes": 606851,
+      "sha256": "25bb0299b8332370086a8889784661548e810bbc4e284509538258efda4266f5"
+    },
+    "32_16/production/TOERN_32_16_1set.json": {
+      "bytes": 2038,
+      "sha256": "0d3c714b02a1d84e8b18dd84e7ec1f8417aef97ae6e0f8023bf9362516f7b656"
+    },
+    "32_16/production/TOERN_32_16_1set.png": {
+      "bytes": 126198,
+      "sha256": "b4cfd5d4fcda5be0bb08bb0552f5c8fe9ae138117fffd498d032b6f334c7b42e"
+    },
     "32_16/production/TOERN_COMMON_32_16_750x500_4sets.dxf": {
       "bytes": 2388648,
       "sha256": "ad9afee28df9e3935983627f4a4e240ae6ecef5c6de2dd7ceee47bde085269fc"
     },
     "32_16/toern_32_16_default_laser.zip": {
-      "bytes": 122233,
-      "sha256": "3a7b18fc99a0cec1f6534fe2f408a5892782b0dbbf749f14409ffaeb45215f81"
+      "bytes": 359157,
+      "sha256": "197028874a3d3958244257857fad696969a6a87dcd7317834229bc56836ecc6a"
     },
     "32_16/toern_default.f3d": {
       "bytes": 4741548,
