@@ -1,3 +1,5 @@
+import { fitJstHarness, leadCurve } from './jst-harness.js';
+import { bindJstHarnesses } from './jst-ph.js';
 import * as THREE from 'three';
 
 // Raster nesting fills the space beside thin cable tails as well as ordinary
@@ -101,11 +103,12 @@ export function explodeFromCentre(units){
 // original matrices and geometries so returning to Assembled is lossless.
 export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
  scene.updateMatrixWorld(true);
+ bindJstHarnesses(roots);
  const wires=[];
  for(const root of roots)root.traverse(mesh=>{
   if(mesh.userData.assemblyWire){
    const geometry=mesh.geometry,path=geometry.parameters.path;
-   wires.push({mesh,geometry,start:path.getPoint(0).applyMatrix4(mesh.matrixWorld),end:path.getPoint(1).applyMatrix4(mesh.matrixWorld)});
+   wires.push({mesh,geometry,connector:mesh.jstConnector,start:path.getPoint(0).applyMatrix4(mesh.matrixWorld),end:path.getPoint(1).applyMatrix4(mesh.matrixWorld)});
   }
  });
  function solidBox(root,transform=new THREE.Matrix4()){
@@ -143,17 +146,20 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
   if(!node.parent?.userData.assemblyHarness||node.userData.assemblyWire)return;
   const box=new THREE.Box3().setFromObject(node);if(box.isEmpty())return;
   const center=box.getCenter(new THREE.Vector3());
-  const candidates=wires.filter(w=>w.harness===node.parent&&(!node.userData.attachmentRef||w.mesh.userData.attachmentRef===node.userData.attachmentRef));
+  const candidates=wires.filter(w=>(node.userData.jstPlug?w.connector===node:w.harness===node.parent)&&(!node.userData.attachmentRef||w.mesh.userData.attachmentRef===node.userData.attachmentRef));
   const wire=candidates.reduce((best,w)=>Math.min(w.start.distanceTo(center),w.end.distanceTo(center))<Math.min(best.start.distanceTo(center),best.end.distanceTo(center))?w:best,candidates[0]);
   if(!wire)return;
   fittings.push({node,box,world:node.matrixWorld.clone(),wire,attached:wire.attachment.distanceTo(center)<wire.free.distanceTo(center)});
  });
+ const connectorFamilies=new Map();
+ for(const w of wires)if(w.connector){if(!connectorFamilies.has(w.connector))connectorFamilies.set(w.connector,[]);connectorFamilies.get(w.connector).push(w);}
+ const connectorFittings=new Map(fittings.filter(f=>f.node.userData.jstPlug).map(f=>[f.node,f]));
  // The five touch electrodes and their single J13 plug form one floor item.
  const touchWires=wires.filter(w=>w.mesh.userData.harnessRef==='J13');
  let touchBundle=null;
  if(touchWires.length===5&&new Set(touchWires.map(w=>w.unit)).size===5){
   const freeCenter=touchWires.reduce((p,w)=>p.add(w.free),new THREE.Vector3()).multiplyScalar(1/5);
-  const connector=new THREE.Matrix4().makeTranslation(0,6,0).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2)).multiply(new THREE.Matrix4().makeTranslation(...freeCenter.clone().negate().toArray()));
+  const connector=new THREE.Matrix4().makeTranslation(0,6,0).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2)).multiply(new THREE.Matrix4().makeTranslation(...freeCenter.clone().negate().toArray()));
   const members=new Map(),bounds=new THREE.Box3(),rectangles=[];
   touchWires.sort((a,b)=>a.mesh.userData.attachmentRef.localeCompare(b.mesh.userData.attachmentRef));
   for(const [index,w] of touchWires.entries()){
@@ -197,24 +203,33 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
      const rotation=new THREE.Matrix4().makeRotationY(turn*Math.PI/2).multiply(flat);
      const around=new THREE.Matrix4().makeTranslation(...center.toArray()).multiply(rotation).multiply(new THREE.Matrix4().makeTranslation(...center.clone().negate().toArray()));
      const bounds=solidBox(u.root,around).translate(center.clone().negate());
+     const canonical=new THREE.Matrix4().makeTranslation(0,-bounds.min.y,0).multiply(rotation).multiply(new THREE.Matrix4().makeTranslation(...center.clone().negate().toArray()));
+     const connectors=new Map();
+     for(const [connector,family] of connectorFamilies){
+      if(!family.every(w=>w.unit===u))continue;
+      const fitting=connectorFittings.get(connector);if(!fitting)continue;
+      connectors.set(connector,fitJstHarness(family,family.map(w=>w.attachment.clone().applyMatrix4(canonical)),fitting.world,fitting.box,0));
+     }
      const rectangles=[{x:bounds.min.x,z:bounds.min.z,width:bounds.max.x-bounds.min.x,depth:bounds.max.z-bounds.min.z}];
      for(const w of wires.filter(w=>w.unit===u)){
-      const attachment=w.attachment.clone().applyMatrix4(around).sub(center);
-      // All tails still point down the sheet, independent of part rotation.
-      rectangles.push({x:attachment.x-4,z:attachment.z-3,width:8,depth:w.length+13});
+      const attachment=w.attachment.clone().applyMatrix4(canonical);
+      const end=connectors.has(w.connector)?w.free.clone().applyMatrix4(connectors.get(w.connector)):attachment.clone().add(new THREE.Vector3(0,0,w.length));
+      const curve=leadCurve(attachment,end,w.length);
+      const envelope=new THREE.Box3().setFromPoints(curve.getPoints(24)).expandByScalar(4);
+      rectangles.push({x:envelope.min.x,z:envelope.min.z,width:envelope.max.x-envelope.min.x,depth:envelope.max.z-envelope.min.z});
      }
      for(const f of fittings.filter(f=>f.wire.unit===u)){
-      let transform=around;
-      if(!f.attached){
-       const end=f.wire.attachment.clone().applyMatrix4(around).add(new THREE.Vector3(0,0,f.wire.length));
+      let transform=connectors.get(f.node)||canonical;
+      if(!f.attached&&!connectors.has(f.node)){
+       const end=f.wire.attachment.clone().applyMatrix4(canonical).add(new THREE.Vector3(0,0,f.wire.length));
        transform=new THREE.Matrix4().makeTranslation(...end.toArray())
         .multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(f.wire.freeDirection,new THREE.Vector3(0,0,1))))
         .multiply(new THREE.Matrix4().makeTranslation(...f.wire.free.clone().negate().toArray()));
       }
-      const plug=f.box.clone().applyMatrix4(transform).translate(center.clone().negate());
+      const plug=f.box.clone().applyMatrix4(transform);
       rectangles.push({x:plug.min.x,z:plug.min.z,width:plug.max.x-plug.min.x,depth:plug.max.z-plug.min.z});
      }
-     return {rotation,bounds,rectangles};
+     return {rotation,bounds,rectangles,connectors};
     });
    });
    const packed=packFootprints(variants);
@@ -240,22 +255,39 @@ export function createAssemblyViews({scene,roots,objects,boxes,floorY}){
    u.root.matrix.decompose(u.root.position,u.root.quaternion,u.root.scale);
   }
   scene.updateMatrixWorld(true);
+  const connectorTransforms=new Map();
+  if(next==='side-by-side'){
+   for(const [u,p] of placements){
+    const translation=new THREE.Matrix4().makeTranslation(p.x,floorY,p.z);
+    if(u===touchBundle){for(const w of touchWires)if(w.connector)connectorTransforms.set(w.connector,translation.clone().multiply(touchBundle.connector));}
+    else for(const [connector,delta] of p.variant.connectors)connectorTransforms.set(connector,translation.clone().multiply(delta));
+   }
+  }else if(next==='exploded'){
+   for(const [connector,family] of connectorFamilies){
+    if(!family.every(w=>w.unit===family[0].unit))continue;
+    const fitting=connectorFittings.get(connector);if(!fitting)continue;
+    connectorTransforms.set(connector,fitJstHarness(family,family.map(w=>w.attachment.clone().applyMatrix4(w.unit.delta)),fitting.world,fitting.box,null,true));
+   }
+  }
   const direction=next==='side-by-side'?new THREE.Vector3(0,0,1):new THREE.Vector3(0,-1,0);
   for(const w of wires){
    if(w.mesh.geometry!==w.geometry)w.mesh.geometry.dispose();
    if(next==='assembled'){w.mesh.geometry=w.geometry;continue;}
    const start=w.attachment.clone().applyMatrix4(w.unit.delta),end=start.clone().addScaledVector(direction,w.length);
    const touch=next==='side-by-side'&&touchBundle&&touchWires.includes(w);
-   if(touch){const p=placements.get(touchBundle);w.freeTransform=new THREE.Matrix4().makeTranslation(p.x,floorY,p.z).multiply(touchBundle.connector);end.copy(w.free).applyMatrix4(w.freeTransform);}
+   if(connectorTransforms.has(w.connector)){w.freeTransform=connectorTransforms.get(w.connector);end.copy(w.free).applyMatrix4(w.freeTransform);}
+   else if(touch){const p=placements.get(touchBundle);w.freeTransform=new THREE.Matrix4().makeTranslation(p.x,floorY,p.z).multiply(touchBundle.connector);end.copy(w.free).applyMatrix4(w.freeTransform);}
    else w.freeTransform=new THREE.Matrix4().makeTranslation(...end.toArray())
     .multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(w.freeDirection,direction)))
     .multiply(new THREE.Matrix4().makeTranslation(...w.free.clone().negate().toArray()));
    const inverse=w.mesh.matrixWorld.clone().invert();
    const {radius,radialSegments}=w.geometry.parameters;
-   w.mesh.geometry=new THREE.TubeGeometry(new THREE.LineCurve3(start.applyMatrix4(inverse),end.applyMatrix4(inverse)),1,radius,radialSegments,false);
+   const curve=leadCurve(start,end,w.length);
+   const localCurve=curve.isLineCurve3?new THREE.LineCurve3(start.clone().applyMatrix4(inverse),end.clone().applyMatrix4(inverse)):new THREE.CatmullRomCurve3(curve.getPoints(64).map(p=>p.applyMatrix4(inverse)));
+   w.mesh.geometry=new THREE.TubeGeometry(localCurve,64,radius,radialSegments,false);
   }
   for(const f of fittings){
-   const delta=next==='assembled'?new THREE.Matrix4():f.attached?f.wire.unit.delta:f.wire.freeTransform;
+   const delta=next==='assembled'?new THREE.Matrix4():connectorTransforms.get(f.node)||(f.attached?f.wire.unit.delta:f.wire.freeTransform);
    f.node.matrix.copy(f.node.parent.matrixWorld.clone().invert().multiply(delta).multiply(f.world));
    f.node.matrix.decompose(f.node.position,f.node.quaternion,f.node.scale);
   }

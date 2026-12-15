@@ -160,3 +160,24 @@ the viewer; the local builder writes one ZIP after receiving all three assemblie
 Run `python3 tools/board-explorer/scripts/check-model-pack.py` to verify its
 integrity, source hashes and required component geometry. Standalone deployment
 runs this check and rejects an outdated pack. Sync the website copy afterward.
+
+
+Teensy inspection separates U6, its two 24-pin male rows, and all four existing
+low-profile 1×12 sockets J28–J31 into independent units. **Teensy headers &
+sockets** controls the six mating hardware parts separately from the module.
+The original assembled positions and solder domes remain unchanged.
+
+The PHR cable housings in `jst-ph.js` follow the manufacturer’s
+[PH drawing, page 3](https://jst.es/wp-content/uploads/2025/06/ph-connector.pdf):
+2 mm pitch, 6.85 mm housing height, 4.5 mm depth, and widths 5.8 / 7.8 / 9.8 /
+11.8 mm for 2 / 3 / 4 / 5 circuits. These are original viewer geometry based on
+the published dimensions, with wire-entry bores, contacts and retention details.
+Every populated lead terminates at a specific housing port; each plug moves as
+one rigid part. Main cable runs stay straight; short service bends beside a
+shared plug retain unequal lead lengths without separating the terminals.
+
+Side-by-side uses a fitted 4096 px PCF shadow map with 0.025 mm normal bias for
+thin leads. The receiver follows the laid-out model envelope; the assembly-wide
+fake AO is omitted. Oak uses its actual table surface to avoid a doubled shadow.
+Modular uses a fixed floor light rig during this arrangement so cached shadows
+stay aligned while orbiting.

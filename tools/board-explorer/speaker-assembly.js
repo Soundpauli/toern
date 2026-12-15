@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=radial-harness-20261215';
+import { makeJstPlug } from './housing-assembly.js?v=teensy-jst-20261215';
 
 const DATASHEET='https://www.sameskydevices.com/product/resource/ces-402414-28-l200.pdf';
 export const SPEAKER_SIZE={width:40.5,depth:24.9,height:16.3};
@@ -109,7 +109,7 @@ function speakerLeads(points,endpoints){
   }
   const geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(route),240,.26,8,false);
   const material=new THREE.MeshStandardMaterial({color,roughness:.62,metalness:0});
-  const wire=new THREE.Mesh(geometry,material);wire.userData.assemblyWire=true;wire.userData.attachmentRef='SPK1';wire.name=index===0?'Red: J10 pin 1 (ROUT+)':'Black: J10 pin 2 (ROUT−)';
+  const wire=new THREE.Mesh(geometry,material);wire.userData.assemblyWire=true;wire.userData.attachmentRef='SPK1';wire.userData.attachmentEnd='start';wire.name=index===0?'Red: J10 pin 1 (ROUT+)':'Black: J10 pin 2 (ROUT−)';
   group.add(wire);
  }
  return group;
@@ -134,7 +134,7 @@ export function addSpeakerAssembly({scene,origin,byRef,objects,boxes,pickMeshes,
   p(46,12,74),midpoint,
  ];
  const leads=speakerLeads(route,terminals);group.add(leads);
- const plug=makeJstPlug(2,p(midpoint.x+origin.x,5.1,midpoint.z+origin.z),Math.PI/2);
+ const plug=makeJstPlug(2,p(midpoint.x+origin.x,5.1,midpoint.z+origin.z),Math.PI/2,'J10');
  plug.name='SPEAKER JST-PH plug (J10)';leads.add(plug);
  scene.add(group);
  group.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.ref='SPK1';pickMeshes.push(mesh);}});

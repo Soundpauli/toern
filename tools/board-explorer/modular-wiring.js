@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeJstPlug } from './housing-assembly.js?v=radial-harness-20261215';
+import { makeJstPlug } from './housing-assembly.js?v=teensy-jst-20261215';
 
 // Viewer-only harnesses. Coordinates and nets come from the current PCB data.
 // Local +Y is the panel front; the PCB component face points towards -Y.
@@ -14,7 +14,7 @@ export function addModularWiring({data,byRef,boxes,boardPoint,position,register,
  function wire(group,points,color,radius=.4,from,to){
   const curve=new THREE.CatmullRomCurve3(points.map(vec),false,'centripetal');
   if(!insulation.has(color))insulation.set(color,new THREE.MeshStandardMaterial({color,roughness:.76,metalness:0}));
-  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,Math.ceil(curve.getLength()/2)),radius,8,false),insulation.get(color));mesh.userData.assemblyWire=true;mesh.userData.attachmentRef=group.userData.attachmentRef;mesh.userData.attachmentEnd=group.userData.attachmentRef==='MATRIX'?'end':'start';group.add(mesh);
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,Math.ceil(curve.getLength()/2)),radius,8,false),insulation.get(color));mesh.userData.assemblyWire=true;const endpoint=/^(J\d+)\.(\d+)$/.exec(to)||/^(J\d+)\.(\d+)$/.exec(from);if(endpoint){mesh.userData.connectorRef=endpoint[1];mesh.userData.connectorPin=Number(endpoint[2]);}mesh.userData.attachmentRef=group.userData.attachmentRef;mesh.userData.attachmentEnd=group.userData.attachmentRef==='MATRIX'?'end':'start';group.add(mesh);
   bead(group,vec(points[0]));
   routes.push({from,to,color,radius,length_mm:Math.round(curve.getLength()),points:points.map(p=>vec(p).toArray())});
  }
@@ -30,16 +30,16 @@ export function addModularWiring({data,byRef,boxes,boardPoint,position,register,
   if(plugs.has(ref))return plugs.get(ref);
   const part=byRef.get(ref);if(!part)throw new Error(`Missing cable destination ${ref}`);
   const pads=part.pads.filter(p=>/^\d+$/.test(p.number)).sort((a,b)=>+a.number-+b.number);
-  const center=boardPoint({x:(pads[0].x+pads.at(-1).x)/2,z:(pads[0].z+pads.at(-1).z)/2},ref==='J24'?8.5:7.2);
+  const center=boardPoint({x:(pads[0].x+pads.at(-1).x)/2,z:(pads[0].z+pads.at(-1).z)/2},ref==='J24'?8.5:5.1);
   const first=boardPoint(pads[0],0),last=boardPoint(pads.at(-1),0),axis=last.clone().sub(first);
   const angle=Math.atan2(-axis.z,axis.x);
   let plug;
   if(ref==='J24'){
    plug=new THREE.Mesh(new THREE.BoxGeometry(5*2.54+.8,3.2,2.7),plugBlack);plug.position.copy(center);plug.rotation.y=angle;
    for(const pad of pads){const pin=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,3,8),tin);pin.position.copy(boardPoint(pad,5.5));group.add(pin);}
-  }else plug=makeJstPlug(pads.length,center,angle);
+  }else{plug=makeJstPlug(pads.length,center,angle,ref);plug.rotateX(Math.PI);}
   group.add(plug);
-  const ends=new Map(pads.map(p=>[p.number,boardPoint(p,ref==='J24'?10.1:9.5)]));plugs.set(ref,ends);return ends;
+  const ends=new Map(pads.map(p=>[p.number,boardPoint(p,ref==='J24'?10.1:9.6)]));plugs.set(ref,ends);return ends;
  }
  function padEnd(ref,pin){const pad=byRef.get(ref)?.pads.find(p=>p.number===String(pin));if(!pad)throw new Error(`${ref}.${pin} absent`);return boardPoint(pad,-.04);}
  function lug(jack,contact){

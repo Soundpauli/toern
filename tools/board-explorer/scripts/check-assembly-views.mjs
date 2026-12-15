@@ -3,9 +3,13 @@ import { readFile } from 'node:fs/promises';
 import * as THREE from '../vendor/three/three.module.js';
 
 // The browser resolves "three" with an import map; use the same vendored module.
-const moduleUrl=new URL('../assembly-views.js',import.meta.url);
-const source=(await readFile(moduleUrl,'utf8')).replace("'three'",JSON.stringify(new URL('../vendor/three/three.module.js',import.meta.url).href));
+const threeUrl=new URL('../vendor/three/three.module.js',import.meta.url).href;
+const moduleData=async name=>`data:text/javascript;base64,${Buffer.from((await readFile(new URL(`../${name}`,import.meta.url),'utf8')).replace("'three'",JSON.stringify(threeUrl))).toString('base64')}`;
+const jstUrl=await moduleData('jst-ph.js'),harnessUrl=await moduleData('jst-harness.js');
+const source=(await readFile(new URL('../assembly-views.js',import.meta.url),'utf8')).replace("'three'",JSON.stringify(threeUrl)).replace("'./jst-ph.js'",JSON.stringify(jstUrl)).replace("'./jst-harness.js'",JSON.stringify(harnessUrl));
 const {createAssemblyViews,packFootprints}=await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const {makeJstPlug}=await import(jstUrl);
+
 const scene=new THREE.Scene(),board=new THREE.Group(),panel=new THREE.Group();
 const material=new THREE.MeshBasicMaterial();
 board.add(new THREE.Mesh(new THREE.BoxGeometry(100,2,70),material));
@@ -133,3 +137,54 @@ for(const arrangement of ['side-by-side','exploded','side-by-side']){
 touchViews.set('assembled');
 touchLeads.forEach(w=>assert.equal(w.lead.geometry,w.geometry,'Shared harness routing restores exactly'));
 console.log('Centre-out explosion keeps original sides; five touch leads stay attached to their own buttons and one shared JST.');
+
+// Manufacturer PHR dimensions and physical wire-entry ports.
+for(const pins of [2,3,4,5]){
+ const plug=makeJstPlug(pins,new THREE.Vector3(),0,`J${pins}`);
+ assert.equal(plug.userData.jstPlug.width,2*(pins-1)+3.8);
+ assert.equal(plug.userData.jstPlug.height,6.85);
+ assert.equal(plug.userData.jstPlug.depth,4.5);
+ const ports=plug.userData.jstPlug.ports.map(p=>new THREE.Vector3(...p));
+ ports.slice(1).forEach((port,i)=>assert.equal(port.distanceTo(ports[i]),2,'JST 2.0 mm port pitch'));
+}
+const jstScene=new THREE.Scene(),jstObjects=new Map(),jstBoxes=new Map(),jstRoots=[],jstWires=[];
+const cases=[['PJ3','J27',2],['PJ4','J25',2],['BAT1','J16',2],['SPK1','J10',2],['MATRIX','J9',3]];
+for(const [index,[ref,connectorRef,pins]] of cases.entries()){
+ const body=new THREE.Group();body.position.set(index*35,12,index*7);body.add(new THREE.Mesh(new THREE.BoxGeometry(15,8,12),material));jstScene.add(body);body.updateMatrixWorld(true);
+ jstObjects.set(ref,body);jstBoxes.set(ref,new THREE.Box3().setFromObject(body));jstRoots.push(body);
+ const harness=new THREE.Group();harness.userData.assemblyHarness=true;jstScene.add(harness);jstRoots.push(harness);
+ const plug=makeJstPlug(pins,new THREE.Vector3(index*12,5.1,70),index%2*Math.PI/2,connectorRef);harness.add(plug);plug.updateWorldMatrix(true,true);
+ for(let pin=0;pin<pins;pin++){
+  const free=new THREE.Vector3(...plug.userData.jstPlug.ports[pin]).applyMatrix4(plug.matrixWorld);
+  const attachment=new THREE.Vector3(pin*2-1,-1+pin,2).applyMatrix4(body.matrixWorld);
+  const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([free,free.clone().add(new THREE.Vector3(3,10,-10)),attachment.clone().add(new THREE.Vector3(-3,12,8)),attachment]),48,.4,8),material);
+  Object.assign(line.userData,{assemblyWire:true,attachmentRef:ref,attachmentEnd:'end',connectorRef,connectorPin:pin+1});harness.add(line);jstWires.push({line,plug,body,attachment,pin});
+ }
+}
+const jstViews=createAssemblyViews({scene:jstScene,roots:jstRoots,objects:jstObjects,boxes:jstBoxes,floorY:0});
+for(const w of jstWires)w.length=w.line.geometry.parameters.path.getLength();
+for(const arrangement of ['side-by-side','exploded','side-by-side','assembled']){
+ jstViews.set(arrangement);
+ for(const w of jstWires){
+  const curve=w.line.geometry.parameters.path,point=curve.getPoint(0).applyMatrix4(w.line.matrixWorld),end=curve.getPoint(1).applyMatrix4(w.line.matrixWorld);
+  const port=new THREE.Vector3(...w.plug.userData.jstPlug.ports[w.pin]).applyMatrix4(w.plug.matrixWorld);
+  assert.ok((arrangement==='assembled'?end:point).distanceTo(jstViews.transformPoint(w.attachment.clone(),w.body))<1e-6,'Lead solder end follows its own component');
+  assert.ok((arrangement==='assembled'?point:end).distanceTo(port)<1e-5,`${w.line.userData.attachmentRef} lead enters the actual JST wire port`);
+  assert.ok(Math.abs(curve.getLength()-w.length)<.2,'JST-connected leads retain their cable lengths');
+ }
+}
+console.log('JST PHR-2/3/4/5 geometry, rigid port connections for PJ3/PJ4/battery/speaker/matrix and cable lengths passed.');
+
+const {separateTeensy}=await import(await moduleData('teensy-assembly.js'));
+const ts=new THREE.Scene(),carrier=new THREE.Group(),module=new THREE.Group();ts.add(carrier);carrier.position.set(30,4,-12);carrier.rotation.x=Math.PI;
+module.name='U6';module.position.set(10,8,7);module.add(new THREE.Mesh(new THREE.BoxGeometry(60,2,18),material));carrier.add(module);
+for(let row=0;row<2;row++){const header=new THREE.Group();header.userData.teensyHeader=true;header.add(new THREE.Mesh(new THREE.BoxGeometry(60,8,.64),material));header.position.z=row?-7.62:7.62;module.add(header);}
+const to=new Map([['U6',module]]),tb=new Map(),tp=[],tr=new Map(),pick=[];
+for(let i=0;i<4;i++){const ref=`J${28+i}`,socket=new THREE.Mesh(new THREE.BoxGeometry(30,4,2.54),material);socket.position.set(i%2*30,2,Math.floor(i/2)*15.24);carrier.add(socket);to.set(ref,socket);}
+ts.updateMatrixWorld(true);
+const before=new Map([...to].map(([ref,node])=>[ref,node.matrixWorld.clone()]));
+const separated=separateTeensy({scene:ts,objects:to,boxes:tb,pickMeshes:pick,parts:tp,byRef:tr});
+assert.equal(separated.roots.length,7,'Teensy, two male rows, and four female sockets are independent units');assert.equal(separated.hardware.length,6);
+for(const [ref,matrix] of before){assert.equal(to.get(ref).parent,ts);matrix.elements.forEach((value,i)=>assert.ok(Math.abs(value-to.get(ref).matrixWorld.elements[i])<1e-8,'Assembled Teensy/socket placement is unchanged'));}
+assert.ok(to.has('U6.HEADER1')&&to.has('U6.HEADER2'));
+console.log('Independent Teensy, two header rows and all four 1×12 sockets preserve their assembled transforms.');

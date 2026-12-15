@@ -1,16 +1,17 @@
-import { createAssemblyViews } from './assembly-views.js?v=radial-harness-20261215';
+import { separateTeensy } from './teensy-assembly.js?v=teensy-jst-20261215-final';
+import { createAssemblyViews } from './assembly-views.js?v=teensy-jst-20261215';
 import { addDeskScene, deskScenes } from './desk-scene.js?v=branding-strip-center-20261209';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=branding-strip-center-20261209';
-import { addHousingAssembly } from './housing-assembly.js?v=radial-harness-20261215';
+import { addHousingAssembly } from './housing-assembly.js?v=teensy-jst-20261215';
 import { createLightRenderer } from './led-lighting.js';
-import { addSpeakerAssembly } from './speaker-assembly.js?v=loose-cables-20261215';
-import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=branding-strip-center-20261209';
+import { addSpeakerAssembly } from './speaker-assembly.js?v=teensy-jst-20261215';
+import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=teensy-jst-20261215';
 import { applyMinimalPcb } from './minimal-pcb.js?v=branding-strip-center-20261209';
-import { addModularAssembly } from './modular-assembly.js?v=loose-cables-20261215';
+import { addModularAssembly } from './modular-assembly.js?v=teensy-jst-20261215';
 
 const $ = (id) => document.getElementById(id);
 $('dimensions-toggle').closest('label').hidden=false;
@@ -153,7 +154,7 @@ scene.add(rimLight.target);
 
 const _lightForward = new THREE.Vector3(), _lightRight = new THREE.Vector3(), _lightUp = new THREE.Vector3();
 function updateCameraLights(){
- if(modular){
+ if(modular&&assemblyViews?.mode!=='side-by-side'){
   _lightForward.subVectors(camera.position,controls.target).normalize();
   _lightRight.set(1,0,0).applyQuaternion(camera.quaternion);
   _lightUp.set(0,1,0).applyQuaternion(camera.quaternion);
@@ -179,7 +180,7 @@ if(!allowedSettings.some(p=>p.id===deskPreset))deskPreset='blue';
 $('desk-scene').replaceChildren(...allowedSettings.map(p=>{const option=document.createElement('option');option.value=p.id;option.textContent=p.name;return option;}));
 $('desk-scene').value=deskPreset;
 $('desk-scene').onchange=e=>{
- deskPreset=e.target.value;deskSetting?.setPreset(deskPreset);
+ deskPreset=e.target.value;deskSetting?.setPreset(deskPreset);updateInspectionShadows();
  try{localStorage.setItem(modular?'toern-modular-background-v2':'toern-desk-setting-v2',deskPreset);}catch{}
 };
 function buildStudioFloor(bounds){
@@ -217,7 +218,7 @@ function buildStudioFloor(bounds){
  aoPlane.position.set(center.x, y + 0.04, center.z);
  g.add(aoPlane);
  scene.add(g);
- studioFloorGroup = deskSetting.group;studioFloorGroup.userData.contactShadows=g;studioFloorGroup.userData.floorY=y;
+ studioFloorGroup = deskSetting.group;studioFloorGroup.userData.contactShadows=g;studioFloorGroup.userData.floorY=y;g.userData.receiver=shadowPlane;g.userData.ao=aoPlane;
 }
 const modelGroup = new THREE.Group();
 modelGroup.scale.setScalar(1000);
@@ -267,7 +268,7 @@ function computeObjectLocalBox(object,target){
 const pinGroup = new THREE.Group(); overlayScene.add(pinGroup);
 let data, parts=[], byRef, boardRoot, selected, selectedPin=null, category='Connectors', query='';
 let origin = new THREE.Vector3(), animation=null, pointerDown=null, currentView='iso';
-let moduleVisible=true, ready=false;
+let moduleVisible=true, teensyHardwareVisible=true, teensyAssembly={roots:[],hardware:[]}, ready=false;
 let encodersVisible=true, encoderGroup, setEncoderColor;
 let housingVisible=true, knobsVisible=true, touchVisible=true;
 let matrixVisible=true, foamVisible=true, batteryVisible=true, pjVisible=true;
@@ -287,6 +288,7 @@ function isPartVisible(ref){
  if(ref.startsWith('AJ.MOD.'))return audioJacksVisible;
  if(ref.startsWith('MOD.')||ref.startsWith('BOX.MIN.'))return housingVisible;
  if(ref==='U6')return moduleVisible;
+ if(ref.startsWith('U6.HEADER')||['J28','J29','J30','J31'].includes(ref))return teensyHardwareVisible;
  if(ref.endsWith('.KNOB'))return knobsVisible;
  if(ref.startsWith('ENC'))return encodersVisible;
  if(ref.startsWith('TOUCH'))return touchVisible;
@@ -536,7 +538,7 @@ function selectPin(index){
  }
 }
 function padBounds(p){
- if(p.assembly==='modular')return boxes.get(p.ref)?.clone()||new THREE.Box3();
+ if(p.assembly==='modular'||p.assembly==='accessory')return boxes.get(p.ref)?.clone()||new THREE.Box3();
  // Fallback volume from footprint pads / placement — used when the GLTF has no solid
  // or only a paper-thin copper/silk fragment that would make an invisible selection box.
  const y0=(p.height??1.6)-origin.y;
@@ -609,7 +611,7 @@ function fit(view='iso',focus=false){
  currentView=view;
  const box=focus&&selected?boxes.get(selected.ref):new THREE.Box3().setFromObject(modelGroup);
  if(!focus){
-  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup,speakerGroup,dimensionsGroup]){
+  for(const grp of [endCapsGroup,encoderGroup,housingGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup,speakerGroup,dimensionsGroup,...teensyAssembly.roots]){
    if(grp?.visible)box.union(new THREE.Box3().setFromObject(grp));
   }
  }
@@ -709,6 +711,28 @@ canvas.addEventListener('pointermove',e=>{
 canvas.addEventListener('pointerleave',()=>{$('hover').hidden=true;});
 canvas.addEventListener('dblclick',e=>{const ref=hitPart(e);if(ref){select(ref);fit(currentView,true);}});
 for(const b of $('views').querySelectorAll('button'))b.onclick=()=>fit(b.dataset.view);
+function updateInspectionShadows(){
+ if(!assemblyViews||!studioFloorGroup)return;
+ const floor=assemblyViews.mode==='side-by-side',bounds=assemblyViews.bounds(),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+ const group=studioFloorGroup.userData.contactShadows;
+ group.userData.ao.visible=assemblyViews.mode==='assembled';
+ group.userData.receiver.visible=deskPreset!=='oak';
+ group.userData.receiver.geometry.dispose();group.userData.receiver.geometry=new THREE.PlaneGeometry(size.x+100,size.z+100);
+ group.userData.receiver.position.x=center.x;group.userData.receiver.position.z=center.z;
+ const type=floor?THREE.PCFSoftShadowMap:THREE.VSMShadowMap;
+ if(renderer.shadowMap.type!==type){
+  renderer.shadowMap.type=type;
+  keyLight.shadow.map?.dispose();keyLight.shadow.mapPass?.dispose();keyLight.shadow.map=null;keyLight.shadow.mapPass=null;
+  scene.traverse(node=>{for(const material of Array.isArray(node.material)?node.material:[node.material])if(material)material.needsUpdate=true;});
+ }
+ keyLight.castShadow=!modular||floor;keyLight.shadow.mapSize.setScalar(floor?4096:2048);
+ keyLight.shadow.normalBias=floor?.025:.45;keyLight.shadow.bias=floor?-.00002:-.0005;keyLight.shadow.radius=floor?1:4;
+ updateCameraLights();keyLight.updateMatrixWorld(true);keyLight.target.updateMatrixWorld(true);keyLight.shadow.updateMatrices(keyLight);
+ const projected=bounds.clone().expandByScalar(24).applyMatrix4(keyLight.shadow.camera.matrixWorldInverse),camera=keyLight.shadow.camera;
+ camera.left=projected.min.x;camera.right=projected.max.x;camera.bottom=projected.min.y;camera.top=projected.max.y;
+ camera.near=Math.max(.5,-projected.max.z-40);camera.far=Math.max(camera.near+100,-projected.min.z+60);camera.updateProjectionMatrix();
+ renderer.shadowMap.needsUpdate=true;
+}
 function setArrangement(mode){
  if(!assemblyViews)return;
  assemblyViews.set(mode);clearPins();selectedPin=null;
@@ -720,9 +744,10 @@ function setArrangement(mode){
  if(dimensionsGroup)dimensionsGroup.visible=mode==='assembled'&&$('dimensions-toggle').checked;
  $('dimensions-toggle').disabled=mode!=='assembled';
  camera.up.set(0,modular&&mode==='assembled'?0:1,modular&&mode==='assembled'?-1:0);
- for(const b of $('arrangements').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.arrangement===mode);
+
+for(const b of $('arrangements').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.arrangement===mode);
  const url=new URL(location.href);if(mode==='assembled')url.searchParams.delete('arrangement');else url.searchParams.set('arrangement',mode);history.replaceState(null,'',url);
- renderer.shadowMap.needsUpdate=true;fit();updateSelection();
+ updateInspectionShadows();renderer.shadowMap.needsUpdate=true;fit();updateSelection();
 }
 for(const b of $('arrangements').querySelectorAll('button'))b.onclick=()=>setArrangement(b.dataset.arrangement);
 for(const b of document.querySelectorAll('#mobile-dock [data-panel]')){
@@ -736,6 +761,7 @@ for(const b of document.querySelectorAll('[data-close-panel]')) b.addEventListen
 window.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.dataset.panel) closePanel(); });
 mobileMq.addEventListener?.('change',()=>{ if(!mobileMq.matches) closePanel(); });
 $('search').oninput=e=>{query=e.target.value.trim().toLowerCase();renderList();};
+$('teensy-hardware-toggle').onchange=e=>{teensyHardwareVisible=e.target.checked;for(const root of teensyAssembly.hardware)root.visible=teensyHardwareVisible;updateSelection();updateLabels();};
 $('module-toggle').onchange=e=>{moduleVisible=e.target.checked;const module=objects.get('U6');if(module)module.visible=moduleVisible;updateSelection();updateLabels();};
 $('encoders-toggle').onchange=e=>{encodersVisible=e.target.checked;if(encoderGroup)encoderGroup.visible=encodersVisible;updateSelection();updateLabels();};
 if($('knobs-toggle'))$('knobs-toggle').onchange=e=>{knobsVisible=e.target.checked;if(housingKnobsGroup)housingKnobsGroup.visible=knobsVisible;updateSelection();updateLabels();};
@@ -793,39 +819,28 @@ async function init(){
   }
   if(merged.length===groups.size){node.clear();for(const mesh of merged)node.add(mesh);}
  }
- // Add 2x24 gold male header pins & top solder domes to Teensy U6 (no black plastic header bars)
+ // Keep the Teensy PCB, two male header rows and four 1x12 sockets separate.
  const teensyNode=boardRoot.getObjectByName(sanitize('U6'));
  if(teensyNode){
-  const pinsGroup=new THREE.Group();
-  pinsGroup.name='U6_PINS';
-  pinsGroup.scale.setScalar(0.001); // U6 local space is in metres (modelGroup scales by 1000)
   const pinGold=new THREE.MeshStandardMaterial({color:0xd8b04c,roughness:.26,metalness:.88});
   const solderTin=new THREE.MeshStandardMaterial({color:0xc9cfd6,roughness:.22,metalness:.92});
-  const minimalPinBottom=minimal?-minimalModel.report.teensyPcbBottomMm-.7:-7.2;
-  const pinTop=minimal?1.9:2.3;
-  const pinGeo=new THREE.BoxGeometry(0.64, pinTop-minimalPinBottom, 0.64);
-  const pinInst=new THREE.InstancedMesh(pinGeo, pinGold, 48);
-  const domeGeo=new THREE.ConeGeometry(0.74, 0.56, 10);
-  const domeInst=new THREE.InstancedMesh(domeGeo, solderTin, 48);
+  const pinBottom=minimal?-minimalModel.report.teensyPcbBottomMm-.7:-7.2,pinTop=minimal?1.9:2.3;
   const dummy=new THREE.Object3D();
-  let pi=0;
-  for(const rz of [-7.62, 7.62]){
+  for(const [row,rz] of [-7.62,7.62].entries()){
+   const header=new THREE.Group();header.name=`U6.HEADER${row+1}`;header.userData.teensyHeader=true;header.scale.setScalar(.001);
+   const pins=new THREE.InstancedMesh(new THREE.BoxGeometry(.64,pinTop-pinBottom,.64),pinGold,24);
+   const solderGroup=new THREE.Group();solderGroup.scale.setScalar(.001);
+   const domes=new THREE.InstancedMesh(new THREE.ConeGeometry(.74,.56,10),solderTin,24);
    for(let col=0;col<24;col++){
     const rx=(col-11.5)*2.54;
-    dummy.position.set(rx, (pinTop+minimalPinBottom)/2, rz);
-    dummy.updateMatrix();
-    pinInst.setMatrixAt(pi, dummy.matrix);
-    dummy.position.set(rx, 1.88, rz);
-    dummy.updateMatrix();
-    domeInst.setMatrixAt(pi, dummy.matrix);
-    pi++;
+    dummy.position.set(rx,(pinTop+pinBottom)/2,rz);dummy.updateMatrix();pins.setMatrixAt(col,dummy.matrix);
+    dummy.position.set(rx,1.88,rz);dummy.updateMatrix();domes.setMatrixAt(col,dummy.matrix);
    }
+   pins.instanceMatrix.needsUpdate=true;domes.instanceMatrix.needsUpdate=true;
+   header.add(pins);solderGroup.add(domes);teensyNode.add(header,solderGroup);
   }
-  pinInst.instanceMatrix.needsUpdate=true;
-  domeInst.instanceMatrix.needsUpdate=true;
-  pinsGroup.add(pinInst, domeInst);
-  teensyNode.add(pinsGroup);
  }
+
  modelGroup.add(boardRoot);modelGroup.updateMatrixWorld(true);
  const fullBox=new THREE.Box3().setFromObject(modelGroup);
  origin=fullBox.getCenter(new THREE.Vector3());origin.y=minimal?1.7:0;
@@ -966,6 +981,10 @@ async function init(){
  if(speakerGroup)floorBox.expandByObject(speakerGroup);
  buildStudioFloor(floorBox);
  renderer.shadowMap.needsUpdate=true;
+ teensyAssembly=separateTeensy({scene,objects,boxes,pickMeshes,parts,byRef});
+ for(const root of teensyAssembly.hardware)root.visible=teensyHardwareVisible;
+ attachLabels();renderList();
+ if(byRef.has(requestedRef))select(requestedRef,{openDetails:false});
  // Missing / paper-thin solids get a selectable pad-sized volume (invisible) so pick + red box always work.
  for(const p of parts){
   const box=ensureSelectionBox(p.ref); if(!box)continue;
@@ -978,14 +997,14 @@ async function init(){
   objects.set(p.ref,proxy);
   pickMeshes.push(proxy);
  }
- const roots=[modelGroup,...[housingGroup,endCapsGroup,encoderGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup].filter(Boolean).flatMap(g=>g.children),...(speakerGroup?[speakerGroup]:[])];
+ const roots=[modelGroup,...teensyAssembly.roots,...[housingGroup,endCapsGroup,encoderGroup,housingKnobsGroup,housingTouchGroup,housingMatrixGroup,housingFoamGroup,housingBatteryGroup,housingPjGroup,housingAudioGroup,housingUsbGroup,housingDinGroup].filter(Boolean).flatMap(g=>g.children),...(speakerGroup?[speakerGroup]:[])];
  assemblyViews=createAssemblyViews({scene,roots,objects,boxes,floorY:studioFloorY+1});
  ready=true;resize();fit();
  const arrangement=new URLSearchParams(location.search).get('arrangement');
  if(['exploded','side-by-side'].includes(arrangement))setArrangement(arrangement);
  updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,layout,arrangement:assemblyViews?.mode,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit,setArrangement,exportModels:async()=>{if(assemblyViews.mode!=='assembled')throw new Error('Export models from Assembled view.');const {exportAssemblyModel}=await import('./model-export.js');return exportAssemblyModel(roots,layout);}};
+ window.boardExplorer={getState:()=>({ready,layout,arrangement:assemblyViews?.mode,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,teensyHardwareVisible,teensyHardwareParts:teensyAssembly.hardware.length,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit,setArrangement,exportModels:async()=>{if(assemblyViews.mode!=='assembled')throw new Error('Export models from Assembled view.');const {exportAssemblyModel}=await import('./model-export.js');return exportAssemblyModel(roots,layout);}};
 }
 let lastLabels=0;
 let canvasVisible=true;

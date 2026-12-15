@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=radial-harness-20261215';
+import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=teensy-jst-20261215';
 
 // Two formed parts: top/end shell and base/side tray. Inner width matches the 160 mm PCB.
 export function addMinimalHousing({scene,origin,encoderCenters,byRef,objects,boxes,pickMeshes,logo,pcbOffsetMm=0}){
@@ -97,10 +97,10 @@ export function addMinimalHousing({scene,origin,encoderCenters,byRef,objects,box
  matrix.body.position.y+=matrixLedTop-(ledBefore.max.y+origin.y);matrix.body.updateWorldMatrix(true,true);
  const matrixBox=new THREE.Box3().setFromObject(matrix.body),matrixBoardBottom=matrixBox.min.y+origin.y;
  register('MATRIX',matrix.body,'32×16 LED matrix','512 WS2812B-2020 LEDs on a 159.2 × 79.6 mm flexible PCB, directly below the display window.');byRef.get('MATRIX').value='512 × WS2812B-2020 · 32 × 16';byRef.get('MATRIX').footprint='159.2 × 79.6 mm FPC';
- const cable=new THREE.Group();matrixGroup.add(cable);cable.add(makeJstPlug(3,new THREE.Vector3(80.4-origin.x,5.1+pcbOffsetMm-origin.y,30-origin.z),0));
+ const cable=new THREE.Group();cable.userData.assemblyHarness=true;matrixGroup.add(cable);cable.add(makeJstPlug(3,new THREE.Vector3(80.4-origin.x,5.1+pcbOffsetMm-origin.y,30-origin.z),0,'J9'));
  for(const [i,color] of [0xe5be28,0x15181c,0xcf3034].entries()){
   const off=(i-1)*1.1,points=[[80.4+off,6.8+pcbOffsetMm,30],[87+off,6.5+pcbOffsetMm,22],[90+off,5.5+pcbOffsetMm,10],[45+off,5.5,-44],[35.5+off,matrixBoardBottom-.7,-53.5]].map(p=>new THREE.Vector3(...p).sub(origin));
-  cable.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,.42,8,false),new THREE.MeshStandardMaterial({color,roughness:.7})));
+  const wire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),64,.42,8,false),new THREE.MeshStandardMaterial({color,roughness:.7}));Object.assign(wire.userData,{assemblyWire:true,attachmentRef:'MATRIX',attachmentEnd:'end',connectorRef:'J9',connectorPin:i+1,ref:'MATRIX'});wire.castShadow=true;wire.receiveShadow=true;cable.add(wire);
  }
  const {matrixCoverMaterial,matrixLightUniforms,plexiCutEdgeMaterial}=makeHousingMaterials({matrixCenter:new THREE.Vector2(111-origin.x,-17.2-origin.z),coverTop:top-origin.y,emitterY:matrixLedTop-origin.y});
  matrixLightUniforms.matrixRadiance.value=matrix.lightTexture;

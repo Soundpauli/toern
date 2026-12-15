@@ -1,3 +1,5 @@
+import { makeJstPlug } from './jst-ph.js';
+export { makeJstPlug } from './jst-ph.js';
 import { createEncoderPlaybackLight } from './encoder-lighting.js?v=warft-front-smaller-left-20261202';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -739,15 +741,6 @@ function makeWireCurve(points, radius, color, segments=44){
  const wire=new THREE.Mesh(geo, mat);wire.userData.assemblyWire=true;wire.userData.attachmentRef=points.at(-1).attachmentRef;wire.userData.attachmentEnd='end';wire.userData.harnessRef=points.at(-1).harnessRef;return wire;
 }
 
-export function makeJstPlug(pins, position, rotationY=0){
- // Molded off-white JST-PH mating plug seated over carrier pin header
- const w=pins*2.0+1.8,h=4.6,d=4.4;
- const mat=new THREE.MeshStandardMaterial({color:0xe3e1da, roughness:.68, metalness:0});
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
- mesh.position.copy(position);
- mesh.rotation.y=rotationY;
- return mesh;
-}
 
 function makeMoosgummiLayer(origin){
  // Closed-cell charcoal EVA craft foam ("Moosgummi") spacer resting on 32_16_1 (Y = -2.325..+2.175 mm, 4.5 mm thick)
@@ -973,7 +966,7 @@ export function makeLedMatrix(origin){
  const cableGroup=new THREE.Group();cableGroup.userData.assemblyHarness=true;
  cableGroup.name='MATRIX_CABLE';
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
- cableGroup.add(makeJstPlug(3, p(80.4, 5.1, 30.0), 0));
+ cableGroup.add(makeJstPlug(3, p(80.4, 5.1, 30.0), 0,'J9'));
 
  const wires=[
   {color:0xe5be28, x0:78.4, offX:-1.1, offY:0.0},  // Pin 1 DIN (yellow)
@@ -1149,7 +1142,7 @@ function makeBattery(origin){
  const cableGroup=new THREE.Group();cableGroup.userData.assemblyHarness=true;
  cableGroup.name='BAT1_CABLE';
  const p=(x,y,z)=>new THREE.Vector3(x-origin.x, y-origin.y, z-origin.z);
- cableGroup.add(makeJstPlug(2, p(187.0, 5.1, 28.5), 0));
+ cableGroup.add(makeJstPlug(2, p(187.0, 5.1, 28.5), Math.PI,'J16'));
 
  // Black GND lead -> J16 pin 1 (188.0, 28.5)
  cableGroup.add(makeWireCurve([
@@ -1263,7 +1256,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  }
 
  // 1) 5-pin JST-PH plug on J13 (X = 74.5..82.5, Z = 38.0, angle = 0 deg)
- const j13Plug=makeJstPlug(5, p(78.5, 5.1, 38.0), 0);
+ const j13Plug=makeJstPlug(5, p(78.5, 5.1, 38.0), 0,'J13');
  j13Plug.name='J13_PLUG';
  touchWires.add(j13Plug);
 
@@ -1357,7 +1350,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  const gndColor=0x1a1d21;
 
  // J25 CLK-OUT(5V) (2-pin JST-PH at X=149.20, Z=60.25/62.25, rotY=PI/2) -> PJ4 (32_16_4, Z=50.16, OUT chevron)
- const j25Plug=makeJstPlug(2, p(149.20, 5.1, 61.25), Math.PI/2);
+ const j25Plug=makeJstPlug(2, p(149.20, 5.1, 61.25), -Math.PI/2,'J25');
  j25Plug.name='J25_PLUG';
  pjWires.add(j25Plug);
  const pjOut=pjTerminals.get('J25');
@@ -1386,7 +1379,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
  }
 
  // J26 CLK-IN(3-5V) (2-pin JST-PH at X=149.20, Z=53.25/55.25, rotY=PI/2) -> PJ5 (32_16_4, Z=62.16, IN chevron)
- const j26Plug=makeJstPlug(2, p(149.20, 5.1, 54.25), Math.PI/2);
+ const j26Plug=makeJstPlug(2, p(149.20, 5.1, 54.25), -Math.PI/2,'J26');
  j26Plug.name='J26_PLUG';
  pjWires.add(j26Plug);
  const pjIn=pjTerminals.get('J26');
@@ -1418,7 +1411,7 @@ function buildInternalWiring({origin, touchTerminals, pjTerminals, materials}){
 
  // J27 SIDEC-5V (2-pin JST-PH at X=185.25/187.25, Z=68.15, rotY=0) -> PJ3 (32_16_4, Z=38.16, lightning bolt)
  // Runs north along the open right margin at Y=11.4 (above J15<=7.6 & S1<=9.6, below PJ5/PJ4 barrels>=13.3).
- const j27Plug=makeJstPlug(2, p(186.25, 5.1, 68.15), 0);
+ const j27Plug=makeJstPlug(2, p(186.25, 5.1, 68.15), 0,'J27');
  j27Plug.name='J27_PLUG';
  pjWires.add(j27Plug);
  const pjSidec=pjTerminals.get('J27');
