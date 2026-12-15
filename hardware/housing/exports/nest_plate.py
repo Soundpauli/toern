@@ -4,6 +4,7 @@ import numpy as np
 from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import polygonize, unary_union
 import ezdxf
+from desktop_connector_clearance import cut_curve, NOTE
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -28,7 +29,7 @@ def prepare():
  parts=[]
  fig,axs=plt.subplots(1,2,figsize=(15,9))
  for ax,s in zip(axs,DATA['sketches']):
-  cuts=[c for c in s['curves'] if not c['construction'] and not c['fixed']]
+  cuts=[cut_curve(c) for c in s['curves'] if not c['construction'] and not c['fixed']]
   engr=[c for c in s['curves'] if not c['construction'] and c['fixed']]+[c for t in s['texts'] for c in t['curves']]
   polys=list(polygonize(unary_union([line(c) for c in cuts])))
   # Each outside boundary is a part; internal cutouts belong to that part.
@@ -126,7 +127,7 @@ def generate(parts,count=4,gap=4):
  ax.set_xlim(-7,757);ax.set_ylim(-7,507);ax.set_aspect('equal');ax.set_xlabel('mm');ax.set_ylabel('mm')
  ax.set_title(f'TŒRN · COMMON + 32_16 · {count} vollständige Sätze / {8*count} Bauteile\n750 × 500 mm · Abstand ≥ {gap} mm · Blau: SCHNITT · Grün: GRAVUR',pad=12)
  fig.tight_layout();fig.savefig(out.with_suffix('.png'),dpi=180);plt.close(fig)
- report={'source':DATA['document'],'plate_mm':[750,500],'sets':count,'parts':len(placed),'min_part_clearance_mm':min_gap,'min_plate_clearance_mm':min_margin,'entities':dict(stats),'duplicate_cut_lines_removed':removed,'text_outline_sampling_tolerance_mm':0.001,'layers':{'SCHNITT':'Schnittkonturen und Ausschnitte','GRAVUR':'Fixierte Kurven und TŒRN-Schrift als Konturen'},'placement':transforms,'dxf_audit_errors':len(audit.errors)}
+ report={'source':DATA['document'],'manufacturing_override':NOTE,'plate_mm':[750,500],'sets':count,'parts':len(placed),'min_part_clearance_mm':min_gap,'min_plate_clearance_mm':min_margin,'entities':dict(stats),'duplicate_cut_lines_removed':removed,'text_outline_sampling_tolerance_mm':0.001,'layers':{'SCHNITT':'Schnittkonturen und Ausschnitte','GRAVUR':'Fixierte Kurven und TŒRN-Schrift als Konturen'},'placement':transforms,'dxf_audit_errors':len(audit.errors)}
  out.with_suffix('.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
  print('OUTPUT',out,'VALIDATED',min_gap,min_margin,dict(stats),'duplicates removed',removed)
  return report

@@ -11,6 +11,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import nest_plate as native
+from desktop_connector_clearance import cut_curve, NOTE
 ROOT=Path(__file__).resolve().parent;HOUSING=ROOT.parent;DEFAULT=HOUSING/'32_16'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def validate_f3d(path):
@@ -39,10 +40,10 @@ def audit(path,source=None,expected_parts=None):
  if expected_parts is not None:assert len(outers)==expected_parts,(str(path),len(outers))
  deviation=None
  if source is not None:
-  expected=unary_union([native.line(c) for c in source['curves'] if not c['fixed'] and not c['construction']])
+  expected=unary_union([native.line(cut_curve(c)) for c in source['curves'] if not c['fixed'] and not c['construction']])
   deviation=cuts.hausdorff_distance(expected);assert deviation<.002,(str(path),deviation)
   assert all(e.dxftype() not in ('TEXT','MTEXT') for e in doc.modelspace()),'Desktop text should be font-independent outlines'
- return {'file':path.name,'sha256':digest(path),'units':'mm','scale':'1:1','dxf_version':'R2010','entities':dict(counts),'parts':len(outers),'closed_cut_regions':len(polys),'cut_deviation_from_source_mm':deviation,'dxf_audit_errors':0}
+ return {'file':path.name,'sha256':digest(path),'units':'mm','scale':'1:1','dxf_version':'R2010','entities':dict(counts),'parts':len(outers),'closed_cut_regions':len(polys),'cut_deviation_from_corrected_source_mm':deviation,'dxf_audit_errors':0}
 def preview(folder,size,title):
  fig,axs=plt.subplots(1,2,figsize=(14,8),layout='constrained')
  for ax,name in zip(axs,['COMMON',size]):
@@ -56,7 +57,7 @@ def package(folder,size,variant,data):
  folder.mkdir(parents=True,exist_ok=True)
  sketches={s['name']:s for s in data['sketches']}
  checks=[audit(folder/'COMMON.dxf',sketches['COMMON'],3),audit(folder/(size+'.dxf'),sketches[size],5)]
- report={'size':size,'artwork':variant,'default':variant=='default' and size=='32_16','files':checks,'total_parts':8,'cuts_match_native_source':True}
+ report={'size':size,'artwork':variant,'default':variant=='default' and size=='32_16','files':checks,'total_parts':8,'cuts_match_native_source':False,'cuts_match_corrected_source':True,'manufacturing_override':NOTE}
  (folder/'validation.json').write_text(json.dumps(report,indent=2)+'\n')
  archive=DEFAULT/('toern_default.f3d' if variant=='default' else 'maritime/toern_maritime.f3d')
  relative=os.path.relpath(archive,folder)
@@ -66,6 +67,9 @@ Cut one copy of {size}.dxf and one copy of COMMON.dxf for one complete enclosure
 Millimetres, 1:1, DXF R2010. SCHNITT = through cut; GRAVUR = engraving.
 All desktop lettering is vector geometry; no font installation is required.
 Use the shop's existing kerf compensation. No second offset is baked into the DXF.
+{NOTE}
+The supplied DXFs include this correction; the archived native F3D does not.
+
 The three cable slits are 1.7 mm wide, 8 mm deep below the recessed edge, with 0.85 mm radius bottoms.
 
 Native source: {relative} (complete document, including both desktop sizes and modular sketches).
@@ -73,7 +77,7 @@ The default artwork uses menu / eye / REC / heart / fn. Maritime is retained sep
 layout.png is a preview; validation.json records the checked manufacturing files.
 '''
  (folder/'LASER_README.txt').write_text(instructions)
- (folder/'README.md').write_text(f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n')
+ (folder/'README.md').write_text(f'# TOERN {size} — {variant}\n\nUse `{size}.dxf` together with `COMMON.dxf`, or send `toern_{size}_{variant}_laser.zip`. See [laser instructions](LASER_README.txt) and [layout preview](layout.png).\n\nNative source: [{archive.name}]({relative}).\n\n{NOTE} The DXFs include this manufacturing correction; the archived F3D does not.\n')
  name=f'toern_{size}_{variant}_laser.zip'
  with zipfile.ZipFile(folder/name,'w',zipfile.ZIP_DEFLATED) as z:
   for filename in [size+'.dxf','COMMON.dxf','LASER_README.txt','validation.json']:z.write(folder/filename,filename)

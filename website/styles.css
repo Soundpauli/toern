@@ -3138,3 +3138,10 @@
 @media (max-width: 900px) { .build-step-with-offer { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
 @media (max-width: 768px) { .spec-row-head .spec-extra { max-width: 100%; } }
+
+.hardware-shopping { margin-top: 2rem; border-top: 1px solid var(--text-muted); padding-top: 1rem; }
+.hardware-shopping > summary { cursor: pointer; font-family: var(--font-tech); font-size: 1rem; padding: .5rem 0; }
+.hardware-shopping > p { line-height: 1.65; margin: 1rem 0; max-width: 90ch; }
+.hardware-shopping a { text-decoration: underline; text-underline-offset: .2em; }
+.hardware-shopping .build-table { min-width: 720px; }
+.spec-component-link { display: block; margin-top: .5rem; }

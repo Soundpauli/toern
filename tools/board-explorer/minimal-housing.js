@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=teensy-jst-20261215';
+import { makeEncoderKnob, makeLedMatrix, makeJstPlug, makeHousingMaterials, makeTouchStudGeometry } from './housing-assembly.js?v=pj392a-clearance-20261215-final';
 
 // Two formed parts: top/end shell and base/side tray. Inner width matches the 160 mm PCB.
 export function addMinimalHousing({scene,origin,encoderCenters,byRef,objects,boxes,pickMeshes,logo,pcbOffsetMm=0}){

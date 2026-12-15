@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addEncoderAssemblies } from './encoder-assemblies.js?v=branding-strip-center-20261209';
-import { addHousingAssembly } from './housing-assembly.js?v=teensy-jst-20261215';
+import { addHousingAssembly } from './housing-assembly.js?v=pj392a-clearance-20261215-final';
 import { createLightRenderer } from './led-lighting.js';
 import { addSpeakerAssembly } from './speaker-assembly.js?v=teensy-jst-20261215';
 import { addMinimalHousing, addCaseDimensions } from './minimal-housing.js?v=teensy-jst-20261215';

@@ -1772,7 +1772,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   // Fit panel-mounted hardware into housing cutouts:
   //  - Ø 5.25 mm holes -> Touch 1-5 capacitive studs
   //  - Ø 12.00 mm holes -> 6.35 mm audio jack exterior end-caps (black beveled washer + chrome hex nut)
-  //  - Ø 6.30 mm holes -> PJ392A 3.5 mm stereo 3-pin panel-mount jacks (4x, centered to hole)
+  //  - Ø 8.50 mm holes -> PJ392A 3.5 mm stereo 3-pin panel-mount jacks (4x, centered to hole)
   for(const hole of plate.holes){
    let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
    for(const [hx,hy] of hole){
@@ -1858,7 +1858,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
      if(boxes?.has(jackRef))boxes.get(jackRef).union(new THREE.Box3().setFromObject(endCap));
      endCap.traverse(m=>{if(m.isMesh){m.userData.ref=jackRef;pickMeshes.push(m);}});
     }
-   }else if(Math.abs(hw-6.30)<0.2&&Math.abs(hh-6.30)<0.2){
+   }else if(Math.abs(hw-8.50)<0.2&&Math.abs(hh-8.50)<0.2){
     pjPlacements.push({plateId:plate.id, worldOuter, outwardNormal, kicadX, kicadY, kicadZ});
    }
   }
@@ -1888,7 +1888,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
   }
  }
 
- // Fit 4x PJ392A 3.5 mm stereo 3-pin panel jacks centered on all Ø 6.30 mm housing holes (rotated 90° CW looking from outside)
+ // Fit 4x PJ392A 3.5 mm stereo 3-pin panel jacks centered on all Ø 8.50 mm housing holes (rotated 90° CW looking from outside)
  const pjCwRot=new THREE.Quaternion().setFromAxisAngle(upAxis, -Math.PI/2);
  pjPlacements.sort((a,b)=>a.plateId===b.plateId?(a.kicadZ-b.kicadZ||a.kicadX-b.kicadX):a.plateId.localeCompare(b.plateId));
  for(const pj of pjPlacements){
@@ -1919,7 +1919,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    value:'PJ392A · 3.5 mm stereo · 3-pin',
    category:'Housing',
    housing:true,
-   footprint:`Panel:PJ392A_Ø6.3mm (${pj.plateId})`,
+   footprint:`Panel:PJ392A_Ø8.5mm (${pj.plateId})`,
    x:pj.kicadX,
    z:pj.kicadZ,
    height:pj.kicadY,
@@ -1927,7 +1927,7 @@ export function addHousingAssembly({scene, housingData, origin, encoderCenters=[
    side:'Housing',
    lcsc:'',
    datasheet:'',
-   description:clkSpec?clkSpec.description:`3-pin 3.5 mm stereo panel-mount jack (PJ-392A, Ø 10.2 × 21 mm) centered in the Ø 6.3 mm cutout on ${pj.plateId}. Wider Ø 10.2 mm black bezel + brass bushing sit outside the wall; M8×0.75 chrome hex nut (9.5 mm AF) tightens on the inside with three rear solder lugs (Sleeve, Ring, Tip).`,
+   description:clkSpec?clkSpec.description:`3-pin 3.5 mm stereo panel-mount jack (PJ-392A, Ø 10.2 × 21 mm) centered in the Ø 8.5 mm cutout on ${pj.plateId}. Wider Ø 10.2 mm black bezel + brass bushing sit outside the wall; M8×0.75 chrome hex nut (9.5 mm AF) tightens on the inside with three rear solder lugs (Sleeve, Ring, Tip).`,
    caution:clkSpec?clkSpec.caution:'Unassigned front-panel 3.5 mm cutout; wire to expansion headers as needed.',
    pads,
   });

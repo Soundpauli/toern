@@ -1,5 +1,6 @@
 {
   "source": "toern_final_v3_v118",
+  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm (legacy Fusion archive: 6.3 mm).",
   "plate_mm": [
     750,
     500

@@ -5,7 +5,7 @@
   "files": [
     {
       "file": "COMMON.dxf",
-      "sha256": "3f3f9a2e7bcd8f647e1f8667fa11c09b5323b109168bb86737b36ac941f8ad43",
+      "sha256": "30928699d6f9c5ae19d85a92d224535ad29d9d0727dae0b64968b3f18c730aaa",
       "units": "mm",
       "scale": "1:1",
       "dxf_version": "R2010",
@@ -15,12 +15,12 @@
       },
       "parts": 3,
       "closed_cut_regions": 16,
-      "cut_deviation_from_source_mm": 0.0016375063462067431,
+      "cut_deviation_from_corrected_source_mm": 0.0016375063462067431,
       "dxf_audit_errors": 0
     },
     {
       "file": "32_16.dxf",
-      "sha256": "1f1bc2e75e424141844a921eb3b4e6646de784a6f0b8f9ca1877c9d627a0c188",
+      "sha256": "45b62618e6ec2d791467fbe08af116fb2208a4180d0863d529ae495962d7c438",
       "units": "mm",
       "scale": "1:1",
       "dxf_version": "R2010",
@@ -30,10 +30,12 @@
       },
       "parts": 5,
       "closed_cut_regions": 19,
-      "cut_deviation_from_source_mm": 0.0017859837727261672,
+      "cut_deviation_from_corrected_source_mm": 0.0017859837727261672,
       "dxf_audit_errors": 0
     }
   ],
   "total_parts": 8,
-  "cuts_match_native_source": true
+  "cuts_match_native_source": false,
+  "cuts_match_corrected_source": true,
+  "manufacturing_override": "PJ392A M8 mounting holes: diameter 8.5 mm (legacy Fusion archive: 6.3 mm)."
 }

@@ -18,6 +18,18 @@ All manufacturing DXFs use **millimetres, 1:1, R2010**. `SCHNITT` is through-cut
 
 The desktop SD walls retain three cable slits at 34.8 / 38.8 / 42.8 mm from outside-view left, 1.7 mm wide and 8 mm deep below the recessed edge, with 0.85 mm radius bottoms.
 
+## PJ392A mounting clearance
+
+All current desktop cutting DXFs and ZIPs use **Ø8.5 mm** for the three-pole
+PJ392A M8 panel sockets, matching the modular panel. The four-set production
+sheet includes the same correction. Hole centres, other cutouts and engraving
+are unchanged. Confirm fit with a coupon in the actual material.
+
+The native F3D archives and their exported geometry snapshots retain the older
+Ø6.3 mm holes. `exports/desktop_connector_clearance.py` applies the explicit
+manufacturing correction during DXF export, nesting and release validation;
+re-export through these scripts rather than cutting directly from the archive.
+
 ## Native Fusion source
 
 - [toern_default.f3d](32_16/toern_default.f3d) is the current local source archive. It contains COMMON, both desktop sizes, the modular sketches and reference assembly.

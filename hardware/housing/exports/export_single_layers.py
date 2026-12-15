@@ -1,6 +1,7 @@
 from pathlib import Path
 import json,math,collections,os,argparse,shutil
 import ezdxf
+from desktop_connector_clearance import cut_curve
 ROOT=Path(__file__).resolve().parent
 DEST=ROOT.parent/'32_16'
 
@@ -27,7 +28,7 @@ def main():
     key=(layer,t,tuple(sorted(tuple(round(v,6) for v in c[k][:2]) for k in ['start','end'])))
     if key in seen:removed+=1;continue
     seen.add(key);ms.add_line(c['start'][:2],c['end'][:2],dxfattribs=a)
-   elif t=='Circle3D': ms.add_circle(c['center'][:2],c['radius'],dxfattribs=a)
+   elif t=='Circle3D': ms.add_circle(c['center'][:2],cut_curve(c)['radius'],dxfattribs=a)
    elif t=='Arc3D':
     x,y=c['center'][:2]
     st=math.degrees(math.atan2(c['start'][1]-y,c['start'][0]-x))%360
