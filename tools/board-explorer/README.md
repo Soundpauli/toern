@@ -144,3 +144,19 @@ Cable ownership is explicit for touch studs, panel jacks, matrix, battery and sp
 Their original routing and plugged connections return in Assembled. Case dimensions are available only in Assembled.
 Share an arrangement with `?arrangement=exploded` or
 `?layout=modular&arrangement=side-by-side`.
+
+
+The **download models** button above the catalog search downloads
+`assets/toern-models.zip`. It includes complete Desktop, Modular and Minimal GLB
+assemblies with named component nodes, all original viewer models/data and
+procedural source, the encoder STEP sources and applicable license notices.
+Assemblies use glTF metre units and include generated accessories and cables;
+browser-only lighting/diffusion effects are not exported.
+
+After changing models or shared viewer files, rebuild the pack with
+`npm run build:models --prefix tools/board-explorer`, open the printed local URL
+and click **Build model pack**. The browser exports the same geometry used by
+the viewer; the local builder writes one ZIP after receiving all three assemblies.
+Run `python3 tools/board-explorer/scripts/check-model-pack.py` to verify its
+integrity, source hashes and required component geometry. Standalone deployment
+runs this check and rejects an outdated pack. Sync the website copy afterward.

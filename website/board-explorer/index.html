@@ -4,7 +4,7 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>TŒRN revJ · Board explorer</title>
  <link rel="stylesheet" href="style.css?v=branding-strip-center-20261209">
- <link rel="stylesheet" href="brand.css?v=assembly-views-20261215">
+ <link rel="stylesheet" href="brand.css?v=model-download-20261215">
  <link rel="stylesheet" href="embed.css?v=sidebar-top-align-20261209">
  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
@@ -20,6 +20,7 @@
     <span class="headline">Inside the instrument</span>
    </div>
    <p class="catalog-lede">Explore the board. Select a part to see what it does and where its pins go.</p>
+   <a class="download-models" href="assets/toern-models.zip" download="toern-models.zip">download models</a>
    <label class="search"><span>Find a part or signal</span><input id="search" placeholder="JST, USB, GPIO, J16…" type="search" autocomplete="off"></label>
    <div class="filters" id="filters" aria-label="Component categories"></div>
    <div class="list-heading"><span id="list-title">I/O & connectors</span><span id="count"></span></div>
@@ -99,7 +100,7 @@
   <button type="button" data-panel="catalog" aria-controls="catalog" aria-pressed="false">Parts</button>
   <button type="button" data-panel="inspector" aria-controls="inspector" aria-pressed="false">Details</button>
  </nav>
- <script type="module" src="app.js?v=radial-harness-20261215"></script>
+ <script type="module" src="app.js?v=model-download-20261215"></script>
  <script src="embed.js?v=branding-strip-center-20261209" defer></script>
 </body>
 </html>

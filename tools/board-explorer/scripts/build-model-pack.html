@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Build model pack</title>
+<style>body{font:16px system-ui;margin:32px}iframe{width:900px;height:650px;border:1px solid #ccc}button{padding:12px 20px}</style>
+<h1>Build model pack</h1>
+<p>Export complete assembled meshes, including procedural parts, for Desktop, Modular and Minimal.</p>
+<button id="build">Build model pack</button>
+<pre id="status" role="status">Ready.</pre>
+<script type="module">
+const button=document.querySelector('#build'),status=document.querySelector('#status');
+button.onclick=async()=>{
+ button.disabled=true;
+ try{
+  for(const layout of ['desktop','modular','minimal']){
+   status.textContent=`Loading ${layout}…`;
+   const frame=document.createElement('iframe');frame.src=`../index.html?layout=${layout}`;document.body.append(frame);
+   try{
+    const deadline=Date.now()+90000;
+    while(!frame.contentWindow?.boardExplorer?.getState().ready){if(Date.now()>deadline)throw Error(`${layout} did not load`);await new Promise(resolve=>setTimeout(resolve,100));}
+    status.textContent=`Exporting ${layout}…`;
+    const model=await frame.contentWindow.boardExplorer.exportModels();
+    const response=await fetch(`/__model_pack/${layout}`,{method:'POST',body:model});
+    if(!response.ok)throw Error(await response.text());
+   }finally{frame.remove();}
+  }
+  status.textContent='Complete: assets/toern-models.zip';
+ }catch(error){status.textContent=`Failed: ${error.message}`;button.disabled=false;}
+};
+</script>

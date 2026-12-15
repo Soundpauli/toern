@@ -2,10 +2,12 @@
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 SOURCE = Path(__file__).resolve().parents[1]
 DESTINATION = 'root@tyng.app:/var/www/inside.toern.live/'
+subprocess.run([sys.executable, str(SOURCE / 'scripts/check-model-pack.py')], check=True)
 
 # The marketing website copy is an iframe embed with different layout rules.
 # Stage the standalone entry point and runtime assets together to avoid mixing

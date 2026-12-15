@@ -154,3 +154,7 @@ input[type=checkbox]{accent-color:var(--accent)}
 
 .viewer-controls #arrangements{flex-direction:column}
 .viewer-controls #arrangements button{padding:7px;text-align:left;white-space:nowrap}
+
+.download-models{display:flex;align-items:center;justify-content:center;min-height:40px;margin:0 0 16px;padding:9px 14px;border:1px solid rgba(0,0,0,.18);border-radius:4px;background:var(--text);color:#fff;font-size:13px;text-decoration:none}
+.download-models:hover{background:var(--accent);border-color:var(--accent)}
+.download-models:focus-visible{outline:2px solid var(--accent);outline-offset:3px}

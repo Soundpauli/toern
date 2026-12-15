@@ -985,7 +985,7 @@ async function init(){
  if(['exploded','side-by-side'].includes(arrangement))setArrangement(arrangement);
  updateSelection();updateGeometryNotice();$('loading').hidden=true;
  // Bounded diagnostics for browser QA; no source data or credentials leave this page.
- window.boardExplorer={getState:()=>({ready,layout,arrangement:assemblyViews?.mode,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit,setArrangement};
+ window.boardExplorer={getState:()=>({ready,layout,arrangement:assemblyViews?.mode,concept:minimalModel?.report||null,selected:selected?.ref,pin:selectedPin?.number,category,parts:parts.length,models:objects.size,visibleLabels:[...labelNodes.values()].filter(e=>!e.hidden).map(e=>e.dataset.ref),moduleVisible,encodersVisible,knobsVisible,touchVisible,matrixVisible,foamVisible,batteryVisible,pjVisible,speakerVisible,housingVisible}),select,selectPin,fit,setArrangement,exportModels:async()=>{if(assemblyViews.mode!=='assembled')throw new Error('Export models from Assembled view.');const {exportAssemblyModel}=await import('./model-export.js');return exportAssemblyModel(roots,layout);}};
 }
 let lastLabels=0;
 let canvasVisible=true;
