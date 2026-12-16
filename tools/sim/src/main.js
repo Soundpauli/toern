@@ -176,15 +176,24 @@ app.innerHTML = `
   <aside class="jump" id="jump" aria-label="Simulator controls">
     <div id="jump-home">
       <section class="jump-group" aria-labelledby="patterns-heading">
-        <h2 id="patterns-heading">Patterns</h2>
-        <button type="button" data-jump="empty">New empty pattern</button>
-        <button type="button" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
+        <h2 id="patterns-heading">Patterns + kits</h2>
+        <button type="button" class="jump-primary" data-jump="empty"><span aria-hidden="true">+</span> New empty pattern</button>
+        <button type="button" class="jump-action jump-disclosure" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
         <div class="jump-sub" id="load-track-sub" hidden>
           <button type="button" data-track="1">Techno</button>
           <button type="button" data-track="2">Hip-hop</button>
           <button type="button" data-track="3">Drum &amp; Bass</button>
           <button type="button" data-track="4">House</button>
           <button type="button" data-track="5">Ambient</button>
+        </div>
+        <div class="kit-picker">
+          <div class="kit-picker-label">
+            <span id="kit-picker-label">Sample kit</span>
+            <span id="kit-picker-status" role="status"></span>
+          </div>
+          <div class="kit-options" role="group" aria-labelledby="kit-picker-label">
+            ${[0,1,2,3].map(kit => `<button type="button" data-kit="${kit}" aria-label="Kit ${kit}${kit===3?" · MIDI":""}" aria-pressed="false">${kit}${kit===3?" · MIDI":""}</button>`).join("")}
+          </div>
         </div>
       </section>
       <section class="jump-group" aria-labelledby="instrument-heading">
@@ -196,7 +205,6 @@ app.innerHTML = `
           <button type="button" data-jump="wav">Sample browser</button>
           <button type="button" data-jump="bpm">BPM</button>
           <button type="button" data-jump="agen">Agent</button>
-          <button type="button" data-jump="looper">Looper</button>
           <button type="button" data-jump="settings-menu">Device menu</button>
         </div>
         <label class="jump-field midi-output-field">USB MIDI output
@@ -205,13 +213,13 @@ app.innerHTML = `
       </section>
       <section class="jump-group" aria-labelledby="transfer-heading">
         <h2 id="transfer-heading">Import &amp; transfer</h2>
-        <button type="button" id="import-midi">Import / find MIDI</button>
-        <button type="button" id="import-seq1">Import Sequencer One</button>
-        <button type="button" id="transfer-open">Transfer patterns</button>
+        <button type="button" class="jump-action" id="import-midi">Import / find MIDI</button>
+        <button type="button" class="jump-action" id="import-seq1">Import Sequencer One</button>
+        <button type="button" class="jump-action" id="transfer-open">Transfer patterns</button>
         <div class="device-transfer" aria-label="Current pattern transfer">
           <p class="jump-panel-meta muted">Current pattern · notes and tempo</p>
-          <button type="button" class="device-transfer-send" id="sd-push">Send to device →</button>
-          <button type="button" class="device-transfer-get" id="sd-pull-slot">← Get from device</button>
+          <button type="button" class="device-transfer-send" id="sd-push"><span aria-hidden="true">↑</span>Send to device</button>
+          <button type="button" class="device-transfer-get" id="sd-pull-slot"><span aria-hidden="true">↓</span>Get from device</button>
         </div>
       </section>
       <section class="jump-group" id="assist-section" aria-labelledby="assist-heading">
@@ -927,6 +935,19 @@ document.querySelectorAll(".mobile-shortcuts [data-shortcut]").forEach((btn) => 
   });
 });
 const loadTrack = document.querySelector("#load-track");
+const kitButtons = [...document.querySelectorAll("[data-kit]")];
+const kitStatus = document.querySelector("#kit-picker-status");
+let kitRequest = 0;
+kitButtons.forEach(button => button.addEventListener("click", async () => {
+  const request = ++kitRequest;
+  kitStatus.textContent = "Loading…";
+  try {
+    await device.selectKit(Number(button.dataset.kit));
+    if (request === kitRequest) kitStatus.textContent = "";
+  } catch {
+    if (request === kitRequest) kitStatus.textContent = "Could not load kit";
+  }
+}));
 const loadTrackSub = document.querySelector("#load-track-sub");
 const jumpHome = document.querySelector("#jump-home");
 const importMidiBtn = document.querySelector("#import-midi");
@@ -2039,6 +2060,11 @@ function markVoice() {
     btn.classList.toggle("muted", device.muted(n));
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  const selectedKit = device.loadedKit();
+  for (const button of kitButtons) {
+    const pressed = String(Number(button.dataset.kit) === selectedKit);
+    if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+  }
   const mode = device.mode();
   const singleBtn = document.querySelector('.mobile-shortcuts [data-shortcut="single"]');
   if (singleBtn) singleBtn.textContent = mode === "single" ? "Back" : "Single";

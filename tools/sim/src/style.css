@@ -49,9 +49,10 @@ body {
   justify-self: stretch;
   width: 100%;
   max-width: none;
-  background: #fff;
+  background: #fcfbf8;
   color: #1d2027;
-  padding: 24px 18px;
+  padding: 24px clamp(16px, 1.8vw, 26px);
+  border-left: 1px solid #c9c8c3;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -77,15 +78,15 @@ body {
 
 .jump-group {
   display: grid;
-  gap: 5px;
+  gap: 7px;
   min-width: 0;
 }
 .jump-group h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 0 4px;
-  border-top: 2px solid currentColor;
+  margin: 0 0 3px;
+  border-top: 1px solid #aeb0ad;
   padding-top: 8px;
   font: 400 24px/1.1 "Bebas Neue", "DIN Condensed", sans-serif;
   letter-spacing: .025em;
@@ -99,23 +100,112 @@ body {
 .jump-group .assist-voices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .jump-group .assist-voices button { min-width: 0; }
 #jump-home .jump-group button {
+  border: 0;
+  background: transparent;
   text-align: left;
   text-transform: none;
   letter-spacing: 0;
-  padding: 8px 10px;
+  padding: 8px 11px;
+  min-height: 34px;
+  border-radius: 6px;
 }
+#jump-home .jump-group button:hover { background: #efede8; }
+#jump-home .jump-group button:focus-visible { outline-offset: -2px; }
+#jump-home .jump-group .jump-primary {
+  background: #242629;
+  color: #fff;
+  padding: 10px 12px;
+}
+#jump-home .jump-group .jump-primary:hover { background: #43464a; }
+.jump-primary span { color: #ff887d; margin-right: 5px; }
+.jump-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.jump-action::after { content: "›" / ""; color: #6b6d70; font: 20px/1 system-ui; }
+.jump-disclosure::after { transform: rotate(90deg); }
+.jump-disclosure[aria-expanded="true"]::after { transform: rotate(-90deg); }
+#jump-home .jump-sub {
+  margin: 0 0 2px 11px;
+  border-left: 1px solid #c4c3bf;
+  padding-left: 5px;
+}
+.jump-modes button { white-space: normal; }
 #jump-home .jump-modes button.on {
-  background: #232529;
-  color: white;
-  text-decoration: none;
+  background: #f0e9e5;
+  color: #88201c;
   box-shadow: inset 3px 0 var(--accent);
+  text-decoration: none;
+}
+.kit-picker {
+  padding: 9px 0 1px;
+  border-top: 1px solid #e5e2dc;
+}
+.kit-picker-label {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.kit-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.65fr);
+  gap: 3px;
+  padding: 3px;
+  background: #edebe6;
+  border-radius: 8px;
+}
+#jump-home .kit-options button {
+  text-align: center;
+  padding: 5px 1px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+#jump-home .kit-options button:hover { background: #dfdcd5; }
+#jump-home .kit-options button[aria-pressed="true"] {
+  background: #fff;
+  color: #1d2027;
+  box-shadow: 0 1px 3px #23252825;
+  text-decoration: none;
 }
 #assist-heading { padding-inline: 0; color: inherit; }
 #assist-heading label { flex: 1; cursor: pointer; }
-.jump-group .device-transfer { gap: 4px; padding-top: 8px; }
+#jump-home .device-transfer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid #e5e2dc;
+  gap: 3px;
+  padding-top: 8px;
+}
+#jump-home .device-transfer p { grid-column: 1 / -1; }
+#jump-home .device-transfer button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #efede8;
+  font-size: 11px;
+}
+#jump-home .device-transfer button:hover { background: #e6e2d9; }
+#jump-home .device-transfer button span { color: #9c302a; font-size: 15px; }
 .jump-group .device-transfer p { text-align: left; margin-bottom: 3px; }
 .midi-output-field { margin-top: 6px; }
-.midi-output-field select { min-width: 0; width: 100%; font: inherit; }
+.midi-output-field select {
+  min-width: 0;
+  width: 100%;
+  min-height: 31px;
+  padding-inline: 8px;
+  border: 1px solid #dedbd4;
+  border-radius: 6px;
+  background: #f5f3ee;
+  color: #242629;
+  font: inherit;
+}
+.midi-output-field select:disabled { color: var(--muted); }
 
 .jump-title {
   margin: 0 0 12px;
