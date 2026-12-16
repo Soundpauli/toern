@@ -1,3 +1,4 @@
+import { DEVICE_BYTES, writeSettings } from "./deviceSettings.js";
 /** Encode / decode TŒRN pattern files (N.txt / autosaved.txt) for SD transfer. */
 
 const STEPS = 256;
@@ -12,7 +13,7 @@ const MIDI_NONE = 255;
  *   Flat list in firmware order: for x=1..256, for y=1..16
  * @param {{ bpm?: number, smpTail?: Uint8Array }} [opts]
  */
-export function encodePatternFile(cells, opts = {}) {
+function encodeImage(cells, tail, identity) {
   const notes = new Uint8Array(STEPS * ROWS * NOTE_BYTES);
   const pitches = new Uint8Array(STEPS * ROWS);
   pitches.fill(MIDI_NONE);
@@ -34,19 +35,8 @@ export function encodePatternFile(cells, opts = {}) {
     }
   }
 
-  const parts = [notes, new Uint8Array(MARKER)];
-  if (opts.smpTail && opts.smpTail.length) {
-    parts.push(opts.smpTail);
-  } else {
-    // Minimal SMP stub: float bpm LE + padding so load still succeeds.
-    const bpm = Number.isFinite(opts.bpm) ? opts.bpm : 100;
-    const stub = new Uint8Array(64);
-    new DataView(stub.buffer).setFloat32(0, bpm, true);
-    stub[4] = 1; // file slot hint
-    stub[8] = 1; // pack hint (unsigned int little-endian low byte)
-    parts.push(stub);
-  }
-  parts.push(new Uint8Array(PITCH_HEADER), pitches);
+  const parts = [notes, new Uint8Array(MARKER), tail, new Uint8Array(PITCH_HEADER), pitches];
+  if (identity) parts.push(identity);
 
   let total = 0;
   for (const p of parts) total += p.length;
@@ -59,76 +49,46 @@ export function encodePatternFile(cells, opts = {}) {
   return out;
 }
 
+export function encodePatternFile(cells, opts = {}) {
+  const tail = opts.smpTail ?? writeSettings(opts);
+  if (tail.length !== DEVICE_BYTES) throw new Error("Invalid Device settings size");
+  return encodeImage(cells, tail, new Uint8Array([84,83,85,66,1,opts.bank ?? 0,0,opts.deletedBanks ?? 0]));
+}
+
 /** Current-pattern RAM image: notes + marker + 4-byte BPM + pitch extension. No file, no SMP blob. */
 export function encodePatternRam(cells, bpm) {
   const stub = new Uint8Array(4);
   const value = Number.isFinite(bpm) ? bpm : 100;
   new DataView(stub.buffer).setFloat32(0, value, true);
-  return encodePatternFile(cells, { bpm: value, smpTail: stub });
+  return encodeImage(cells, stub);
 }
 
 /**
  * @param {Uint8Array} bytes
  * @returns {{ cells: Array, bpm: number|null, smpTail: Uint8Array|null }}
  */
-export function decodePatternFile(bytes) {
-  const expected = STEPS * ROWS;
-  const minBytes = expected * NOTE_BYTES + 2;
-  if (!bytes || bytes.length < minBytes) {
-    throw new Error(`Pattern too small (${bytes?.length || 0} B, need ≥ ${minBytes})`);
-  }
-
-  const cells = [];
-  let pos = 0;
-  for (let i = 0; i < expected; i++) {
-    const ch = bytes[pos];
-    const vel = bytes[pos + 1];
-    const prob = bytes[pos + 2];
-    const cond = bytes[pos + 3];
-    pos += 4;
-    cells.push({
-      channel: ch,
-      velocity: vel,
-      probability: prob,
-      condition: cond,
-      midiPitch: MIDI_NONE,
-    });
-  }
-
-  let smpTail = null;
-  let bpm = null;
-  if (pos + 2 <= bytes.length && bytes[pos] === 0xff && bytes[pos + 1] === 0xfe) {
-    pos += 2;
-    const afterMarker = pos;
-    // Peek float bpm at start of SMP
-    if (pos + 4 <= bytes.length) {
-      bpm = new DataView(bytes.buffer, bytes.byteOffset + pos, 4).getFloat32(0, true);
-      if (!(bpm >= 40 && bpm <= 300)) bpm = null;
-    }
-    // Pitch extension header search from end of known notes+marker
-    const hdr = PITCH_HEADER;
-    let pitchAt = -1;
-    for (let i = afterMarker; i + hdr.length + expected <= bytes.length; i++) {
-      let ok = true;
-      for (let j = 0; j < hdr.length; j++) {
-        if (bytes[i + j] !== hdr[j]) { ok = false; break; }
-      }
-      if (ok) { pitchAt = i; break; }
-    }
-    if (pitchAt >= 0) {
-      smpTail = bytes.slice(afterMarker, pitchAt);
-      const pitchData = bytes.subarray(pitchAt + hdr.length, pitchAt + hdr.length + expected);
-      for (let i = 0; i < expected; i++) {
-        const v = pitchData[i];
-        cells[i].midiPitch = (v <= 127 || v === MIDI_NONE) ? v : MIDI_NONE;
-      }
-    } else {
-      smpTail = bytes.slice(afterMarker);
-    }
-  }
-
-  return { cells, bpm, smpTail };
+function decodeImage(bytes, tailSize, identitySize) {
+  const count = STEPS * ROWS;
+  const marker = count * NOTE_BYTES;
+  const header = marker + MARKER.length + tailSize;
+  const pitches = header + PITCH_HEADER.length;
+  const end = pitches + count;
+  if (bytes.length !== end + identitySize || !MARKER.every((v,i) => bytes[marker+i] === v)
+      || !PITCH_HEADER.every((v,i) => bytes[header+i] === v))
+    throw new Error("Expected a current firmware pattern image");
+  if (identitySize && (![84,83,85,66,1].every((v,i) => bytes[end+i] === v) || bytes[end+5] >= 8))
+    throw new Error("Invalid pattern bank identity");
+  const smpTail = bytes.slice(marker+2, header);
+  const bpm = new DataView(smpTail.buffer,smpTail.byteOffset).getFloat32(0,true);
+  const cells = Array.from({length:count}, (_,i) => ({
+    channel:bytes[i*4], velocity:bytes[i*4+1], probability:bytes[i*4+2],
+    condition:bytes[i*4+3], midiPitch:bytes[pitches+i] <= 127 ? bytes[pitches+i] : MIDI_NONE,
+  }));
+  return { cells, bpm:Number.isFinite(bpm) && bpm >= 40 && bpm <= 300 ? bpm : 100,
+    smpTail, bank:identitySize ? bytes[end+5] : 0 };
 }
+export function decodePatternFile(bytes) { return decodeImage(bytes, DEVICE_BYTES, 8); }
+export function decodePatternRam(bytes) { return decodeImage(bytes, 4, 0); }
 
 /** Build flat cell list from a note[x][y] grid (1-based, x≤256, y≤16). */
 export function cellsFromNoteGrid(getNote) {

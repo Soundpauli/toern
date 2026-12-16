@@ -1,3 +1,5 @@
+import { decodePatternFile } from "./patternFile.js";
+import { readSettings } from "./deviceSettings.js";
 import listing from "virtual:sd";
 
 function urlFor(rel) {
@@ -42,27 +44,13 @@ export function patternUrl(slot) {
 }
 
 export function packWavs(slot) {
-  const urls = [];
-  for (let voice = 1; voice <= 8; voice++) {
-    const kit1Sample = { 7: 506, 8: 507 }[voice];
-    const rel = Number(slot) === 1 && kit1Sample
-      ? `samples/BASE/BASS/${kit1Sample}.wav`
-      : `${slot}/${voice}.wav`;
-    urls.push(files.find((file) => file.rel === rel)?.url || null);
-  }
-  return urls;
+  return Array.from({length:8}, (_,i) => files.find(file => file.rel === `kits/${slot}/${i+1}.wav`)?.url ?? null);
 }
 
 export async function parsePattern(url) {
-  const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  const rows = 16;
-  const steps = 256;
-  if (buf.length < steps * rows * 4) return null;
-  const data = [];
-  for (let i = 0; i < steps * rows; i++) {
-    const o = i * 4;
-    const channel = buf[o];
-    data.push(channel ? [channel, buf[o + 1], buf[o + 2], buf[o + 3]] : 0);
-  }
-  return data;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  const { cells, bpm, smpTail } = decodePatternFile(new Uint8Array(await response.arrayBuffer()));
+  return { version:4, ...readSettings(smpTail), bpm, notes: cells.map(n => n.channel
+    ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0) };
 }

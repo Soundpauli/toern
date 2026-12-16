@@ -11,7 +11,7 @@ import numpy as np
 
 RATE = 44100
 ROOT = 261.6255653005986
-DEST = Path(__file__).resolve().parents[1] / "SD-CARD-CONTENT" / "3"
+DEST = Path(__file__).resolve().parents[1] / "SD-CARD-CONTENT" / "kits" / "3"
 rng = np.random.default_rng(303)
 
 

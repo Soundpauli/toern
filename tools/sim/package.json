@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync-firmware": "node scripts/sync-firmware.mjs",
+    "predev": "npm run sync-firmware",
+    "prebuild": "npm run sync-firmware"
   },
   "devDependencies": {
     "vite": "^6.3.5"

@@ -1,3 +1,4 @@
+import { attackSeconds, voiceDelay, volumeGain } from "../firmware/audioParameters.js";
 import { synthFrequencies } from "../firmware/synthPitch.js";
 import { SOUND_CH } from "../firmware/const.js";
 
@@ -75,10 +76,11 @@ export function createEngine() {
   const chains = {};
   const buffers = {};
   const custom = {};
+  const loadGeneration = {};
 
   function ensure() {
     if (ctx) return ctx;
-    ctx = new AudioContext({ latencyHint: "interactive" });
+    ctx = new AudioContext({ latencyHint: "interactive", sampleRate: 44100 });
     master = ctx.createGain();
     master.gain.value = 0.6;
     treble=ctx.createBiquadFilter();treble.type="highshelf";
@@ -145,12 +147,12 @@ export function createEngine() {
   }
 
   let tempo = 120;
-  function setBus({ main = 80, preview = 8, stereo = 0, bpm = tempo, hfCut = 0 } = {}) {
+  function setBus({ main = 80, preview = 70, drive = 0, stereo = 0, bpm = tempo, hfCut = 0 } = {}) {
     tempo = bpm;
     if (!ctx) return;
-    master.gain.setTargetAtTime((main / 100) * 0.75, ctx.currentTime, 0.02);
+    master.gain.setTargetAtTime(volumeGain(main) * 10 ** (drive / 20), ctx.currentTime, 0.02);
     treble.gain.setTargetAtTime(-12*Math.max(0,Math.min(256,hfCut))/256,ctx.currentTime,0.02);
-    ctx.__preview.gain.setTargetAtTime(preview / 16, ctx.currentTime, 0.02);
+    ctx.__preview.gain.setTargetAtTime(volumeGain(preview), ctx.currentTime, 0.02);
     for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]) chains[ch].pan.pan.setTargetAtTime(mix(ch, stereo), ctx.currentTime, 0.02);
   }
 
@@ -158,6 +160,10 @@ export function createEngine() {
     if (!ctx || !chains[ch]) return;
     const c = chains[ch];
     const now = ctx.currentTime;
+    if (ch <= 8) {
+      c.multi = (filt.trig ?? 1) !== 0;
+      if (!c.multi) for (const voice of sampleSlots[ch].slice(1)) stopVoice(voice, now);
+    }
     const bypass = ch >= 1 && ch <= 8 && (filt.h ?? 32) >= 32 && (filt.l ?? 0) <= 0;
     c.filterGain.gain.setTargetAtTime(bypass ? 0 : 1, now, 0.02);
     c.bypassGain.gain.setTargetAtTime(bypass ? 1 : 0, now, 0.02);
@@ -187,7 +193,7 @@ export function createEngine() {
     c.amp.gain.setTargetAtTime(amp * gain * fader, now, 0.02);
     const voiceGain = ch >= 1 && ch <= 8 ? (filt.voiceGain ?? 16) / 16 : 1;
     c.voiceGain.gain.setTargetAtTime(voiceGain, now, 0.02);
-    c.delay.delayTime.setTargetAtTime(Math.max(0.001, (60 / tempo) * (filt.dlay || 1) / 32), now, 0.02);
+    c.delay.delayTime.setTargetAtTime(voiceDelay(filt.dlay || 0, tempo).seconds, now, 0.02);
     c.feedback.gain.setTargetAtTime(filt.dlay > 0 ? mapf(filt.dlay, 1, 32, 0.52, 0.68) : 0, now, 0.02);
     c.delayWet.gain.setTargetAtTime(filt.dlay > 0 ? 0.5 : 0, now, 0.02);
     const hasVerb = !!c.send;
@@ -235,9 +241,13 @@ export function createEngine() {
   }
 
   async function loadUrl(ch, url) {
-    custom[ch] = await decodeUrl(url);
+    const token = (loadGeneration[ch] || 0) + 1;
+    loadGeneration[ch] = token;
+    const buffer = await decodeUrl(url);
+    if (loadGeneration[ch] === token) custom[ch] = buffer;
   }
   function loadBuffer(ch, buffer) {
+    loadGeneration[ch] = (loadGeneration[ch] || 0) + 1;
     ensure();
     custom[ch] = buffer;
   }
@@ -271,9 +281,8 @@ export function createEngine() {
   const reversed = new WeakMap();
   const live = new Set();
   const releasing = new Set();
-  const sampleLive = {};
+  const sampleSlots = Array.from({length:9}, () => [null,null,null]);
   const MAX_VOICES = 40;
-  const att = (env, duration = 2, curved = false) => { const n = (32 - env.att) / 32; return Math.max(0.001, curved ? (n <= 0 ? 0 : duration * (32 ** n - 1) / 31) : n * duration); };
   function stopVoice(voice, when) {
     if (!voice || (!live.has(voice) && !releasing.has(voice))) return;
     live.delete(voice); releasing.add(voice);
@@ -284,7 +293,8 @@ export function createEngine() {
     } catch { /* already stopped */ }
   }
   function play(kind, velocity, when, seek, end, invert, dest, rate = 1, env = null, buffer = null, stealCh = 0, stretch = 11, held = false) {
-    const srcBuf = stretchBuffer(buffer || buffers[kind] || buffers.kick, stretch);
+    const original = buffer || buffers[kind] || buffers.kick;
+    const srcBuf = stretchBuffer(original, stretch);
     let buf = srcBuf;
     if (invert) {
       buf = reversed.get(srcBuf);
@@ -298,7 +308,15 @@ export function createEngine() {
         reversed.set(srcBuf, buf);
       }
     }
-    if (stealCh) stopVoice(sampleLive[stealCh], when);
+    const slots = sampleSlots[stealCh];
+    let slot = 0;
+    if (stealCh) {
+      if (chains[stealCh].multi) {
+        slot = slots.indexOf(null);
+        if (slot < 0) slot = slots.reduce((oldest,v,i) => v.when < slots[oldest].when ? i : oldest, 0);
+      }
+      stopVoice(slots[slot], when);
+    }
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.setValueAtTime(rate, when);
@@ -308,34 +326,33 @@ export function createEngine() {
     const peak = velocity / 127;
     if (!env) g.gain.value = peak;
     else {
-      const a = att(env, span, true);
+      const a = attackSeconds(env.att, original.duration);
       const dec = env.dec / 32;
-      const sus = Math.max(0.0001, (env.sus / 32) * peak);
+      const sus = (env.sus / 32) * peak;
       const rel = Math.max(0.005, env.rel / 32);
       const gate = Math.max(a + dec, a + 0.005);
       g.gain.setValueAtTime(0.0001, when);
       g.gain.linearRampToValueAtTime(peak, when + a);
       g.gain.linearRampToValueAtTime(sus, when + a + dec);
       if (gate > a + dec + 0.0005) g.gain.setValueAtTime(sus, when + gate);
-      if (!held) g.gain.linearRampToValueAtTime(0.0001, when + gate + rel);
+      if (!held) g.gain.linearRampToValueAtTime(0, when + gate + rel);
     }
     src.connect(g);
     g.connect(dest);
     src.start(when, offset, span / rate);
-    if (env && !held) src.stop(when + Math.max(att(env, span, true) + env.dec / 32, att(env, span, true) + 0.005) + Math.max(0.005, env.rel / 32) + 0.02);
-    const voice = { src, g, ch: stealCh || 0, held, release: env ? Math.max(0.005, env.rel / 32) : 0.005 };
+    if (env && !held) src.stop(when + Math.max(attackSeconds(env.att, original.duration) + env.dec / 32, attackSeconds(env.att, original.duration) + 0.005) + Math.max(0.005, env.rel / 32) + 0.02);
+    const voice = { src, g, when, ch: stealCh || 0, held, release: env ? Math.max(0.005, env.rel / 32) : 0.005 };
     live.add(voice);
-    if (stealCh) sampleLive[stealCh] = voice;
+    if (stealCh) slots[slot] = voice;
     src.onended = () => {
       live.delete(voice); releasing.delete(voice);
-      if (stealCh && sampleLive[stealCh] === voice) delete sampleLive[stealCh];
+      if (stealCh && slots[slot] === voice) slots[slot] = null;
       src.disconnect();
       g.disconnect();
     };
     if (live.size > MAX_VOICES) {
       const oldest = live.values().next().value;
       live.delete(oldest); releasing.add(oldest);
-      if (oldest.ch && sampleLive[oldest.ch] === oldest) delete sampleLive[oldest.ch];
       const t = ctx.currentTime;
       oldest.g.gain.cancelScheduledValues(t);
       oldest.g.gain.setTargetAtTime(0, t, 0.005);
@@ -383,7 +400,7 @@ export function createEngine() {
     osc.type = ch === 11 ? (wav.wave ? WAVES[wav.wave] : ["sawtooth","triangle","square"][(wav.inst || 0) - 10] || preset.type) : (WAVES[wav.wave | 0] || "triangle");
     osc.frequency.setValueAtTime(frequencies[0], when);
     const env = wav.env || {};
-    const a = att(env);
+    const a = attackSeconds(env.att ?? 32);
     const d = Math.max(0.02, (env.dec ?? 16) / 32);
     const s = Math.max(0.0001, (env.sus ?? 16) / 32);
     const rel = Math.max(0.02, (env.rel ?? 8) / 32);
@@ -468,8 +485,8 @@ export function createEngine() {
   function releaseChannel(ch, pitch) {
     if (!ctx) return;
     const when = ctx.currentTime;
-    const sample = sampleLive[ch];
-    if (sample?.held && pitch == null && live.has(sample)) {
+    for (const sample of sampleSlots[ch] || []) {
+      if (!sample?.held || pitch != null || !live.has(sample)) continue;
       live.delete(sample); releasing.add(sample);
       sample.g.gain.cancelScheduledValues(when);
       sample.g.gain.setTargetAtTime(0.0001, when, sample.release / 5);
@@ -512,5 +529,8 @@ export function createEngine() {
     }
     // Delay/reverb nodes keep running until their existing tails decay.
   }
-  return { releaseAll, finishHeldVoices, releaseChannel, stopChannel, ensure, apply, setBus, loadUrl, loadBuffer, decodeUrl, trigger, preview, click, now: () => (ctx ? ctx.currentTime : 0) };
+  function sampleDuration(ch, index) {
+    return (custom[ch] || buffers[KINDS[index]])?.duration ?? 0;
+  }
+  return { voiceInput: ch => chains[ch].input, mixInput: () => master, sampleDuration, releaseAll, finishHeldVoices, releaseChannel, stopChannel, ensure, apply, setBus, loadUrl, loadBuffer, decodeUrl, trigger, preview, click, now: () => (ctx ? ctx.currentTime : 0) };
 }

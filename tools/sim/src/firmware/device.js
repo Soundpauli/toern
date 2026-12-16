@@ -159,7 +159,7 @@ export function createDevice(matrix, statusEl, rings) {
     muteMask: 0x0006, muteSel: 1, muteNext:false, muteTimingFocus:false, fullMute: false, fullMuteSaved: null,
     ledBrightness: 64, chNr: 1, chNrAt: 0, pageNr: 1, pageNrAt: 0, infoAt: 0, knobAngle: [0, 0, 0, 0],
     mainVol: 80, gain: 1, gain14: 1, gain58: 1, gainSynth: 1, gainFocus: 3, gainEditAll: true,
-    lineOutLevel: 2, hfCut: 0, ramMetric: 0, prevVol: 20, prevModeLabelUntil: 0, stereo: 0,
+    lineOutLevel: 2, hfCut: 0, ramMetric: 0, prevVol: 70, mainPreviewFocus: false, outputDriveDb: 0, stereo: 0,
     demoActive: false, demoStarted: 0,
     micGain: 20, lineInLevel: 5,
     fastRecMode: 2, recChannelClear: 0, recInput: 0,
@@ -168,8 +168,9 @@ export function createDevice(matrix, statusEl, rings) {
     sensCountAt: 0,
     sensCountSec: 0,
     songPos: 1, songPattern: 1, bpm: 120, bootAt: 0,
-    hasPageNotes, slotExists, subValue, legacySubValue,
-    presetExists: () => !!loadStore(`toern-web-presets-${s.GLOB.currentChannel}`)[s.presetSlot],
+    hasPageNotes, slotExists, subValue, settingValue,
+    sampleDuration: ch => engine.sampleDuration(ch, wavOf[ch]),
+    presetExists: () => loadStore(`toern-v310-presets-${s.GLOB.currentChannel}`)[s.presetSlot]?.version === 4,
     deviceFocus: true,
     assistKeyGate: false,
     onAnnounce: null,
@@ -312,9 +313,9 @@ export function createDevice(matrix, statusEl, rings) {
     const ch = s.GLOB.currentChannel;
     const ctx = engine.ensure();
     if (ctx.state === "suspended") ctx.resume();
-    engine.setBus({ main: s.mainVol, preview: s.prevVol * 16 / 50, stereo: s.stereo, bpm: s.bpm, hfCut:s.hfCut });
+    engine.setBus({ main: s.mainVol, preview: s.prevVol, drive: s.outputDriveDb, stereo: s.stereo, bpm: s.bpm, hfCut:s.hfCut });
     const buffer = await engine.decodeUrl(item.url);
-    engine.preview({ index: wavOf[ch] || 0, seek: seekOf[ch], end: endOf[ch], inv: invOf[ch], velocity: Math.round(s.prevVol * 127 / 50), buffer, env: wavOpts(ch).env });
+    engine.preview({ index: wavOf[ch] || 0, seek: seekOf[ch], end: endOf[ch], inv: invOf[ch], velocity: 127, buffer, env: wavOpts(ch).env });
   }
   async function scanPeaks(item) {
     const token = ++peakToken;
@@ -643,7 +644,7 @@ export function createDevice(matrix, statusEl, rings) {
   function applyMix() {
     appliedBpm = s.bpm;
     engine.ensure();
-    engine.setBus({ main: s.mainVol, preview: s.prevVol * 16 / 50, stereo: s.stereo, bpm: s.bpm, hfCut:s.hfCut });
+    engine.setBus({ main: s.mainVol, preview: s.prevVol, drive: s.outputDriveDb, stereo: s.stereo, bpm: s.bpm, hfCut:s.hfCut });
     for (const ch of SOUND_CH) engine.apply(ch, filt[ch], voiceOutputVolume(ch), voiceMixGain(ch), (s.faderPositions[ch] ?? 16) / 16);
   }
   const muteTailVolumes=Array(16).fill(null), previousAudioMutes=Array(16).fill(false);
@@ -666,7 +667,7 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function applyFilt(ch) {
     if (!SOUND_CH.has(ch)) return;
-    filt[ch].sus = clamp(filt[ch].sus, 1, 32);
+    filt[ch].sus = clamp(filt[ch].sus, ch >= 1 && ch <= 8 ? 0 : 1, 32);
     engine.apply(ch, filt[ch], voiceOutputVolume(ch), voiceMixGain(ch), (s.faderPositions[ch] ?? 16) / 16);
   }
   function clearNotes() {
@@ -694,13 +695,13 @@ export function createDevice(matrix, statusEl, rings) {
       queueAutosave();
     }
     else if (opt === 3) {
-      const all = loadStore("toern-web-patterns");
+      const all = loadStore("toern-v310-patterns");
       for (let i = 1; i <= 99; i++) delete all[String(i)];
-      localStorage.setItem("toern-web-patterns", JSON.stringify(all));
+      localStorage.setItem("toern-v310-patterns", JSON.stringify(all));
     } else if (opt === 5) {
       clearNotes();
       patternDirty = true;
-      saveSlot("toern-web-patterns", 0, snapshot());
+      saveSlot("toern-v310-patterns", 0, snapshot());
     } else if (opt === 6) {
       localStorage.removeItem(EEPROM_KEY);
       location.reload();
@@ -1071,35 +1072,18 @@ export function createDevice(matrix, statusEl, rings) {
     s.filterFlash = spec.name;
     s.filterFlashAt = performance.now();
   }
-  const EEPROM_KEY = "toern-web-eeprom";
+  const EEPROM_KEY = "toern-v310-eeprom";
   let persist = false;
   let deviceChosen = false;
   let patternDirty = false;
   let autosaveTimer = 0;
   function loadStore(key) { try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; } }
-  function demoPattern(id) {
-    if (id !== 1 && id !== 2) return null;
-    const data = [];
-    const put = (step, y, ch) => { data[(step - 1) * ROWS + (y - 1)] = [ch, 100, 100, 1]; };
-    for (let i = 0; i < STEPS * ROWS; i++) data.push(0);
-    if (id === 1) {
-      for (const x of [1, 5, 9, 13]) put(x, 2, 1);
-      for (const x of [5, 13]) put(x, 3, 2);
-      for (let x = 1; x <= 16; x += 2) put(x, 4, 3);
-    } else {
-      for (const x of [1, 8, 11, 14]) put(x, 2, 1);
-      put(5, 3, 2);
-      put(13, 3, 2);
-      for (let x = 1; x <= 16; x++) put(x, 5, 4);
-    }
-    return data;
-  }
   function slotExists(key, id) {
     if (deletedBrowserResources.has(`${key}:${id}`)) return false;
-    if (key === "toern-web-packs" && (DUMMY_PACKS[id] || packWavs(id).some(Boolean))) return true;
-    if (key === "toern-web-patterns" && id === 0 && patternUrl(0)) return true;
-    if (key === "toern-web-patterns" && demoPattern(id)) return true;
-    return loadStore(key)[String(id)] != null;
+    if (key === "toern-v310-packs" && (DUMMY_PACKS[id] || packWavs(id).some(Boolean))) return true;
+    if (key === "toern-v310-patterns" && patternUrl(id)) return true;
+    const item = loadStore(key)[String(id)];
+    return key === "toern-v310-patterns" ? currentSnapshot(item) : item != null;
   }
   function applyPack(pack) {
     if (!pack || !pack.wavs) return;
@@ -1119,7 +1103,7 @@ export function createDevice(matrix, statusEl, rings) {
         vol: subPick.vol.slice(), etc: subPick.etc.slice(),
       },
       mainVol: s.mainVol, gain: s.gain, gain14:s.gain14, gain58:s.gain58, gainSynth:s.gainSynth,
-      lineOutLevel:s.lineOutLevel, hfCut:s.hfCut, prevVol: s.prevVol, stereo: s.stereo,
+      outputDriveDb: s.outputDriveDb, lineOutLevel:s.lineOutLevel, hfCut:s.hfCut, prevVol: s.prevVol, stereo: s.stereo,
       fireLevel: s.fireLevel, fireSize: s.fireSize, fireGravity: s.fireGravity, fireColor: s.fireColor,
       micGain: s.micGain, lineInLevel: s.lineInLevel,
       bpm: s.bpm, clockInt: s.clockInt, analogExtClock: s.analogExtClock,
@@ -1144,32 +1128,6 @@ export function createDevice(matrix, statusEl, rings) {
       loadPack(1);
       return;
     }
-    if (Array.isArray(data.subPick?.look) && data.subPick.look.length === 11) {
-      data.subPick.look = data.subPick.look.slice();
-      data.subPick.look.splice(5, 0, 0);
-    }
-    // Migrate etc: 9→10 (FIRE insert) then 10→12 (EYES@7 + IMG@10)
-    if (Array.isArray(data.subPick?.etc)) {
-      let etc = data.subPick.etc.slice();
-      if (etc.length === 9) {
-        etc.splice(8, 0, 0); // insert FIRE slot
-        if (data.fireLevel == null && etc[8] > 0) etc[8] += 1;
-      }
-      if (etc.length === 10) {
-        // old: INFO RAM SD AUTO LGHT COLR BATT CHLD FIRE RSET
-        // new: … BATT EYES CHLD FIRE IMG RSET
-        const chld = etc[7] | 0;
-        const fire = etc[8] | 0;
-        const rset = etc[9] | 0;
-        etc = etc.slice(0, 7).concat([1, chld, fire, 0, rset]); // EYES default 1MIN, IMG OFF
-      }
-      data.subPick.etc = etc;
-    }
-    if (Array.isArray(data.subPick?.midi) && data.subPick.midi.length < 10) {
-      const midi = data.subPick.midi.slice();
-      while (midi.length < 10) midi.push(0);
-      data.subPick.midi = midi;
-    }
     for (const mode of Object.keys(subPick)) {
       const saved = data.subPick?.[mode];
       if (!Array.isArray(saved)) continue;
@@ -1182,15 +1140,16 @@ export function createDevice(matrix, statusEl, rings) {
     if (Number.isFinite(data.fireSize)) s.fireSize = clamp(data.fireSize, 1, 4);
     if (Number.isFinite(data.fireGravity)) s.fireGravity = clamp(data.fireGravity, 0, 8);
     if (Number.isFinite(data.fireColor)) s.fireColor = clamp(data.fireColor, 0, 8);
+    if (Number.isInteger(data.outputDriveDb) && data.outputDriveDb >= 0 && data.outputDriveDb <= 6) s.outputDriveDb = data.outputDriveDb;
     if (Number.isFinite(data.mainVol)) s.mainVol = clamp(data.mainVol, 0, 100);
     if (Number.isFinite(data.gain)) s.gain = clamp(Math.round(data.gain * 10) / 10, 0, 2);
     for(const key of ['gain14','gain58','gainSynth'])if(Number.isFinite(data[key]))s[key]=clamp(Math.round(data[key]*10)/10,0,2);
     if(Number.isFinite(data.lineOutLevel))s.lineOutLevel=clamp(data.lineOutLevel,1,19);
     if(Number.isFinite(data.hfCut))s.hfCut=clamp(data.hfCut,0,256);
-    if (Number.isFinite(data.prevVol)) s.prevVol = clamp(data.prevVol, 0, 50);
+    if (Number.isFinite(data.prevVol)) s.prevVol = clamp(data.prevVol, 0, 100);
     if (Number.isFinite(data.micGain)) s.micGain = clamp(data.micGain, 0, 63);
     if (Number.isFinite(data.lineInLevel)) s.lineInLevel = clamp(data.lineInLevel, 0, 15);
-    if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 240);
+    if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 300);
     if (typeof data.clockInt === "boolean") s.clockInt = data.clockInt;
     if (typeof data.analogExtClock === "boolean") s.analogExtClock = data.analogExtClock;
     if (typeof data.cinEnabled === "boolean") s.cinEnabled = data.cinEnabled;
@@ -1255,18 +1214,18 @@ export function createDevice(matrix, statusEl, rings) {
     });
     s.wavName = `PACK ${slot}`;
   }
-  function patternHasNotes(data) {
-    return Array.isArray(data) && data.some((n) => (Array.isArray(n) ? n[0] : n));
+  function currentSnapshot(data) {
+    return data?.version === 4 && Array.isArray(data.notes) && data.notes.length === STEPS * ROWS;
   }
   function queueAutosave() {
     patternDirty = true;
     clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => saveSlot("toern-web-patterns", 0, snapshot()), 400);
+    autosaveTimer = setTimeout(() => saveSlot("toern-v310-patterns", 0, snapshot()), 400);
   }
   function autoload() {
     s.mute[1] = false;
-    const stored = loadStore("toern-web-patterns")["0"];
-    if (patternHasNotes(stored)) {
+    const stored = loadStore("toern-v310-patterns")["0"];
+    if (currentSnapshot(stored)) {
       restore(stored);
       s.mute[1] = false;
       return;
@@ -1274,10 +1233,10 @@ export function createDevice(matrix, statusEl, rings) {
     const url = patternUrl(0) || patternUrl(1);
     if (!url) return;
     parsePattern(url).then((data) => {
-      if (!data || patternDirty || !patternHasNotes(data)) return;
+      if (!data || patternDirty || !currentSnapshot(data)) return;
       restore(data);
       s.mute[1] = false;
-      saveSlot("toern-web-patterns", 0, data);
+      saveSlot("toern-v310-patterns", 0, data);
     });
   }
   function applyLedLayout() {
@@ -1300,31 +1259,43 @@ export function createDevice(matrix, statusEl, rings) {
         : 0);
     }
     return {
-      version: 3, patternFile, notes: out, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
+      version: 4, patternFile, notes: out, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
+      packSlot:s.loadedPackSlot, mute:mute.slice(), song:song.slice(),
       loadedSampleUrl: s.loadedSampleUrl.slice(), sampleUrl: s.sampleUrl.slice(),
     };
   }
   function restore(data, loadSound = true) {
+    if (!currentSnapshot(data)) return false;
     stopAutogen();
     for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
-    if (data && !Array.isArray(data)) {
+    {
       if (Number.isInteger(data.patternFile) && data.patternFile >= 0 && data.patternFile <= 999)
         s.loadedPatternFile = data.patternFile;
       if (loadSound) {
+        if (Number.isInteger(data.packSlot) && data.packSlot !== s.loadedPackSlot) loadPack(data.packSlot);
+        if (data.mute) for (const ch of SOUND_CH) mute[ch] = faderMute(ch, !!data.mute[ch]);
+        if (data.song) data.song.forEach((v,i) => { song[i]=v; });
+        if (data.samplePaths) for (let ch=1; ch<=8; ch++) {
+          const path=data.samplePaths[ch];
+          if (path && !path.split('/').includes('..')) {
+            const url='/sd/samples/'+path.split('/').map(encodeURIComponent).join('/');
+            s.loadedSampleUrl[ch]=url;
+            engine.loadUrl(ch,url);
+          }
+        }
         for (const ch of SOUND_CH) {
           Object.assign(filt[ch], emptyFilt(ch), data.filt?.[ch] || {});
-          if((data.version||0)<3&&data.filt?.[ch]?.wave!=null)filt[ch].wave=Math.ceil(clamp(data.filt[ch].wave,0,3)*16/3);
         }
-        for (const ch of SOUND_CH) filt[ch].sus = clamp(filt[ch].sus, 1, 32);
+        for (const ch of SOUND_CH) filt[ch].sus = clamp(filt[ch].sus, ch >= 1 && ch <= 8 ? 0 : 1, 32);
         if (Array.isArray(data.chVol)) for (const ch of SOUND_CH) chVol[ch] = clamp(data.chVol[ch] ?? 16, 0, 16);
         if (Array.isArray(data.loadedSampleUrl)) {
-          for (let i = 0; i < s.loadedSampleUrl.length; i++) s.loadedSampleUrl[i] = data.loadedSampleUrl[i] || null;
+          for (let i = 0; i < s.loadedSampleUrl.length; i++) { s.loadedSampleUrl[i] = data.loadedSampleUrl[i] || null; if (s.loadedSampleUrl[i]) engine.loadUrl(i,s.loadedSampleUrl[i]); }
         }
         if (Array.isArray(data.sampleUrl)) {
           for (let i = 0; i < s.sampleUrl.length; i++) s.sampleUrl[i] = data.sampleUrl[i] || null;
         }
       }
-      if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 240);
+      if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 300);
       data = data.notes;
     }
     if (!Array.isArray(data)) return;
@@ -1356,18 +1327,19 @@ export function createDevice(matrix, statusEl, rings) {
     }
     if (mode === "mode" && index === 8) return { text: s.touchyEnabled ? "ON" : "OFF" };
     const slot = resolveSubPage(mode, index);
-    return legacySubValue(slot.mode, slot.index);
+    return settingValue(slot.mode, slot.index);
   }
-  function legacySubValue(mode, index) {
+  function settingValue(mode, index) {
     if(mode==="look"&&index===11){
       const on=!!(s.muteMask&(1<<(s.muteSel===16?0:s.muteSel)));
       return {text:s.muteTimingFocus?(s.muteNext?"NEXT":"INST"):`CH${s.muteSel} ${on?"ON":"MUTE"}`};
     }
-    if (mode === "vol" && index === 0) return { text: String(s.mainVol), color: [120, 60, 0], code: "O" };
+    if (mode === "vol" && index === 8) return { text: `+${s.outputDriveDb}`, color: [120,60,0], code: "O" };
+    if (mode === "vol" && index === 0) return { text: String(s.mainPreviewFocus ? s.prevVol : s.mainVol), color: [120, 60, 0], code: "O" };
     if (mode === "vol" && index === 1) return { text: `${[s.gain14,s.gain58,s.gainSynth,s.gain][s.gainFocus].toFixed(1)}x`, color: [0, 120, 0], code: "G" };
     if (mode === "vol" && index === 2) return { text: String(s.lineOutLevel), color: [120,0,120], code:"M" };
     if (mode === "vol" && index === 6) return { text: String(s.hfCut), color: [120,0,0], code:"R" };
-    if (mode === "vol" && index === 3) return { text: String(s.prevVol), color: [120, 60, 0], code: "O" };
+    if (mode === "vol" && index === 3) return { text: ["ON", "PRSS", "SYNC"][s.prevMode] };
     if (mode === "recs" && index === 1) return { text: String(s.micGain), color: [120, 0, 0], code: "R" };
     if (mode === "recs" && index === 2) return { text: String(s.lineInLevel), color: [0, 0, 120], code: "X" };
     if (mode === "midi" && index === 7) {
@@ -1759,12 +1731,17 @@ export function createDevice(matrix, statusEl, rings) {
     if (SUBS[s.mode] && enc === 3) {
       const previous=s.subIndex;
       s.subIndex = clamp(s.subIndex + dir, 0, SUBS[s.mode].length - 1);
-      if(s.mode==="vol" && previous!==s.subIndex)s.prevModeLabelUntil=0;
+      if(s.mode==="vol" && previous!==s.subIndex)s.mainPreviewFocus=false;
     }
-    if (s.mode === "vol" && s.subIndex === 3 && enc === 1) {
-      const previous=subPick.look[1];
-      subPick.look[1] = clamp(previous + dir, 0, 2);
-      if (previous!==subPick.look[1]) s.prevModeLabelUntil=performance.now()+2500;
+    if (pageMode === "vol" && pageIndex === 0 && (enc === 1 || enc === 2)) {
+      s.mainPreviewFocus = enc === 1;
+      const key = enc === 1 ? "prevVol" : "mainVol";
+      s[key] = clamp(s[key] + dir, 0, 100);
+      applySub("vol", 0);
+      return;
+    }
+    if (pageMode === "vol" && pageIndex === 3 && enc === 2) {
+      subPick.look[1] = clamp(subPick.look[1] + dir, 0, 2);
       applySub("look", 1);
       return;
     }
@@ -1797,9 +1774,8 @@ export function createDevice(matrix, statusEl, rings) {
       return;
     }
     if (SUBS[s.mode] && enc === 2) {
-      if (pageMode === "vol" && pageIndex === 0) s.mainVol = clamp(s.mainVol + dir, 0, 100);
+      if (pageMode === "vol" && pageIndex === 8) s.outputDriveDb = clamp(s.outputDriveDb + dir, 0, 6);
       else if (pageMode === "vol" && pageIndex === 1) s.gain = clamp(Math.round((s.gain + dir * 0.1) * 10) / 10, 0, 2);
-      else if (pageMode === "vol" && pageIndex === 3) { s.prevVol = clamp(s.prevVol + dir, 0, 50); s.prevModeLabelUntil=0; }
       else if (pageMode === "recs" && pageIndex === 1) { s.micGain = clamp(s.micGain + dir, 0, 63); saveEeprom(); return; }
       else if (pageMode === "recs" && pageIndex === 2) { s.lineInLevel = clamp(s.lineInLevel + dir, 0, 15); saveEeprom(); return; }
       else if (pageMode === "midi" && (pageIndex === 5 || pageIndex === 6 || pageIndex === 8)) {
@@ -1964,7 +1940,7 @@ export function createDevice(matrix, statusEl, rings) {
     openBrowserConfirmation(resource,target,true,()=>{
       if (resource === "wav") { deletedBrowserResources.add(target); refreshBrowse(); }
       else {
-        const key=resource==="dat"?"toern-web-patterns":"toern-web-packs";
+        const key=resource==="dat"?"toern-v310-patterns":"toern-v310-packs";
         const all=loadStore(key); delete all[String(target)]; localStorage.setItem(key,JSON.stringify(all));
         deletedBrowserResources.add(`${key}:${target}`);
         if (resource==="dat" && s.loadedPatternFile===target) { clearNotes();s.loadedPatternFile=0; }
@@ -1973,13 +1949,13 @@ export function createDevice(matrix, statusEl, rings) {
     });
   }
   function commitPatternSave() {
-    deletedBrowserResources.delete(`toern-web-patterns:${s.slot}`);
-    saveSlot("toern-web-patterns",s.slot,snapshot(s.slot));s.loadedPatternFile=s.slot;
+    deletedBrowserResources.delete(`toern-v310-patterns:${s.slot}`);
+    saveSlot("toern-v310-patterns",s.slot,snapshot(s.slot));s.loadedPatternFile=s.slot;
     s.okAt=performance.now();finishLoad();
   }
   function commitKitSave() {
-    deletedBrowserResources.delete(`toern-web-packs:${s.packSlot}`);
-    saveSlot("toern-web-packs",s.packSlot,{name:DUMMY_PACKS[s.packSlot]?.name || "KIT",wavs:[1,2,3,4,5,6,7,8].map(ch=>wavOf[ch] || 0)});
+    deletedBrowserResources.delete(`toern-v310-packs:${s.packSlot}`);
+    saveSlot("toern-v310-packs",s.packSlot,{name:DUMMY_PACKS[s.packSlot]?.name || "KIT",wavs:[1,2,3,4,5,6,7,8].map(ch=>wavOf[ch] || 0)});
     s.okAt=performance.now();finishLoad();
   }
   function shortPress(enc) {
@@ -2034,11 +2010,11 @@ export function createDevice(matrix, statusEl, rings) {
       f.fast = f.fast===enc&&f.fastPage===page ? -1 : enc; f.fastPage=page; return;
     }
     if (s.mode === "pset") {
-      const ch = s.GLOB.currentChannel, key = `toern-web-presets-${ch}`;
-      if (enc === 1) { saveSlot(key, s.presetSlot, {...filt[ch],version:3}); s.okAt=performance.now();backToGrid(); }
+      const ch = s.GLOB.currentChannel, key = `toern-v310-presets-${ch}`;
+      if (enc === 1) { saveSlot(key, s.presetSlot, {...filt[ch],version:4}); s.okAt=performance.now();backToGrid(); }
       if (enc === 0) {
         const preset = loadStore(key)[s.presetSlot];
-        if (preset) { Object.assign(filt[ch], emptyFilt(ch), preset);if((preset.version||0)<3&&preset.wave!=null)filt[ch].wave=Math.ceil(clamp(preset.wave,0,3)*16/3);applyFilt(ch);s.okAt=performance.now(); }
+        if (preset?.version === 4) { Object.assign(filt[ch], emptyFilt(ch), preset);applyFilt(ch);s.okAt=performance.now(); }
         backToGrid();
       }
       if (enc === 3) backToGrid();
@@ -2055,12 +2031,12 @@ export function createDevice(matrix, statusEl, rings) {
     }
     if (s.mode === "dat" && enc === 0) {
       if (s.slot < 0) { s.mode = "new"; return; }
-      if (s.slot !== 0 && !slotExists("toern-web-patterns", s.slot)) { s.mode = "new"; return; }
+      if (s.slot !== 0 && !slotExists("toern-v310-patterns", s.slot)) { s.mode = "new"; return; }
       const url = patternUrl(s.slot);
       const loadSound = !!s.loadSoundSettings;
       const requestedFile = s.slot;
-      const stored = loadStore("toern-web-patterns")[String(s.slot)];
-      if (stored) {
+      const stored = loadStore("toern-v310-patterns")[String(s.slot)];
+      if (currentSnapshot(stored)) {
         restore(stored, loadSound);
         if (requestedFile > 0) s.loadedPatternFile = requestedFile;
         finishLoad();
@@ -2072,13 +2048,11 @@ export function createDevice(matrix, statusEl, rings) {
           finishLoad();
         });
       } else {
-        restore(stored != null ? stored : demoPattern(requestedFile), loadSound);
-        if (requestedFile > 0) s.loadedPatternFile = requestedFile;
-        finishLoad();
+        return;
       }
     }
     if (s.mode === "dat" && enc === 1 && s.slot > 0) {
-      if (slotExists("toern-web-patterns",s.slot)) openBrowserConfirmation("dat",s.slot,false,commitPatternSave);
+      if (slotExists("toern-v310-patterns",s.slot)) openBrowserConfirmation("dat",s.slot,false,commitPatternSave);
       else commitPatternSave();
       return;
     }
@@ -2093,7 +2067,7 @@ export function createDevice(matrix, statusEl, rings) {
         });
         s.wavName = `PACK ${s.packSlot}`;
       } else {
-        const stored = loadStore("toern-web-packs")[String(s.packSlot)];
+        const stored = loadStore("toern-v310-packs")[String(s.packSlot)];
         applyPack(stored && stored.wavs ? stored : DUMMY_PACKS[s.packSlot]);
         for (let i = 1; i <= 8; i++) { s.loadedSampleUrl[i] = null; s.sampleUrl[i] = null; }
       }
@@ -2101,7 +2075,7 @@ export function createDevice(matrix, statusEl, rings) {
       saveEeprom();
     }
     if (s.mode === "kit" && enc === 1) {
-      if (slotExists("toern-web-packs",s.packSlot)) openBrowserConfirmation("kit",s.packSlot,false,commitKitSave);
+      if (slotExists("toern-v310-packs",s.packSlot)) openBrowserConfirmation("kit",s.packSlot,false,commitKitSave);
       else commitKitSave();
       return;
     }
@@ -2175,7 +2149,7 @@ export function createDevice(matrix, statusEl, rings) {
     if (slot.mode === "midi" && slot.index === 8 && enc === 2) {
       s.cinPolarityPos = !s.cinPolarityPos;saveEeprom();return;
     }
-    if(slot.mode==='vol'&&slot.index===3&&enc===1){subPick.look[1]=(subPick.look[1]+1)%3;s.prevModeLabelUntil=performance.now()+2500;applySub('look',1);return;}
+    if(slot.mode==='vol'&&slot.index===3&&enc===2){subPick.look[1]=(subPick.look[1]+1)%3;applySub('look',1);return;}
     const clickSettings={look:[0,2,3,5,6,7,8,9,10],recs:[0,3,4,5],midi:[0,1,2,3,4,9],etc:[4,5,7,8,10],vol:[4,5,7]};
     if(enc===2&&clickSettings[slot.mode]?.includes(slot.index)){
       const spec=SUB_VALUES[slot.mode][slot.index];
@@ -3105,7 +3079,7 @@ export function createDevice(matrix, statusEl, rings) {
   persist = true;
   window.addEventListener("pagehide", () => {
     saveEeprom();
-    saveSlot("toern-web-patterns", 0, snapshot());
+    saveSlot("toern-v310-patterns", 0, snapshot());
   });
   bindWebMidi();
   s.lastActivityAt = performance.now();

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { transferMidiSubpatterns } from "../../tools/sim/src/firmware/midiSongTransfer.js";
-import { decodePatternFile } from "../../tools/sim/src/firmware/patternFile.js";
+import { decodePatternRam } from "../../tools/sim/src/firmware/patternFile.js";
 import { ToernSdSerial, crc32Hex } from "../../tools/sim/src/firmware/sdSerial.js";
 
 const cell = (step, pitch) => ({step, row:12, channel:11, velocity:89, midiPitch:pitch, probability:100});
 const banks = [[cell(256,60)],[],[cell(1,72)]];
 const sent = [], progress = [];
 const client = {async putSubpatternRam(letter, bytes, update) {
-  sent.push([letter, decodePatternFile(bytes)]);
+  sent.push([letter, decodePatternRam(bytes)]);
   update(bytes.length, bytes.length);
 }};
 assert.deepEqual(await transferMidiSubpatterns(client,banks,123.5,(_,fraction)=>progress.push(fraction)),["B","C","D","E","A"]);

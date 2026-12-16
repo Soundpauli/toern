@@ -1,3 +1,5 @@
+import { attackSeconds, voiceDelay } from "./audioParameters.js";
+import { VERSION } from "./buildData.js";
 import { statusInk, AGEN_STATUS_COLORS, AGEN_MOTIF_COLORS, AGEN_CHANNELS, AGEN_KINDS } from "./autogen.js";
 import { canReplaceShadowed, shadowSlots } from "./paint.js";
 import { INSTRUMENT_NAMES } from "./instruments.js";
@@ -21,9 +23,7 @@ const UI_DIM_GREEN = [0, 20, 0];
 const UI_CYAN = [0, 120, 120];
 const FILTER_WIDE = [[5, 6], [12, 13], [20, 21], [27, 28]];
 const FILTER_NARROW = [[2, 3], [6, 7], [10, 11], [14, 15]];
-// Firmware 2B spreads across 32px; on any 32-wide matrix the sim does the same so
-// the filter is never stuck in the left 16 columns of a dual panel.
-function filterCols(s) { return COLS > 16 ? FILTER_WIDE : FILTER_NARROW; }
+function filterCols(s) { return COLS > 16 && s.ledMode === 3 ? FILTER_WIDE : FILTER_NARROW; }
 const FILTER_NAMES = ["HCUT", "LCUT", "RVRB", "BITC"];
 const FILTER_COLORS = [[255, 0, 0], [255, 64, 0], [255, 128, 0], [255, 191, 0]];
 const LOGO = [
@@ -44,12 +44,12 @@ export const MENU_PAGES = [
   { name: "ETC", label: "ETC", icon: "pattern", col: 14 },
 ];
 
-// Navigation is separate from the persisted legacy setting slots.
+// Navigation is separate from the setting storage.
 export const SUBS = {
   look: ["VIEW", "CTRL", "DRAW", "MUTE", "SWAP", "SUBP"],
   recs: ["INPT", "MIC", "HPF", "L-IN", "TRIG", "CLR"],
   midi: ["CH", "TRAN", "SEND", "RCVE", "FOLD", "SYNC", "PQ-I", "PQ-O", "TRIG", "OVWR"],
-  vol: ["MAIN", "GAIN", "LOUT", "PREV", "SPKR"],
+  vol: ["MAIN", "GAIN", "LINE-OUT", "DRIVE", "PREVIEW", "SPEAKER"],
   mode: ["FLOW", "PMOD", "LOOP", "VMOD", "CHLD", "IMG", "PONG", "SONG", "TCHY", "AUTO", "AGEN"],
   etc: ["INFO", "SD", "BATT", "ADV", "RSET"],
   adv: ["CRSR", "LEDS", "RAM", "LGHT", "COLR", "EYES", "FIRE", "2-CH", "USBP", "HFC"],
@@ -59,7 +59,7 @@ const SUB_SLOTS = {
   recs: [["recs", 0], ["recs", 1], ["recs", 5], ["recs", 2], ["recs", 3], ["recs", 4]],
   midi: [["midi", 0], ["midi", 1], ["midi", 2], ["midi", 3], ["midi", 4], ["midi", 5], ["midi", 8], ["midi", 6], ["midi", 7], ["midi", 9]],
   look: [["look", 2], ["look", 6], ["look", 10], ["look", 11], null, ["look", 12]],
-  vol: [["vol", 0], ["vol", 1], ["vol", 2], ["vol", 3], ["vol", 5]],
+  vol: [["vol", 0], ["vol", 1], ["vol", 2], ["vol", 8], ["vol", 3], ["vol", 5]],
   mode: [["look", 0], ["look", 3], ["look", 4], ["look", 5], ["etc", 8], ["etc", 10], ["look", 8], ["song", 0], ["touchy", 0], ["auto", 0], ["agen", 0]],
   etc: [["etc", 0], ["etc", 2], ["etc", 6], ["adv", 0], ["etc", 11]],
   adv: [["look", 9], ["look", 7], ["etc", 1], ["etc", 4], ["etc", 5], ["etc", 7], ["etc", 9], ["vol", 4], ["vol", 7], ["vol", 6]],
@@ -601,7 +601,15 @@ export function drawFilter(matrix, s, now) {
     matrix.drawText(spec.name, tx, 12, disabled(focus) ? [4,4,4] : pageColors[focus]);
     const bipolarKeys = new Set(["detune", "oct", "cent", "semi", "arp", "voiceGain"]);
     let label;
-    if (spec.key === "voiceGain") label = (val > 16 ? "+" : "") + String(val - 16);
+    const timeLabel = ["att", "dec", "sus", "rel", "dlay"].includes(spec.key);
+    if (spec.key === "dlay") label = voiceDelay(val, s.bpm).label;
+    else if (spec.key === "sus") label = `${Math.round(val * 100 / 32)}%`;
+    else if (timeLabel) {
+      const ch = s.GLOB.currentChannel;
+      const duration = ch <= 8 ? s.sampleDuration(ch) : null;
+      const ms = Math.round(1000 * (spec.key === "att" ? attackSeconds(val, duration) : val / 32));
+      label = ms < 1000 ? `${ms}ms` : ms < 10000 ? `${Math.floor(ms / 1000)}.${Math.floor(ms / 100) % 10}s` : `${Math.floor(ms / 1000)}s`;
+    } else if (spec.key === "voiceGain") label = (val > 16 ? "+" : "") + String(val - 16);
     else if (spec.key === "stretch") label = val === 11 ? "OFF" : val < 11 ? `-${10-val}%` : `+${val-12}%`;
     else if (spec.key === "trig") label = val ? "MULT" : "MONO";
     else if (spec.key === "wave") label = WAVE_NAMES[Math.min(3, Math.floor(val * 3 / 16))];
@@ -625,15 +633,28 @@ export function drawFilter(matrix, s, now) {
     } else if (bipolarKeys.has(spec.key) && val === 16) {
       valueColor = [255, 255, 255];
     }
-    const wide = COLS > 16;
-    let valueX = wide ? Math.max(1, Math.min(COLS-6, focus < 2 ? x1+4 : x0-10)) : s.GLOB.currentChannel === 11 && focus === 0 && spec.key === "wave" ? 6 : focus < 2 ? 10 : 2;
-    for(let x=valueX;x<=valueX+6;x++)for(let y=4;y<11;y++)matrix.light(x,y,[0,0,0]);
-    if (bipolarKeys.has(spec.key) || spec.key === "stretch") {
-      const width=textPixelWidth(label)-1;
-      valueX = Math.max(1, Math.min(valueX, COLS-width+1));
-      for(let x=valueX;x<valueX+width;x++)for(let y=4;y<11;y++)matrix.light(x,y,[0,0,0]);
+    if (timeLabel && val === 16) valueColor = [255, 255, 255];
+    let labelWidth = textPixelWidth(label) - 1;
+    const fitsLeft = labelWidth <= x0 - 2;
+    const fitsRight = labelWidth <= COLS - x1 - 1;
+    let x, y = 5;
+    if (fitsRight && (focus < 2 || !fitsLeft)) x = x1 + 2;
+    else if (fitsLeft) x = x0 - labelWidth - 1;
+    else {
+      y = 12;
+      if (labelWidth > COLS && label.endsWith("ms")) {
+        label = (parseInt(label, 10) / 1000).toFixed(1) + "s";
+        labelWidth = textPixelWidth(label) - 1;
+      }
+      x = Math.max(1, Math.floor((COLS - labelWidth) / 2) + 1);
+      for (let px = 1; px <= COLS; px++)
+        for (let py = 12; py <= 16; py++) matrix.light(px, py, [0,0,0]);
     }
-    matrix.drawText(label, valueX, 5, valueColor);
+    if (y === 5) {
+      for (let px = x; px < x + labelWidth; px++)
+        for (let py = 4; py <= 10; py++) matrix.light(px, py, [0,0,0]);
+    }
+    matrix.drawText(label, x, y, valueColor);
   }
 }
 
@@ -818,17 +839,17 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     matrix.drawText(name, 2, 10, parent);
     return;
   }
+  if (pageMode === "vol" && pageIndex === 0) {
+    matrix.drawText(s.mainPreviewFocus ? "PREVIEW" : "MAIN", 2, 10, parent);
+    matrix.drawText(String(s.mainPreviewFocus ? s.prevVol : s.mainVol), 2, 3, s.mainPreviewFocus ? UI_GREEN : UI_ORANGE);
+    matrix.drawIndicator("L", "G", 2);
+    matrix.drawIndicator("L", "O", 3);
+    return;
+  }
   if (pageMode === "vol" && pageIndex === 3) {
-    const code=["G","R","Y"][s.prevMode] || "G";
-    const color=[UI_GREEN,UI_RED,UI_YELLOW][s.prevMode] || UI_GREEN;
-    const orange=[120,60,0];
-    const showMode=now<(s.prevModeLabelUntil || 0);
-    matrix.drawText("PREV",2,10,parent);
-    matrix.drawText(showMode ? ["ON","PRSS","SYNC"][s.prevMode] : String(s.prevVol),2,3,showMode ? color : orange);
-    matrix.drawIndicator("L",code,2);
-    matrix.drawIndicator("L","O",3);
-    matrix.setRing?.(2,color);
-    matrix.setRing?.(3,orange);
+    matrix.drawText("PREVIEW", 2, 10, parent);
+    matrix.drawText(["ON", "PRSS", "SYNC"][s.prevMode], 2, 3, [UI_GREEN, UI_RED, UI_YELLOW][s.prevMode]);
+    matrix.drawIndicator("L", ["G", "R", "Y"][s.prevMode], 3);
     return;
   }
   if(!(pageMode === "midi" && pageIndex === 5)&&!(pageMode === "look" && pageIndex === 11))matrix.drawText(visibleMode === "mode" && visibleIndex === 1 ? "PMODE" : name, 2, 10, parent);
@@ -848,7 +869,7 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
   }
 
   if (pageMode === "etc" && pageIndex === ETC_FIRE_INDEX) {
-    const value = s.legacySubValue(pageMode, pageIndex);
+    const value = s.settingValue(pageMode, pageIndex);
     const wide = COLS >= 24;
     const focus = s.fireFocus | 0;
     let voiceColor = value.color;
@@ -920,7 +941,7 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
   }
   const value = pageMode === "touchy"
     ? { text: s.touchyEnabled ? "ON" : "OFF", color: s.touchyEnabled ? UI_GREEN : UI_RED, code: s.touchyEnabled ? "G" : "R" }
-    : s.legacySubValue(pageMode, pageIndex);
+    : s.settingValue(pageMode, pageIndex);
   matrix.drawText(value.text, 2, 3, value.color);
   if(visibleMode==='mode'&&visibleIndex===6)return;
   if (pageMode === "etc" && pageIndex === ETC_RSET_INDEX) matrix.drawIndicator("L","G",2);
@@ -939,7 +960,7 @@ function drawBrowserDeleteCross(matrix) {
 
 export function drawLoadSave(matrix, s) {
   const isNew = s.slot < 0;
-  const exists = isNew ? true : s.slotExists("toern-web-patterns", s.slot);
+  const exists = isNew ? true : s.slotExists("toern-v310-patterns", s.slot);
   showIcon(matrix, "folder", 2, 7, isNew ? UI_BLUE : (exists ? UI_GREEN : UI_DIM_RED));
   if(s.slot===s.loadedPatternFile)matrix.drawText(">",1,11,UI_BLUE);
   if (isNew) matrix.drawText("+", 4, 6, UI_WHITE);
@@ -977,7 +998,7 @@ export function drawLoadSave(matrix, s) {
 }
 
 export function drawPack(matrix, s) {
-  const exists = s.slotExists("toern-web-packs", s.packSlot);
+  const exists = s.slotExists("toern-v310-packs", s.packSlot);
   showIcon(matrix, "pack", 2, 7, exists ? UI_GREEN : UI_DIM_RED);
   if(s.packSlot===s.loadedPackSlot)matrix.drawText(">",1,11,UI_RED);
   matrix.drawIndicator("M", exists ? "G" : "E", 1);
@@ -1176,7 +1197,7 @@ export function drawDemo(matrix,s,now) {
   }
 }
 
-const VERSION = "v3.03e";
+
 const INFO_MSG = "   Thank you for using TOERN. Shout out to Matzesampler, Sabrina, Hairy and all others for supporting me. Jan";
 
 function drawInfo(matrix, s, now, color) {
@@ -1507,11 +1528,11 @@ export function renderFrame(matrix, s, now) {
       const spec = (filterPagesFor(s.GLOB.currentChannel)[s.filt[s.GLOB.currentChannel].fastPage || 0] || filterPagesFor(s.GLOB.currentChannel)[0])[i];
       if (spec) drawFilterCheck(matrix, s.filt[s.GLOB.currentChannel][spec.key] * 32 / (spec.max || 32), FILTER_COLORS[i] || UI_WHITE);
     }
-    if (s.volBarAt && now - s.volBarAt < 600) {
+    if (s.volBarAt && now - s.volBarAt <= 600) {
       const vol = s.volBar || 0;
-      for (const x of [12, 13]) {
+      for (const x of (COLS > 16 ? [12, 13] : [6, 7])) {
         if (!vol) matrix.light(x, 1, [60, 0, 0]);
-        else for (let y = 1; y <= vol; y++) matrix.light(x, y, hsv(Math.round((y / 16) * 96), 255, Math.round(180 + (y / 16) * 75)));
+        else for (let y = 1; y <= vol; y++) matrix.light(x, y, rainbow(Math.trunc(96 - (y - 1) * 96 / 15), 180 + (y - 1) * 5));
       }
     }
     drawCursor(matrix, s, now);

@@ -43,9 +43,9 @@ int main(){
  f=SD.files["legacy"];f.bytes[16385]=0;SD.files["bad-marker"]=f;assert(!validPatternFile("bad-marker",false));
  f=SD.files["new"];f.fail=true;SD.files["read-error"]=f;assert(!validPatternFile("read-error",true));
  assert(!validPatternFile("absent",false));
- for(const char *path:{"../tools/sim/SD-CARD-CONTENT/1.txt",
- "../tools/sim/SD-CARD-CONTENT/2.txt",
- "../tools/sim/SD-CARD-CONTENT/autosaved.txt"}) {
+ for(const char *path:{"../tools/sim/SD-CARD-CONTENT/patterns/1/1.txt",
+ "../tools/sim/SD-CARD-CONTENT/patterns/2/2.txt",
+ "../tools/sim/SD-CARD-CONTENT/patterns/autosaved.txt"}) {
    std::ifstream in(path,std::ios::binary);assert(in);
    File shipped;shipped.opened=true;shipped.bytes.assign(std::istreambuf_iterator<char>(in),{});
    SD.files[path]=shipped;assert(validPatternFile(path,false));

@@ -122,5 +122,5 @@ with tempfile.TemporaryDirectory(prefix='toern-voice-gain-') as tmp:
     sdk=Path('/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1')
     if sdk.exists():cmd+=['-isystem',str(sdk)]
     subprocess.run(cmd+[str(cpp),'-o',str(exe)],check=True)
-    subprocess.run([str(exe),*[str(root/'../tools/sim/SD-CARD-CONTENT'/name) for name in ['1.txt','2.txt','autosaved.txt']]],check=True)
+    subprocess.run([str(exe),*[str(root/'../tools/sim/SD-CARD-CONTENT'/name) for name in ['patterns/1/1.txt','patterns/2/2.txt','patterns/autosaved.txt']]],check=True)
 print('PASS: V beside D for voices 1–8 only; -16/0/+16 = 0/1/2x, independent voices, legacy unity, Device round trip and page reset.')
