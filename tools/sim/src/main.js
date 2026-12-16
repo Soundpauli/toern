@@ -3,7 +3,7 @@ import { TOUCHY_COLORS } from "./firmware/screens.js";
 import { COL } from "./firmware/const.js";
 import { createMatrix } from "./firmware/matrix.js";
 import { createDevice } from "./firmware/device.js";
-import { createLaunchpadController } from "./launchpad.js";
+import { createLaunchpadController, isLaunchpadName } from "./launchpad.js";
 import { createBitMidiBrowser } from "./bitMidiBrowser.js";
 import { parseMidiFile, mapNotesToGrid, filterOverlappingNotes, buildMidiSubpatterns, suggestMidiSlots, MIDI_VOICE_LABELS, selectMidiPageWindow, MIDI_SUBPATTERN_STEPS, MIDI_SUBPATTERN_COUNT } from "./firmware/midiImport.js";
 import { transferMidiSubpatterns } from "./firmware/midiSongTransfer.js";
@@ -199,6 +199,9 @@ app.innerHTML = `
           <button type="button" data-jump="looper">Looper</button>
           <button type="button" data-jump="settings-menu">Device menu</button>
         </div>
+        <label class="jump-field midi-output-field">USB MIDI output
+          <select id="midi-output" disabled><option value="">No output</option></select>
+        </label>
       </section>
       <section class="jump-group" aria-labelledby="transfer-heading">
         <h2 id="transfer-heading">Import &amp; transfer</h2>
@@ -398,6 +401,15 @@ const launchpad = createLaunchpadController(device, {
   },
 });
 launchpad.start();
+const midiOutput = document.querySelector("#midi-output");
+device.onMidiPorts((ports, selected) => {
+  const available = ports.filter(port => !isLaunchpadName(port.name));
+  midiOutput.replaceChildren(new Option("No output",""), ...available.map(port => new Option(port.name || port.id,port.id)));
+  midiOutput.value = available.some(port => port.id === selected) ? selected : "";
+  midiOutput.disabled = available.length === 0;
+});
+midiOutput.addEventListener("change", () => device.selectMidiOutput(midiOutput.value));
+
 window.addEventListener("keydown", (e) => device.keydown(e), true);
 window.addEventListener("keyup", (e) => device.keyup(e), true);
 
@@ -1244,7 +1256,7 @@ function applyImportNow() {
     return false;
   }
   setImportErr("");
-  device.importMidi(banks[preview], bpm);
+  device.importMidiBanks(banks, bpm, preview);
   return true;
 }
 
@@ -1907,7 +1919,18 @@ async function loadSdFileToSim(remote) {
       sdXfer.textContent = `Reading ${remote}… ${Math.round((done / total) * 100)}%`;
     });
     const pattern = decodePatternFile(bytes);
-    device.importPatternFile(pattern);
+    const family = /^patterns\/(\d+)\/\1(?:-[B-H])?\.txt$/i.exec(remote.replace(/^\//,""));
+    const siblings=[];
+    if (family) {
+      const prefix=family[1];
+      for (const entry of sdEntries) {
+        if (entry.type!=="file" || !new RegExp(`^${prefix}(?:-[B-H])?\\.txt$`,"i").test(entry.name)) continue;
+        const path=joinSdPath(sdPath,entry.name);
+        if (path===remote) continue;
+        siblings.push(decodePatternFile(await sd.getBytes(path)));
+      }
+    }
+    device.importPatternFile(pattern,siblings);
     const { bpm } = pattern;
     sdXfer.textContent = `Loaded ${remote} into sim${bpm ? ` @ ${bpm.toFixed(1)} BPM` : ""}.`;
     showDraw();
@@ -1973,7 +1996,7 @@ renderSdList();
 setSdBusy(false);
 
 const HELP = {
-  draw: "Draw is the grid. Move with the encoders, Enter paints a note, Space plays. Hold T3 to record into the current voice when REC→TRIG is INST. SENS waits 3 seconds first. D clears this page. T1 enters single mode on the current row. T2 opens the main menu.",
+  draw: "Draw is the grid. Move with the encoders, Enter paints a note, Space plays. Hold T3 to record into the current voice when REC→TRIG is INST. SENS waits 3 seconds first. D clears this page. T1 enters single mode on the current row. T2 opens the main menu. With SUB-PATT on, hold M and turn encoder 2 to choose a bank. Encoder 3 selects the page. Release M to switch.",
   empty: "New empty pattern clears all notes and effects (ETC → RSET → FULL), then returns to Draw.",
   single: "Single mode is one voice, and each row is a pitch. Enter paints that voice. On the bottom row, hold Tab to generate a pattern. D clears only this voice. T1 returns to draw.",
   filter: "Samples have TIME and DLAY/VOL/TRIG; VOL is -16 silence, 0 unity, +16 double gain; TRIG is MONO or MULT. Filter shapes the current voice. The four encoders are the controls on this page. T2 moves to the next filter page. T1 leaves. T3 resets this page.",
@@ -1989,7 +2012,7 @@ const HELP = {
   song: "Song arranges patterns in order. Encoder 4 moves through the song, encoder 2 picks the pattern. Encoder 3 starts the song.",
   look: "Turn encoder 4 to browse preferences. Open Advanced for matrix layout, color and output settings. In Swap, encoders 2 and 3 select voices. Hold either while turning to shift octaves, then press encoder 4 to exchange notes.",
   vol: "Turn encoder 4 to browse output settings. Main uses encoder 2 for preview volume and encoder 3 for headphone volume. Gain uses encoders 1–3 for the mix groups. Preview sets the sample audition mode.",
-  midi: "Turn encoder 4 to browse MIDI settings. Sync sets the signed start delays. A red dash indicates an inactive delay.",
+  midi: "MIDI runs over USB. Use Send to choose clock, notes or both, and Transport to receive or send Start and Stop. Select a USB MIDI output in the sidebar.",
   pset: "PSET stores this synth voice’s filters. Encoder 4 selects 1–99, encoder 1 loads, encoder 2 saves, encoder 4 short exits. Loading or saving also returns to the grid. Slots are separate for voices 11, 13 and 14.",
   touchy: "KITTY: pads 1–5 play voices 1–5 (keyboard 1–5). Knobs 1–4 control the last played voice: pitch, velocity, reverb (voices 1, 2 and 4), highpass. Channel volume stays full. Click to choose voices 1–4 samples. Hold knob 1 to fast-record into the last played voice; release to stop. Hold knob 3 for the last played voice’s filter, or knob 4 to return to Apps.",
   mode: "Sequencer settings. Turn encoder 4 to select FLOW, P-MODE, LOOP, V-MODE or CHILD.",

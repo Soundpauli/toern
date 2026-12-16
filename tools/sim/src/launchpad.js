@@ -343,7 +343,7 @@ export function createLaunchpadController(device, opts = {}) {
     // Prefer device's shared access for port enumeration when ready.
     const shared = device.midiAccess?.();
     if (shared) access = shared;
-    access.onstatechange = onStateChange;
+    access.addEventListener?.("statechange",onStateChange);
     attachOutput(access);
     if (!raf) raf = requestAnimationFrame(tick);
 
@@ -355,8 +355,9 @@ export function createLaunchpadController(device, opts = {}) {
       }
       const mid = device.midiAccess?.();
       if (mid && mid !== access) {
+        access.removeEventListener?.("statechange",onStateChange);
         access = mid;
-        access.onstatechange = onStateChange;
+        access.addEventListener?.("statechange",onStateChange);
         attachOutput(access);
         clearInterval(waitShared);
       }
@@ -366,6 +367,7 @@ export function createLaunchpadController(device, opts = {}) {
 
   function stop() {
     disposed = true;
+    access?.removeEventListener?.("statechange",onStateChange);
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     device.setMidiControlHandler?.(null);

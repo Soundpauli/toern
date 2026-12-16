@@ -828,3 +828,84 @@ muteControls.jump('draw');muteControls.togglePlay();assert(muteControls.playing(
 audioCalls.length=0;muteControls.pause();assert(!muteControls.playing());
 assert(audioCalls.some(c=>c[0]==='releaseAll'),'INST pause begins immediate release');
 console.log('PASS: NEXT pause preserves one-shots and finishes held voices; INST pause releases immediately.');
+
+// Current A–H families use the normal DRAW FN gestures and survive autosave.
+stored.clear();
+navigator.requestMIDIAccess=undefined;
+const banksDevice=createDevice(matrix,{},[]);
+banksDevice.start();frame(1);now+=6000;frame(now);
+const aNote={step:1,row:2,channel:1,velocity:99,midiPitch:48};
+const hNote={step:33,row:3,channel:2,velocity:93,midiPitch:62};
+banksDevice.importMidiBanks([[aNote],[],[],[],[],[],[],[hNote]],120,0);
+const selectBank=(device,direction,count,pageTurns=0)=>{
+  device.touch(5,true);
+  for(let i=0;i<count;i++) device.rotate(1,direction);
+  for(let i=0;i<pageTurns;i++) device.rotate(2,1);
+  device.touch(5,false);
+};
+assert.equal(banksDevice.exportPatternCells()[1].midiPitch,48);
+selectBank(banksDevice,1,7,1);
+assert.equal(banksDevice.page(),2);
+assert.equal(banksDevice.exportPatternCells()[32*16+2].midiPitch,62);
+banksDevice.moveCursor(1,4);banksDevice.paintAtCursor();
+pagehideHandlers.at(-1)();
+const reloadedBanks=createDevice(matrix,{},[]);
+reloadedBanks.start();frame(1);now+=6000;frame(now);
+assert.equal(reloadedBanks.exportPatternCells()[32*16+2].midiPitch,62);
+assert.equal(reloadedBanks.exportPatternCells()[32*16+3].channel,3);
+selectBank(reloadedBanks,-1,7);
+assert.equal(reloadedBanks.exportPatternCells()[1].midiPitch,48);
+reloadedBanks.togglePlay();
+selectBank(reloadedBanks,1,7);
+assert.equal(reloadedBanks.exportPatternCells()[1].midiPitch,48,'playing keeps A until its cycle boundary');
+const audioStart=globalThis.audioTime||0;
+for(let step=1;step<=32;step++){
+  globalThis.audioTime=audioStart+step*.125+.02;
+  now+=125;frame(now);
+}
+assert.equal(reloadedBanks.exportPatternCells()[32*16+2].midiPitch,62);
+reloadedBanks.pause();
+console.log('PASS: A–H FN selection, page selection, independent edits, autosave and boundary switching.');
+
+// Exercise musical output and external USB clock through the device API.
+stored.clear();
+const wire=[];
+const usbInput={id:'usb-input'};
+const usbOutput={id:'usb-out',state:'connected',send:(bytes,time)=>wire.push({bytes,time}),clear(){}};
+navigator.requestMIDIAccess=async()=>({inputs:new Map([[usbInput.id,usbInput]]),outputs:new Map([[usbOutput.id,usbOutput]])});
+const usbDevice=createDevice(matrix,{},[]);
+await Promise.resolve();
+usbDevice.start();frame(1);now+=6000;frame(now);
+usbDevice.selectMidiOutput(usbOutput.id);
+function openUsbMenu(root,page) {
+  usbDevice.jump('menu');usbDevice.rotate(3,root);usbDevice.press(3);usbDevice.rotate(3,page);
+}
+openUsbMenu(7,2);usbDevice.rotate(2,1);usbDevice.rotate(2,1); // SEND BOTH
+openUsbMenu(7,1);usbDevice.rotate(2,1);usbDevice.rotate(2,1); // TRANSPORT SEND
+usbDevice.importMidi([aNote,{...aNote,step:2,midiPitch:50}],120);
+usbDevice.togglePlay();
+assert.deepEqual(wire.slice(0,2).map(event=>event.bytes),[[0xfa],[0x90,48,99]]);
+globalThis.audioTime+=.15;now+=150;frame(now);
+assert(wire.some(event=>event.bytes[0]===0xf8));
+assert(wire.some(event=>event.bytes.join()==='128,48,0'));
+assert(wire.some(event=>event.bytes.join()==='144,50,99'));
+usbDevice.pause();
+assert.deepEqual(wire.at(-1).bytes,[0xfc]);
+openUsbMenu(7,1);usbDevice.rotate(2,-1); // TRANSPORT GET
+usbDevice.jump('bpm');usbDevice.rotate(2,-1);
+usbDevice.jump('draw');
+const input=status=>usbInput.onmidimessage({data:[status],target:usbInput});
+wire.length=0;
+input(0xfa);
+assert(!usbDevice.playing(),'external Start waits for clock');
+input(0xf8);
+assert(usbDevice.playing());
+assert.deepEqual(wire.at(-1).bytes,[0x90,48,99]);
+for(let i=0;i<5;i++) input(0xf8);
+assert.equal(wire.length,1);
+input(0xf8);
+assert.deepEqual(wire.at(-1).bytes,[0x90,50,99]);
+input(0xfc);
+assert(!usbDevice.playing());
+assert(!wire.some(event=>event.bytes.length===1),'external realtime messages do not echo');
+console.log('PASS: USB MIDI output note lifetimes, clock, transport and six incoming clock pulses per step.');

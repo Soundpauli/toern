@@ -1481,6 +1481,36 @@ function drawCanceled(matrix,elapsed) {
   }
 }
 
+const bankColors = [[0,255,0],[255,255,0],[255,85,0],[255,0,0],[255,0,255],[136,0,255],[0,255,255],[136,255,0]];
+
+function drawBankSelection(matrix,s,now) {
+  const {bank,page} = s.bankSelection || s.pendingBank;
+  const hasNotes = (slot,p) => s.bankMasks[slot] & (1 << (p-1));
+  const color = hasNotes(bank,page) ? UI_GREEN : UI_BLUE;
+  const label = `${String.fromCharCode(65+bank)}${page}`;
+  if (COLS<32 || !s.bankSelection) {
+    matrix.drawText(label,Math.max(1,Math.floor((COLS-textPixelWidth(label))/2)+1),7,color);
+    return;
+  }
+  matrix.clear();
+  matrix.drawText(label,2,7,color);
+  const firstPage=Math.floor((page-1)/8)*8+1;
+  const currentPage=s.playing?s.GLOB.page:s.GLOB.edit;
+  const blink=Math.floor(now/250)%2===0;
+  for (let slot=0;slot<bankColors.length;slot++) for (let col=0;col<8;col++) {
+    const p=firstPage+col;
+    if (p>PAGES) continue;
+    const hue=bankColors[slot];
+    const current=s.bank===slot && currentPage===p;
+    const selected=bank===slot && page===p;
+    const pixel=blink && current ? [255,255,255] : blink && selected ? [0,0,255] :
+      hasNotes(slot,p) ? hue : hue.map(value=>value>>2);
+    matrix.light(COLS-14+2*col,15-2*slot,pixel);
+  }
+  matrix.drawIndicator("M","M",2);
+  matrix.drawIndicator("M","X",3);
+}
+
 export function renderFrame(matrix, s, now) {
   matrix.clear();
   if(s.demoActive){drawDemo(matrix,s,now);matrix.present();return;}
@@ -1554,6 +1584,7 @@ export function renderFrame(matrix, s, now) {
     }
     if (s.solo && now - s.soloArrowAt < 250 && s.soloArrow) matrix.drawText(s.soloArrow, 7, 8, [255, 255, 255]);
     if (s.agen?.active) drawAutogenStatus(matrix, s, now);
+    if (s.mode==="draw" && (s.bankSelection || s.pendingBank)) drawBankSelection(matrix,s,now);
     if (s.mode === "shift") matrix.drawText("SHFT", 2, 11, [120, 120, 0]);
     if (s.sensCountActive) {
       const n = s.sensCountSec || 3;

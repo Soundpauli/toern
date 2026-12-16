@@ -6,8 +6,9 @@ import { createFillScheduler, baseRow, syncDelays } from "./performance.js";
 import {
   COLS, SCHEMES, COND_VALUE, DUMMY_PACKS, FILTER_CH, LONG_MS, PAGES, PAINT_ROWS, PROB, ROWS, SOUND_CH, STEPS, WAVS, emptyFilt, emptyNote, filterPagesFor, setLayout,
 } from "./const.js";
+import { createMidiOutput } from "./midiOutput.js";
 import { createLooper } from "./looper.js";
-import { cellsFromNoteGrid } from "./patternFile.js";
+import { BANK_COUNT, cellsFromNoteGrid } from "./patternFile.js";
 import { readSettings } from "./deviceSettings.js";
 import { createEngine } from "../audio/engine.js";
 import {
@@ -100,6 +101,7 @@ const FIRE_VOICE_CHOICES = [0, 15, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14];
 
 export function createDevice(matrix, statusEl, rings) {
   const engine = createEngine();
+  const midiOut = createMidiOutput(engine.now);
   const note = Array.from({ length: STEPS + 1 }, () => Array.from({ length: ROWS + 1 }, emptyNote));
   const filt = Array.from({ length: 16 }, (_, ch) => emptyFilt(ch));
   const chVol = Array(16).fill(16);
@@ -134,7 +136,7 @@ export function createDevice(matrix, statusEl, rings) {
     fillOverlayCh: 0, fillOverlayUntil: 0,
     faderPositions: Array(9).fill(null), faderAt: Array(9).fill(0),
     presetSlot: 1, presetSlots: Array(16).fill(1),
-    fnHeld: false, fnArrow: "", fnArrowAt: 0, subpatternsEnabled: false,
+    fnHeld: false, fnArrow: "", fnArrowAt: 0, subpatternsEnabled: false, bank:0, bankSelection:null, pendingBank:null, bankMasks:[],
     touchyEnabled: false, touchyLastVoice: 1, touchyTintActive: false, touchyVelocity: Array(6).fill(127), touchyRecHeld: false, touchyRecToken: 0, fastRecChannel: 0,
     mode: "boot", note, filt, mute, song, playing: false, beat: 1, pulse: 40, pulseDir: 1,
     menuIndex: 0, appIndex: 0, launchpadEnabled: localStorage.getItem("toern-v310-novation") !== "0", remoteController:false, subIndex: 0, slot: 1, loadedPatternFile: 1, packSlot: 1, wavName: "KICK", loadSoundSettings: true,
@@ -145,7 +147,6 @@ export function createDevice(matrix, statusEl, rings) {
     vel: { v: 8, p: 5, c: 1, vol: 16, backSingle: false }, okAt: 0,
     filterTouch: 0, filterTouchAt: 0, filterFlash: "", filterFlashAt: 0, filterPage: 0,
     drawBaseColorMode: true, monitor: 0, loopLength: 0, simpleNotes: false, clockInt: true,
-    analogExtClock: false, analogPulseAt: 0,
     cinHoldMs: 1, cinPpqnIndex: 2, cinFocus: 0, cinEnabled: true, cinPolarityPos: true, recHpf: true,
     syncEdit: 0, syncSendMs: 17, syncRcveMs: 17,
     ppqnWidthMs: 10, ppqnStopWithPlay: true, ppqnRateSel: 0, ppqnFocus: 0, ppqnPolarityPos: true,
@@ -183,7 +184,7 @@ export function createDevice(matrix, statusEl, rings) {
   const looper = createLooper(s, matrix, engine, {
     pads: padDown, play: togglePlay, filter: enterFilter,
     changed() { patternDirty = true; liveMix(); queueAutosave(); },
-    clockLost: () => !s.clockInt && !s.analogExtClock && (!midiClockAt || performance.now() - midiClockAt > 2000),
+    clockLost: () => !s.clockInt && (!midiClockAt || performance.now() - midiClockAt > 2000),
     cells: () => cellsFromNoteGrid((x,y) => note[x][y]), snapshot, restore,
     slotOccupied: slot => slotExists("toern-v310-patterns",slot) || slotExists("toern-v310-packs",slot),
   });
@@ -236,8 +237,6 @@ export function createDevice(matrix, statusEl, rings) {
   }
   let touchySavedVolume = null;
   let nextAt = 0;
-  let analogNextPulseAt = 0;
-  let analogPulsePhase = 0;
   let ppqnNextPulseAt = 0;
   let ppqnPhase = 0;
   const taps = [];
@@ -245,11 +244,17 @@ export function createDevice(matrix, statusEl, rings) {
   let clip = null;
   let clipCh = 0;
   let midiAccess = null;
+  let midiOutputId = localStorage.getItem("toern-v310-midi-output") || "";
+  let onMidiPorts = null;
+  let midiStart = null;
+  let externalStepTicks = 0;
+  let nextMidiClockAt = 0;
   let midiControlHandler = null;
   const hold = {};
   const touch = { l: false, m: false, t4: false, first: 0, chord: false, fnCopy: false };
 
   function sendsMidiClock() { return s.clockInt && s.midiSend !== 1; }
+  function usesUsbClock() { return !s.clockInt; }
   function stepSec() { return 60 / s.bpm / 4; }
   function channelOfRow(y) { return y - 1; }
   function localX(globalX) { return ((globalX - 1) % COLS) + 1; }
@@ -713,6 +718,7 @@ export function createDevice(matrix, statusEl, rings) {
     applyDrawSingleYEncoderLimits();
   }
   function resetFull() {
+    resetBanks();
     resetEffects();
     clearNotes();
     queueAutosave();
@@ -833,6 +839,12 @@ export function createDevice(matrix, statusEl, rings) {
     return n % x === 1;
   }
   function fire(step, when) {
+    midiOut.release(when);
+    const sendNotes = s.midiSend !== 0;
+    const sendNote = (ch, row, pitch, velocity, time) => {
+      if (!sendNotes) return;
+      midiOut.note(ch,pitch<=127?pitch:neutralGridMidi(ch,row),velocity,time);
+    };
     looper.step(step,s.bpm);
     midiArp.playhead(midiArpClock(when, step));
     fired.push({ step, when });
@@ -877,12 +889,14 @@ export function createDevice(matrix, statusEl, rings) {
       const wav = { ...wavOpts(n.channel), midiPitch: n.midiPitch };
       if (s.prevMode === 2 && n.channel === s.GLOB.currentChannel && s.mode === "wav") wav.index = s.browse;
       if (!looper.hit(n.channel)) engine.trigger(n.channel, n.velocity, when, wav, y);
+      sendNote(n.channel,y,n.midiPitch,n.velocity,when);
       if (s.sideVoice && n.channel === s.sideVoice) {
         s.sidePulseAt = performance.now();
       }
     }
     // Drop hits follow the normal grid triggers so velocity 127 wins that step.
     for (const h of fillHits) if (heard(h.ch)) {
+      sendNote(h.ch,h.row,h.midiPitch,h.velocity,when+h.sub*stepSec()/4);
       engine.trigger(h.ch, h.velocity, when + h.sub * stepSec() / 4,
                      { ...wavOpts(h.ch), midiPitch: h.midiPitch }, h.row);
       if (s.sideVoice === h.ch) s.sidePulseAt = performance.now();
@@ -921,7 +935,7 @@ export function createDevice(matrix, statusEl, rings) {
           s.GLOB.page = s.GLOB.edit;
           s.beat = (s.GLOB.page - 1) * COLS + 1;
         } else if (s.pmode === 2) {
-          if (!advanceSong()) { s.playing = false; return false; }
+          if (!advanceSong()) { togglePlay(); return false; }
         } else if (s.pmode === 3) {
           s.beat = (s.GLOB.page - 1) * COLS + 1;
         } else {
@@ -933,51 +947,23 @@ export function createDevice(matrix, statusEl, rings) {
         s.GLOB.page = Math.floor((s.beat - 1) / COLS) + 1;
       }
     }
+    const bankBoundary = s.pmode === 0 || (s.voiceMode && s.pmode !== 2) ? s.beat === 1 : (s.beat-1)%COLS === 0;
+    if (s.pendingBank && bankBoundary && !s.fastRecActive && !s.recOn) switchBank(s.pendingBank);
     if (s.flow && !s.voiceMode && s.pmode !== 3) s.GLOB.edit = s.GLOB.page;
     fire(s.beat, when);
     return true;
   }
-  function cinPpqn() { return CIN_PPQN_TABLE[s.cinPpqnIndex | 0] || 4; }
   function ppqnOutEnabled() { return (s.ppqnRateSel | 0) > 0; }
   function ppqnOutPpqn() {
     const sel = s.ppqnRateSel | 0;
     if (sel <= 0) return 0;
     return CIN_PPQN_TABLE[sel - 1] || 4;
   }
-  /** Soft CLK-IN pulse (orange EXT). Advances sequencer for 4/ppqn steps-per-pulse. */
-  function analogClockPulse(when = engine.now(), { catchFirst = false } = {}) {
-    if (!s.cinEnabled) return;
-    s.analogPulseAt = performance.now();
-    const ppqn = cinPpqn();
-    if (catchFirst) {
-      fire(s.beat, when);
-      if (ppqn <= 2) {
-        const extra = Math.round(4 / ppqn) - 1;
-        for (let i = 0; i < extra && s.playing; i++) {
-          if (!advanceOneStep(when + (i + 1) * stepSec())) break;
-        }
-      }
-      return;
-    }
-    if (ppqn <= 2) {
-      const steps = Math.round(4 / ppqn);
-      for (let i = 0; i < steps && s.playing; i++) {
-        if (!advanceOneStep(when + i * stepSec())) break;
-      }
-      return;
-    }
-    analogPulsePhase += 1;
-    const need = Math.max(1, Math.round(ppqn / 4));
-    if (analogPulsePhase >= need) {
-      analogPulsePhase = 0;
-      advanceOneStep(when);
-    }
-  }
-  let midiClockCount = 0, midiClockAt = 0, midiClockWindow = 0;
+  let midiClockCount = 0, midiClockAt = 0, midiClockWindow = 0, midiClockWindowTick = 0;
   let waitingMidiBar = false;
-  function togglePlay(received = false) {
+  function togglePlay(received = false, resumeBeat = null) {
     if (s.touchyEnabled) return;
-    if (!received && !s.playing && !sendsMidiClock() && !s.analogExtClock) {
+    if (!received && !s.playing && usesUsbClock()) {
       waitingMidiBar = !waitingMidiBar; noteActivity(); return;
     }
     waitingMidiBar = false;
@@ -991,6 +977,9 @@ export function createDevice(matrix, statusEl, rings) {
     else engine.finishHeldVoices();
     noteActivity();
     if (!s.playing) {
+      midiOut.stop();
+      midiStart=null;
+      if (s.pendingBank) switchBank(s.pendingBank);
       looper.stop();
       stopAutogen();
       queueAutosave();
@@ -1009,20 +998,20 @@ export function createDevice(matrix, statusEl, rings) {
       s.beat = 1;
       s.GLOB.page = 1;
     }
+    if (resumeBeat) {
+      s.beat=resumeBeat;
+      s.GLOB.page=Math.ceil(resumeBeat/COLS);
+    }
     const t = engine.now();
     const delayMs = received ? effectiveRcveDelayMs() : s.clockInt && s.midiSend !== 1 ? effectiveSendDelayMs() : 0;
     const startAt = t + delayMs / 1000;
     nextAt = startAt + stepSec();
-    analogNextPulseAt = t + ((60 / Math.max(40, s.bpm)) / cinPpqn());
-    analogPulsePhase = 0;
+    nextMidiClockAt = startAt;
+    externalStepTicks = 0;
+    if (!received && s.midiTransport === 2) midiOut.start(startAt);
     ppqnNextPulseAt = t;
     ppqnPhase = 0;
-    if (s.clockInt || !s.analogExtClock) {
-      fire(s.beat, startAt);
-    } else if (s.analogExtClock) {
-      // Orange EXT: catch in-progress pulse immediately (firmware analogClockCatchIfHigh)
-      analogClockPulse(t, { catchFirst: true });
-    }
+    fire(s.beat, startAt);
   }
   function enterFilter() {
     if(s.childLock&&!s.touchyEnabled)return;
@@ -1108,7 +1097,7 @@ export function createDevice(matrix, statusEl, rings) {
       outputDriveDb: s.outputDriveDb, lineOutLevel:s.lineOutLevel, hfCut:s.hfCut, prevVol: s.prevVol, stereo: s.stereo,
       fireLevel: s.fireLevel, fireSize: s.fireSize, fireGravity: s.fireGravity, fireColor: s.fireColor,
       micGain: s.micGain, lineInLevel: s.lineInLevel,
-      bpm: s.bpm, clockInt: s.clockInt, analogExtClock: s.analogExtClock,
+      bpm: s.bpm, clockInt: s.clockInt,
       cinHoldMs: s.cinHoldMs, cinPpqnIndex: s.cinPpqnIndex, cinEnabled: s.cinEnabled, cinPolarityPos: s.cinPolarityPos,
       syncSendMs: s.syncSendMs, syncRcveMs: s.syncRcveMs,
       ppqnWidthMs: s.ppqnWidthMs, ppqnStopWithPlay: s.ppqnStopWithPlay, ppqnRateSel: s.ppqnRateSel,
@@ -1154,7 +1143,6 @@ export function createDevice(matrix, statusEl, rings) {
     if (Number.isFinite(data.lineInLevel)) s.lineInLevel = clamp(data.lineInLevel, 0, 15);
     if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 300);
     if (typeof data.clockInt === "boolean") s.clockInt = data.clockInt;
-    if (typeof data.analogExtClock === "boolean") s.analogExtClock = data.analogExtClock;
     if (typeof data.cinEnabled === "boolean") s.cinEnabled = data.cinEnabled;
     if (typeof data.cinPolarityPos === "boolean") s.cinPolarityPos = data.cinPolarityPos;
     if (Number.isFinite(data.cinHoldMs)) s.cinHoldMs = clamp(data.cinHoldMs, 1, 32);
@@ -1274,16 +1262,109 @@ export function createDevice(matrix, statusEl, rings) {
     if (!s.playing) s.GLOB.page = s.GLOB.edit;
     if (s.GLOB.page > PAGES) s.GLOB.page = PAGES;
   }
-  function snapshot(patternFile = s.loadedPatternFile) {
-    const out = [];
-    for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) {
-      const n = (agen.original() || note)[x][y];
-      out.push(n.channel
-        ? [n.channel, n.velocity, n.probability, n.condition, n.midiPitch <= 127 ? n.midiPitch : 255]
-        : 0);
+  let otherBanks = Array(BANK_COUNT).fill(null);
+
+  function captureBank(grid = note) {
+    return cellsFromNoteGrid((x,y) => grid[x][y]).map(n => n.channel
+      ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0);
+  }
+
+  function writeBank(cells) {
+    clearNotes();
+    cells?.forEach((n,i) => {
+      if (!n) return;
+      const cell = note[1+Math.floor(i/ROWS)][1+i%ROWS];
+      [cell.channel,cell.velocity,cell.probability,cell.condition,cell.midiPitch] = n;
+    });
+  }
+
+  function resetBanks() {
+    otherBanks = Array(BANK_COUNT).fill(null);
+    s.bank=0;
+    s.bankSelection=null;
+    s.pendingBank=null;
+  }
+
+  function bankMask(cells) {
+    return cells?.reduce((mask,n,i) => n ? mask | (1 << Math.floor(i/(COLS*ROWS))) : mask,0) || 0;
+  }
+
+  function refreshBankMasks() {
+    s.bankMasks=otherBanks.map((cells,index) => bankMask(index===s.bank ? captureBank() : cells));
+  }
+
+  function switchBank({bank,page}) {
+    s.pendingBank=null;
+    if (bank===s.bank) {
+      viewPage(page);
+      return;
     }
+    otherBanks[s.bank]=captureBank();
+    writeBank(otherBanks[bank]);
+    otherBanks[bank]=null;
+    s.bank=bank;
+    viewPage(page);
+    s.GLOB.page=page;
+    s.beat=(page-1)*COLS+1;
+    s.voiceLoop.fill(1);
+    fills.reset();
+    refreshVoiceLens();
+    queueAutosave();
+  }
+
+  function selectBank(enc,dir) {
+    if (s.mode!=="draw" || !s.subpatternsEnabled || s.childLock || s.imageMode ||
+        s.fastRecActive || s.recOn || s.pendingBank) return false;
+    if (enc===1) {
+      stopAutogen();
+      if (!s.bankSelection) {
+        s.bankSelection={bank:s.bank,page:s.GLOB.edit};
+        refreshBankMasks();
+      }
+      s.bankSelection.bank=clamp(s.bankSelection.bank+Math.sign(dir),0,BANK_COUNT-1);
+      return true;
+    }
+    if (enc===2 && s.bankSelection) {
+      s.bankSelection.page=clamp(s.bankSelection.page+Math.sign(dir),1,PAGES);
+      return true;
+    }
+    return false;
+  }
+
+  function importMidiBanks(banks,bpm,selected=0) {
+    if (s.mode==="boot") return;
+    stopAutogen();
+    resetBanks();
+    s.bank=clamp(selected,0,BANK_COUNT-1);
+    for (let bank=0;bank<Math.min(banks.length,BANK_COUNT);bank++) {
+      const cells=Array(STEPS*ROWS).fill(0);
+      for (const cell of banks[bank]) {
+        if (cell.step<1 || cell.step>STEPS || cell.row<1 || cell.row>ROWS) continue;
+        cells[(cell.step-1)*ROWS+cell.row-1]=[cell.channel,cell.velocity,
+          cell.probability??100,cell.condition??1,cell.midiPitch??255];
+      }
+      otherBanks[bank]=cells;
+    }
+    writeBank(otherBanks[s.bank]);
+    otherBanks[s.bank]=null;
+    if (banks.length>1) {
+      subPick.look[12]=1;
+      s.subpatternsEnabled=true;
+    }
+    if (Number.isFinite(bpm)) s.bpm=clamp(bpm,40,240);
+    s.GLOB.edit=1;
+    s.GLOB.page=1;
+    s.GLOB.x=1;
+    s.beat=1;
+    saveEeprom();
+    queueAutosave();
+    finishLoad();
+  }
+
+  function snapshot(patternFile = s.loadedPatternFile) {
+    const out=captureBank(agen.original() || note);
     return {
-      version: 4, patternFile, notes: out, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
+      version: 4, patternFile, notes: out, bank:s.bank, banks:otherBanks, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
       packSlot:s.loadedPackSlot, mute:mute.slice(), song:song.slice(),
       loadedSampleUrl: s.loadedSampleUrl.slice(), sampleUrl: s.sampleUrl.slice(),
       samplePaths: s.loadedSampleUrl.map(url => url?.startsWith("/sd/samples/") ?
@@ -1293,7 +1374,10 @@ export function createDevice(matrix, statusEl, rings) {
   function restore(data, loadSound = true) {
     if (!currentSnapshot(data)) return false;
     stopAutogen();
-    for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
+    resetBanks();
+    s.bank=Number.isInteger(data.bank) ? clamp(data.bank,0,BANK_COUNT-1) : 0;
+    if (Array.isArray(data.banks)) otherBanks=otherBanks.map((_,i) =>
+      i!==s.bank && data.banks[i]?.length===STEPS*ROWS ? data.banks[i] : null);
     {
       if (Number.isInteger(data.patternFile) && data.patternFile >= 0 && data.patternFile <= 999)
         s.loadedPatternFile = data.patternFile;
@@ -1325,15 +1409,7 @@ export function createDevice(matrix, statusEl, rings) {
       data = data.notes;
     }
     if (!Array.isArray(data)) return;
-    let i = 0;
-    for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) {
-      const n = data[i++];
-      if (Array.isArray(n)) {
-        note[x][y].channel = n[0]; note[x][y].velocity = n[1];
-        note[x][y].probability = n[2]; note[x][y].condition = n[3];
-        note[x][y].midiPitch = n[4] <= 127 ? n[4] : 255;
-      }
-    }
+    writeBank(data);
     queueAutosave();
   }
   function subValue(mode, index) {
@@ -1404,6 +1480,7 @@ export function createDevice(matrix, statusEl, rings) {
       s.cursorType = subPick.look[9];
       s.drawR = subPick.look[10] === 1;
       s.subpatternsEnabled = subPick.look[12] === 1;
+      if (!s.subpatternsEnabled) s.bankSelection=s.pendingBank=null;
       if (index === 6) deviceChosen = true;
       applyLedLayout();
       if (!s.drawR && s.fullMute) exitFullMute(0);
@@ -1501,6 +1578,7 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function writeGenre(type) {
     stopAutogen();
+    resetBanks();
     const pages = type === 0 ? 0 : clamp(s.genreLength, 1, PAGES);
     generateGenre(note, type, pages, COLS, STEPS);
     const drift = type === 0 ? 0 : Math.floor(Math.random() * 9) - 4;
@@ -1590,6 +1668,7 @@ export function createDevice(matrix, statusEl, rings) {
       s.knobAngle[enc] += dir * 15;
       if (hold[enc]) hold[enc].turned = true;
       const ch = s.GLOB.currentChannel;
+      if (selectBank(enc,dir)) return;
       if (turnEvent.encoder === 0 && !s.fastRecActive && !s.recOn && ch >= 1 && ch <= 8) {
         invOf[ch] = turnEvent.delta < 0;
         s.fnArrow = turnEvent.delta < 0 ? "<<" : ">>";
@@ -1871,7 +1950,6 @@ export function createDevice(matrix, statusEl, rings) {
     }
     if (s.mode === "bpm" && enc === 2 && s.clockInt !== (dir > 0)) {
       s.clockInt = dir > 0;
-      if (s.clockInt) s.analogExtClock = false;
       saveEeprom();
     }
     if (s.mode === "bpm" && (enc === 0 || enc === 3) && s.clockInt) { s.bpm = clamp(Math.round((s.bpm + dir * (enc === 0 ? 0.1 : 1)) * 10) / 10, 40, 240); saveEeprom(); }
@@ -2002,6 +2080,7 @@ export function createDevice(matrix, statusEl, rings) {
     s.okAt=performance.now();finishLoad();
   }
   function shortPress(enc) {
+    if (s.bankSelection) return;
     if (s.mode==="looper") { looper.press(enc,1); return; }
     if (s.mode==="apps") { if (enc===3) launchApp(APPS[s.appIndex].mode); return; }
     if (s.mode==="novation" || s.mode==="remote") {
@@ -2208,12 +2287,6 @@ export function createDevice(matrix, statusEl, rings) {
       const spec=SUB_VALUES[slot.mode][slot.index];
       subPick[slot.mode][slot.index]=(subPick[slot.mode][slot.index]+1)%spec.opts.length;
       applySub(slot.mode,slot.index);return;
-    }
-    if (s.mode === "bpm" && (enc === 2 || enc === 3) && !s.clockInt) {
-      // Toggle MIDI EXT ↔ orange analog EXT
-      s.analogExtClock = !s.analogExtClock;
-      saveEeprom();
-      return;
     }
     if (enc === 3 && s.mode === "menu") openMenuPage();
   }
@@ -2527,10 +2600,18 @@ export function createDevice(matrix, statusEl, rings) {
         s.GLOB.edit=s.agen.motifPage;s.GLOB.x=(s.GLOB.edit-1)*COLS+localX(s.GLOB.x);
       }
       agenViewTap=false;
+      const selection=s.bankSelection;
+      s.bankSelection=null;
+      if (selection && !fillChordConsumed && s.mode==="draw") {
+        if (s.playing && selection.bank!==s.bank) s.pendingBank=selection;
+        else switchBank(selection);
+        announceState();
+      }
     }
     if (!padDown[4] && !padDown[5]) fillChordConsumed = false;
     const eligible = s.playing && s.mode !== "rec" && !s.fastRecActive;
     if (eligible && padDown[4] && padDown[5] && !fillChordConsumed) {
+      s.bankSelection=null;
       agenViewTap=false;fillChordConsumed = true; pendingAudition = null;
       s.sensCountActive = false;
       const ch = s.GLOB.currentChannel;
@@ -2636,17 +2717,30 @@ export function createDevice(matrix, statusEl, rings) {
     const type = status & 0xf0;
     if (status===0xbf && data1>=80 && data1<=83) { looper.foot(data1,data2); return; }
     if (status === 0xf8) {
-      if (sendsMidiClock() || s.analogExtClock) return;
+      if (!usesUsbClock()) return;
       const at = performance.now();
-      if (!midiClockAt) midiClockWindow = at;
+      if (!midiClockAt || at-midiClockAt>2000) {
+        midiClockWindow = at;
+        midiClockCount = 0;
+        midiClockWindowTick = 1;
+      }
       midiClockAt = at;
       midiClockCount++;
-      if (midiClockCount % 96 === 0) {
-        const elapsed = at - midiClockWindow;
-        if (elapsed > 0) s.bpm = clamp(240000 / elapsed, 40, 240);
+      if (midiClockCount-midiClockWindowTick === 96) {
+        const elapsed = at-midiClockWindow;
+        if (elapsed>0) s.bpm = clamp(240000/elapsed,40,240);
         midiClockWindow = at;
+        midiClockWindowTick = midiClockCount;
       }
-      if (waitingMidiBar && midiClockCount % (COLS * 6) === 0) togglePlay(true);
+      if ((!s.playing && midiStart) || (waitingMidiBar && midiClockCount % (COLS*6) === 0)) {
+        const resume = midiStart === "continue";
+        midiStart = null;
+        const previousBeat = s.beat;
+        togglePlay(true, resume ? previousBeat : null);
+      } else if (s.playing && ++externalStepTicks >= 6) {
+        externalStepTicks = 0;
+        advanceOneStep(engine.now());
+      }
       return;
     }
     const inputKey = `${ev.target?.id || "midi"}:${status & 15}:${data1}`;
@@ -2683,43 +2777,34 @@ export function createDevice(matrix, statusEl, rings) {
         placeLiveGridNote(step, row, ch, data2, s.midiClamp ? 255 : data1);
       }
       noteActivity();
-    } else if (status === 0xfa || status === 0xfb) {
-      // MIDI Start/Continue — honor transport GET/SEND loosely
-      if (s.midiTransport === 1 && !s.playing && (!s.analogExtClock || sendsMidiClock())) {
-        midiClockCount = 0;
-        togglePlay(true);
-      }
-    } else if (status === 0xfc) {
-      if (s.midiTransport === 1 && s.playing) togglePlay();
+    } else if ((status === 0xfa || status === 0xfb) && s.midiTransport === 1 && !s.playing) {
+      if (usesUsbClock()) midiStart = status === 0xfb ? "continue" : "start";
+      else if (s.clockInt) togglePlay(true, status === 0xfb ? s.beat : null);
+    } else if (status === 0xfc && s.midiTransport === 1) {
+      waitingMidiBar = false;
+      midiStart = null;
+      if (s.playing) togglePlay(true);
     }
   }
   function effectiveSendDelayMs() { return syncDelays(s.syncSendMs, s.syncRcveMs).send; }
   function effectiveRcveDelayMs() { return syncDelays(s.syncSendMs, s.syncRcveMs).receive; }
-  function bindWebMidi() {
+  function updateMidiPorts() {
+    for (const input of midiAccess.inputs.values()) input.onmidimessage = onMidiMessage;
+    const outputs = [...(midiAccess.outputs?.values() || [])].filter(port => port.state !== "disconnected");
+    midiOut.select(outputs.find(port => port.id === midiOutputId) || null);
+    onMidiPorts?.(outputs, midiOutputId);
+  }
+  async function bindWebMidi() {
     if (!navigator.requestMIDIAccess || midiAccess) return;
-    // Sysex so Launchpad (and similar) can enter programmer mode via control handler.
-    navigator.requestMIDIAccess({ sysex: true }).then((access) => {
-      midiAccess = access;
-      const hook = () => {
-        for (const input of access.inputs.values()) {
-          input.onmidimessage = onMidiMessage;
-        }
-      };
-      hook();
-      access.onstatechange = hook;
-    }).catch(() => {
-      // Retry without sysex if the browser/OS denies it.
-      navigator.requestMIDIAccess({ sysex: false }).then((access) => {
-        midiAccess = access;
-        const hook = () => {
-          for (const input of access.inputs.values()) {
-            input.onmidimessage = onMidiMessage;
-          }
-        };
-        hook();
-        access.onstatechange = hook;
-      }).catch(() => { /* permission / unsupported */ });
-    });
+    try {
+      midiAccess = await navigator.requestMIDIAccess({sysex:true});
+    } catch {
+      try { midiAccess = await navigator.requestMIDIAccess({sysex:false}); }
+      catch { return; }
+    }
+    if (midiAccess.addEventListener) midiAccess.addEventListener("statechange",updateMidiPorts);
+    else midiAccess.onstatechange = updateMidiPorts;
+    updateMidiPorts();
   }
 
   function isTab(e) { return e.code === "Tab" || e.key === "Tab"; }
@@ -2786,7 +2871,7 @@ export function createDevice(matrix, statusEl, rings) {
   function menuSummary() {
     const mode = s.mode;
     if (mode === "draw" || mode === "single") {
-      return { title: mode === "single" || s.GLOB.singleMode ? "Single" : "Draw", detail: `Page ${s.GLOB.edit}` };
+      return { title: mode === "single" || s.GLOB.singleMode ? "Single" : "Draw", detail: `${s.subpatternsEnabled ? String.fromCharCode(65+s.bank)+" · " : ""}Page ${s.GLOB.edit}` };
     }
     if (mode==="apps") return {title:"APPS",detail:APPS[s.appIndex].label};
     if (APPS.some(app => app.mode === mode)) return {title:APPS.find(app => app.mode===mode).label,detail:mode==="agen"?subValue(mode,0).text:""};
@@ -3019,19 +3104,18 @@ export function createDevice(matrix, statusEl, rings) {
         ppqnNextPulseAt += pulseSec;
       }
     }
-    if (s.playing && (s.clockInt || !s.analogExtClock)) {
+    if (!s.playing || !sendsMidiClock()) nextMidiClockAt=t;
+    if (s.playing && sendsMidiClock()) {
+      if (nextMidiClockAt < t-0.1) nextMidiClockAt=t;
+      while (nextMidiClockAt <= t+0.05) {
+        midiOut.clock(nextMidiClockAt);
+        nextMidiClockAt += stepSec()/6;
+      }
+    }
+    if (s.playing && s.clockInt) {
       while (nextAt <= t + 0.05) {
         if (!advanceOneStep(Math.max(nextAt, t))) break;
         nextAt += stepSec();
-      }
-    } else if (s.playing && !s.clockInt && s.analogExtClock) {
-      // Soft CLK-IN generator at BPM × CIN PPQN (simulates external pulses)
-      const ppqn = cinPpqn();
-      const pulseSec = (60 / Math.max(40, s.bpm)) / ppqn;
-      // Derive displayed BPM from period (already using s.bpm as source)
-      while (analogNextPulseAt <= t + 0.05) {
-        analogClockPulse(Math.max(analogNextPulseAt, t));
-        analogNextPulseAt += pulseSec;
       }
     }
     midiArp.service(midiArpClock());
@@ -3054,9 +3138,10 @@ export function createDevice(matrix, statusEl, rings) {
         s.sensCountSec = Math.max(1, 3 - Math.floor(elapsed / 1000));
       }
     }
+    if (s.mode!=="draw") s.bankSelection=null;
     if (!looper.tick(now)) renderFrame(matrix, s, now);
     const label = s.mode === "draw" && s.GLOB.singleMode ? "single" : s.mode;
-    const status = `${label}  ·  page ${s.GLOB.edit}  ·  ${s.playing ? "play" : "stop"}${s.agen.active ? `  ·  AGEN ${s.agen.section} · motif ${s.agen.motifPage} · play ${s.agen.playingSlot}` : ""}`;
+    const status = `${label}${s.subpatternsEnabled&&s.mode==="draw"?` · bank ${String.fromCharCode(65+s.bank)}`:""}  ·  page ${s.GLOB.edit}  ·  ${s.playing ? "play" : "stop"}${s.agen.active ? `  ·  AGEN ${s.agen.section} · motif ${s.agen.motifPage} · play ${s.agen.playingSlot}` : ""}`;
     if (status !== shownStatus) statusEl.textContent = shownStatus = status;
     rings.forEach((el, i) => {
       const [r, g, b] = matrix.rings[i];
@@ -3089,6 +3174,7 @@ export function createDevice(matrix, statusEl, rings) {
     }
   }
   function pointer(col, row, erase, audition) {
+    if (s.bankSelection) return;
     if (s.mode !== "draw" && s.mode !== "single") return;
     if (col < 1 || row < 1 || col > COLS || row > ROWS) return;
     s.GLOB.y = row;
@@ -3114,7 +3200,7 @@ export function createDevice(matrix, statusEl, rings) {
   function toggleSong() {
     stopAutogen();
     if (s.playing) {
-      s.playing = false; fills.reset(); midiArp.reset();
+      s.playing = false; midiOut.stop(); fills.reset(); midiArp.reset();
       if(s.muteNext)engine.finishHeldVoices();else engine.releaseAll();
       queueAutosave();
       subPick.look[3] = 0;
@@ -3133,6 +3219,8 @@ export function createDevice(matrix, statusEl, rings) {
     s.playing = true;
     const t = engine.now();
     nextAt = t + stepSec();
+    nextMidiClockAt=t;
+    if (s.midiTransport===2) midiOut.start(t);
     fire(s.beat, t);
   }
   const defaultSettings = captureSettings();
@@ -3148,6 +3236,7 @@ export function createDevice(matrix, statusEl, rings) {
   autoload();
   persist = true;
   window.addEventListener("pagehide", () => {
+    midiOut.stop();
     saveEeprom();
     saveSlot("toern-v310-patterns", 0, snapshot());
   });
@@ -3162,7 +3251,6 @@ export function createDevice(matrix, statusEl, rings) {
       if (col<1 || col>COLS || row<1 || row>15 || (!s.GLOB.singleMode && !PAINT_ROWS.has(row))) return false;
       return isShadowed((s.GLOB.edit-1)*COLS+col,row,s.GLOB.singleMode?s.GLOB.currentChannel:channelOfRow(row));
     },
-    analogClockPulse,
     keydown, keyup,
     pointer(col, row, erase, audition) {
       pointer(col, row, erase, audition);
@@ -3197,6 +3285,15 @@ export function createDevice(matrix, statusEl, rings) {
     launchpadEnabled() { return s.launchpadEnabled; },
     setMidiControlHandler(fn) { midiControlHandler = typeof fn === "function" ? fn : null; },
     midiAccess() { return midiAccess; },
+    onMidiPorts(callback) {
+      onMidiPorts=callback;
+      if (midiAccess) updateMidiPorts();
+    },
+    selectMidiOutput(id) {
+      midiOutputId=id;
+      localStorage.setItem("toern-v310-midi-output",id);
+      if (midiAccess) updateMidiPorts();
+    },
     soloHold(ch) {
       selectVoice(ch);
       if (!s.solo) enterSolo();
@@ -3407,15 +3504,23 @@ export function createDevice(matrix, statusEl, rings) {
       const grid = agen.original() || note;
       return cellsFromNoteGrid((x,y) => grid[x][y]);
     },
-    importPatternFile({cells,bpm,smpTail}) {
+    importPatternFile({cells,bpm,smpTail,bank=0}, siblings=[]) {
       if (s.mode==="boot") return;
-      restore({version:4,...readSettings(smpTail),bpm,notes:cells.map(n=>
-        n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0)});
+      const pack = cells => cells.map(n => n.channel ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0);
+      const banks = [];
+      for (const sibling of siblings) banks[sibling.bank] = pack(sibling.cells);
+      restore({version:4,...readSettings(smpTail),bpm,bank,banks,notes:pack(cells)});
+      if (bank || siblings.length) {
+        s.subpatternsEnabled=true;
+        subPick.look[12]=1;
+        saveEeprom();
+      }
       finishLoad();
     },
     importPatternCells(cells, bpm) {
       stopAutogen();
       if (s.mode === "boot") return;
+      resetBanks();
       for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
       let i = 0;
       for (let x = 1; x <= STEPS; x++) {
@@ -3454,28 +3559,8 @@ export function createDevice(matrix, statusEl, rings) {
       }
       queueAutosave();
     },
-    importMidi(cells, bpm) {
-      stopAutogen();
-      if (s.mode === "boot") return;
-      for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
-      for (const cell of cells || []) {
-        const n = note[cell.step]?.[cell.row];
-        if (!n) continue;
-        n.channel = cell.channel;
-        n.velocity = cell.velocity;
-        n.probability = cell.probability != null ? cell.probability : 100;
-        n.condition = 1;
-        n.midiPitch = cell.midiPitch <= 127 ? cell.midiPitch : 255;
-      }
-      if (Number.isFinite(bpm)) s.bpm = clamp(Math.round(bpm), 40, 240);
-      s.GLOB.edit = 1;
-      s.GLOB.page = 1;
-      s.GLOB.x = 1;
-      s.beat = 1;
-      saveEeprom();
-      queueAutosave();
-      finishLoad();
-    },
+    importMidi(cells,bpm) { importMidiBanks([cells],bpm,0); },
+    importMidiBanks,
     setDevice(gen) {
       deviceChosen = true;
       const rotated = subPick.look[7] % 2 === 1;
