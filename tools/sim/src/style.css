@@ -69,12 +69,51 @@ body {
 #jump-home {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-height: 0;
+  gap: 22px;
+  flex: 1 0 auto;
 }
 
 #jump-home[hidden] { display: none; }
+
+.jump-group {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.jump-group h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  border-top: 2px solid currentColor;
+  padding-top: 8px;
+  font: 400 24px/1.1 "Bebas Neue", "DIN Condensed", sans-serif;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+.jump-modes, .jump-group .assist-transport, .jump-group .assist-voices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.jump-group .assist-voices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.jump-group .assist-voices button { min-width: 0; }
+#jump-home .jump-group button {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 8px 10px;
+}
+#jump-home .jump-modes button.on {
+  background: #232529;
+  color: white;
+  text-decoration: none;
+  box-shadow: inset 3px 0 var(--accent);
+}
+#assist-heading { padding-inline: 0; color: inherit; }
+#assist-heading label { flex: 1; cursor: pointer; }
+.jump-group .device-transfer { gap: 4px; padding-top: 8px; }
+.jump-group .device-transfer p { text-align: left; margin-bottom: 3px; }
 
 .jump-title {
   margin: 0 0 12px;

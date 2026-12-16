@@ -1,5 +1,84 @@
 // Generated from platformio by scripts/sync-firmware.mjs.
 export const VERSION = "v3.10";
+export const MENU_LABELS = {
+  "root": [
+    "PATTERN",
+    "KIT",
+    "SAMPLE",
+    "BPM",
+    "VOLUME",
+    "PREFS",
+    "REC",
+    "MIDI",
+    "MODES",
+    "ETC",
+    "APPS"
+  ],
+  "look": [
+    "VIEW",
+    "CONTROL",
+    "CURSOR",
+    "DRAW",
+    "MUTE",
+    "SWAP",
+    "SUB-PATT",
+    "LEDS",
+    "ADVANCED"
+  ],
+  "recs": [
+    "INPUT",
+    "MIC",
+    "HP-FILT",
+    "LINE-IN",
+    "TRIGGER",
+    "CLEAR"
+  ],
+  "midi": [
+    "CHANNEL",
+    "TRANSPORT",
+    "SEND",
+    "RECEIVE",
+    "FOLD",
+    "SYNC",
+    "PPQN-IN",
+    "PPQN-OUT",
+    "SIDE-CH",
+    "REPLACE"
+  ],
+  "vol": [
+    "MAIN",
+    "GAIN",
+    "LINE-OUT",
+    "DRIVE",
+    "PREVIEW",
+    "SPEAKER"
+  ],
+  "mode": [
+    "FLOW",
+    "P-MODE",
+    "LOOP",
+    "V-MODE",
+    "CHILD"
+  ],
+  "etc": [
+    "INFO",
+    "WEB",
+    "BATTERY",
+    "CPU+MEM",
+    "SETS",
+    "RESET"
+  ],
+  "adv": [
+    "MATRIX",
+    "LGHT",
+    "COLORS",
+    "EYES",
+    "MUTES",
+    "2-CH",
+    "USB-PREV",
+    "HF-CUT"
+  ]
+};
 export const VOICE_DELAY_SAMPLES = 57600;
 export const DELAY_DIVISIONS = [
   [0,1,"OFF"],

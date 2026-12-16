@@ -1,3 +1,4 @@
+import { VERSION } from "./firmware/buildData.js";
 import { TOUCHY_COLORS } from "./firmware/screens.js";
 import { COL } from "./firmware/const.js";
 import { createMatrix } from "./firmware/matrix.js";
@@ -12,7 +13,7 @@ import {
   patternToFlatCells,
 } from "./firmware/sequencerOneImport.js";
 import { ToernSdSerial, joinSdPath } from "./firmware/sdSerial.js";
-import { encodePatternRam, encodePatternFile, decodePatternFile } from "./firmware/patternFile.js";
+import { encodePatternRam, encodePatternFile, decodePatternRam, decodePatternFile } from "./firmware/patternFile.js";
 import JSZip from "jszip";
 
 const W = 480;
@@ -72,8 +73,8 @@ app.innerHTML = `
       <p class="gate-logo welcome-logo">TŒRN</p>
       <p class="welcome-kicker">What's this?</p>
       <h2 class="welcome-title" id="welcome-title">TŒRN Simulator</h2>
-      <p>This is an early browser emulator of the TŒRN groovebox — meant to show the concept and how the instrument feels to play.</p>
-      <p>It is a work in progress. Timing, sound, menus, and hardware details will differ from the real device. Use it to explore the controls; browser sound and timing are approximate. For the physical instrument, follow the <a href="https://handbook.toern.live/first-beat.html" target="_blank" rel="noopener">first beat guide</a>.</p>
+      <p>Play the TŒRN groovebox in your browser. The simulator follows firmware ${VERSION}.</p>
+      <p>The browser uses its own audio and timing. For the physical instrument, follow the <a href="https://handbook.toern.live/first-beat.html" target="_blank" rel="noopener">first beat guide</a>.</p>
       <div class="welcome-actions">
         <button type="button" class="welcome-dismiss" id="welcome-dismiss">Got it</button>
         <label class="welcome-remember">
@@ -86,7 +87,7 @@ app.innerHTML = `
   <aside class="key-legend" aria-label="Keyboard shortcuts">
     <div class="key-brand">
       <p class="key-brand-logo">TŒRN</p>
-      <p class="key-brand-sub">Simulator 1.0</p>
+      <p class="key-brand-sub">Simulator · ${VERSION}</p>
     </div>
     <p class="status" id="status" role="status"></p>
     <p class="jump-help" id="jump-help"></p>
@@ -112,35 +113,11 @@ app.innerHTML = `
       <li><kbd>←</kbd>, <kbd>Ü</kbd>/<kbd>→</kbd> [<kbd>Enter</kbd>] encoder 4</li>
     </ul>
     <hr>
-    <div class="assist" id="assist-panel" hidden>
-      <h2 class="jump-title" id="assist-heading">Assistive</h2>
-      <p class="assist-live" id="assist-live" aria-live="polite" aria-atomic="true"></p>
-      <p class="assist-cursor" id="assist-cursor">Cursor: —</p>
-      <p class="assist-menu" id="assist-menu" hidden></p>
-      <div class="assist-transport" role="group" aria-label="Transport">
-        <button type="button" id="assist-play">Play / Stop</button>
-        <button type="button" id="assist-paint">Paint cell</button>
-        <button type="button" id="assist-erase">Erase cell</button>
-        <button type="button" id="assist-clear">Clear page</button>
-      </div>
-      <div class="assist-voices" role="group" aria-label="Select voice">
-        ${[1, 2, 3, 4, 5, 6, 7, 8].map((ch) => `<button type="button" data-assist-voice="${ch}">CH${ch}</button>`).join("")}
-      </div>
-      <h3 class="assist-heading">Notes on this page</h3>
-      <ul class="assist-notes" id="assist-notes"></ul>
-      <label class="jump-led"><span>LED simulation</span><input type="checkbox" id="led-style" checked></label>
-      <label class="jump-led"><span>High contrast</span><input type="checkbox" id="a11y-contrast"></label>
-    </div>
     <div class="jump-footer">
       <label class="jump-led">
         <span id="build-version-label">Panel layout · 32×16</span>
         <input type="checkbox" id="build-version" role="switch" aria-labelledby="build-version-label" checked>
       </label>
-      <label class="jump-led jump-led--inline">
-        <span id="assist-toggle-label">Assistive controls</span>
-        <input type="checkbox" id="assist-toggle" role="switch" aria-labelledby="assist-toggle-label" aria-controls="assist-panel" aria-describedby="assist-toggle-hint">
-      </label>
-      <p class="jump-panel-meta muted" id="assist-toggle-hint">Screen reader announcements, transport buttons, and a text list of notes on the page. Open with <code>#assist</code> in the URL.</p>
       <a class="jump-mobile-link" id="mobile-link" href="#mobile">Mobile / iPad</a>
     </div>
   </aside>
@@ -196,35 +173,66 @@ app.innerHTML = `
       </div>
     </div>
   </main>
-  <aside class="jump" id="jump">
+  <aside class="jump" id="jump" aria-label="Simulator controls">
     <div id="jump-home">
-    <h1 class="jump-title">Menu</h1>
-    <button type="button" data-jump="empty">New empty pattern</button>
-    <button type="button" id="load-track">Load demo pattern</button>
-    <div class="jump-sub" id="load-track-sub" hidden>
-      <button type="button" data-track="1">Techno</button>
-      <button type="button" data-track="2">Hip-hop</button>
-      <button type="button" data-track="3">Drum &amp; Bass</button>
-      <button type="button" data-track="4">House</button>
-      <button type="button" data-track="5">Ambient</button>
+      <section class="jump-group" aria-labelledby="patterns-heading">
+        <h2 id="patterns-heading">Patterns</h2>
+        <button type="button" data-jump="empty">New empty pattern</button>
+        <button type="button" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
+        <div class="jump-sub" id="load-track-sub" hidden>
+          <button type="button" data-track="1">Techno</button>
+          <button type="button" data-track="2">Hip-hop</button>
+          <button type="button" data-track="3">Drum &amp; Bass</button>
+          <button type="button" data-track="4">House</button>
+          <button type="button" data-track="5">Ambient</button>
+        </div>
+      </section>
+      <section class="jump-group" aria-labelledby="instrument-heading">
+        <h2 id="instrument-heading">Instrument</h2>
+        <div class="jump-modes">
+          <button type="button" data-jump="draw">Draw</button>
+          <button type="button" data-jump="single">Single mode</button>
+          <button type="button" data-jump="filter">Sound controls</button>
+          <button type="button" data-jump="wav">Sample browser</button>
+          <button type="button" data-jump="bpm">BPM</button>
+          <button type="button" data-jump="agen">Agent</button>
+          <button type="button" data-jump="looper">Looper</button>
+          <button type="button" data-jump="settings-menu">Device menu</button>
+        </div>
+      </section>
+      <section class="jump-group" aria-labelledby="transfer-heading">
+        <h2 id="transfer-heading">Import &amp; transfer</h2>
+        <button type="button" id="import-midi">Import / find MIDI</button>
+        <button type="button" id="import-seq1">Import Sequencer One</button>
+        <button type="button" id="transfer-open">Transfer patterns</button>
+        <div class="device-transfer" aria-label="Current pattern transfer">
+          <p class="jump-panel-meta muted">Current pattern · notes and tempo</p>
+          <button type="button" class="device-transfer-send" id="sd-push">Send to device →</button>
+          <button type="button" class="device-transfer-get" id="sd-pull-slot">← Get from device</button>
+        </div>
+      </section>
+      <section class="jump-group" id="assist-section" aria-labelledby="assist-heading">
+        <h2 id="assist-heading" class="jump-led"><label for="assist-toggle">Assistive controls</label><input type="checkbox" id="assist-toggle" role="switch" aria-controls="assist-panel" aria-describedby="assist-toggle-hint"></h2>
+        <p class="jump-panel-meta muted" id="assist-toggle-hint">Transport, screen reader updates and notes on this page.</p>
+    <div class="assist" id="assist-panel" hidden>
+      <p class="assist-live" id="assist-live" aria-live="polite" aria-atomic="true"></p>
+      <p class="assist-cursor" id="assist-cursor">Cursor: —</p>
+      <p class="assist-menu" id="assist-menu" hidden></p>
+      <div class="assist-transport" role="group" aria-label="Transport">
+        <button type="button" id="assist-play">Play / Stop</button>
+        <button type="button" id="assist-paint">Paint cell</button>
+        <button type="button" id="assist-erase">Erase cell</button>
+        <button type="button" id="assist-clear">Clear page</button>
+      </div>
+      <div class="assist-voices" role="group" aria-label="Select voice">
+        ${[1, 2, 3, 4, 5, 6, 7, 8].map((ch) => `<button type="button" data-assist-voice="${ch}">CH${ch}</button>`).join("")}
+      </div>
+      <h3 class="assist-heading">Notes on this page</h3>
+      <ul class="assist-notes" id="assist-notes"></ul>
+      <label class="jump-led"><span>LED simulation</span><input type="checkbox" id="led-style" checked></label>
+      <label class="jump-led"><span>High contrast</span><input type="checkbox" id="a11y-contrast"></label>
     </div>
-    <hr>
-    <button type="button" data-jump="draw">Draw</button>
-    <button type="button" data-jump="single">Single mode</button>
-    <button type="button" data-jump="filter">Sound controls</button>
-    <button type="button" data-jump="wav">Sample browser</button>
-    <button type="button" data-jump="bpm">BPM</button>
-    <button type="button" data-jump="agen">AGEN</button>
-    <button type="button" data-jump="settings-menu">Menu</button>
-    <hr>
-    <button type="button" id="import-midi">Import / find MIDI</button>
-    <button type="button" id="import-seq1">Import Sequencer One</button>
-    <button type="button" id="transfer-open">Transfer patterns</button>
-    <div class="device-transfer" aria-label="Current pattern transfer">
-      <button type="button" class="device-transfer-send" id="sd-push">SEND TO DEVICE &gt;</button>
-      <button type="button" class="device-transfer-get" id="sd-pull-slot">&lt; GET FROM DEVICE</button>
-      <p class="jump-panel-meta muted">Current pattern · notes and tempo</p>
-    </div>
+      </section>
     </div>
     <div class="jump-layer" id="import-layer" hidden>
       <div class="jump-layer-head">
@@ -534,6 +542,8 @@ function urlWantsMobile() {
 async function setMobileUi(on) {
   mobileUi = !!on;
   document.documentElement.classList.toggle("mobile-ui", mobileUi);
+  const assistHost = document.querySelector(mobileUi ? ".key-legend" : "#jump-home");
+  assistHost.append(document.querySelector("#assist-section"));
   try {
     if (mobileUi) {
       const root = document.documentElement;
@@ -1002,6 +1012,7 @@ function openImport() {
 
 function closeLoadTrack() {
   loadTrackSub.hidden = true;
+  loadTrack.setAttribute("aria-expanded", "false");
   loadTrack.classList.remove("on");
 }
 
@@ -1312,6 +1323,7 @@ loadTrack.addEventListener("click", () => {
   closeSeq1();
   loadTrackSub.hidden = !loadTrackSub.hidden;
   loadTrack.classList.toggle("on", !loadTrackSub.hidden);
+  loadTrack.setAttribute("aria-expanded", String(!loadTrackSub.hidden));
 });
 loadTrackSub.querySelectorAll("button").forEach((btn) => {
   btn.addEventListener("click", () => device.loadGenre(Number(btn.dataset.track)));
@@ -1543,7 +1555,6 @@ let sdPath = "/";
 let sdEntries = [];
 let sdSelected = null;
 let sdBusy = false;
-let sdSmpCache = null;
 let sdAutoConnecting = false;
 
 function setSdErr(msg) {
@@ -1833,7 +1844,7 @@ async function pushMidiSong() {
   if (banks.length === 1) return pushPatternRam();
   const bpm = currentImportParams().bpm;
   const last = String.fromCharCode(64 + banks.length);
-  const ok = await askModal(`Send this song across subpatterns A–${last}? This replaces A–E in the device's loaded pattern family, clears unused letters, and stops playback. The device saves the letters while stopped. SETT → SUBP must be ON.`, "Send song");
+  const ok = await askModal(`Send this song across subpatterns A–${last}? This replaces A–H in the device's loaded pattern family, clears unused letters, and stops playback. The device saves the letters while stopped. PREFS → SUB-PATT must be ON.`, "Send song");
   if (!ok || sdBusy) return;
   setSdBusy(true);
   setImportErr("");
@@ -1846,7 +1857,7 @@ async function pushMidiSong() {
     importTransferStatus.textContent = `Sent A–${last}; unused letters cleared. A is selected. Switch letters with FN + encoder 2.`;
     setSdStatus("online");
   } catch (err) {
-    const hint = /SUBP_OFF/.test(err?.message) ? "Enable SETT → SUBP on the device, then send again."
+    const hint = /SUBP_OFF/.test(err?.message) ? "Enable PREFS → SUB-PATT on the device, then send again."
       : /ERR UNKNOWN/.test(err?.message) ? "Update device firmware to support MIDI imports across subpatterns."
       : err?.message || String(err);
     const completed = err?.completedSubpatterns || [];
@@ -1870,7 +1881,7 @@ async function pullPatternRam() {
     const bytes = await sd.getPatternRam((done, total) => {
       sdXfer.textContent = `DEVICE → SIM… ${Math.round((done / total) * 100)}%`;
     });
-    const { cells, bpm } = decodePatternFile(bytes);
+    const { cells, bpm } = decodePatternRam(bytes);
     device.importPatternCells(cells, bpm);
     sdXfer.textContent = `Sim RAM updated${bpm ? ` @ ${bpm.toFixed(1)} BPM` : ""}.`;
     setSdStatus("online");
@@ -1895,9 +1906,9 @@ async function loadSdFileToSim(remote) {
     const bytes = await sd.getBytes(remote, (done, total) => {
       sdXfer.textContent = `Reading ${remote}… ${Math.round((done / total) * 100)}%`;
     });
-    const { cells, bpm, smpTail } = decodePatternFile(bytes);
-    if (smpTail?.length) sdSmpCache = smpTail;
-    device.importPatternCells(cells, bpm);
+    const pattern = decodePatternFile(bytes);
+    device.importPatternFile(pattern);
+    const { bpm } = pattern;
     sdXfer.textContent = `Loaded ${remote} into sim${bpm ? ` @ ${bpm.toFixed(1)} BPM` : ""}.`;
     showDraw();
   } catch (err) {
@@ -1982,7 +1993,10 @@ const HELP = {
   midi: "MIDI: CH, TRAN, SEND, RCVE, FOLD, SYNC, PQ-I, PQ-O, TRIG, OVWR. SYNC uses SYC> / SYC<; red -- means the selected value has no effect in this mode. Encoder 4 selects pages.",
   pset: "PSET stores this synth voice’s filters. Encoder 4 selects 1–99, encoder 1 loads, encoder 2 saves, encoder 4 short exits. Loading or saving also returns to the grid. Slots are separate for voices 11, 13 and 14.",
   touchy: "TOUCHY: pads 1–5 play voices 1–5 (keyboard 1–5). Knobs 1–4 control the last played voice: pitch, velocity, reverb (voices 1, 2 and 4), highpass. Channel volume stays full. Click to choose voices 1–4 samples. Hold knob 1 to fast-record into the last played voice; release to stop. Hold knob 3 for the last played voice’s filter, or knob 4 to switch TOUCHY OFF and open the main menu.",
-  mode: "MODE: FLOW, PMOD, LOOP, VMOD, CHLD, IMG, PONG, SONG, TCHY, AUTO, AGEN. Encoder 4 selects a page; encoder 3 changes its value. Press Enter on SONG to open the arranger or AGEN to toggle automatic arrangements. AUTO uses encoder 1 for the number of additional pages, encoders 2 and 3 for the source range; press encoder 1 to generate. AGEN: encoder 1 scale (AUTO/MAJ/MIN/HRM/DOR/PEN/BLU), encoder 2 density (LOW/MED/HIGH/MAX), encoder 3 HOLD/SOFT/LONG/LIVE. Press to start or stop. HIGH/MAX add chord sevenths. DEMO is available from INFO with touch 3. Esc leaves.",
+  mode: "Sequencer settings. Turn encoder 4 to select FLOW, P-MODE, LOOP, V-MODE or CHILD.",
+  apps: "Turn encoder 4 to select an app. Press to open. Hold to return to the device menu.",
+  agen: "Agent changes the arrangement as the pattern plays. Turn encoders 1–3 to change scale, density and motion. Press encoder 4 to start or stop.",
+  looper: "Select a voice with encoder 1 and a loop length with encoder 4. Press encoder 3 to play. Touch 4 arms a recording and Touch 3 opens options.",
   etc: "ETC: INFO, SD, BATT, ADV, RSET. SCON shows WAIT in yellow until a computer is talking, then OK in green. Encoder 4 selects a page. Press Enter on ADV to open display and diagnostic settings. On RSET, encoder 3 selects the reset and encoder 2 applies it. Esc leaves.",
   adv: "ADV: CRSR, LEDS, RAM, LGHT, COLR, EYES, FIRE, 2-CH, USBP, HFC. Encoder 4 selects a page; encoder 3 changes its value. LEDS 1 / 1B select 16×16, 2 / 2B select 32×16. Esc leaves.",
   shift: "Shift moves the current voice. Encoder 4 moves it in time, encoder 1 moves it in pitch, encoder 2 moves only this page. Esc leaves.",
@@ -2012,7 +2026,7 @@ function markVoice() {
   document.querySelector(".voices").classList.toggle("on", mode === "draw" || mode === "single" || mode === "filter");
   refreshAssistive(false);
   document.querySelectorAll(".jump button[data-jump]").forEach((btn) => {
-    const on = (btn.dataset.jump === "agen" && mode === "mode" && device.subIndex() === 10) || btn.dataset.jump === mode || (btn.dataset.jump === "settings-menu" && mode === "menu");
+    const on = btn.dataset.jump === mode || (btn.dataset.jump === "settings-menu" && mode === "menu");
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });

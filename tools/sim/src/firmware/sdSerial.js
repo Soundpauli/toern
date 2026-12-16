@@ -829,15 +829,9 @@ export class ToernSdSerial {
         const header = (await this._readLine(IO_TIMEOUT_MS)).trim();
         sdLog("GET header ← " + JSON.stringify(header));
         if (header.startsWith("ERR")) throw new Error(header);
-        // New: "OK <size>" then data then "CRC <hex>"
-        // Legacy: "OK <size> <crc>" (reject — needs matching firmware)
-        const mNew = /^OK\s+(\d+)$/.exec(header);
-        const mOld = /^OK\s+(\d+)\s+([0-9A-Fa-f]{1,8})$/.exec(header);
-        if (!mNew && !mOld) throw new Error("unexpected response: " + header);
-        if (mOld && !mNew) {
-          throw new Error("Device firmware too old for GET — reflash with ACK+CRC trailer support");
-        }
-        const size = parseInt(mNew[1], 10);
+        const sizeHeader = /^OK\s+(\d+)$/.exec(header);
+        if (!sizeHeader) throw new Error("Expected current firmware GET response: " + header);
+        const size = parseInt(sizeHeader[1], 10);
 
         await this._write("ACK\n");
 
@@ -923,7 +917,7 @@ export class ToernSdSerial {
     return this._putPatternImage("PUTPAT", data, onProgress);
   }
 
-  /** Replace/select A–E in the loaded family; firmware saves through its bank writer. */
+  /** Replace/select A–H in the loaded family; firmware saves through its bank writer. */
   putSubpatternRam(letter, data, onProgress) {
     if (!/^[A-H]$/.test(letter)) return Promise.reject(new Error("Invalid subpattern letter"));
     return this._putPatternImage(`PUTSUB ${letter}`, data, onProgress);

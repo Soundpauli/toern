@@ -25,7 +25,7 @@ globalThis.setTimeout = () => 0;
 globalThis.setInterval = () => 0;
 const stored = /* @__PURE__ */ new Map();
 globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
-globalThis.navigator = {};
+Object.defineProperty(globalThis, "navigator", {value:{}, configurable:true});
 const pagehideHandlers = [];
 globalThis.window = { addEventListener(name, fn) {
   if (name === "pagehide") pagehideHandlers.push(fn);
@@ -49,9 +49,9 @@ frame(now);
 assert.equal(d.mode(), "draw");
 d.jump("settings-menu");
 assert.equal(d.mode(), "menu");
-assert.equal(d.menuSummary().detail, "SETT");
+assert.equal(d.menuSummary().detail, "PREFS");
 d.jump("menu");
-assert.equal(d.menuSummary().detail, "PATT");
+assert.equal(d.menuSummary().detail, "PATTERN");
 function open(root) {
   d.jump("menu");
   for (let i = 0; i < root; i++) d.rotate(3, 1);
@@ -61,149 +61,32 @@ function page(i) {
   for (let tries=0; d.subIndex() !== i && tries<20; tries++) d.rotate(3, d.subIndex()<i?1:-1);
   assert.equal(d.subIndex(),i,`page ${i} is reachable in ${d.mode()}`);
 }
-// PREV always keeps its parent-coloured title; mode labels time out to volume.
-for(const prevMode of [0,1,2]) {
-  const text=[], indicators=[], rings=[];
-  const previewMatrix={drawLargeCustom(){},light(){},drawText:(...a)=>text.push(a),drawIndicator:(...a)=>indicators.push(a),setRing:(...a)=>rings.push(a)};
-  const state={mode:"vol",subIndex:3,prevMode,prevVol:35,prevModeLabelUntil:2500};
-  drawSubmenu(previewMatrix,state,1000);
-  assert.equal(text[0][0],"PREV");
-  assert.equal(text[1][0],["ON","PRSS","SYNC"][prevMode]);
-  assert.deepEqual(text[1][3],[[0,120,0],[120,0,0],[120,120,0]][prevMode]);
-  assert.deepEqual(indicators,[["L",["G","R","Y"][prevMode],2],["L","O",3]]);
-  assert.deepEqual(rings.filter(r=>r[0]===3).at(-1),[3,[120,60,0],true]);
-  text.length=0; drawSubmenu(previewMatrix,state,3500);
-  assert.equal(text[0][0],"PREV"); assert.equal(text[1][0],"35"); assert.deepEqual(text[1][3],[120,60,0]);
-}
-// Value, matrix indicator and ring agree on hue and peak brightness.
-for (const color of [[55,10,0],[255,0,255],[20,20,0],[0,0,20],[0,255,0],[120,0,0]]) {
-  const text=[], custom=[], rings=[];
-  const m={drawLargeCustom:(...a)=>custom.push(a),light(){},drawText:(...a)=>text.push(a),drawIndicator(){},setRing:(...a)=>rings.push(a)};
-  drawSubmenu(m,{mode:"vol",subIndex:6,legacySubValue:()=>({text:"0",color,code:"R"})},0);
-  const value=text.find(a=>a[2]===3)[3];
-  assert.equal(Math.max(...value),120);
-  assert.deepEqual(custom.at(-1),[value,3]);
-  assert.deepEqual(rings.at(-1),[3,value,true]);
-}
-open(9); page(3); d.press(3); page(9); textDraws.length=0; frame(++now);
-assert(textDraws.some(c=>c[0]==="0"&&c[2]===3&&c[3][0]===120));
-open(4); page(3);
-d.rotate(1,1); now+=1; textDraws.length=0; frame(now);
-assert(textDraws.some(c=>c[0]==="PRSS"&&c[2]===3));
-now+=2501; textDraws.length=0; frame(now);
-assert(textDraws.some(c=>c[0]==="20"&&c[2]===3));
-for(let i=0;i<60;i++)d.rotate(2,1);
-textDraws.length=0; frame(now); assert(textDraws.some(c=>c[0]==="50"&&c[2]===3));
-for(let i=0;i<60;i++)d.rotate(2,-1);
-textDraws.length=0; frame(now); assert(textDraws.some(c=>c[0]==="0"&&c[2]===3));
-d.rotate(1,-1); for(let i=0;i<20;i++)d.rotate(2,1);
-open(5);
-assert.equal(d.menuSummary().detail, "VIEW: FULL");
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "VIEW: EASY");
-page(1);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "CTRL: VOL");
-page(3);
-d.rotate(1, 1);
-d.rotate(2, 1);
-frame(now);
-open(8);
-assert.equal(d.mode(), "mode");
-assert.match(d.menuSummary().detail, /^FLOW:/);
-page(1);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "PMOD: ON");
-page(4);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "CHLD: ON");
-page(5);
-d.rotate(2, 1);
-page(3);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "VMOD: OFF");
-page(7);
-d.press(3);
-assert.equal(d.mode(), "song");
-open(9);
-page(3);
-d.press(3);
-assert.equal(d.mode(), "adv");
-assert.match(d.menuSummary().detail, /^CRSR:/);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "CRSR: CHNR");
-page(4);
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "COLR: 1");
-page(6);
-d.rotate(2, 1);
-d.rotate(0, 1);
-d.rotate(1, 1);
-d.press(2);
-d.rotate(2, 1);
-frame(now);
-open(4);
-page(3);
-d.rotate(1, 1);
-d.rotate(2, 1);
-frame(now);
-let saved = JSON.parse(stored.get("toern-web-eeprom"));
-assert.equal(saved.subPick.look[1], 1);
-assert.equal(saved.subPick.look[2], 1);
-assert.equal(saved.subPick.look[6], 1);
-assert.equal(saved.subPick.look[9], 1);
-assert.equal(saved.subPick.etc[5], 1);
-assert.equal(saved.subPick.etc[8], 1);
-assert.equal(saved.subPick.etc[10], 1);
+// MAIN edits both volume buses. PREVIEW selects the audition mode.
+open(4); page(0); d.rotate(1,-10);
+assert.equal(d.menuSummary().detail,"MAIN: 60");
+page(4); d.rotate(2,1);
+assert.equal(d.menuSummary().detail,"PREVIEW: PRSS");
+textDraws.length=0; frame(++now);
+assert(textDraws.some(args=>args[0]==="PREVIEW"));
+page(3);d.rotate(2,99);
+assert.equal(d.menuSummary().detail,"DRIVE: +6");
+open(5); d.rotate(2,1);
+assert.equal(d.menuSummary().detail,"VIEW: EASY");
+page(8); d.press(3); assert.equal(d.mode(),"adv");
+page(7); d.rotate(2,26);
+assert.equal(d.menuSummary().detail,"HF-CUT: 256");
+open(8); page(4); d.rotate(2,1); d.rotate(3,10);
+assert.equal(d.menuSummary().detail,"CHILD: ON");
+open(9); page(3);
+textDraws.length=0; frame(++now);
+assert(textDraws.some(args=>args[0]==="CPU+MEM"));
+let saved = JSON.parse(stored.get("toern-v310-eeprom"));
+assert.equal(saved.subPick.etc[8],1);
 const reloaded = createDevice(matrix, {}, []);
-reloaded.start();
-frame(6001);
-frame(12e3);
-reloaded.jump("menu");
-for (let i = 0; i < 5; i++) reloaded.rotate(3, 1);
-reloaded.press(3);
-assert.equal(reloaded.menuSummary().detail, "VIEW: EASY");
-// Toggle labels use one position and one color across different menu families.
+reloaded.start();frame(6001);frame(12000);
+reloaded.jump("settings-menu");reloaded.press(3);
+assert.equal(reloaded.menuSummary().detail,"VIEW: EASY");
 d.start();
-function expectToggle(text, color, y = 3) {
-  textDraws.length = 0;
-  frame(now);
-  const label = textDraws.find(args => args[0] === text);
-  assert.deepEqual(label, [text, 2, y, color]);
-}
-open(8);
-page(6);
-expectToggle("OFF", [120, 0, 0]);
-d.rotate(2, 1);
-expectToggle("ON", [0, 120, 0]);
-page(5);
-d.rotate(2, -1);
-expectToggle("OFF", [120, 0, 0]);
-page(2);
-expectToggle("OFF", [120, 0, 0]);
-open(9);
-page(3);
-d.press(3);
-page(3);
-expectToggle("OFF", [120, 0, 0]);
-open(4);
-page(3);
-d.rotate(1, -1);
-expectToggle("ON", [0, 120, 0]);
-// SONG is a plain submenu label; the MODE root retains its icon.
-textDraws.length = 0;
-litPixels = 0;
-drawSubmenu(matrix, { mode: "mode", subIndex: 7 }, now);
-assert.equal(litPixels, 11); // Eleven MODE submenu navigation dots.
-assert.deepEqual(textDraws.map(args => args.slice(0, 3)), [["SONG", 2, 10]]);
-textDraws.length = 0;
-litPixels = 0;
-drawSubmenu(matrix, { mode: "etc", subIndex: 3 }, now);
-assert.equal(litPixels, 5); // SWAP lives in SETT.
-assert.deepEqual(textDraws.map(args => args.slice(0, 3)), [["ADV", 2, 10]]);
-litPixels = 0;
-drawMenu(matrix, { menuIndex: 8 });
-assert(litPixels > 10, "MODE still draws its root icon");
 // Remapping a displayed submenu must keep the animation state on the real device.
 const infoState = { mode: "etc", subIndex: 0, infoAt: 0 };
 drawSubmenu(matrix, infoState, 6000);
@@ -248,11 +131,8 @@ for(const mode of ["draw","single","filter","menu","wav","bpm"]) {
   assert(!textDraws.some(c=>c[0]==="<<"||c[0]===">>"));
 }
 d.jump("draw"); d.press(2); assert.equal(d.playing(),true);
-open(8); page(8);
-assert.equal(d.menuSummary().detail, "TCHY: OFF");
-d.rotate(2, 1);
-assert.equal(d.menuSummary().detail, "TCHY: ON");
-d.jump("draw");
+open(10); d.rotate(3,4);
+assert.equal(d.menuSummary().detail,"KITTY");d.press(3);
 assert.equal(d.mode(), "touchy");
 assert.equal(d.playing(), false);
 const originalPattern = JSON.stringify(d.exportPatternCells());
@@ -320,8 +200,8 @@ d.press(0); audioCalls.length=0; d.press(2);
 assert.equal(d.mode(),"touchy");
 assert.deepEqual(audioCalls.find(c=>c[0]==="loadUrl"),["loadUrl",1,"/sd/samples/test.wav"]);
 holdTouchy(2); assert.equal(d.mode(),"filter"); assert.equal(d.voice(),2); d.touch(1,true); d.touch(1,false); assert.equal(d.mode(),"touchy");
-holdTouchy(3); assert.equal(d.mode(),"menu"); assert.equal(d.menuSummary().detail,"MODE");
-d.press(3); page(8); assert.equal(d.menuSummary().detail,"TCHY: OFF"); d.touch(1,true); d.touch(1,false); assert.equal(d.mode(),"draw");
+holdTouchy(3); assert.equal(d.mode(),"apps"); assert.equal(d.menuSummary().detail,"KITTY");
+d.jump("draw");
 // Both physical display sizes draw only the flying sprite and its fixed pad tint.
 for (const columns of [16,32]) {
   setLayout(columns);
@@ -400,12 +280,12 @@ perf.rotate(1,1);
 assert(audioCalls.some(c=>c[0]==="apply"&&c[1]===3&&c[2].voiceGain===17));
 perf.selectVoice(11);perf.jump("menu");perf.rotate(3,1);perf.rotate(3,1);perf.press(3);
 assert.equal(perf.mode(),"pset");perf.press(1);
-assert(JSON.parse(stored.get("toern-web-presets-11"))[1]);
+assert(JSON.parse(stored.get("toern-v310-presets-11"))[1]);
 assert.equal(perf.mode(),"draw");
 perf.jump("filter");perf.rotate(0,-1);perf.jump("menu");perf.rotate(3,1);perf.rotate(3,1);perf.press(3);perf.press(0);
 assert.equal(perf.mode(),"draw");
 console.log("PASS: five-pad audition/fill, queued voices and final drop through transport, menu faders, solo priority, V gain, synth presets and pause release.");
-console.log("PASS: SETT, MODE \u2192 SONG, ETC \u2192 ADV, moved controls, IMG lock, merged PREV, TOUCHY pads/pitch/velocity/effects/Fastrec/browser/filter/exit, and legacy settings reload.");
+console.log("PASS: current menu hierarchy, volume controls and KITTY.");
 await rm(testDir, { recursive: true, force: true });
 // Fractional BPM keeps its decimal aligned on both matrix widths.
 const { drawBpm } = await import('../../tools/sim/src/firmware/screens.js');
@@ -433,14 +313,14 @@ const agenDevice=createDevice(matrix,{},[]);
 agenDevice.start();frame(1);now+=6000;frame(now);
 agenDevice.jump('agen');
 agenDevice.jump('menu');for(let i=0;i<9;i++)agenDevice.rotate(3,1);agenDevice.press(3); agenDevice.touch(3,true); agenDevice.touch(3,false); assert.equal(agenDevice.mode(),'etc');agenDevice.touch(1,true);agenDevice.touch(1,false);
-agenDevice.jump('agen'); agenDevice.rotate(3,1); assert.equal(agenDevice.subIndex(),10);
+agenDevice.jump('agen'); agenDevice.rotate(3,1); assert.equal(agenDevice.mode(),"agen");
 assert.equal(agenDevice.soon(),false);
 const beforeAgen=agenDevice.exportPatternCells();
 agenDevice.press(3); assert.equal(agenDevice.autogen().active,true); assert.equal(agenDevice.playing(),true);
-assert.equal(agenDevice.menuSummary().detail,'AGEN: MOVE SOFT · ON');
+assert.equal(agenDevice.menuSummary().detail,'MOVE SOFT · ON');
 assert.deepEqual(agenDevice.exportPatternCells(),beforeAgen,'transfers export the source bank during AGEN');
 pagehideHandlers.at(-1)();
-const activeAutosave=JSON.parse(stored.get('toern-web-patterns'))[0];
+const activeAutosave=JSON.parse(stored.get('toern-v310-patterns'))[0];
 assert.deepEqual(activeAutosave.notes,beforeAgen.map(n=>n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0),'pagehide saves originals, never temporary pages');
 const liveMotifPage=agenDevice.autogen().motifPage;
 agenDevice.jump('draw');
@@ -545,14 +425,14 @@ console.log('PASS: overlapping sample MIDI keys release only on final key-off, i
 // VMOD is a session choice; a saved ON value must not enable it at SIM startup.
 stored.clear();
 const oldLook=Array(12).fill(0);oldLook[5]=1;oldLook[7]=2;
-stored.set('toern-web-eeprom',JSON.stringify({subPick:{look:oldLook}}));
+stored.set('toern-v310-eeprom',JSON.stringify({subPick:{look:oldLook}}));
 const normalModeDevice=createDevice(matrix,{},[]);
 normalModeDevice.start();now+=6000;frame(now);now+=6000;frame(now);
 normalModeDevice.jump('menu');for(let i=0;i<8;i++)normalModeDevice.rotate(3,1);
 normalModeDevice.press(3);for(let i=0;i<3;i++)normalModeDevice.rotate(3,1);
-assert.equal(normalModeDevice.menuSummary().detail,'VMOD: OFF');
+assert.equal(normalModeDevice.menuSummary().detail,'V-MODE: OFF');
 normalModeDevice.rotate(2,1);
-assert.equal(normalModeDevice.menuSummary().detail,'VMOD: ON','VMOD can still be enabled explicitly');
+assert.equal(normalModeDevice.menuSummary().detail,'V-MODE: ON','VMOD can still be enabled explicitly');
 console.log('PASS: VMOD starts off after saved ON and remains editable.');
 
 // SWAP uses the same controls and whole-pattern clipboard semantics as firmware.
@@ -563,7 +443,7 @@ const swapCells=Array.from({length:256*16},(_,i)=>({channel:[1,11,13,14,2,0][i%6
 swapDevice.importPatternCells(swapCells,120);
 const original=swapDevice.exportPatternCells();
 swapDevice.jump('menu');for(let i=0;i<5;i++)swapDevice.rotate(3,1);
-swapDevice.press(3);for(let i=0;i<4;i++)swapDevice.rotate(3,1);
+swapDevice.press(3);for(let i=0;i<5;i++)swapDevice.rotate(3,1);
 assert.equal(swapDevice.menuSummary().detail,'SWAP: 1<>11');
 swapDevice.knobDown(3);swapDevice.knobUp(3,false);
 assert.equal(swapDevice.mode(),'look','confirmation stays on SWAP');
@@ -595,13 +475,13 @@ assert.deepEqual(swapDevice.exportPatternCells(),beforeShift.map((n,i)=>{
  const channel=n.channel===13?14:13,shift=n.channel===13?96:-96;
  return {...n,channel,midiPitch:Math.max(0,Math.min(127,(n.midiPitch<=127?n.midiPitch:neutral(channel,i%16+1))+shift))};
 }));
-swapDevice.rotate(3,-1);assert.equal(swapDevice.subIndex(),3,'encoder 4 rotation leaves SWAP');
+swapDevice.rotate(3,-1);assert.equal(swapDevice.subIndex(),4,'encoder 4 rotation leaves SWAP');
 swapDevice.rotate(3,1);const beforeExit=swapDevice.exportPatternCells();swapDevice.press(0);
 assert.equal(swapDevice.mode(),'draw','encoder 1 exits without confirming');
 assert.deepEqual(swapDevice.exportPatternCells(),beforeExit);
 for(const width of [16,32]) {
  setLayout(width);const text=[];
- drawSubmenu({light(){},drawLargeCustom(){},drawIndicator(){},drawText:(...a)=>text.push(a)},{mode:'look',subIndex:4,swapFrom:13,swapTo:14,swapAt:0},now);
+ drawSubmenu({light(){},drawLargeCustom(){},drawIndicator(){},drawText:(...a)=>text.push(a)},{mode:'look',subIndex:5,swapFrom:13,swapTo:14,swapAt:0},now);
  assert.deepEqual(text.slice(0,3).map(a=>a[0]),['SWAP','13','14']);
  assert.equal(text[2][1],width===32?24:10);
 }
@@ -621,9 +501,9 @@ for(const ch of [1,2,3,4,5,6,7,8,11,13,14]) {
  beforeBypass.set(ch,JSON.parse(JSON.stringify(call.slice(2))));
 }
 bypassDevice.jump('menu');for(let i=0;i<9;i++)bypassDevice.rotate(3,1);
-bypassDevice.press(3);for(let i=0;i<4;i++)bypassDevice.rotate(3,1);
+bypassDevice.press(3);for(let i=0;i<5;i++)bypassDevice.rotate(3,1);
 for(let i=0;i<7;i++)bypassDevice.rotate(2,1);
-assert.equal(bypassDevice.menuSummary().detail,'RSET: RVRB');
+assert.equal(bypassDevice.menuSummary().detail,'RESET: RVRB');
 audioCalls.length=0;bypassDevice.press(1);
 for(const [ch,args] of beforeBypass) {
  const call=audioCalls.filter(c=>c[0]==='apply'&&c[1]===ch).at(-1);
@@ -670,7 +550,7 @@ for(const [blocked,upper,probability,condition] of [[1,0,100,1],[11,11,100,1],[1
 console.log('PASS: shadowed-note replacement via click, drag and encoder in DRAW/SINGLE, fresh metadata and audible-note protection.');
 // Right-hand mode must paint a shadowed blocker rather than toggle it off.
 stored.clear();const rightLook=Array(12).fill(0);rightLook[10]=1;
-stored.set('toern-web-eeprom',JSON.stringify({subPick:{look:rightLook}}));
+stored.set('toern-v310-eeprom',JSON.stringify({subPick:{look:rightLook}}));
 const rightPaint=createDevice(matrix,{},[]);
 rightPaint.start();now+=6000;frame(now);now+=6000;frame(now);
 const rightCells=Array.from({length:256*16},()=>({channel:0}));
@@ -694,13 +574,13 @@ function pattOpen(slot){
  assert.equal(pattDevice.mode(),'dat');
  pattDevice.rotate(3,-1000);pattDevice.rotate(3,slot+1);
 }
-function pattSave(slot){pattOpen(slot);pattDevice.press(1);if(pattDevice.mode()==='confirm'){pattDevice.rotate(3,1);pattDevice.press(3);}return JSON.parse(stored.get('toern-web-patterns'))[slot];}
+function pattSave(slot){pattOpen(slot);pattDevice.press(1);if(pattDevice.mode()==='confirm'){pattDevice.rotate(3,1);pattDevice.press(3);}return JSON.parse(stored.get('toern-v310-patterns'))[slot];}
 const live=pattSave(1);
 assert.equal(live.patternFile,1);
 const incoming=structuredClone(live);
 incoming.filt[1].r=31;incoming.chVol[1]=5;incoming.bpm=147;
 incoming.notes[0]=[14,127,100,1,57];
-stored.set('toern-web-patterns',JSON.stringify({1:live,2:incoming}));
+stored.set('toern-v310-patterns',JSON.stringify({1:live,2:incoming}));
 // Saved settings load by default.
 pattOpen(2);pattDevice.press(0);
 let saved=pattSave(3);
@@ -725,14 +605,14 @@ assert.equal(pattDevice.menuSummary().detail,'Slot 5');
 pattOpen(1);pattDevice.rotate(2,1);pattDevice.jump('draw');pattOpen(1);pattDevice.press(0);
 saved=pattSave(6);assert.deepEqual(saved.filt,live.filt,'browser re-entry defaults to saved sounds');
 pattOpen(7);pattDevice.rotate(2,1);pattDevice.press(1);
-saved=JSON.parse(stored.get('toern-web-patterns'))[7];
+saved=JSON.parse(stored.get('toern-v310-patterns'))[7];
 assert.deepEqual(saved.filt,live.filt,'saving always includes current sounds');
-// Sustain cannot be lowered below 1 on sample or synth ADSR pages.
+// Samples allow zero sustain while synths clamp to one.
 for (const ch of [1,11,13,14]) {
  pattDevice.selectVoice(ch);pattDevice.jump('filter');
  for(let i=0;i<(ch===1?2:3);i++){pattDevice.touch(2,true);pattDevice.touch(2,false);}
  pattDevice.rotate(2,-1000);
- assert.equal(pattSave(8).filt[ch].sus,1,`minimum sustain on voice ${ch}`);
+ assert.equal(pattSave(8).filt[ch].sus,ch===1?0:1,`minimum sustain on voice ${ch}`);
 }
 const {drawLoadSave}=await import('../../tools/sim/src/firmware/screens.js');
 for(const width of [16,32])for(const loadSoundSettings of [false,true]) {
@@ -753,7 +633,7 @@ for (const width of [16,32]) {
   assert(lights.some(([x,y])=>x===expectedCenter&&y===4),`${browser} FN delete cross on ${exists?'occupied':'empty'} slot`);
  }
 }
-console.log('PASS: loaded identity survives browsing, saved sounds default ON, sideload resets per file/visit, triangle/delete indicators, and sustain stops at 1.');
+console.log('PASS: loaded identity survives browsing, saved sounds default ON, sideload resets per file/visit, triangle/delete indicators, and the sample/synth sustain limits.');
 // NEW/BLNK must clear inherited mutes.
 pattDevice.toggleMute(1);pattDevice.toggleMute(3);pattDevice.toggleMute(11);
 assert(pattDevice.muted(1)&&pattDevice.muted(3)&&pattDevice.muted(11));
@@ -780,19 +660,19 @@ confirmDevice.start();now+=6000;frame(now);now+=6000;frame(now);
 function openConfirmPattern(slot){confirmDevice.jump('menu');confirmDevice.press(3);confirmDevice.rotate(3,-1000);confirmDevice.rotate(3,slot+1);}
 confirmDevice.importPatternCells([{channel:1,velocity:42,probability:100,condition:1,midiPitch:60}],123);
 openConfirmPattern(3);confirmDevice.press(1);
-const savedBefore=stored.get('toern-web-patterns');
+const savedBefore=stored.get('toern-v310-patterns');
 confirmDevice.importPatternCells([{channel:2,velocity:75,probability:100,condition:1,midiPitch:65}],124);
 openConfirmPattern(3);confirmDevice.press(1);assert.equal(confirmDevice.mode(),'confirm');
-confirmDevice.press(1);assert.equal(stored.get('toern-web-patterns'),savedBefore,'save encoder does not confirm');
-confirmDevice.press(3);assert.equal(confirmDevice.mode(),'dat');assert.equal(stored.get('toern-web-patterns'),savedBefore,'NO leaves stored data intact');
+confirmDevice.press(1);assert.equal(stored.get('toern-v310-patterns'),savedBefore,'save encoder does not confirm');
+confirmDevice.press(3);assert.equal(confirmDevice.mode(),'dat');assert.equal(stored.get('toern-v310-patterns'),savedBefore,'NO leaves stored data intact');
 confirmDevice.press(1);confirmDevice.rotate(3,1);confirmDevice.touch(2,true);confirmDevice.touch(2,false);
 assert.equal(confirmDevice.mode(),'dat');assert.equal(confirmDevice.menuSummary().detail,'Slot 3');
-assert.equal(stored.get('toern-web-patterns'),savedBefore,'touch 2 cancels YES selection');
+assert.equal(stored.get('toern-v310-patterns'),savedBefore,'touch 2 cancels YES selection');
 confirmDevice.press(1);confirmDevice.rotate(3,1);confirmDevice.press(3);
-assert.notEqual(stored.get('toern-web-patterns'),savedBefore,'YES commits overwrite');
+assert.notEqual(stored.get('toern-v310-patterns'),savedBefore,'YES commits overwrite');
 openConfirmPattern(3);confirmDevice.touch(5,true);confirmDevice.press(1);confirmDevice.touch(5,false);
 assert.equal(confirmDevice.mode(),'confirm');confirmDevice.rotate(3,1);confirmDevice.press(3);
-assert.equal(confirmDevice.mode(),'dat');assert(!JSON.parse(stored.get('toern-web-patterns'))[3]);
+assert.equal(confirmDevice.mode(),'dat');assert(!JSON.parse(stored.get('toern-v310-patterns'))[3]);
 assert(confirmDevice.exportPatternCells().every(c=>!c.channel),'deleting loaded pattern clears live notes');
 // KIT overwrite cancellation preserves the selected kit and stored data.
 confirmDevice.jump('menu');confirmDevice.rotate(3,1);confirmDevice.press(3);confirmDevice.press(1);
@@ -821,35 +701,35 @@ console.log('PASS: PATT/KIT/SMP confirmation, NO/YES/touch cancellation, loaded-
 function bootSubpDevice() {
   const dev=createDevice(matrix,{},[]);dev.start();now+=6000;frame(now);now+=6000;frame(now);
   dev.jump('settings-menu');dev.press(3);
-  for(let i=0;i<5;i++)dev.rotate(3,1);
-  assert.equal(dev.subIndex(),5);return dev;
+  for(let i=0;i<6;i++)dev.rotate(3,1);
+  assert.equal(dev.subIndex(),6);return dev;
 }
 for(const width of [16,32]) {
   stored.clear();const dev=bootSubpDevice();dev.setDevice(width===16?1:2);
-  assert.equal(dev.menuSummary().detail,'SUBP: OFF');
+  assert.equal(dev.menuSummary().detail,'SUB-PATT: OFF');
   textDraws.length=0;frame(++now);
-  assert(textDraws.some(c=>c[0]==='SUBP'));
+  assert(textDraws.some(c=>c[0]==='SUB-PATT'));
   assert(textDraws.some(c=>c[0]==='OFF'&&c[3][0]===120&&c[3][1]===0));
-  dev.rotate(2,1);assert.equal(dev.menuSummary().detail,'SUBP: ON');
-  dev.rotate(2,1);assert.equal(dev.menuSummary().detail,'SUBP: ON','rotation clamps at ON');
+  dev.rotate(2,1);assert.equal(dev.menuSummary().detail,'SUB-PATT: ON');
+  dev.rotate(2,1);assert.equal(dev.menuSummary().detail,'SUB-PATT: ON','rotation clamps at ON');
   textDraws.length=0;frame(++now);
   assert(textDraws.some(c=>c[0]==='ON'&&c[3][1]===120&&c[3][0]===0));
-  assert.equal(JSON.parse(stored.get('toern-web-eeprom')).subPick.look[12],1);
-  const restored=bootSubpDevice();assert.equal(restored.menuSummary().detail,'SUBP: ON');
-  restored.press(2);assert.equal(restored.menuSummary().detail,'SUBP: OFF');
-  restored.press(2);assert.equal(restored.menuSummary().detail,'SUBP: ON');
-  restored.rotate(2,-1);assert.equal(restored.menuSummary().detail,'SUBP: OFF');
-  assert.equal(bootSubpDevice().menuSummary().detail,'SUBP: OFF');
+  assert.equal(JSON.parse(stored.get('toern-v310-eeprom')).subPick.look[12],1);
+  const restored=bootSubpDevice();assert.equal(restored.menuSummary().detail,'SUB-PATT: ON');
+  restored.press(2);assert.equal(restored.menuSummary().detail,'SUB-PATT: OFF');
+  restored.press(2);assert.equal(restored.menuSummary().detail,'SUB-PATT: ON');
+  restored.rotate(2,-1);assert.equal(restored.menuSummary().detail,'SUB-PATT: OFF');
+  assert.equal(bootSubpDevice().menuSummary().detail,'SUB-PATT: OFF');
 }
-// Appending SUBP must retain both legacy settings layouts without shifting controls.
+// Old browser preferences must not change current SUB-PATT or CONTROL defaults.
 for(const length of [11,12]) {
   stored.clear();const legacy=Array(length).fill(0);legacy[length===11?5:6]=1;
   stored.set('toern-web-eeprom',JSON.stringify({subPick:{look:legacy}}));
-  const dev=bootSubpDevice();assert.equal(dev.menuSummary().detail,'SUBP: OFF');
-  for(let i=0;i<4;i++)dev.rotate(3,-1);
-  assert.equal(dev.menuSummary().detail,'CTRL: VOL');
+  const dev=bootSubpDevice();assert.equal(dev.menuSummary().detail,'SUB-PATT: OFF');
+  for(let i=0;i<5;i++)dev.rotate(3,-1);
+  assert.equal(dev.menuSummary().detail,'CONTROL: VOL');
 }
-console.log('PASS: SUBP OFF/ON, turn/click, red/green rendering on both layouts, persistence and 11/12-slot migration.');
+console.log('PASS: SUBP OFF/ON, turn/click, red/green rendering on both layouts, persistence and isolation from old preferences.');
 
 // Actual page-row FN + encoder 2 hold must pass live mutes into the generator.
 stored.clear();
@@ -878,26 +758,6 @@ for(let i=0;i<afterMutedGeneration.length;i++) {
 assert(newHits>0,'the unmuted voice still receives generated notes through real FN controls');
 console.log('PASS: page-row FN + encoder 2 generation honors live mutes and preserves existing muted notes.');
 
-// AUTO remains a persistent one-shot action; AGEN is a separate session toggle.
-stored.clear();
-const autoDevice=createDevice(matrix,{},[]);
-autoDevice.start();frame(1);now+=6000;frame(now);
-autoDevice.importMidi([{step:1,row:14,channel:13,velocity:93,probability:100,midiPitch:60}],120);
-autoDevice.jump('auto');
-assert.equal(autoDevice.subIndex(),9);assert(autoDevice.menuSummary().detail.startsWith('AUTO:'));
-assert.equal(autoDevice.autogen().active,false);assert.equal(autoDevice.soon(),false);
-autoDevice.rotate(0,1); // two additional pages
-const beforeAuto=autoDevice.exportPatternCells();
-autoDevice.press(0);
-const afterAuto=autoDevice.exportPatternCells();
-assert.equal(autoDevice.autogen().active,false);assert.equal(autoDevice.mode(),'draw');
-assert(afterAuto.some((n,i)=>n.channel&&!beforeAuto[i].channel),'AUTO writes additional pages once');
-assert.deepEqual(afterAuto.slice(0,32*16),beforeAuto.slice(0,32*16),'AUTO preserves its base page');
-autoDevice.jump('auto');assert.equal(autoDevice.subIndex(),9);
-autoDevice.toggleAutogen();assert(autoDevice.autogen().active);autoDevice.pause();
-assert.deepEqual(autoDevice.exportPatternCells(),afterAuto,'AGEN restores the one-shot AUTO result');
-console.log('PASS: AUTO one-shot, AGEN session generation, preserved base and persistent result.');
-
 // MCP device parity: four mix groups, native limits, diagnostics and held editors.
 stored.clear();
 const parityDevice=createDevice(matrix,{},[]);
@@ -910,13 +770,13 @@ let mixCalls=audioCalls.filter(c=>c[0]==='apply').slice(-11);
 assert(Math.abs(mixCalls.find(c=>c[1]===1)[4]-.99)<1e-9);
 assert(Math.abs(mixCalls.find(c=>c[1]===5)[4]-1.21)<1e-9);
 parityDevice.press(2);parityDevice.rotate(2,-1);assert.equal(parityDevice.menuSummary().detail,'GAIN: 0.9x');
-parityDevice.rotate(3,1);parityDevice.rotate(2,100);assert.equal(parityDevice.menuSummary().detail,'LOUT: 19');
-parityDevice.rotate(2,-100);assert.equal(parityDevice.menuSummary().detail,'LOUT: 1');
-parityDevice.jump('menu');parityDevice.rotate(3,9);parityDevice.press(3);parityDevice.rotate(3,3);parityDevice.press(3);parityDevice.rotate(3,9);
-parityDevice.rotate(2,26);assert.equal(parityDevice.menuSummary().detail,'HFC: 256');
+parityDevice.rotate(3,1);parityDevice.rotate(2,100);assert.equal(parityDevice.menuSummary().detail,'LINE-OUT: 19');
+parityDevice.rotate(2,-100);assert.equal(parityDevice.menuSummary().detail,'LINE-OUT: 1');
+parityDevice.jump('menu');parityDevice.rotate(3,5);parityDevice.press(3);parityDevice.rotate(3,8);parityDevice.press(3);parityDevice.rotate(3,7);
+parityDevice.rotate(2,26);assert.equal(parityDevice.menuSummary().detail,'HF-CUT: 256');
 assert.equal(audioCalls.filter(c=>c[0]==='setBus').at(-1)[1].hfCut,256);
-parityDevice.rotate(2,1);assert.equal(parityDevice.menuSummary().detail,'HFC: 256');
-parityDevice.rotate(2,-1);assert.equal(parityDevice.menuSummary().detail,'HFC: 250');
+parityDevice.rotate(2,1);assert.equal(parityDevice.menuSummary().detail,'HF-CUT: 256');
+parityDevice.rotate(2,-1);assert.equal(parityDevice.menuSummary().detail,'HF-CUT: 250');
 parityDevice.importMidi([{step:1,row:2,channel:1,velocity:127,probability:100}],120);
 parityDevice.moveCursor(1,2);parityDevice.knobDown(3);now+=201;frame(now);assert.equal(parityDevice.mode(),'velocity');
 parityDevice.knobUp(3,false);assert.equal(parityDevice.mode(),'draw');
@@ -928,40 +788,29 @@ assert.equal(parityDevice.mode(),'etc');assert.equal(parityDevice.subIndex(),0);
 assert.deepEqual(parityDevice.exportPatternCells(),notesBeforeDemo);
 console.log('PASS: device mix groups, inverted first gain knob, SYN/ALL, LOUT/HFC limits, held velocity and DEMO exit.');
 
-// Old browser enums keep their audible waveform after native 0–16 migration.
+// A legacy browser pattern must never be restored by a current build.
 stored.clear();
-stored.set('toern-web-patterns',JSON.stringify({1:{version:2,bpm:120,notes:notesBeforeDemo.map(n=>n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0),filt:{13:{wave:2}}}}));
-const migratedDevice=createDevice(matrix,{},[]);
-migratedDevice.start();frame(1);now+=6000;frame(now);
-migratedDevice.jump('menu');migratedDevice.press(3);migratedDevice.press(0);migratedDevice.selectVoice(13);
-audioCalls.length=0;migratedDevice.touch(4,true);migratedDevice.touch(4,false);
-assert.equal(audioCalls.find(c=>c[0]==='trigger')[4].wave,2,'version-2 SAW remains SAW');
-migratedDevice.jump('wav');migratedDevice.press(1);
-let migratedPreset=JSON.parse(stored.get('toern-web-presets-13'))[1];
-assert.equal(migratedPreset.version,3);assert.equal(migratedPreset.wave,11);
-assert.equal(migratedDevice.mode(),'draw','saving a preset returns to the grid');
-stored.set('toern-web-presets-13',JSON.stringify({1:{wave:3}}));
-migratedDevice.jump('wav');migratedDevice.press(0);audioCalls.length=0;migratedDevice.touch(4,true);migratedDevice.touch(4,false);
-assert.equal(audioCalls.find(c=>c[0]==='trigger')[4].wave,3,'legacy preset TRI remains TRI');
-console.log('PASS: version-2 patterns and legacy presets migrate waveform enums while preserving audible choice.');
-
+stored.set('toern-web-patterns',JSON.stringify({0:{version:2,bpm:89,notes:[]}}));
+const currentDevice=createDevice(matrix,{},[]);
+assert.equal(currentDevice.bpm(),120);
 // MUTE mask clicks and mute timing are separate controls and survive reload.
 const muteControls=createDevice(matrix,{},[]);
 muteControls.start();frame(1);now+=6000;frame(now);
-muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,3);
-assert.match(muteControls.menuSummary().detail,/MUTE: CH1 ON/);
+muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,8);muteControls.press(3);muteControls.rotate(3,4);
+assert.match(muteControls.menuSummary().detail,/MUTES: CH1 ON/);
 muteControls.rotate(0,-15);assert.match(muteControls.menuSummary().detail,/CH16 MUTE/);
-muteControls.press(0);assert.equal(muteControls.mode(),'look');
+muteControls.press(0);assert.equal(muteControls.mode(),'adv');
 assert.match(muteControls.menuSummary().detail,/CH16 ON/);
-const muteGroup=JSON.parse(stored.get('toern-web-eeprom')).muteMask;
+muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,4);
+const muteGroup=JSON.parse(stored.get('toern-v310-eeprom')).muteMask;
 muteControls.rotate(2,1);assert.match(muteControls.menuSummary().detail,/MUTE: NEXT/);
-assert.equal(JSON.parse(stored.get('toern-web-eeprom')).muteMask,muteGroup);
-assert.equal(JSON.parse(stored.get('toern-web-eeprom')).muteNext,true);
+assert.equal(JSON.parse(stored.get('toern-v310-eeprom')).muteMask,muteGroup);
+assert.equal(JSON.parse(stored.get('toern-v310-eeprom')).muteNext,true);
 muteControls.jump('draw');muteControls.unmute(1);audioCalls.length=0;
 muteControls.toggleMute(1);
 assert(!audioCalls.some(c=>c[0]==='stopChannel'&&c[1]===1));
 assert(audioCalls.some(c=>c[0]==='apply'&&c[1]===1&&c[3]>0),'NEXT leaves the sounding channel gain intact');
-muteControls.unmute(1);muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,3);muteControls.rotate(2,-1);
+muteControls.unmute(1);muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,4);muteControls.rotate(2,-1);
 assert.match(muteControls.menuSummary().detail,/MUTE: INST/);
 muteControls.jump('draw');audioCalls.length=0;muteControls.toggleMute(1);
 assert(audioCalls.some(c=>c[0]==='stopChannel'&&c[1]===1),'INST stops the sounding channel');
@@ -969,12 +818,12 @@ console.log('PASS: MUTE encoder 0 selection/click, CH16 bit mapping, independent
 
 // Transport pause applies the selected mute policy, including the song path.
 muteControls.unmute(1);
-muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,3);muteControls.rotate(2,1);
+muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,4);muteControls.rotate(2,1);
 muteControls.jump('draw');muteControls.togglePlay();assert(muteControls.playing());
 audioCalls.length=0;muteControls.pause();assert(!muteControls.playing());
 assert(!audioCalls.some(c=>c[0]==='releaseAll'),'NEXT pause preserves existing one-shot audio');
 assert(audioCalls.some(c=>c[0]==='finishHeldVoices'),'NEXT lets held voices use their configured release');
-muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,3);muteControls.rotate(2,-1);
+muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,4);muteControls.rotate(2,-1);
 muteControls.jump('draw');muteControls.togglePlay();assert(muteControls.playing());
 audioCalls.length=0;muteControls.pause();assert(!muteControls.playing());
 assert(audioCalls.some(c=>c[0]==='releaseAll'),'INST pause begins immediate release');

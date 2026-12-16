@@ -120,10 +120,10 @@ try {
     assert.equal(tail.notes.at(-1).time,1499*.125);
     assert.equal(buildMidiSubpatterns(tail.notes,new Map([[0,11]])).flat().length,tail.notes.length);
   }
-  const sparse=mapNotesToGrid([0,512,1279,1280].map(step=>({track:0,note:72,velocity:1,time:step*.125,duration:.1})),120);
+  const sparse=mapNotesToGrid([0,512,2047,2048].map(step=>({track:0,note:72,velocity:1,time:step*.125,duration:.1})),120);
   const sparseBanks=buildMidiSubpatterns(sparse,new Map([[0,11]]));
-  assert.deepEqual(sparseBanks.map(bank=>bank.length),[1,0,1,0,1]);
-  assert.equal(sparseBanks[4][0].step,256,'last legal song step survives, overflow is excluded');
+  assert.deepEqual(sparseBanks.map(bank=>bank.length),[1,0,1,0,0,0,0,1]);
+  assert.equal(sparseBanks[7][0].step,256,'last legal song step survives, overflow is excluded');
   assert.equal(buildMidiSubpatterns([],new Map()).length,1);
   assert.deepEqual(mapNotesToGrid([]), []);
   console.log("PASS: real MIDI file parses, quantizes and imports low/high pitches with transpose on/off.");

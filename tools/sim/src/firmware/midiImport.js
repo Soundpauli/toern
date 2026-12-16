@@ -1,3 +1,4 @@
+import { BANK_COUNT } from "./patternFile.js";
 import { foldRow } from "./pitch.js";
 export { foldRow } from "./pitch.js";
 import { Midi } from "@tonejs/midi";
@@ -200,7 +201,7 @@ export function filterOverlappingNotes(notes, priority = "highest", channelMap =
 }
 
 export const MIDI_SUBPATTERN_STEPS = 256;
-export const MIDI_SUBPATTERN_COUNT = 5;
+export { BANK_COUNT as MIDI_SUBPATTERN_COUNT } from "./patternFile.js";
 
 /** Select a bounded song window in panel page units, rebased to step 1. */
 export function selectMidiPageWindow(gridNotes, startPage = 1, pageSteps = 32, capacity = MIDI_SUBPATTERN_STEPS) {
@@ -263,9 +264,9 @@ export function buildImportCells(gridNotes, trackToChannel, transpose = false, m
   return { cells, pages: [...pages].sort((a, b) => a - b) };
 }
 
-/** Split the selected song into A–E, keeping internal silent sections in place. */
+/** Split the selected song into A–H, keeping internal silent sections in place. */
 export function buildMidiSubpatterns(gridNotes, trackToChannel, transpose = false) {
-  const capacity = MIDI_SUBPATTERN_STEPS * MIDI_SUBPATTERN_COUNT;
+  const capacity = MIDI_SUBPATTERN_STEPS * BANK_COUNT;
   const { cells } = buildImportCells(gridNotes, trackToChannel, transpose, capacity);
   const lastStep = cells.reduce((last, cell) => Math.max(last, cell.step), 1);
   const banks = Array.from({ length: Math.ceil(lastStep / MIDI_SUBPATTERN_STEPS) }, () => []);

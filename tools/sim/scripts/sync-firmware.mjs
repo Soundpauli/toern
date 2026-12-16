@@ -9,9 +9,19 @@ const divisions = [...source('src/toern_delay_division.h').matchAll(/\{(\d+),(\d
   .map(([, numerator, denominator, label]) => [Number(numerator), Number(denominator), label]);
 if (!divisions.length || divisions[0][2] !== 'OFF') throw new Error('Unrecognized firmware delay divisions');
 
+const menuSource = source('toern_menu.ino');
+const menus = {};
+for (const [mode, table] of Object.entries({root:'menu',look:'look',recs:'recs',midi:'midi',vol:'vol',mode:'mode',etc:'etc',adv:'advanced'})) {
+  const block = menuSource.split('MenuPage ' + table + 'Pages[')[1]?.split('};')[0];
+  const labels = [...(block || '').matchAll(/\{"([^"]+)"/g)].map(match => match[1]);
+  if (!labels.length) throw new Error('Missing firmware menu ' + table);
+  menus[mode] = labels;
+}
+
 const out = new URL('../src/firmware/buildData.js', import.meta.url);
 const data = `// Generated from platformio by scripts/sync-firmware.mjs.
 export const VERSION = ${JSON.stringify(version)};
+export const MENU_LABELS = ${JSON.stringify(menus,null,2)};
 export const VOICE_DELAY_SAMPLES = ${samples};
 export const DELAY_DIVISIONS = [
 ${divisions.map(row => '  ' + JSON.stringify(row) + ',').join('\n')}

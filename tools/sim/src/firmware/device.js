@@ -1,4 +1,4 @@
-import { createAutogen, melodyPitch, inferHarmony, AGEN_CHANNELS, AGEN_KINDS } from "./autogen.js";
+import { createAutogen, AGEN_CHANNELS } from "./autogen.js";
 import { canReplaceShadowed, shadowSlots } from "./paint.js";
 import { createSynthArp } from "./synthArp.js";
 import { instrumentDefaults } from "./instruments.js";
@@ -6,9 +6,12 @@ import { createFillScheduler, baseRow, syncDelays } from "./performance.js";
 import {
   COLS, SCHEMES, COND_VALUE, DUMMY_PACKS, FILTER_CH, LONG_MS, PAGES, PAINT_ROWS, PROB, ROWS, SOUND_CH, STEPS, WAVS, emptyFilt, emptyNote, filterPagesFor, setLayout,
 } from "./const.js";
+import { createLooper } from "./looper.js";
+import { cellsFromNoteGrid } from "./patternFile.js";
+import { readSettings } from "./deviceSettings.js";
 import { createEngine } from "../audio/engine.js";
 import {
-  MENU_PAGES, SUBS, resolveSubPage, isSoon, renderFrame,
+  APPS, MENU_PAGES, SUBS, resolveSubPage, isSoon, renderFrame,
   CIN_PPQN_TABLE, PPQN_RATE_LABELS, SIDE_VOICE_CHOICES,
   ETC_FIRE_INDEX, ETC_IMG_INDEX, ETC_RSET_INDEX, ETC_EYES_INDEX, ETC_CHLD_INDEX,
 } from "./screens.js";
@@ -134,8 +137,8 @@ export function createDevice(matrix, statusEl, rings) {
     fnHeld: false, fnArrow: "", fnArrowAt: 0, subpatternsEnabled: false,
     touchyEnabled: false, touchyLastVoice: 1, touchyTintActive: false, touchyVelocity: Array(6).fill(127), touchyRecHeld: false, touchyRecToken: 0, fastRecChannel: 0,
     mode: "boot", note, filt, mute, song, playing: false, beat: 1, pulse: 40, pulseDir: 1,
-    menuIndex: 0, subIndex: 0, slot: 1, loadedPatternFile: 1, packSlot: 1, wavName: "KICK", loadSoundSettings: true,
-    genre: 0, genreLength: 8, autoStart:1, autoEnd:1, autoPages:1,
+    menuIndex: 0, appIndex: 0, launchpadEnabled: localStorage.getItem("toern-v310-novation") !== "0", remoteController:false, subIndex: 0, slot: 1, loadedPatternFile: 1, packSlot: 1, wavName: "KICK", loadSoundSettings: true,
+    genre: 0, genreLength: 8,
     seekOf, endOf, invOf, browse: 0, browseDir: "samples", browseItems: listDir("samples", { parent: false }),
     wavFile: false, peaks: null, shownWav: "", sampleUrl: Array(16).fill(null),
     loadedSampleUrl: Array(16).fill(null),
@@ -156,10 +159,11 @@ export function createDevice(matrix, statusEl, rings) {
     swapFrom: 1, swapTo: 11, swapAt: 0, swapOctaves: [0, 0], swapHeld: [false, false],
     scheme: 0, childLock: false, copyArmed: false, solo: false, soloSaved: null, soloArrow: "", soloArrowAt: 0,
     volBar: 0, volBarAt: 0, chVol,
-    muteMask: 0x0006, muteSel: 1, muteNext:false, muteTimingFocus:false, fullMute: false, fullMuteSaved: null,
+    muteMask: 0x0006, muteSel: 1, muteNext:false, fullMute: false, fullMuteSaved: null,
     ledBrightness: 64, chNr: 1, chNrAt: 0, pageNr: 1, pageNrAt: 0, infoAt: 0, knobAngle: [0, 0, 0, 0],
     mainVol: 80, gain: 1, gain14: 1, gain58: 1, gainSynth: 1, gainFocus: 3, gainEditAll: true,
     lineOutLevel: 2, hfCut: 0, ramMetric: 0, prevVol: 70, mainPreviewFocus: false, outputDriveDb: 0, stereo: 0,
+    settingsSlot:1, settingsAction:0, settingsStatus:"", settingsExists:false,
     demoActive: false, demoStarted: 0,
     micGain: 20, lineInLevel: 5,
     fastRecMode: 2, recChannelClear: 0, recInput: 0,
@@ -176,6 +180,14 @@ export function createDevice(matrix, statusEl, rings) {
     onAnnounce: null,
   };
 
+  const looper = createLooper(s, matrix, engine, {
+    pads: padDown, play: togglePlay, filter: enterFilter,
+    changed() { patternDirty = true; liveMix(); queueAutosave(); },
+    clockLost: () => !s.clockInt && !s.analogExtClock && (!midiClockAt || performance.now() - midiClockAt > 2000),
+    cells: () => cellsFromNoteGrid((x,y) => note[x][y]), snapshot, restore,
+    slotOccupied: slot => slotExists("toern-v310-patterns",slot) || slotExists("toern-v310-packs",slot),
+  });
+
   const agen = createAutogen({ note, columns:()=>COLS, steps:()=>STEPS, rows:ROWS, emptyNote, bpm:()=>s.bpm, params:ch=>filt[ch], isMuted:ch=>mute[ch], volume:ch=>chVol[ch] });
   s.agen = agen.state();
   let agenVolumeAt = 0;
@@ -190,17 +202,6 @@ export function createDevice(matrix, statusEl, rings) {
     }
     s.beat = (s.GLOB.page-1)*COLS+1;
     applyMix();
-  }
-  function generateAuto() {
-    stopAutogen();
-    const first=s.autoStart,last=s.autoEnd,source=note.slice((first-1)*COLS+1,last*COLS+1).map(col=>col.map(n=>({...n})));
-    const harmony=inferHarmony(source);
-    for(let page=last+1;page<=Math.min(PAGES,last+s.autoPages);page++)for(let x=1;x<=COLS;x++)for(let row=1;row<=ROWS;row++) {
-      const src=source[((page-last-1)*COLS+x-1)%source.length][row];
-      const n=note[(page-1)*COLS+x][row];Object.assign(n,emptyNote(),src);
-      if(n.channel>5)n.midiPitch=melodyPitch(n.midiPitch<=127?n.midiPitch:neutralGridMidi(n.channel,row),harmony.root,harmony.minor,(page-last)*2,n.channel,x-1);
-    }
-    queueAutosave();backToGrid();
   }
   function toggleAutogen() {
     if (s.agen.active) { stopAutogen(); return; }
@@ -832,6 +833,7 @@ export function createDevice(matrix, statusEl, rings) {
     return n % x === 1;
   }
   function fire(step, when) {
+    looper.step(step,s.bpm);
     midiArp.playhead(midiArpClock(when, step));
     fired.push({ step, when });
     if (fired.length > 8) fired.shift();
@@ -874,7 +876,7 @@ export function createDevice(matrix, statusEl, rings) {
     for (const { n, y } of hits) {
       const wav = { ...wavOpts(n.channel), midiPitch: n.midiPitch };
       if (s.prevMode === 2 && n.channel === s.GLOB.currentChannel && s.mode === "wav") wav.index = s.browse;
-      engine.trigger(n.channel, n.velocity, when, wav, y);
+      if (!looper.hit(n.channel)) engine.trigger(n.channel, n.velocity, when, wav, y);
       if (s.sideVoice && n.channel === s.sideVoice) {
         s.sidePulseAt = performance.now();
       }
@@ -989,6 +991,7 @@ export function createDevice(matrix, statusEl, rings) {
     else engine.finishHeldVoices();
     noteActivity();
     if (!s.playing) {
+      looper.stop();
       stopAutogen();
       queueAutosave();
       if (s.ppqnStopWithPlay) s.clkOutPulseAt = 0;
@@ -1095,9 +1098,8 @@ export function createDevice(matrix, statusEl, rings) {
     all[String(id)] = value;
     localStorage.setItem(key, JSON.stringify(all));
   }
-  function saveEeprom() {
-    if (!persist) return;
-    const data = {
+  function captureSettings() {
+    return {
       subPick: {
         look: subPick.look.slice(), recs: subPick.recs.slice(), midi: subPick.midi.slice(),
         vol: subPick.vol.slice(), etc: subPick.etc.slice(),
@@ -1114,14 +1116,15 @@ export function createDevice(matrix, statusEl, rings) {
       midiWriteOverwrite: s.midiWriteOverwrite, eyesMode: s.eyesMode, imageMode: s.imageMode,
       imgBrushChannel: s.imgBrushChannel,
       muteMask: s.muteMask, muteNext:s.muteNext, packSlot: s.packSlot, ledBrightness: s.ledBrightness,
-      deviceChosen,
+      deviceChosen, launchpadEnabled:s.launchpadEnabled,
     };
-    try { localStorage.setItem(EEPROM_KEY, JSON.stringify(data)); } catch { /* storage full */ }
   }
-  function loadEeprom() {
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(EEPROM_KEY) || "null"); } catch { data = null; }
-    if (!data) {
+  function saveEeprom() {
+    if (!persist) return;
+    try { localStorage.setItem(EEPROM_KEY, JSON.stringify(captureSettings())); } catch { /* storage full */ }
+  }
+  function loadEeprom(data = loadStore(EEPROM_KEY)) {
+    if (!data?.subPick) {
       applySub("look", 0);
       applySub("midi", 0);
       applySub("etc", ETC_EYES_INDEX);
@@ -1187,6 +1190,8 @@ export function createDevice(matrix, statusEl, rings) {
       for (let i = 0; i < SIDE_VOICE_CHOICES.length; i++) if (SIDE_VOICE_CHOICES[i] === s.sideVoice) sideIdx = i;
       subPick.midi[7] = sideIdx;
     }
+    s.launchpadEnabled = data.launchpadEnabled !== false;
+    s.pmode = subPick.look[3];
     applySub("look", 0);
     applyLedLayout();
     applySub("etc", 5);
@@ -1200,6 +1205,25 @@ export function createDevice(matrix, statusEl, rings) {
     applySub("recs", 3);
     applySub("recs", 4);
     loadPack(s.packSlot);
+  }
+  function settingsAction() {
+    const key = "toern-v310-settings";
+    const current = captureSettings();
+    if (s.playing) togglePlay();
+    engine.releaseAll();
+    try {
+      if (s.settingsAction === 0) saveSlot(key, s.settingsSlot, current);
+      else {
+        const next = s.settingsAction === 3 ? defaultSettings :
+          loadStore(key)[s.settingsAction === 1 ? s.settingsSlot : "backup"];
+        if (!next?.subPick) { s.settingsStatus="ERR"; return; }
+        saveSlot(key, "before-load", current);
+        loadEeprom(next);
+        saveEeprom();
+      }
+      s.settingsExists = !!loadStore(key)[s.settingsSlot];
+      s.settingsStatus = "DONE";
+    } catch { s.settingsStatus = "ERR"; }
   }
   function loadPack(slot) {
     s.packSlot = slot;
@@ -1262,6 +1286,8 @@ export function createDevice(matrix, statusEl, rings) {
       version: 4, patternFile, notes: out, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
       packSlot:s.loadedPackSlot, mute:mute.slice(), song:song.slice(),
       loadedSampleUrl: s.loadedSampleUrl.slice(), sampleUrl: s.sampleUrl.slice(),
+      samplePaths: s.loadedSampleUrl.map(url => url?.startsWith("/sd/samples/") ?
+        decodeURIComponent(url.slice("/sd/samples/".length)) : ""),
     };
   }
   function restore(data, loadSound = true) {
@@ -1312,8 +1338,7 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function subValue(mode, index) {
     if (mode === "look" && SUBS.look[index] === "SWAP") return {text:`${s.swapFrom}<>${s.swapTo}`,color:[120,120,120],code:"W"};
-    if (mode === "mode" && index === 9) return {text:`${s.autoStart}-${s.autoEnd} +${s.autoPages}`};
-    if (mode === "mode" && index === 10) {
+    if (mode === "agen") {
       if(s.agenAssignmentView){
         const ch=AGEN_CHANNELS[s.agenAssignmentIndex??1];
         return {text:`${ch?`CH${ch}`:"ALL"}: ${agen.kindLabel(ch)}`};
@@ -1325,15 +1350,16 @@ export function createDevice(matrix, statusEl, rings) {
       const shown = focus === 0 ? scale : focus === 1 ? density : motion;
       return { text: `${["SCAL","DENS","MOVE"][focus]} ${shown}${s.agen.active ? " · ON" : ""}` };
     }
-    if (mode === "mode" && index === 8) return { text: s.touchyEnabled ? "ON" : "OFF" };
     const slot = resolveSubPage(mode, index);
     return settingValue(slot.mode, slot.index);
   }
   function settingValue(mode, index) {
     if(mode==="look"&&index===11){
       const on=!!(s.muteMask&(1<<(s.muteSel===16?0:s.muteSel)));
-      return {text:s.muteTimingFocus?(s.muteNext?"NEXT":"INST"):`CH${s.muteSel} ${on?"ON":"MUTE"}`};
+      return {text:`CH${s.muteSel} ${on?"ON":"MUTE"}`};
     }
+    if (mode === "look" && index === 13) return { text:s.muteNext?"NEXT":"INST", color:[120,120,120], code:s.muteNext?"W":"O" };
+    if (mode === "look" && index === 14) return { text:String(s.ledBrightness), color:s.ledBrightness===64?[120,120,0]:[120,120,120], code:s.ledBrightness===64?"Y":"W" };
     if (mode === "vol" && index === 8) return { text: `+${s.outputDriveDb}`, color: [120,60,0], code: "O" };
     if (mode === "vol" && index === 0) return { text: String(s.mainPreviewFocus ? s.prevVol : s.mainVol), color: [120, 60, 0], code: "O" };
     if (mode === "vol" && index === 1) return { text: `${[s.gain14,s.gain58,s.gainSynth,s.gain][s.gainFocus].toFixed(1)}x`, color: [0, 120, 0], code: "G" };
@@ -1493,26 +1519,51 @@ export function createDevice(matrix, statusEl, rings) {
     queueAutosave();
     finishLoad();
   }
+  function launchApp(mode) {
+    s.appIndex = APPS.findIndex(app => app.mode === mode);
+    if (mode === "looper") { void looper.enter(); return; }
+    if (mode === "touchy" && !s.touchyEnabled) {
+      if (s.playing) togglePlay();
+      stopAutogen();
+      touchySavedVolume = chVol.slice();
+      for (let ch=1;ch<=5;ch++) { chVol[ch]=16; applyFilt(ch); }
+      s.touchyEnabled=true;
+      s.fnHeld=false;
+    }
+    s.mode=mode;
+  }
   function openMenuPage() {
     const name = MENU_PAGES[s.menuIndex].name;
-    if (["PATT", "KIT", "SMP", "REC"].includes(name)) stopAutogen();
-    if (name === "PATT") { s.slot = s.loadedPatternFile; s.loadSoundSettings = true; s.mode = "dat"; }
+    if (["PATTERN", "KIT", "SAMPLE", "REC"].includes(name)) stopAutogen();
+    if (name === "PATTERN") { s.slot = s.loadedPatternFile; s.loadSoundSettings = true; s.mode = "dat"; }
     else if (name === "KIT") s.mode = "kit";
-    else if (name === "SMP" && s.GLOB.currentChannel >= 1 && s.GLOB.currentChannel <= 8) {
+    else if (name === "SAMPLE" && s.GLOB.currentChannel >= 1 && s.GLOB.currentChannel <= 8) {
       refreshBrowse();
       s.mode = "wav";
       previewWav();
-    } else if (name === "SMP" && [11,13,14].includes(s.GLOB.currentChannel)) { s.mode = "pset"; s.presetSlot = s.presetSlots[s.GLOB.currentChannel]; }
+    } else if (name === "SAMPLE" && [11,13,14].includes(s.GLOB.currentChannel)) { s.mode = "pset"; s.presetSlot = s.presetSlots[s.GLOB.currentChannel]; }
     else if (name === "BPM") s.mode = "bpm";
-    else if (name === "VOL") { s.subIndex = 0; s.mode = "vol"; }
-    else if (name === "SETT") { s.subIndex = 0; s.mode = "look"; }
+    else if (name === "VOLUME") { s.subIndex = 0; s.mode = "vol"; }
+    else if (name === "PREFS") { s.subIndex = 0; s.mode = "look"; }
     else if (name === "REC") { s.subIndex = 0; s.mode = "recs"; }
     else if (name === "MIDI") { s.subIndex = 0; s.mode = "midi"; }
-    else if (name === "MODE") { s.subIndex = 0; s.mode = "mode"; }
+    else if (name === "MODES") { s.subIndex = 0; s.mode = "mode"; }
+    else if (name === "APPS") s.mode = "apps";
     else if (name === "ETC") { s.subIndex = 0; s.mode = "etc"; }
   }
 
   function turn(enc, dir) {
+    if (s.mode === "looper" || s.mode === "apps") {
+      s.knobAngle[enc] += dir*15;
+      if (hold[enc]) hold[enc].turned = true;
+      if (s.mode === "looper") looper.turn(enc,dir);
+      else if (enc === 3) s.appIndex = clamp(s.appIndex+dir,0,APPS.length-1);
+      return;
+    }
+    if (s.mode === "remote") {
+      if (enc===1) { s.remoteController=dir>0; s.remoteNoHost=false; }
+      return;
+    }
     if(s.fnHeld)agenViewTap=false;
     if(s.demoActive)return;
     if (s.mode === "confirm") { if(enc===3)s.confirmChoice=clamp(s.confirmChoice+dir,0,1);return; }
@@ -1645,6 +1696,13 @@ export function createDevice(matrix, statusEl, rings) {
       return;
     }
     if (s.mode === "menu" && enc === 3) s.menuIndex = clamp(s.menuIndex + dir, 0, MENU_PAGES.length - 1);
+    if (s.mode==="etc" && SUBS.etc[s.subIndex]==="SETS" && enc<3) {
+      if (enc===0) s.settingsSlot=clamp(s.settingsSlot+dir,1,99);
+      if (enc===1) s.settingsAction=clamp(s.settingsAction+dir,0,3);
+      s.settingsExists=!!loadStore("toern-v310-settings")[s.settingsSlot];
+      s.settingsStatus="";
+      return;
+    }
     if (s.mode === "look" && SUBS.look[s.subIndex] === "SWAP" && enc !== 3) {
       if (enc===1 || enc===2) {
         const side=enc-1;
@@ -1668,7 +1726,7 @@ export function createDevice(matrix, statusEl, rings) {
     if(pageMode==='etc'&&pageIndex===1&&enc===2){s.ramMetric=clamp(s.ramMetric+dir,0,3);return;}
     if(pageMode==='etc'&&pageIndex===6&&enc===2)return;
     if (pageMode === "look" && pageIndex === 11 && enc === 0) {
-      s.muteSel = clamp(s.muteSel - dir, 1, 16);s.muteTimingFocus=false;
+      s.muteSel = clamp(s.muteSel - dir, 1, 16);
       return;
     }
     if (pageMode === "bpm" && enc === 1) {
@@ -1745,13 +1803,7 @@ export function createDevice(matrix, statusEl, rings) {
       applySub("look", 1);
       return;
     }
-    if (s.mode === "mode" && s.subIndex === 9 && enc !== 3) {
-      if(enc===0)s.autoPages=clamp(s.autoPages+dir,1,PAGES-s.autoEnd);
-      if(enc===1)s.autoStart=clamp(s.autoStart+dir,1,s.autoEnd);
-      if(enc===2){s.autoEnd=clamp(s.autoEnd+dir,s.autoStart,PAGES-1);s.autoPages=clamp(s.autoPages,1,PAGES-s.autoEnd);}
-      return;
-    }
-    if (s.mode === "mode" && s.subIndex === 10 && enc <= 2) {
+    if (s.mode === "agen" && enc <= 2) {
       if(s.agenAssignmentView){
         if(enc===0)s.agenAssignmentIndex=clamp((s.agenAssignmentIndex??1)+dir,0,AGEN_CHANNELS.length-1);
         if(enc===1){const ch=AGEN_CHANNELS[s.agenAssignmentIndex??1];s.agen=agen.setKind(ch,agen.kind(ch)+dir);}
@@ -1762,17 +1814,6 @@ export function createDevice(matrix, statusEl, rings) {
       else { s.agen = agen.setMotion((s.agen.motion ?? 1) + dir); s.agenMenuFocus = 2; }
       return;
     }
-    if (s.mode === "mode" && s.subIndex === 8 && enc === 2) {
-      if (dir > 0 && s.playing) togglePlay();
-      const enabled = dir > 0;
-      if (enabled !== s.touchyEnabled) {
-        if (enabled) touchySavedVolume = chVol.slice();
-        for (let ch=1;ch<=5;ch++) { chVol[ch] = enabled ? 16 : touchySavedVolume[ch]; applyFilt(ch); }
-        s.touchyEnabled = enabled;
-        if (enabled) s.fnHeld = false;
-      }
-      return;
-    }
     if (SUBS[s.mode] && enc === 2) {
       if (pageMode === "vol" && pageIndex === 8) s.outputDriveDb = clamp(s.outputDriveDb + dir, 0, 6);
       else if (pageMode === "vol" && pageIndex === 1) s.gain = clamp(Math.round((s.gain + dir * 0.1) * 10) / 10, 0, 2);
@@ -1781,8 +1822,10 @@ export function createDevice(matrix, statusEl, rings) {
       else if (pageMode === "midi" && (pageIndex === 5 || pageIndex === 6 || pageIndex === 8)) {
         // handled above
       }
-      else if (pageMode === "look" && pageIndex === 11) {
-        s.muteNext=dir>0;s.muteTimingFocus=true;
+      else if (pageMode === "look" && pageIndex === 11) return;
+      else if (pageMode === "look" && pageIndex >= 13) {
+        if (pageIndex === 13) s.muteNext=dir>0;
+        else s.ledBrightness=clamp(s.ledBrightness+dir,3,255);
         saveEeprom();
         return;
       }
@@ -1859,8 +1902,8 @@ export function createDevice(matrix, statusEl, rings) {
       for (let ch=1;ch<=5;ch++) { chVol[ch] = touchySavedVolume[ch]; applyFilt(ch); }
       s.touchyEnabled = false;
     }
-    s.mode = "menu";
-    s.menuIndex = 8;
+    s.mode = "apps";
+    s.menuIndex = 10;
   }
   function touchyLongPress(enc) {
     if (enc === 0) {
@@ -1959,6 +2002,18 @@ export function createDevice(matrix, statusEl, rings) {
     s.okAt=performance.now();finishLoad();
   }
   function shortPress(enc) {
+    if (s.mode==="looper") { looper.press(enc,1); return; }
+    if (s.mode==="apps") { if (enc===3) launchApp(APPS[s.appIndex].mode); return; }
+    if (s.mode==="novation" || s.mode==="remote") {
+      if (s.mode==="novation" && enc===0) {
+        s.launchpadEnabled=!s.launchpadEnabled;
+        localStorage.setItem("toern-v310-novation",s.launchpadEnabled?"1":"0");
+        saveEeprom();
+      }
+      if (s.mode==="remote" && enc===2) s.remoteNoHost=true;
+      if (enc===3) s.mode="apps";
+      return;
+    }
     if(s.fnHeld)agenViewTap=false;
     if(s.demoActive)return;
     if (s.mode === "confirm") { if (enc===3 && !s.fnHeld) finishBrowserConfirmation(s.confirmChoice===1); return; }
@@ -2110,10 +2165,10 @@ export function createDevice(matrix, statusEl, rings) {
     if (s.mode === "song" && enc === 0) song[s.songPos - 1] = 0;
     if (s.mode === "song" && (enc === 1 || enc === 3)) song[s.songPos - 1] = s.songPattern;
     if (s.mode === "song" && enc === 2) toggleSong();
-    if(s.mode==="look"&&SUBS.look[s.subIndex]==="MUTE"){
+    if(s.mode==="adv"&&SUBS.adv[s.subIndex]==="MUTES"){
       if(enc===0){
         s.muteMask ^= 1 << (s.muteSel===16?0:s.muteSel);
-        s.muteTimingFocus=false;saveEeprom();
+        saveEeprom();
       }
       return;
     }
@@ -2122,24 +2177,22 @@ export function createDevice(matrix, statusEl, rings) {
       else if (enc===0) backToGrid();
       return;
     }
-    if (s.mode === "mode" && s.subIndex === 9) { if(enc===0)generateAuto(); return; }
-    if (s.mode === "mode" && s.subIndex === 10) {
+    if (s.mode === "agen") {
       if(enc===2)s.agenAssignmentView=!s.agenAssignmentView;
       else if(enc===3)toggleAutogen();
-      else if(enc===0)backToGrid();
+      else if(enc===0)s.mode="apps";
       return;
     }
     const slot = resolveSubPage(s.mode, s.subIndex);
-    if(s.mode==='mode'&&s.subIndex===8&&enc===2){turn(2,s.touchyEnabled?-1:1);return;}
     if(slot.mode==='vol'&&slot.index===1&&enc===2){s.gainEditAll=!s.gainEditAll;s.gainFocus=s.gainEditAll?3:2;return;}
     if (s.mode === "look" && slot.index === 12 && enc === 2) {
       subPick.look[12] = subPick.look[12] ? 0 : 1;
       applySub("look", 12);
       return;
     }
-    if (s.mode === "etc" && s.subIndex === 3 && enc === 3) { s.mode = "adv"; s.subIndex = 0; return; }
-    if (s.mode === "mode" && s.subIndex === 7 && enc === 3) { s.mode = "song"; return; }
+    if (s.mode === "look" && SUBS.look[s.subIndex] === "ADVANCED" && enc === 3) { s.mode = "adv"; s.subIndex = 0; return; }
     if (slot.mode === "etc" && slot.index === ETC_FIRE_INDEX && enc === 2) { s.fireFocus = ((s.fireFocus | 0) + 1) % 3; return; }
+    if (slot.mode === "sets" && enc===2) { settingsAction(); return; }
     if (slot.mode === "etc" && slot.index === ETC_RSET_INDEX && enc === 1) { runReset(); return; }
     if (slot.mode === "midi" && slot.index === 6 && enc === 2) {
       s.ppqnPolarityPos = !s.ppqnPolarityPos;
@@ -2458,6 +2511,11 @@ export function createDevice(matrix, statusEl, rings) {
     down = !!down;
     if (padDown[id] === down) return;
     padDown[id] = down;
+    if (looper.touch(id,down)) return;
+    if (["agen","novation","remote","apps"].includes(s.mode)) {
+      if (id===1 && down) s.mode = s.mode==="apps" ? "menu" : "apps";
+      return;
+    }
     if(s.demoActive){if(id===1&&!down){s.demoActive=false;s.infoAt=0;}return;}
     if (s.mode === "confirm") { if(id===5)s.fnHeld=down;if(id===2&&down)finishBrowserConfirmation(false);return; }
     if (s.mode !== "touchy" && !down) releaseTouchyPad(id - 1);
@@ -2576,6 +2634,7 @@ export function createDevice(matrix, statusEl, rings) {
     const [status, data1, data2] = ev.data || [];
     if (status == null) return;
     const type = status & 0xf0;
+    if (status===0xbf && data1>=80 && data1<=83) { looper.foot(data1,data2); return; }
     if (status === 0xf8) {
       if (sendsMidiClock() || s.analogExtClock) return;
       const at = performance.now();
@@ -2729,6 +2788,8 @@ export function createDevice(matrix, statusEl, rings) {
     if (mode === "draw" || mode === "single") {
       return { title: mode === "single" || s.GLOB.singleMode ? "Single" : "Draw", detail: `Page ${s.GLOB.edit}` };
     }
+    if (mode==="apps") return {title:"APPS",detail:APPS[s.appIndex].label};
+    if (APPS.some(app => app.mode === mode)) return {title:APPS.find(app => app.mode===mode).label,detail:mode==="agen"?subValue(mode,0).text:""};
     if (SUBS[mode]) {
       const pages = SUBS[mode];
       const name = pages[s.subIndex] || mode;
@@ -2792,6 +2853,7 @@ export function createDevice(matrix, statusEl, rings) {
     if (e.repeat && !turning) return;
     if (s.mode === "boot") return;
     if (e.key === "Escape" && s.mode === "confirm") { finishBrowserConfirmation(false); return; }
+    if (e.key === "Escape") looper.leave();
     if (e.key === "Escape" && s.mode === "touchy") { exitTouchyToMenu(); return; }
     if (e.key === "Escape") {
       if (s.fastRecActive) stopFastRec();
@@ -2827,7 +2889,7 @@ export function createDevice(matrix, statusEl, rings) {
     else if (e.code === "KeyI") turn(2, 1);
     else if (e.key === "ArrowLeft") turn(3, -1);
     else if (e.key === "ArrowRight" || ue) turn(3, 1);
-    else if (s.mode === "touchy" && (isTab(e) || isEncoder2Click(e) || e.key === " " || e.key === "Enter")) {
+    else if (["apps","looper","touchy"].includes(s.mode) && (isTab(e) || isEncoder2Click(e) || e.key === " " || e.key === "Enter")) {
       const enc = isTab(e) ? 0 : isEncoder2Click(e) ? 1 : e.key === " " ? 2 : 3;
       hold[enc] = { at: performance.now(), turned: false, fired: false };
     }
@@ -2903,10 +2965,12 @@ export function createDevice(matrix, statusEl, rings) {
     if (s.playing && appliedBpm !== s.bpm) applyMix();
     if (pendingAudition && now >= pendingAudition.at) { playPadAudition(pendingAudition.ch, pendingAudition.row); pendingAudition = null; }
     if (!s.bootAt) s.bootAt = now;
-    if (s.mode === "touchy") {
+    if (["apps","looper","touchy"].includes(s.mode)) {
       for (let i=0;i<4;i++) if (hold[i] && !hold[i].turned && !hold[i].fired && now - hold[i].at >= LONG_MS) {
         hold[i].fired = true;
-        touchyLongPress(i);
+        if (s.mode==="looper") looper.press(i,2);
+        else if (s.mode==="apps") { if(i===3)s.mode="menu"; }
+        else touchyLongPress(i);
         break;
       }
     }
@@ -2990,7 +3054,7 @@ export function createDevice(matrix, statusEl, rings) {
         s.sensCountSec = Math.max(1, 3 - Math.floor(elapsed / 1000));
       }
     }
-    renderFrame(matrix, s, now);
+    if (!looper.tick(now)) renderFrame(matrix, s, now);
     const label = s.mode === "draw" && s.GLOB.singleMode ? "single" : s.mode;
     const status = `${label}  ·  page ${s.GLOB.edit}  ·  ${s.playing ? "play" : "stop"}${s.agen.active ? `  ·  AGEN ${s.agen.section} · motif ${s.agen.motifPage} · play ${s.agen.playingSlot}` : ""}`;
     if (status !== shownStatus) statusEl.textContent = shownStatus = status;
@@ -3071,7 +3135,13 @@ export function createDevice(matrix, statusEl, rings) {
     nextAt = t + stepSec();
     fire(s.beat, t);
   }
-  loadEeprom();
+  const defaultSettings = captureSettings();
+  const previousSettings = loadStore(EEPROM_KEY);
+  if (previousSettings.subPick) {
+    try { saveSlot("toern-v310-settings","backup",previousSettings); } catch { /* browser storage full */ }
+  }
+  s.settingsExists=!!loadStore("toern-v310-settings")[s.settingsSlot];
+  loadEeprom(previousSettings);
   // Start the SIM in ordinary pattern mode, even after a saved VMOD session.
   subPick.look[5] = 0;
   applySub("look", 5);
@@ -3124,6 +3194,7 @@ export function createDevice(matrix, statusEl, rings) {
     },
     channelVolume(ch) { return chVol[ch] ?? 16; },
     soloActive() { return !!s.solo; },
+    launchpadEnabled() { return s.launchpadEnabled; },
     setMidiControlHandler(fn) { midiControlHandler = typeof fn === "function" ? fn : null; },
     midiAccess() { return midiAccess; },
     soloHold(ch) {
@@ -3141,7 +3212,7 @@ export function createDevice(matrix, statusEl, rings) {
       if (s.mode === "look" && SUBS.look[s.subIndex] === "SWAP" && (enc===1 || enc===2)) {
         hold[enc]={at:performance.now(),turned:false,fired:false}; s.swapHeld[enc-1]=true; return;
       }
-      if (s.mode === "touchy") { hold[enc] = { at: performance.now(), turned: false, fired: false }; return; }
+      if (["apps","looper","touchy"].includes(s.mode)) { hold[enc] = { at: performance.now(), turned: false, fired: false }; return; }
       if (s.fnHeld) { hold[enc]={at:performance.now(),turned:false,fired:false,fn:true}; return; }
       const grid = s.mode === "draw" || s.mode === "single";
       if (enc === 0 && grid && s.GLOB.y === 16) hold[0] = { at: performance.now(), turned: false, fired: false };
@@ -3333,24 +3404,14 @@ export function createDevice(matrix, statusEl, rings) {
     soon() { return isSoon(s.mode, s.subIndex); },
     bpm() { return s.bpm; },
     exportPatternCells() {
-      const cells = [];
-      for (let x = 1; x <= STEPS; x++) {
-        for (let y = 1; y <= ROWS; y++) {
-          const n = (agen.original() || note)[x][y];
-          if (n.channel) {
-            cells.push({
-              channel: n.channel,
-              velocity: n.velocity,
-              probability: n.probability,
-              condition: n.condition,
-              midiPitch: n.midiPitch <= 127 ? n.midiPitch : 255,
-            });
-          } else {
-            cells.push({ channel: 0, velocity: 0, probability: 100, condition: 1, midiPitch: 255 });
-          }
-        }
-      }
-      return cells;
+      const grid = agen.original() || note;
+      return cellsFromNoteGrid((x,y) => grid[x][y]);
+    },
+    importPatternFile({cells,bpm,smpTail}) {
+      if (s.mode==="boot") return;
+      restore({version:4,...readSettings(smpTail),bpm,notes:cells.map(n=>
+        n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0)});
+      finishLoad();
     },
     importPatternCells(cells, bpm) {
       stopAutogen();
@@ -3424,6 +3485,9 @@ export function createDevice(matrix, statusEl, rings) {
     },
     jump(name) {
       if (s.mode === "boot") return;
+      if (s.touchyEnabled && !["draw","filter","wav"].includes(name)) exitTouchyToMenu();
+      looper.leave();
+      if (APPS.some(app => app.mode===name)) { launchApp(name); return; }
       if (name === "empty") {
         resetFull();
         s.okAt = performance.now();
@@ -3440,7 +3504,7 @@ export function createDevice(matrix, statusEl, rings) {
         return;
       }
       if (name === "filter") { enterFilter(); return; }
-      if (name === "settings-menu") { s.menuIndex = MENU_PAGES.findIndex(page => page.name === "SETT"); s.mode = "menu"; return; }
+      if (name === "settings-menu") { s.menuIndex = MENU_PAGES.findIndex(page => page.name === "PREFS"); s.mode = "menu"; return; }
       if (name === "menu") { s.menuIndex = 0; s.mode = "menu"; return; }
       if (name === "wav" && [11,13,14].includes(s.GLOB.currentChannel)) { s.mode="pset"; s.presetSlot=s.presetSlots[s.GLOB.currentChannel]; return; }
       if (name === "wav") {
@@ -3451,8 +3515,6 @@ export function createDevice(matrix, statusEl, rings) {
         return;
       }
       if (name === "velocity") { enterVelocity(); return; }
-      if (name === "agen") { s.mode="mode"; s.subIndex=10; return; }
-      if (name === "auto") { s.mode="mode"; s.subIndex=9; return; }
       if (name === "demo") { s.mode="etc"; s.subIndex=0;startDemo(); return; }
       if (name === "bpm") { s.mode = "bpm"; return; }
       if (name === "song") { s.mode = "song"; return; }

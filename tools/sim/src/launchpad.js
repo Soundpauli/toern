@@ -193,7 +193,7 @@ export function createLaunchpadController(device, opts = {}) {
   }
 
   function paint() {
-    if (!output || disposed) return;
+    if (!output || disposed || device.launchpadEnabled?.() === false) return;
     const bits = [];
     if (sessionOn) paintGrid(bits);
     else paintMixer(bits);
@@ -280,6 +280,7 @@ export function createLaunchpadController(device, opts = {}) {
   function onControlMessage(ev) {
     const name = ev.target?.name || "";
     if (!isLaunchpadName(name)) return false;
+    if (device.launchpadEnabled?.() === false) return true;
     const [statusByte, data1, data2 = 0] = ev.data || [];
     if (statusByte == null) return true;
     const type = statusByte & 0xf0;

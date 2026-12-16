@@ -12,10 +12,11 @@ def function(text,signature):
     while depth:
         depth+=(text[end]=='{')-(text[end]=='}');end+=1
     return text[start:end]
-types=source[source.index('enum ValueDisplayMode'):source.index('struct Note {')]
+types=source[source.index('enum ValueDisplayMode'):source.index('static const uint8_t noteConditionValues')]
 sample=source[source.index('struct Sample {'):source.index('// Declare the device struct')]
 device=source[source.index('struct Device {'):source.index('// Global variables struct')]
 harness=r'''
+#include "toern_app_types.h"
 #include <cassert>
 #include <algorithm>
 using std::max;
@@ -42,6 +43,10 @@ using std::isfinite;
 '''+types+sample+device+r'''
 Device SMP={};
 struct Amp {float value=1;void gain(float v){value=v;}} sampleFilterGain[8];
+const char *trigModeNames[]={"MONO","MULT"};
+void samplePolyApplyTrigMode(int){}
+constexpr int SAMPLE_TRIG_SLOT=13;
+constexpr float SAMPLE_TRIG_TAG=2097152.0f;
 constexpr int SAMPLE_VOICE_GAIN_SLOT=14;
 constexpr float SAMPLE_VOICE_GAIN_TAG=1048576.0f;
 SliderDefEntry sliderDef[NUM_CHANNELS][FILTER_PAGE_CAP][4];
@@ -56,6 +61,8 @@ void setSampleTimeStretch(int,int){}
 '''+ '\n'.join([
 function(source,'float& filterSetting('),
 function(source,'int sampleVoiceGainSlider('),
+function(source,'int sampleTrigModeSlider(int ch) {'),
+function(source,'void setSampleTrigMode(int ch, int slider) {'),
 function(source,'void applySampleVoiceGain('),
 function(source,'void setSampleVoiceGain('),
 function(source,'int getDefaultFastFilterValue('),

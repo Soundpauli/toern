@@ -1,5 +1,5 @@
 import { attackSeconds, voiceDelay } from "./audioParameters.js";
-import { VERSION } from "./buildData.js";
+import { VERSION, MENU_LABELS } from "./buildData.js";
 import { statusInk, AGEN_STATUS_COLORS, AGEN_MOTIF_COLORS, AGEN_CHANNELS, AGEN_KINDS } from "./autogen.js";
 import { canReplaceShadowed, shadowSlots } from "./paint.js";
 import { INSTRUMENT_NAMES } from "./instruments.js";
@@ -31,38 +31,31 @@ const LOGO = [
   0x19f0, 0x1980, 0x1980, 0x1980, 0x1ff8, 0x07f8, 0x0000, 0x0000,
 ];
 
-export const MENU_PAGES = [
-  { name: "PATT", label: "PATT", icon: "folder", col: 1 },
-  { name: "KIT", label: "KIT", icon: "pack", col: 2 },
-  { name: "SMP", label: "SMP", icon: "sample", col: 3 },
-  { name: "BPM", label: "BPM", icon: "clock", col: 4 },
-  { name: "VOL", label: "VOL", icon: "volume", col: 5 },
-  { name: "SETT", label: "SETT", icon: "settings", col: 6 },
-  { name: "REC", label: "REC", icon: "record", col: 7 },
-  { name: "MIDI", label: "MIDI", icon: "midi", col: 8 },
-  { name: "MODE", label: "MODE", icon: "song", col: 13 },
-  { name: "ETC", label: "ETC", icon: "pattern", col: 14 },
+const menuIcons = ["folder","pack","sample","clock","volume","settings","record","midi","song","pattern","apps"];
+const menuColors = [1,2,3,4,5,6,7,8,13,14,5];
+export const MENU_PAGES = MENU_LABELS.root.map((name,i) => ({name, icon:menuIcons[i], col:menuColors[i]}));
+
+export const APPS = [
+  {mode:"agen", label:"AGENT", color:[64,255,160]},
+  {mode:"novation", label:"NOVATION", color:[0,220,120]},
+  {mode:"looper", label:"LOOPER", color:UI_CYAN},
+  {mode:"remote", label:"REMOTE", color:[0,120,120]},
+  {mode:"touchy", label:"KITTY", color:[255,110,180]},
 ];
 
-// Navigation is separate from the setting storage.
+// The firmware groups display pages independently from their EEPROM fields.
 export const SUBS = {
-  look: ["VIEW", "CTRL", "DRAW", "MUTE", "SWAP", "SUBP"],
-  recs: ["INPT", "MIC", "HPF", "L-IN", "TRIG", "CLR"],
-  midi: ["CH", "TRAN", "SEND", "RCVE", "FOLD", "SYNC", "PQ-I", "PQ-O", "TRIG", "OVWR"],
-  vol: ["MAIN", "GAIN", "LINE-OUT", "DRIVE", "PREVIEW", "SPEAKER"],
-  mode: ["FLOW", "PMOD", "LOOP", "VMOD", "CHLD", "IMG", "PONG", "SONG", "TCHY", "AUTO", "AGEN"],
-  etc: ["INFO", "SD", "BATT", "ADV", "RSET"],
-  adv: ["CRSR", "LEDS", "RAM", "LGHT", "COLR", "EYES", "FIRE", "2-CH", "USBP", "HFC"],
+  ...MENU_LABELS,
   pat: ["TECH", "HIPH", "DNB", "HOUS", "DEEP", "AMBT"],
 };
 const SUB_SLOTS = {
   recs: [["recs", 0], ["recs", 1], ["recs", 5], ["recs", 2], ["recs", 3], ["recs", 4]],
   midi: [["midi", 0], ["midi", 1], ["midi", 2], ["midi", 3], ["midi", 4], ["midi", 5], ["midi", 8], ["midi", 6], ["midi", 7], ["midi", 9]],
-  look: [["look", 2], ["look", 6], ["look", 10], ["look", 11], null, ["look", 12]],
+  look: [["look",2],["look",6],["look",9],["look",10],["look",13],null,["look",12],["look",14],["adv",0]],
   vol: [["vol", 0], ["vol", 1], ["vol", 2], ["vol", 8], ["vol", 3], ["vol", 5]],
-  mode: [["look", 0], ["look", 3], ["look", 4], ["look", 5], ["etc", 8], ["etc", 10], ["look", 8], ["song", 0], ["touchy", 0], ["auto", 0], ["agen", 0]],
-  etc: [["etc", 0], ["etc", 2], ["etc", 6], ["adv", 0], ["etc", 11]],
-  adv: [["look", 9], ["look", 7], ["etc", 1], ["etc", 4], ["etc", 5], ["etc", 7], ["etc", 9], ["vol", 4], ["vol", 7], ["vol", 6]],
+  mode: [["look",0],["look",3],["look",4],["look",5],["etc",8]],
+  etc: [["etc",0],["etc",2],["etc",6],["etc",1],["sets",0],["etc",11]],
+  adv: [["look",7],["etc",4],["etc",5],["etc",7],["look",11],["vol",4],["vol",7],["vol",6]],
 };
 export function resolveSubPage(mode, index) {
   const slot = SUB_SLOTS[mode]?.[index];
@@ -78,7 +71,7 @@ export const ETC_RSET_INDEX = 11;
 export const ETC_EYES_INDEX = 7;
 export const ETC_CHLD_INDEX = 8;
 
-const SUB_PARENT = { look: 6, recs: 7, midi: 8, vol: 5, mode: 13, etc: 14, adv: 14 };
+const SUB_PARENT = { look: 6, recs: 7, midi: 8, vol: 5, mode: 13, etc: 14, adv: 6 };
 
 function scaleTo(rgb, target) {
   const max = Math.max(rgb[0], rgb[1], rgb[2]);
@@ -676,7 +669,7 @@ export function drawMenu(matrix, s) {
   matrix.drawIndicator("L", "G", 4);
   pageDots(matrix, MENU_PAGES.length, s.menuIndex, UI_RED, UI_BLUE);
   showIcon(matrix, page.icon, 2, 1, scaleTo(tc, 20));
-  const label = page.name === "SMP" && [11,13,14].includes(s.GLOB.currentChannel) ? "PSET" : page.name === "SMP" && (s.GLOB.currentChannel < 1 || s.GLOB.currentChannel > 8) ? "(-)" : page.label;
+  const label = page.name === "SAMPLE" && [11,13,14].includes(s.GLOB.currentChannel) ? "PSET" : page.name === "SAMPLE" && (s.GLOB.currentChannel < 1 || s.GLOB.currentChannel > 8) ? "(-)" : page.name;
   matrix.drawText(label, 2, 3, tc);
 }
 
@@ -735,6 +728,35 @@ function menuMatrix(matrix) {
   } });
 }
 
+function drawAgent(matrix,s) {
+    if(s.agenAssignmentView){
+      const ch=AGEN_CHANNELS[s.agenAssignmentIndex??1];
+      const kind=s.agen?.kinds?.[ch]??({1:1,2:2,3:3,4:4,5:5,6:6,7:1,8:8,11:7,13:9,14:6}[ch]??0);
+      matrix.drawText(ch?`CH${ch}`:"ALL",2,10,UI_WHITE);
+      matrix.drawText(s.agen?.kindLabels?.[ch]??(ch?AGEN_KINDS[kind]:"MIX"),2,3,ch?COL[ch]:UI_WHITE);
+      matrix.drawIndicator("L","W",1);matrix.drawIndicator("L","Y",2);
+      matrix.drawIndicator("L","G",3);matrix.drawIndicator("L",s.agen?.active?"G":"R",4);
+      return;
+    }
+    const motion = Math.max(0, Math.min(4, s.agen?.motion ?? 1));
+    const scale = Math.max(0, Math.min(6, s.agen?.scale ?? 0));
+    const density = Math.max(0, Math.min(3, s.agen?.density ?? 1));
+    const focus = s.agenMenuFocus ?? 2;
+    const motionNames = ["HOLD", "SOFT", "LONG", "LIVE", "DEEP"];
+    const scaleNames = ["AUTO", "MAJ", "MIN", "HRM", "DOR", "PEN", "BLU"];
+    const densityNames = ["LOW", "MED", "HIGH", "MAX"];
+    const motionColors = [UI_DIM_RED, UI_GREEN, UI_CYAN, UI_YELLOW, UI_BLUE];
+    const label = focus === 0 ? scaleNames[scale] : focus === 1 ? densityNames[density] : motionNames[motion];
+    const color = focus === 0 ? UI_WHITE : focus === 1 ? UI_ORANGE : motionColors[motion];
+    matrix.drawText(["SCAL","DENS","MOVE"][focus],2,10,UI_WHITE);
+    matrix.drawText(label,2,3,color);
+    matrix.drawIndicator("L","W",1);
+    matrix.drawIndicator("L","Y",2);
+    matrix.drawIndicator("L","W",3);
+    matrix.drawIndicator("L",s.agen?.active?"G":"R",4);
+    return;
+}
+
 export function drawSubmenu(matrix, s, now = performance.now()) {
   const rawMatrix=matrix;
   matrix = menuMatrix(matrix);
@@ -767,45 +789,9 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     matrix.drawIndicator("L",s.swapFrom===s.swapTo?"R":"G",4);
     return;
   }
-  if (s.mode === "mode" && s.subIndex === 9) {
-    matrix.drawText("AUTO",2,10,parent);
-    for(let x=1;x<=16;x++)matrix.light(x,8,x>=s.autoStart&&x<=s.autoEnd?[255,165,0]:x>s.autoEnd&&x<=s.autoEnd+s.autoPages?[0,255,0]:[0,0,0]);
-    matrix.drawIndicator('L','G',1);
-    matrix.drawIndicator('L','Y',2);
-    matrix.drawIndicator('L','W',3);
-    return;
-  }
-  if (s.mode === "mode" && s.subIndex === 10) {
-    if(s.agenAssignmentView){
-      const ch=AGEN_CHANNELS[s.agenAssignmentIndex??1];
-      const kind=s.agen?.kinds?.[ch]??({1:1,2:2,3:3,4:4,5:5,6:6,7:1,8:8,11:7,13:9,14:6}[ch]??0);
-      matrix.drawText(ch?`CH${ch}`:"ALL",2,10,parent);
-      matrix.drawText(s.agen?.kindLabels?.[ch]??(ch?AGEN_KINDS[kind]:"MIX"),2,3,ch?COL[ch]:UI_WHITE);
-      matrix.drawIndicator("L","W",1);matrix.drawIndicator("L","Y",2);
-      matrix.drawIndicator("L","G",3);matrix.drawIndicator("L",s.agen?.active?"G":"R",4);
-      return;
-    }
-    const motion = Math.max(0, Math.min(4, s.agen?.motion ?? 1));
-    const scale = Math.max(0, Math.min(6, s.agen?.scale ?? 0));
-    const density = Math.max(0, Math.min(3, s.agen?.density ?? 1));
-    const focus = s.agenMenuFocus ?? 2;
-    const motionNames = ["HOLD", "SOFT", "LONG", "LIVE", "DEEP"];
-    const scaleNames = ["AUTO", "MAJ", "MIN", "HRM", "DOR", "PEN", "BLU"];
-    const densityNames = ["LOW", "MED", "HIGH", "MAX"];
-    const motionColors = [UI_DIM_RED, UI_GREEN, UI_CYAN, UI_YELLOW, UI_BLUE];
-    const label = focus === 0 ? scaleNames[scale] : focus === 1 ? densityNames[density] : motionNames[motion];
-    const color = focus === 0 ? UI_WHITE : focus === 1 ? UI_ORANGE : motionColors[motion];
-    matrix.drawText(["SCAL","DENS","MOVE"][focus],2,10,parent);
-    matrix.drawText(label,2,3,color);
-    matrix.drawIndicator("L","W",1);
-    matrix.drawIndicator("L","Y",2);
-    matrix.drawIndicator("L","W",3);
-    matrix.drawIndicator("L",s.agen?.active?"G":"R",4);
-    return;
-  }
   const { mode: pageMode, index: pageIndex } = resolveSubPage(s.mode, s.subIndex);
   if (visibleMode === "etc" && visibleIndex === 1) {
-    matrix.drawText("SCON", 2, 10, parent);
+    matrix.drawText("WEB", 2, 10, parent);
     matrix.drawText("WAIT", 2, 3, UI_YELLOW);
     return;
   }
@@ -825,7 +811,7 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
   if (pageMode === "etc" && pageIndex === 1) {
     const metric=s.ramMetric||0;
     const rev=Math.floor([1,2,5,6,7,8,11].reduce((n,ch)=>n+(s.filt[ch].r||0),0)*100/(7*32));
-    matrix.drawText("RAM",2,10,parent);
+    matrix.drawText("CPU+MEM",2,10,parent);
     matrix.drawText(s.ramLabel || ["A--",`R${rev}`,"F--","C--"][metric],2,3,metric===1&&rev>70?UI_YELLOW:UI_GREEN);
     matrix.drawIndicator("L","G",3);
     return;
@@ -835,8 +821,23 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     matrix.drawText("BATT",2,10,parent);matrix.drawText(`${pct}%`,2,3,pct>20?UI_GREEN:pct>10?UI_ORANGE:UI_RED);return;
   }
   s.infoAt = 0;
-  if ((visibleMode === "etc" && visibleIndex === 3) || (visibleMode === "mode" && visibleIndex === 7)) {
+  if (pageMode === "adv" && name === "ADVANCED") {
     matrix.drawText(name, 2, 10, parent);
+    return;
+  }
+  if (pageMode === "sets") {
+    const wide = COLS >= 24;
+    const slot = String(s.settingsSlot).padStart(2,"0");
+    const slotColor = s.settingsExists ? UI_GREEN : UI_YELLOW;
+    const action = ["SAVE","LOAD","RSTR","DFLT"][s.settingsAction];
+    const actionColor = [UI_GREEN,UI_CYAN,UI_ORANGE,UI_RED][s.settingsAction];
+    matrix.drawText(wide?"SETS":`S${slot}`,2,10,wide?parent:slotColor);
+    if (wide) matrix.drawText(slot,2,3,slotColor);
+    matrix.drawText(s.settingsStatus || action,wide?12:2,3,
+      s.settingsStatus==="DONE"?UI_GREEN:s.settingsStatus==="ERR"?UI_RED:actionColor);
+    matrix.drawLargeCustom(slotColor,1);
+    matrix.drawLargeCustom(actionColor,2);
+    matrix.drawIndicator("L","G",3);
     return;
   }
   if (pageMode === "vol" && pageIndex === 0) {
@@ -852,19 +853,20 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     matrix.drawIndicator("L", ["G", "R", "Y"][s.prevMode], 3);
     return;
   }
-  if(!(pageMode === "midi" && pageIndex === 5)&&!(pageMode === "look" && pageIndex === 11))matrix.drawText(visibleMode === "mode" && visibleIndex === 1 ? "PMODE" : name, 2, 10, parent);
+  if(!(pageMode === "midi" && pageIndex === 5)&&!(pageMode === "look" && pageIndex === 11))matrix.drawText(name, 2, 10, parent);
   if (pageMode === "look" && pageIndex === 11) {
     const on=!!(s.muteMask&(1<<(s.muteSel===16?0:s.muteSel)));
-    matrix.drawText(s.muteTimingFocus?"MUTE":`CH${s.muteSel}`,2,10,parent);
-    matrix.drawText(s.muteTimingFocus?(s.muteNext?"NEXT":"INST"):(on?"ON":"MUTE"),2,3,s.muteTimingFocus?UI_WHITE:on?UI_GREEN:UI_RED);
-    if(!s.muteTimingFocus)for (let uch = 1; uch <= 16; uch++) {
+    matrix.drawText("MUTE",2,10,parent);
+    const voice = `CH${s.muteSel}`;
+    matrix.drawText(voice,2,3,parent);
+    matrix.drawText(on?"ON":"MUTE",3+textPixelWidth(voice),3,on?UI_GREEN:UI_RED);
+    for (let uch = 1; uch <= 16; uch++) {
       const bit = uch === 16 ? 0 : uch;
       let dot = (s.muteMask & (1 << bit)) ? UI_GREEN.slice() : UI_RED.slice();
       if (uch === s.muteSel) dot = [Math.min(255, dot[0] + 100), Math.min(255, dot[1] + 60), Math.min(255, dot[2] + 60)];
       matrix.light(uch, 9, dot);
     }
     matrix.drawIndicator("L", on?"G":"R", 1);
-    matrix.drawIndicator("L", s.muteNext?"W":"O", 3);
     return;
   }
 
@@ -1566,6 +1568,26 @@ export function renderFrame(matrix, s, now) {
   } else if (s.mode === "velocity") drawVelocity(matrix, s);
   else if (s.mode === "filter") drawFilter(matrix, s, now);
   else if (s.mode === "menu") drawMenu(matrix, s);
+  else if (s.mode === "apps") {
+    const app = APPS[s.appIndex];
+    matrix.drawText(app.label, 2, 10, app.color);
+    for (let i=0;i<APPS.length;i++) matrix.light(COLS-APPS.length+i+1,ROWS,i===s.appIndex?app.color:[24,24,24]);
+    matrix.drawIndicator("L","G",4);
+  }
+  else if (s.mode === "agen") drawAgent(matrix,s);
+  else if (s.mode === "novation") {
+    matrix.drawText("NOVATION",2,10,UI_GREEN);
+    matrix.drawText(s.launchpadEnabled?"ON":"OFF",2,3,s.launchpadEnabled?UI_GREEN:UI_RED);
+    matrix.drawIndicator("L",s.launchpadEnabled?"G":"R",1);
+    matrix.drawIndicator("L","X",4);
+  }
+  else if (s.mode === "remote") {
+    matrix.drawText(s.remoteController?"CONTROLLER":"MAIN",2,10,UI_CYAN);
+    matrix.drawText(s.remoteNoHost?"NOHOST":"OFF",2,3,UI_RED);
+    matrix.drawIndicator("L","R",3);
+    matrix.drawIndicator("L","Y",2);
+    matrix.drawIndicator("L","X",4);
+  }
   else if (s.mode === "touchy") drawTouchy(matrix, s, now);
   else if (SUBS[s.mode]) drawSubmenu(matrix, s, now);
   else if (s.mode === "pset") {

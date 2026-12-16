@@ -26,7 +26,7 @@ globalThis.AudioContext=class {
 const engine=createEngine(),ctx=engine.ensure(),f=emptyFilt();
 f.voiceGain=32;f.dlay=16;f.r=24;engine.setBus({bpm:120});engine.apply(1,f,16,1,.5);
 assert(nodes.some(n=>n.gain.calls.some(c=>c[0]==='target'&&c[1]===2)),'V +16 doubles the separate output gain');
-assert(nodes.some(n=>n.delayTime.calls.some(c=>c[1]===.25)),'DLAY 16 is half a beat at 120 BPM');
+assert(nodes.some(n=>n.delayTime.calls.some(c=>Math.abs(c[1]-2/24)<1e-8)),'DLAY 16 is a 1/24 note at 120 BPM');
 engine.trigger(1,127,1.04,{index:0,seek:0,end:100,env:{att:32,dec:16,sus:16,rel:16},stretch:22},2);
 for(const ch of [11,11,11,13,14])engine.trigger(ch,127,1.04,{env:{att:32,dec:16,sus:16,rel:16}},2);
 const effects=nodes.filter(n=>n.kind==='delay'||n.kind==='filter').map(n=>({n,delay:n.delayTime.value,freq:n.frequency.value}));

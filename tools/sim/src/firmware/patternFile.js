@@ -1,6 +1,7 @@
 import { DEVICE_BYTES, writeSettings } from "./deviceSettings.js";
 /** Encode / decode TŒRN pattern files (N.txt / autosaved.txt) for SD transfer. */
 
+export const BANK_COUNT = 8;
 const STEPS = 256;
 const ROWS = 16;
 const NOTE_BYTES = 4;
@@ -76,7 +77,7 @@ function decodeImage(bytes, tailSize, identitySize) {
   if (bytes.length !== end + identitySize || !MARKER.every((v,i) => bytes[marker+i] === v)
       || !PITCH_HEADER.every((v,i) => bytes[header+i] === v))
     throw new Error("Expected a current firmware pattern image");
-  if (identitySize && (![84,83,85,66,1].every((v,i) => bytes[end+i] === v) || bytes[end+5] >= 8))
+  if (identitySize && (![84,83,85,66,1].every((v,i) => bytes[end+i] === v) || bytes[end+5] >= BANK_COUNT))
     throw new Error("Invalid pattern bank identity");
   const smpTail = bytes.slice(marker+2, header);
   const bpm = new DataView(smpTail.buffer,smpTail.byteOffset).getFloat32(0,true);
