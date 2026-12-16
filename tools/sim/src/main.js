@@ -17,8 +17,17 @@ import { encodePatternRam, encodePatternFile, decodePatternRam, decodePatternFil
 import JSZip from "jszip";
 
 const W = 480;
-const H = 440;
-const MATRIX = { x: 12, y: 8, w: 456, h: 232 };
+const H = 460;
+const MATRIX = { x: 24, y: 12, w: 432, h: 216 };
+const FACE = {
+  panelHeight: 232,
+  deckTop: 258,
+  encoderY: 351,
+  encoderX: [72, 185, 296, 410],
+  padY: 245,
+  auxY: 286,
+  padX: [49, 431, 450, 132, 348],
+};
 const px = (x) => `${(x / W) * 100}%`;
 const py = (y) => `${(y / H) * 100}%`;
 
@@ -30,10 +39,9 @@ const voiceButtons = [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14].map((ch) => {
   return `<button type="button" class="voice" data-ch="${ch}" aria-label="Voice ${ch}" aria-pressed="false" style="--c:rgb(${r},${g},${b});top:${py(top)}"><span class="voice-active" aria-hidden="true">--&gt;</span>${ch}<span class="voice-mute" aria-hidden="true"></span></button>`;
 }).join("");
 
-const ENCODERS = [75, 185, 295, 405];
 const ENC_KEYS = [["Q / W", "TAB"], ["R / T", "⌥ / ⇧"], ["U / I", "SPACE"], ["← / → / Ü", "ENTER"]];
-const encoders = ENCODERS.map((e, i) => `
-  <div class="encoder" style="left:${px(e)};top:${py(352)}">
+const encoders = FACE.encoderX.map((e, i) => `
+  <div class="encoder" style="left:${px(e)};top:${py(FACE.encoderY)}">
     <div class="ring">
       <div class="cap"></div>
       <span class="enc-keys"><span>${ENC_KEYS[i][0]}</span><span class="enc-break"></span><span>Press ${ENC_KEYS[i][1]}</span></span>
@@ -130,12 +138,14 @@ app.innerHTML = `
       </aside>
       <div class="chassis">
         <p class="soon" hidden>coming soon</p>
-        <div class="panel" style="height:${py(262)}" aria-hidden="true">
+        <div class="panel" style="height:${py(FACE.panelHeight)}" aria-hidden="true">
           <div class="joints joints--l"></div>
           <div class="joints joints--r"></div>
         </div>
-        <div class="box" style="top:${py(248)}" aria-hidden="true">
+        <div class="box" style="top:${py(FACE.deckTop)}" aria-hidden="true">
           <div class="ledge"></div>
+          <div class="face-vent"></div>
+          <div class="face-mic"></div>
           <div class="joints joints--l"></div>
           <div class="joints joints--r"></div>
           <div class="joints joints--b"></div>
@@ -146,12 +156,12 @@ app.innerHTML = `
         <div class="matrix-bed" style="left:${px(MATRIX.x)};top:${py(MATRIX.y)};width:${px(MATRIX.w)};height:${py(MATRIX.h)}">
           <canvas id="matrix" tabindex="0" role="application" aria-label="TŒRN grid. Focus here for device keys. Arrow keys move, Enter paints, Space plays."></canvas>
         </div>
-        <button type="button" class="pad" data-touch="1" style="left:${px(60)};top:${py(266)}" aria-label="Touch 1, key E, Single mode and Exit" title="Touch 1 (E)"><span>E</span><span class="io-label pad-hint pad-hint--r">Singlemode + Exit</span></button>
-        <button type="button" class="pad" data-touch="2" style="left:${px(420)};top:${py(266)}" aria-label="Touch 2, key P, Menu" title="Touch 2 (P)"><span>P</span><span class="io-label pad-hint pad-hint--l">Menu</span></button>
-        <button type="button" class="pad pad--aux" data-touch="4" style="left:${px(130)};top:${py(302.6)}" aria-label="Touch 4, key X, audition current voice"><span>X</span><span class="io-label pad-hint pad-hint--r">Audition</span></button>
-        <button type="button" class="pad pad--aux" data-touch="5" style="left:${px(350)};top:${py(302.6)}" aria-label="Touch 5, key M, FN modifier"><span>M</span><span class="io-label pad-hint pad-hint--r">FN</span></button>
+        <button type="button" class="pad" data-touch="1" style="left:${px(FACE.padX[0])};top:${py(FACE.padY)}" aria-label="Touch 1, key E, Single mode and Exit" title="Touch 1 (E)"><span>E</span><span class="pad-mark" aria-hidden="true">◉</span><span class="io-label pad-hint pad-hint--r">Singlemode + Exit</span></button>
+        <button type="button" class="pad" data-touch="2" style="left:${px(FACE.padX[1])};top:${py(FACE.padY)}" aria-label="Touch 2, key P, Menu" title="Touch 2 (P)"><span>P</span><span class="pad-mark" aria-hidden="true">≡</span><span class="io-label pad-hint pad-hint--l">Menu</span></button>
+        <button type="button" class="pad pad--aux" data-touch="4" style="left:${px(FACE.padX[3])};top:${py(FACE.auxY)}" aria-label="Touch 4, key X, audition current voice"><span>X</span><span class="pad-mark" aria-hidden="true">♥</span><span class="io-label pad-hint pad-hint--r">Audition</span></button>
+        <button type="button" class="pad pad--aux" data-touch="5" style="left:${px(FACE.padX[4])};top:${py(FACE.auxY)}" aria-label="Touch 5, key M, FN modifier"><span>M</span><span class="pad-mark" aria-hidden="true">fn</span><span class="io-label pad-hint pad-hint--r">FN</span></button>
         ${encoders}
-        <button type="button" class="pad pad--front" data-touch="3" style="left:${px(420)}" aria-label="Touch 3, key ., hold to record into voice" title="Touch 3 (., hold to record)"><span>.</span><span class="io-label">Hold to record</span></button>
+        <button type="button" class="pad pad--front" data-touch="3" style="left:${px(FACE.padX[2])}" aria-label="Touch 3, key ., hold to record into voice" title="Touch 3 (., hold to record)"><span>.</span><span class="io-label">Hold to record</span></button>
         ${io("l", "jack", 310, "6.35mm stereo TRS line-out")}
         ${io("l", "usb", 362, "USB-C port")}
         ${io("l", "jack", 414, "6.35mm headphone-out")}
@@ -176,15 +186,24 @@ app.innerHTML = `
   <aside class="jump" id="jump" aria-label="Simulator controls">
     <div id="jump-home">
       <section class="jump-group" aria-labelledby="patterns-heading">
-        <h2 id="patterns-heading">Patterns</h2>
-        <button type="button" data-jump="empty">New empty pattern</button>
-        <button type="button" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
+        <h2 id="patterns-heading">Patterns + kits</h2>
+        <button type="button" class="jump-primary" data-jump="empty"><span aria-hidden="true">+</span> New empty pattern</button>
+        <button type="button" class="jump-action jump-disclosure" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
         <div class="jump-sub" id="load-track-sub" hidden>
           <button type="button" data-track="1">Techno</button>
           <button type="button" data-track="2">Hip-hop</button>
           <button type="button" data-track="3">Drum &amp; Bass</button>
           <button type="button" data-track="4">House</button>
           <button type="button" data-track="5">Ambient</button>
+        </div>
+        <div class="kit-picker">
+          <div class="kit-picker-label">
+            <span id="kit-picker-label">Sample kit</span>
+            <span id="kit-picker-status" role="status"></span>
+          </div>
+          <div class="kit-options" role="group" aria-labelledby="kit-picker-label">
+            ${[0,1,2,3].map(kit => `<button type="button" data-kit="${kit}" aria-label="Kit ${kit}${kit===3?" · MIDI":""}" aria-pressed="false">${kit}${kit===3?" · MIDI":""}</button>`).join("")}
+          </div>
         </div>
       </section>
       <section class="jump-group" aria-labelledby="instrument-heading">
@@ -196,7 +215,6 @@ app.innerHTML = `
           <button type="button" data-jump="wav">Sample browser</button>
           <button type="button" data-jump="bpm">BPM</button>
           <button type="button" data-jump="agen">Agent</button>
-          <button type="button" data-jump="looper">Looper</button>
           <button type="button" data-jump="settings-menu">Device menu</button>
         </div>
         <label class="jump-field midi-output-field">USB MIDI output
@@ -205,13 +223,13 @@ app.innerHTML = `
       </section>
       <section class="jump-group" aria-labelledby="transfer-heading">
         <h2 id="transfer-heading">Import &amp; transfer</h2>
-        <button type="button" id="import-midi">Import / find MIDI</button>
-        <button type="button" id="import-seq1">Import Sequencer One</button>
-        <button type="button" id="transfer-open">Transfer patterns</button>
+        <button type="button" class="jump-action" id="import-midi">Import / find MIDI</button>
+        <button type="button" class="jump-action" id="import-seq1">Import Sequencer One</button>
+        <button type="button" class="jump-action" id="transfer-open">Transfer patterns</button>
         <div class="device-transfer" aria-label="Current pattern transfer">
           <p class="jump-panel-meta muted">Current pattern · notes and tempo</p>
-          <button type="button" class="device-transfer-send" id="sd-push">Send to device →</button>
-          <button type="button" class="device-transfer-get" id="sd-pull-slot">← Get from device</button>
+          <button type="button" class="device-transfer-send" id="sd-push"><span aria-hidden="true">↑</span>Send to device</button>
+          <button type="button" class="device-transfer-get" id="sd-pull-slot"><span aria-hidden="true">↓</span>Get from device</button>
         </div>
       </section>
       <section class="jump-group" id="assist-section" aria-labelledby="assist-heading">
@@ -927,6 +945,19 @@ document.querySelectorAll(".mobile-shortcuts [data-shortcut]").forEach((btn) => 
   });
 });
 const loadTrack = document.querySelector("#load-track");
+const kitButtons = [...document.querySelectorAll("[data-kit]")];
+const kitStatus = document.querySelector("#kit-picker-status");
+let kitRequest = 0;
+kitButtons.forEach(button => button.addEventListener("click", async () => {
+  const request = ++kitRequest;
+  kitStatus.textContent = "Loading…";
+  try {
+    await device.selectKit(Number(button.dataset.kit));
+    if (request === kitRequest) kitStatus.textContent = "";
+  } catch {
+    if (request === kitRequest) kitStatus.textContent = "Could not load kit";
+  }
+}));
 const loadTrackSub = document.querySelector("#load-track-sub");
 const jumpHome = document.querySelector("#jump-home");
 const importMidiBtn = document.querySelector("#import-midi");
@@ -1103,20 +1134,15 @@ function renderMidiAssign() {
 }
 
 function viewGeom(wide) {
-  const boxTop = wide ? 248 : 466;
-  const shift = boxTop - 248;
+  const extra = wide ? 0 : MATRIX.w - MATRIX.h;
   return {
-    chassisH: wide ? 440 : 658,
-    boxTop,
-    panelH: wide ? 262 : 480,
-    encY: 352 + (wide ? 0 : shift),
-    padY: 266 + (wide ? 0 : shift),
-    matrixBox: wide ? { x: 12, y: 8, w: 456, h: 232 } : { x: 12, y: 12, w: 456, h: 456 },
-    encX: [75, 185, 295, 405],
-    t1x: 60,
-    t2x: 420,
-    t3x: 420,
-    t3y: null,
+    chassisH: H + extra,
+    boxTop: FACE.deckTop + extra,
+    panelH: FACE.panelHeight + extra,
+    encY: FACE.encoderY + extra,
+    padY: FACE.padY + extra,
+    auxY: FACE.auxY + extra,
+    matrixBox: wide ? MATRIX : { ...MATRIX, h: MATRIX.w },
   };
 }
 
@@ -2039,6 +2065,11 @@ function markVoice() {
     btn.classList.toggle("muted", device.muted(n));
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  const selectedKit = device.loadedKit();
+  for (const button of kitButtons) {
+    const pressed = String(Number(button.dataset.kit) === selectedKit);
+    if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+  }
   const mode = device.mode();
   const singleBtn = document.querySelector('.mobile-shortcuts [data-shortcut="single"]');
   if (singleBtn) singleBtn.textContent = mode === "single" ? "Back" : "Single";
@@ -2251,9 +2282,9 @@ function markVoice() {
     shortcuts.style.height = "";
     chassis.parentElement.style.paddingLeft = "";
     const g = viewGeom(wide);
-    const { chassisH, boxTop, panelH, encY, padY, matrixBox, encX, t1x, t2x, t3x } = g;
+    const { chassisH, boxTop, panelH, encY, padY, auxY, matrixBox } = g;
     chassis.closest(".chassis-wrap").style.maxWidth = `${Math.max(1, (window.innerHeight - 112) * 480 / chassisH + 24)}px`;
-    const shift = boxTop - 248;
+    const shift = boxTop - FACE.deckTop;
     const pyNow = (y) => `${(y / chassisH) * 100}%`;
     chassis.style.aspectRatio = `480 / ${chassisH}`;
     chassis.style.width = "";
@@ -2266,18 +2297,17 @@ function markVoice() {
     bed.style.height = pyNow(matrixBox.h);
     document.querySelectorAll(".encoder").forEach((el, i) => {
       el.style.top = pyNow(encY);
-      el.style.left = px(encX[i]);
+      el.style.left = px(FACE.encoderX[i]);
     });
     t1.style.top = pyNow(padY);
     t2.style.top = pyNow(padY);
-    t1.style.left = px(t1x);
-    t2.style.left = px(t2x);
-    t3.style.left = px(t3x);
+    t1.style.left = px(FACE.padX[0]);
+    t2.style.left = px(FACE.padX[1]);
+    t3.style.left = px(FACE.padX[2]);
     t3.style.top = "";
-    t4.style.left = px((encX[0] + encX[1]) / 2);
-    t5.style.left = px((encX[2] + encX[3]) / 2);
-    const encoderRimTop = encY - 480 * 0.06417;
-    t4.style.top = t5.style.top = pyNow((boxTop + encoderRimTop) / 2 + 480 * 0.025 * 1.5);
+    t4.style.left = px(FACE.padX[3]);
+    t5.style.left = px(FACE.padX[4]);
+    t4.style.top = t5.style.top = pyNow(auxY);
     document.querySelectorAll(".io--l, .io--r").forEach((el) => {
       const base = Number(el.dataset.y);
       el.style.top = pyNow(base + shift);

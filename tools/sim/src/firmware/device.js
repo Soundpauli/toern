@@ -1171,7 +1171,7 @@ export function createDevice(matrix, statusEl, rings) {
     if (Number.isFinite(data.muteMask)) s.muteMask = data.muteMask & 0xffff;
     if (Number.isFinite(data.ledBrightness)) s.ledBrightness = clamp(data.ledBrightness, 3, 255);
     if (!data.deviceChosen) subPick.look[7] = 3;
-    s.packSlot = Number.isFinite(data.packSlot) && data.packSlot >= 1 && data.packSlot <= 99 ? data.packSlot : 1;
+    s.packSlot = Number.isFinite(data.packSlot) && data.packSlot >= 0 && data.packSlot <= 99 ? data.packSlot : 1;
     // Sync SIDE pick from saved voice
     {
       let sideIdx = 0;
@@ -1213,18 +1213,38 @@ export function createDevice(matrix, statusEl, rings) {
       s.settingsStatus = "DONE";
     } catch { s.settingsStatus = "ERR"; }
   }
+  let kitLoadRequest = 0;
+  function setLoadedKit(slot) {
+    s.packSlot = s.loadedPackSlot = slot;
+    s.wavName = `PACK ${slot}`;
+    for (let ch = 1; ch <= 8; ch++) {
+      s.loadedSampleUrl[ch] = null;
+      s.sampleUrl[ch] = null;
+    }
+  }
+
   function loadPack(slot) {
+    kitLoadRequest++;
     s.packSlot = slot;
     const urls = packWavs(slot);
-    if (!urls.some(Boolean)) return;
-    s.loadedPackSlot=slot;
-    urls.forEach((url, i) => {
-      if (url) engine.loadUrl(i + 1, url);
-      // Kit pack replaces the voice — drop samples/-browser loaded marks.
-      s.loadedSampleUrl[i + 1] = null;
-      s.sampleUrl[i + 1] = null;
+    if (!urls.some(Boolean)) return false;
+    setLoadedKit(slot);
+    urls.forEach((url, i) => { if (url) engine.loadUrl(i + 1, url); });
+    return true;
+  }
+  async function selectKit(slot) {
+    const urls = packWavs(slot);
+    if (!urls.every(Boolean)) throw new Error("Missing kit samples");
+    const request = ++kitLoadRequest;
+    const buffers = await Promise.all(urls.map(url => engine.decodeUrl(url)));
+    if (request !== kitLoadRequest) return;
+    buffers.forEach((buffer, i) => {
+      engine.stopChannel(i + 1);
+      engine.loadBuffer(i + 1, buffer);
     });
-    s.wavName = `PACK ${slot}`;
+    setLoadedKit(slot);
+    saveEeprom();
+    queueAutosave();
   }
   function currentSnapshot(data) {
     return data?.version === 4 && Array.isArray(data.notes) && data.notes.length === STEPS * ROWS;
@@ -2191,19 +2211,10 @@ export function createDevice(matrix, statusEl, rings) {
       return;
     }
     if (s.mode === "kit" && enc === 0) {
-      s.loadedPackSlot=s.packSlot;
-      const urls = packWavs(s.packSlot);
-      if (urls.some(Boolean)) {
-        urls.forEach((url, i) => {
-          if (url) engine.loadUrl(i + 1, url);
-          s.loadedSampleUrl[i + 1] = null;
-          s.sampleUrl[i + 1] = null;
-        });
-        s.wavName = `PACK ${s.packSlot}`;
-      } else {
+      if (!loadPack(s.packSlot)) {
         const stored = loadStore("toern-v310-packs")[String(s.packSlot)];
-        applyPack(stored && stored.wavs ? stored : DUMMY_PACKS[s.packSlot]);
-        for (let i = 1; i <= 8; i++) { s.loadedSampleUrl[i] = null; s.sampleUrl[i] = null; }
+        applyPack(stored?.wavs ? stored : DUMMY_PACKS[s.packSlot]);
+        setLoadedKit(s.packSlot);
       }
       finishLoad();
       saveEeprom();
@@ -3500,6 +3511,8 @@ export function createDevice(matrix, statusEl, rings) {
     subIndex() { return s.subIndex; },
     soon() { return isSoon(s.mode, s.subIndex); },
     bpm() { return s.bpm; },
+    selectKit,
+    loadedKit() { return s.loadedPackSlot; },
     exportPatternCells() {
       const grid = agen.original() || note;
       return cellsFromNoteGrid((x,y) => grid[x][y]);
