@@ -5,7 +5,17 @@ import { saveApp, savedApps } from './custom-apps.js';
 const byId = id => document.getElementById(id);
 const form = byId('appForm');
 const idea = byId('appIdea');
+const draftButton = byId('planApp');
 const generate = byId('generateApp');
+const access = byId('appAccess');
+const passwordField = byId('appPassword');
+const planForm = byId('appPlanForm');
+const plan = byId('appPlan');
+const savedPicker = byId('savedAppList');
+let password = '';
+let nextStage;
+let reviewedIdea;
+let projectSaved = false;
 const status = byId('appStatus');
 const workspace = byId('appWorkspace');
 const selector = byId('appFiles');
@@ -30,12 +40,22 @@ function openFile() {
   editor.setAttribute('aria-label', 'Edit ' + file.name);
 }
 
-function showProject(result) {
+function showProject(result, saved = false) {
+  projectSaved = saved;
   project = result;
   selector.replaceChildren(...project.files.map(file => new Option(file.name, file.name)));
   selector.value = 'toern_app_' + project.slug + '.ino';
   openFile();
   byId('appFolder').textContent = 'platformio/apps/' + project.slug + '/';
+  byId('appSummary').textContent = project.summary || '';
+  byId('appFileSummary').replaceChildren(...project.files.map(file => {
+    const row = document.createElement('li');
+    const name = document.createElement('code');
+    name.textContent = file.name;
+    row.append(name);
+    if (project.filePurposes?.[file.name]) row.append(' — ' + project.filePurposes[file.name]);
+    return row;
+  }));
   workspace.hidden = false;
 }
 
@@ -49,7 +69,7 @@ function updateSavedList() {
 byId('savedAppList').addEventListener('change', event => {
   const saved = savedApps().find(p => p.slug === event.target.value);
   if (saved) {
-    showProject(saved);
+    showProject(saved, true);
     status.textContent = 'Opened saved app. Edits are saved in this browser.';
   }
 });
@@ -58,6 +78,7 @@ updateSavedList();
 function storeEdits() {
   try {
     saveApp(project);
+    projectSaved = true;
     return true;
   } catch {
     status.textContent = 'Browser storage is unavailable or full. Download your ZIP to use it in Customize firmware.';
@@ -67,45 +88,90 @@ function storeEdits() {
 selector.addEventListener('change', openFile);
 editor.addEventListener('input', () => {
   project.files[selector.selectedIndex].content = editor.value;
-  storeEdits();
+  if (projectSaved) storeEdits();
+});
+byId('saveGeneratedApp').addEventListener('click', () => {
+  if (savedApps().some(saved => saved.slug === project.slug) && !projectSaved &&
+      !window.confirm('Replace the saved app with this version?')) return;
+  if (storeEdits()) {
+    updateSavedList();
+    status.textContent = 'App saved. Select it in Beta → Customize firmware → Apps.';
+  }
 });
 
-form.addEventListener('submit', async event => {
+idea.addEventListener('input', () => {
+  if (idea.value.trim() !== reviewedIdea) planForm.hidden = true;
+});
+
+function requestAccess(stage) {
+  nextStage = stage;
+  passwordField.value = '';
+  access.showModal();
+}
+byId('cancelAppAccess').addEventListener('click', () => access.close());
+byId('appAccessForm').addEventListener('submit', event => {
   event.preventDefault();
-  if (generate.disabled) return;
-  if (!idea.value.trim()) {
-    status.textContent = 'Describe your app first.';
-    idea.focus();
-    return;
-  }
-  if (project && !window.confirm('Replace the open app and its edits with a new generation?')) return;
-  generate.disabled = true;
-  idea.readOnly = true;
-  editor.readOnly = true;
-  status.textContent = 'Generating your app files…';
+  password = passwordField.value;
+  passwordField.value = '';
+  access.close();
+  void runStage(nextStage);
+});
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!idea.value.trim()) { idea.focus(); return; }
+  requestAccess('plan');
+});
+planForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!plan.value.trim() || idea.value.trim() !== reviewedIdea) return;
+  if (project && !projectSaved && !window.confirm('Replace the open draft?')) return;
+  if (password) void runStage('generate');
+  else requestAccess('generate');
+});
+
+async function runStage(stage) {
+  const planning = stage === 'plan';
+  const description = idea.value.trim();
+  const body = planning ? { stage, idea: description } :
+    { stage, idea: reviewedIdea, plan: plan.value.trim() };
+  draftButton.disabled = generate.disabled = savedPicker.disabled = true;
+  idea.readOnly = plan.readOnly = editor.readOnly = true;
+  status.textContent = planning ? 'Drafting your plan…' : 'Generating your app files…';
+  let focusTarget;
   try {
     const response = await fetch('/api/firmware/your-app', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Toern-Beta-Password': byId('appPassword').value },
-      body: JSON.stringify({ idea: idea.value.trim() }),
+      headers: { 'Content-Type': 'application/json', 'X-Toern-Beta-Password': password },
+      body: JSON.stringify(body),
     });
+    if (response.status === 403) password = '';
     if (!response.headers.get('content-type')?.includes('application/json')) {
       throw new Error('The app generator is unavailable. Try again later.');
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'App generation failed.');
-    showProject(result);
-    if (storeEdits()) status.textContent = 'Saved in this browser. Select this app in Beta → Customize firmware → Apps, or download its ZIP.';
-    updateSavedList();
-    selector.focus();
+    if (planning) {
+      reviewedIdea = description;
+      plan.value = result.plan;
+      planForm.hidden = false;
+      status.textContent = 'Plan ready for review.';
+      focusTarget = plan;
+    } else {
+      password = '';
+      showProject(result);
+      updateSavedList();
+      status.textContent = 'Draft ready. Review the summary and edit any file before saving or downloading.';
+      focusTarget = selector;
+    }
   } catch (error) {
     status.textContent = error.message;
   } finally {
-    generate.disabled = false;
-    idea.readOnly = false;
-    editor.readOnly = false;
+    draftButton.disabled = generate.disabled = savedPicker.disabled = false;
+    idea.readOnly = plan.readOnly = editor.readOnly = false;
+    focusTarget?.focus();
   }
-});
+}
 
 function download(name, blob) {
   const url = URL.createObjectURL(blob);

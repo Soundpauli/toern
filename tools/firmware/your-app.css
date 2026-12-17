@@ -14,3 +14,10 @@
 #savedAppPicker[hidden] { display: none; }
 #savedAppPicker { margin: 1rem 0; }
 #savedAppList { margin-left: .5rem; padding: .5rem; max-width: 100%; }
+#your-app .tool-card + .tool-card { margin-top: 1rem; }
+#appAccess { width: min(27rem, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid var(--grid-line); border-radius: 10px; }
+#appAccess h2 { margin-top: 0; }
+#appSummary { white-space: pre-wrap; }
+#appSummary:empty { display: none; }
+#appFileSummary { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+#planApp { background: #b42c24; color: white; }

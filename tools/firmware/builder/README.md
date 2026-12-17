@@ -114,8 +114,12 @@ verify a failed link never publishes a previous combination's stale HEX.
 
 ## Your app generator
 
-The same service handles `POST /api/firmware/your-app` with a JSON `idea`
-string. Set `TOERN_APP_AI_KEY` and a long random `TOERN_BETA_PASSWORD` in a mode-0600, root-owned `/etc/toern-firmware.env`. Generation requires the password in the `X-Toern-Beta-Password` header. Restart the service to rotate either secret.
+The same service handles `POST /api/firmware/your-app`. Send an `idea` with
+`stage: "plan"` for an editable plan, then send the reviewed `plan` and the
+original `idea` with `stage: "generate"` for the source draft and summaries.
+Both stages require the password in the `X-Toern-Beta-Password` header.
+Configure `TOERN_APP_AI_KEY` and `TOERN_BETA_PASSWORD` in a mode-0600,
+root-owned `/etc/toern-firmware.env`. Restart the service to rotate either secret.
 Optionally set `TOERN_APP_AI_BASE_URL` (defaults to the OpenAI v1 endpoint)
 and `TOERN_APP_AI_MODEL` (defaults to `gpt-4.1`). The provider must support
 chat completions with JSON object output and a context window large enough
@@ -133,13 +137,13 @@ ProxyPass /api/firmware/your-app http://127.0.0.1:8876/api/firmware/your-app con
     LimitRequestBody 524288
 </Location>
 <Location /api/firmware/your-app>
-    LimitRequestBody 16384
+    LimitRequestBody 32768
 </Location>
 ```
 
 Generation returns editable source only. The ZIP extracts at the repository
-root. Generated files and editor changes are saved in local storage by app
-folder name. In Beta → Customize firmware → Apps, select saved apps or import
+root. Review the generated summary and files, then use **Save app** to store
+them locally by app folder name. Subsequent edits to a saved app auto-save. In Beta → Customize firmware → Apps, select saved apps or import
 a downloaded ZIP. Each build accepts up to eight custom apps within the 512 KiB
 request limit and the 16-entry device registry. Each selected custom folder
 gets a matching compiler flag (for example, `TOERN_APP_MATZE=1`). The custom

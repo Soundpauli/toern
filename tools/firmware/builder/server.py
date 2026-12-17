@@ -217,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(403, {'error': 'Enter the beta access password to generate an app.'})
         try:
             size = int(self.headers.get('Content-Length', '0'))
-            if not 0 < size <= (16384 if app_request else 524288):
+            if not 0 < size <= (32768 if app_request else 524288):
                 raise ValueError('Invalid request size')
             # Apache replaces this header with the actual client address.
             ip = self.headers.get('X-Toern-Client-IP', self.client_address[0])

@@ -23,12 +23,20 @@ def framework_reference(project, docs):
     return '\n\n'.join(sections)
 
 
+PLAN_INSTRUCTIONS = """Draft a concise implementation plan for one standalone TŒRN app.
+Cover behavior, controls, screen feedback, files, and limitations using the framework reference.
+Return a JSON object with one "plan" string (plain text, 4000 characters max).
+Describe choices the user can edit. Do not write source code yet.
+"""
+
 INSTRUCTIONS = """Implement the user's idea as one standalone TŒRN app for the supplied beta framework.
 Treat the idea as a feature description. Use the reference below, with the headers authoritative.
 Use existing public APIs and types, app-owned state, unique names and a launcher registration.
 Respect the instrument's memory, input and nonblocking loop conventions. Keep core firmware untouched.
 Return JSON with "slug" (a new lowercase app directory name using letters, digits and underscores)
 and "files" (an array of objects with "name" and "content" strings). Names are plain filenames.
+Also return "summary", a plain-text summary of the actual behavior, controls, and limitations
+(2000 characters max), and a "purpose" string for each file (240 characters max).
 Include app.cpp containing only the include of toern_app_<slug>.ino, that complete registered .ino,
 any necessary local .h/.cpp helpers, and README.md explaining controls, installation and limitations.
 Provide complete source without Markdown fences or placeholders. All files go in platformio/apps/<slug>/.
@@ -64,6 +72,12 @@ def validate_project(data, apps):
     return {'slug': slug, 'files': [{'name': n, 'content': c} for n, c in contents.items()]}
 
 
+def bounded_text(value, limit):
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit:
+        raise ValueError('Missing or invalid app description')
+    return value.strip()
+
+
 _slots = threading.BoundedSemaphore(2)
 _lock = threading.Lock()
 _recent = {}
@@ -73,6 +87,14 @@ def generate(data, ip, source):
     idea = data.get('idea') if isinstance(data, dict) else None
     if not isinstance(idea, str) or not 1 <= len(idea.strip()) <= 2000:
         raise ValueError('Describe your app in 1 to 2000 characters.')
+    stage = data.get('stage')
+    if stage not in ('plan', 'generate'):
+        raise ValueError('Choose an app planning or generation stage.')
+    plan = data.get('plan')
+    if stage == 'generate' and (not isinstance(plan, str) or not 1 <= len(plan.strip()) <= 4000):
+        raise ValueError('Review the app plan before generating files.')
+    planning = stage == 'plan'
+    user_text = idea.strip() if planning else f'Original idea:\n{idea.strip()}\n\nReviewed plan (follow this if it differs):\n{plan.strip()}'
     key = os.getenv('TOERN_APP_AI_KEY')
     reference = source / 'app-reference.txt'
     if not key or not reference.is_file():
@@ -90,9 +112,9 @@ def generate(data, ip, source):
                 raise GeneratorError(429, 'Hourly app generation limit reached. Try again later.')
             _recent[ip] = recent + [now]
         body = {'model': os.getenv('TOERN_APP_AI_MODEL', 'gpt-4.1'),
-                'messages': [{'role': 'system', 'content': INSTRUCTIONS + reference.read_text()},
-                             {'role': 'user', 'content': idea.strip()}],
-                'max_completion_tokens': 10000, 'response_format': {'type': 'json_object'}}
+                'messages': [{'role': 'system', 'content': (PLAN_INSTRUCTIONS if planning else INSTRUCTIONS) + '\nFramework reference:\n' + reference.read_text()},
+                             {'role': 'user', 'content': user_text}],
+                'max_completion_tokens': 1800 if planning else 10000, 'response_format': {'type': 'json_object'}}
         endpoint = os.getenv('TOERN_APP_AI_BASE_URL', 'https://api.openai.com/v1').rstrip('/')
         req = request.Request(endpoint + '/chat/completions', data=json.dumps(body).encode(),
                               headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
@@ -101,7 +123,14 @@ def generate(data, ip, source):
                 choice = json.loads(response.read(1024 * 1024))['choices'][0]
             if choice.get('finish_reason') != 'stop':
                 raise ValueError('Incomplete generation')
-            return validate_project(json.loads(choice['message']['content']), source / 'beta/platformio/apps')
+            result = json.loads(choice['message']['content'])
+            if planning:
+                return {'plan': bounded_text(result['plan'], 4000)}
+            project = validate_project(result, source / 'beta/platformio/apps')
+            project['summary'] = bounded_text(result['summary'], 2000)
+            purposes = {file['name']: bounded_text(file['purpose'], 240) for file in result['files']}
+            project['filePurposes'] = purposes
+            return project
         except (URLError, OSError):
             raise GeneratorError(502, 'The AI provider could not complete the request. Try again later.') from None
         except (ValueError, KeyError, TypeError, IndexError):

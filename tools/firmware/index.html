@@ -95,14 +95,31 @@
         <section id="your-app" hidden aria-labelledby="your-app-title">
           <header class="tool-header">
             <h1 id="your-app-title">Your app</h1>
-            <p>Describe what you’d like to play or control on your TŒRN. Generate an app for the beta framework, edit its source files and download them together.</p>
+            <p>Describe what you’d like to play or control on your TŒRN. Review the plan, then generate, edit and download your app files.</p>
           </header>
           <form id="appForm" class="tool-card">
-            <label for="appPassword">Beta access password</label>
-            <input id="appPassword" type="password" autocomplete="current-password" required>
             <label for="appIdea">App idea</label>
             <textarea id="appIdea" required maxlength="2000" rows="4" placeholder="Use the five touch pads as a drum kit and encoder 2 to control velocity."></textarea>
-            <button type="submit" class="teensy-btn" id="generateApp">Generate app</button>
+            <button type="submit" class="teensy-btn" id="planApp">Draft plan</button>
+          </form>
+          <dialog id="appAccess" aria-labelledby="appAccessTitle">
+            <form id="appAccessForm">
+              <h2 id="appAccessTitle">Beta access</h2>
+              <p>Enter the beta password to continue.</p>
+              <label for="appPassword">Beta access password</label>
+              <input id="appPassword" type="password" autocomplete="current-password" required autofocus>
+              <div class="teensy-buttons">
+                <button type="submit" class="teensy-btn">Continue</button>
+                <button type="button" class="teensy-btn" id="cancelAppAccess">Cancel</button>
+              </div>
+            </form>
+          </dialog>
+          <form id="appPlanForm" class="tool-card" hidden>
+            <h2>Review your plan</h2>
+            <p>Edit the behavior, controls, or scope before generating files.</p>
+            <label for="appPlan">Implementation plan</label>
+            <textarea id="appPlan" required maxlength="4000" rows="9"></textarea>
+            <button type="submit" class="teensy-btn" id="generateApp">Generate files</button>
           </form>
           <p role="status" id="appStatus"></p>
           <label id="savedAppPicker" hidden>Open a saved app
@@ -110,10 +127,13 @@
           </label>
           <section id="appWorkspace" class="tool-card" hidden>
             <h2 id="appFolder"></h2>
+            <p id="appSummary"></p>
+            <ul id="appFileSummary" aria-label="Generated file summaries"></ul>
             <label for="appFiles">App files</label>
             <select id="appFiles"></select>
             <textarea id="appEditor" aria-label="File contents" spellcheck="false" autocapitalize="off" wrap="off"></textarea>
             <div class="teensy-buttons">
+              <button type="button" class="teensy-btn" id="saveGeneratedApp">Save app</button>
               <button type="button" class="teensy-btn" id="downloadApp">Download app (.zip)</button>
               <button type="button" class="teensy-btn" id="downloadFile">Download file</button>
             </div>
