@@ -199,8 +199,8 @@ app.innerHTML = `
           <button type="button" id="studio-download">↓ S1–S5 for SD card</button>
         </div>
       </section>
-      <section class="jump-group" aria-labelledby="instrument-heading">
-        <h2 id="instrument-heading">Instrument</h2>
+      <section class="jump-group" aria-labelledby="modes-heading">
+        <h2 id="modes-heading">Modes</h2>
         <div class="jump-modes">
           <button type="button" data-jump="draw">Draw</button>
           <button type="button" data-jump="single">Single mode</button>
