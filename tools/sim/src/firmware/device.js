@@ -121,14 +121,13 @@ export function createDevice(matrix, statusEl, rings) {
   const mute = Array(16).fill(false);
   const song = Array(64).fill(0);
   const subPick = { look: Array(13).fill(0), recs: Array(6).fill(0), midi: Array(10).fill(0), vol: Array(8).fill(0), etc: Array(12).fill(0) };
-  // Firmware EEPROM defaults: TRIG=SENS, CLR=OFF, FLOW=ON, CTRL=VOL, EYES=1MIN
+  // Simulator defaults follow firmware, with the idle eyes disabled.
   subPick.recs[3] = 2;
   subPick.recs[4] = 0;
   subPick.recs[5] = 1;
   subPick.look[0] = 1;
   subPick.look[6] = 1;
   subPick.look[7] = 3; // 2B: 32×16 with rotated panel (matches firmware DEFAULT_LED_MODE=4)
-  subPick.etc[ETC_EYES_INDEX] = 1;
   subPick.midi[3] = 1; // RCVE NOTE
   subPick.midi[4] = 1; // CLMP ON
 
@@ -153,7 +152,7 @@ export function createDevice(matrix, statusEl, rings) {
     ppqnWidthMs: 10, ppqnStopWithPlay: true, ppqnRateSel: 0, ppqnFocus: 0, ppqnPolarityPos: true,
     sideVoice: 0, sidePulseAt: 0, clkOutPulseAt: 0,
     midiChMode: 0, midiTransport: 0, midiSend: 0, midiReceive: true, midiClamp: true, midiWriteOverwrite: false,
-    eyesMode: 1, eyesIdleMs: EYES_IDLE_MS[1], lastActivityAt: 0,
+    eyesMode: 0, eyesIdleMs: EYES_IDLE_MS[0], lastActivityAt: 0,
     imageMode: false, imgBrushChannel: 1,
     flow: true, voiceMode: false, fireVoice: 0, fireLevel: 8, fireSize: 1, fireGravity: 0, fireColor: 8, fireFocus: 0, voiceLen: Array(16).fill(0), voiceMask: Array(16).fill(0), voicePages: 1,
     voiceLoop: Array(16).fill(1), voiceOffset: Array(16).fill(0), voiceEdit: Array(16).fill(0),
