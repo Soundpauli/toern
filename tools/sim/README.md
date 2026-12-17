@@ -31,6 +31,31 @@ subject to their respective rights; the catalog is not bundled or mirrored.
 
 Run `node _debug/tests/test_sim_bitmidi.mjs` from the repo root for the client checks.
 
+### Studio kits S1–S5
+
+Choose **Patterns + kits → Load demo pattern** to load an eight-bar score
+and its matching kit. The kit buttons change sounds while keeping the score.
+The **S1–S5 for SD card** download includes the patterns and WAVs.
+
+| Kit | KIT and DAT slot | Demo | BPM |
+| --- | --- | --- | --- |
+| S1 Voltage | 11 | House | 126 |
+| S2 Velvet | 12 | Hip-hop | 91 |
+| S3 Slipstream | 13 | Drum & Bass | 174 |
+| S4 Prism | 14 | Techno | 136 |
+| S5 Tide | 15 | Ambient | 76 |
+
+Back up the SD card and check that slots 11–15 are free in both directories.
+Merge the two folders into the card root. Load the pattern in DAT with
+sound settings enabled, then select the matching KIT with encoder 4 and
+press encoder 1. All kits use kick, snare/clap, closed hat, open hat,
+percussion, C2 bass, C4 keys and a C-rooted chord or pad in that order.
+The home row plays each sample at its original pitch.
+
+Run `python3 tools/sim/scripts/studio.py` with NumPy and SciPy to regenerate
+the sounds. Run `node _debug/tests/test_sim_studio.mjs` from the repository
+root to check the SD export, optionally passing a downloaded ZIP path.
+
 ### MIDI sample kit — KIT 3
 
 Open **KIT**, turn **encoder 4** to **3**, then press **encoder 1** to load.

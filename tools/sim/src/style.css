@@ -160,6 +160,15 @@ body {
   background: #edebe6;
   border-radius: 8px;
 }
+.studio-kits {
+  margin-top: 4px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#jump-home #studio-download {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
 #jump-home .kit-options button {
   text-align: center;
   padding: 5px 1px;

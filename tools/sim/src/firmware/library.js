@@ -43,8 +43,15 @@ export function patternUrl(slot) {
   return files.find((file) => file.rel === name)?.url || null;
 }
 
+export function kitRevision(slot) {
+  return slot >= 12 && slot <= 15 ? "?v=2" : "";
+}
+
 export function packWavs(slot) {
-  return Array.from({length:8}, (_,i) => files.find(file => file.rel === `kits/${slot}/${i+1}.wav`)?.url ?? null);
+  return Array.from({length:8}, (_,i) => {
+    const sample = files.find(file => file.rel === `kits/${slot}/${i+1}.wav`);
+    return sample ? sample.url + kitRevision(slot) : null;
+  });
 }
 
 export async function parsePattern(url) {

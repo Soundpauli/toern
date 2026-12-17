@@ -1,3 +1,4 @@
+import { studioCells, studioFilters } from "./studio.js";
 import { createAutogen, AGEN_CHANNELS } from "./autogen.js";
 import { canReplaceShadowed, shadowSlots } from "./paint.js";
 import { createSynthArp } from "./synthArp.js";
@@ -1232,7 +1233,7 @@ export function createDevice(matrix, statusEl, rings) {
     urls.forEach((url, i) => { if (url) engine.loadUrl(i + 1, url); });
     return true;
   }
-  async function selectKit(slot) {
+  async function selectKit(slot, demo = null) {
     const urls = packWavs(slot);
     if (!urls.every(Boolean)) throw new Error("Missing kit samples");
     const request = ++kitLoadRequest;
@@ -1243,6 +1244,22 @@ export function createDevice(matrix, statusEl, rings) {
       engine.loadBuffer(i + 1, buffer);
     });
     setLoadedKit(slot);
+    if (demo) {
+      resetBanks();
+      writeBank(studioCells(demo).map(n => n && [n.channel,n.velocity,n.probability,n.condition,n.midiPitch]));
+      s.bpm = demo.bpm;
+      const filters = studioFilters(demo);
+      for (let ch=1; ch<=8; ch++) {
+        Object.assign(filt[ch], filters[ch]);
+        chVol[ch] = 16;
+        seekOf[ch] = 0;
+        endOf[ch] = 100;
+        invOf[ch] = false;
+      }
+      finishTemplate();
+      applyMix();
+      return;
+    }
     saveEeprom();
     queueAutosave();
   }
@@ -1603,6 +1620,9 @@ export function createDevice(matrix, statusEl, rings) {
     generateGenre(note, type, pages, COLS, STEPS);
     const drift = type === 0 ? 0 : Math.floor(Math.random() * 9) - 4;
     s.bpm = clamp((GENRES[type]?.bpm || 100) + drift, 40, 240);
+    finishTemplate();
+  }
+  function finishTemplate() {
     // Fresh NEW/BLNK (and every genre template) must not inherit prior mutes.
     for (let i = 0; i < s.mute.length; i++) s.mute[i] = false;
     s.solo = false;
@@ -3559,10 +3579,6 @@ export function createDevice(matrix, statusEl, rings) {
       finishLoad();
     },
     cols() { return COLS; },
-    loadGenre(type) {
-      if (s.mode === "boot") return;
-      writeGenre(type);
-    },
     resetSoundDefaults() {
       midiArp.reset();
       engine.releaseAll();

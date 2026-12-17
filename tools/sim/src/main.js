@@ -1,3 +1,6 @@
+import { kitRevision } from "./firmware/library.js";
+import { STUDIO } from "./firmware/studio.js";
+import { studioPack } from "./studioPack.js";
 import { VERSION } from "./firmware/buildData.js";
 import { TOUCHY_COLORS } from "./firmware/screens.js";
 import { COL } from "./firmware/const.js";
@@ -180,11 +183,7 @@ app.innerHTML = `
         <button type="button" class="jump-primary" data-jump="empty"><span aria-hidden="true">+</span> New empty pattern</button>
         <button type="button" class="jump-action jump-disclosure" id="load-track" aria-expanded="false" aria-controls="load-track-sub">Load demo pattern</button>
         <div class="jump-sub" id="load-track-sub" hidden>
-          <button type="button" data-track="1">Techno</button>
-          <button type="button" data-track="2">Hip-hop</button>
-          <button type="button" data-track="3">Drum &amp; Bass</button>
-          <button type="button" data-track="4">House</button>
-          <button type="button" data-track="5">Ambient</button>
+          ${STUDIO.map((demo,i) => `<button type="button" data-track="${i+1}">S${i+1} · ${htmlText(demo.genre)}</button>`).join("")}
         </div>
         <div class="kit-picker">
           <div class="kit-picker-label">
@@ -194,6 +193,10 @@ app.innerHTML = `
           <div class="kit-options" role="group" aria-labelledby="kit-picker-label">
             ${[0,1,2,3].map(kit => `<button type="button" data-kit="${kit}" aria-label="Kit ${kit}${kit===3?" · MIDI":""}" aria-pressed="false">${kit}${kit===3?" · MIDI":""}</button>`).join("")}
           </div>
+          <div class="kit-options studio-kits" role="group" aria-label="Studio kits">
+            ${STUDIO.map(({slot,name},i) => `<button type="button" data-kit="${slot}" title="S${i+1} · ${name} · KIT ${slot}" aria-label="S${i+1} ${name}" aria-pressed="false">S${i+1}</button>`).join("")}
+          </div>
+          <button type="button" id="studio-download">↓ S1–S5 for SD card</button>
         </div>
       </section>
       <section class="jump-group" aria-labelledby="instrument-heading">
@@ -938,16 +941,35 @@ const loadTrack = document.querySelector("#load-track");
 const kitButtons = [...document.querySelectorAll("[data-kit]")];
 const kitStatus = document.querySelector("#kit-picker-status");
 let kitRequest = 0;
-kitButtons.forEach(button => button.addEventListener("click", async () => {
+async function chooseKit(slot, demo) {
   const request = ++kitRequest;
   kitStatus.textContent = "Loading…";
   try {
-    await device.selectKit(Number(button.dataset.kit));
+    await device.selectKit(slot, demo);
     if (request === kitRequest) kitStatus.textContent = "";
   } catch {
     if (request === kitRequest) kitStatus.textContent = "Could not load kit";
   }
-}));
+}
+kitButtons.forEach(button => button.addEventListener("click", () => chooseKit(Number(button.dataset.kit))));
+const studioDownload = document.querySelector("#studio-download");
+studioDownload.addEventListener("click", async () => {
+  studioDownload.disabled = true;
+  studioDownload.textContent = "Preparing SD card ZIP…";
+  try {
+    const bytes = await studioPack(async path => {
+      const res = await fetch("/sd/" + path + kitRevision(Number(path.split("/")[1])));
+      if (!res.ok) throw new Error(path);
+      return res.arrayBuffer();
+    });
+    downloadBlob("TOERN-S1-S5.zip", new Blob([bytes], {type:"application/zip"}));
+    studioDownload.textContent = "↓ S1–S5 for SD card";
+  } catch {
+    studioDownload.textContent = "Download failed · retry";
+  } finally {
+    studioDownload.disabled = false;
+  }
+});
 const loadTrackSub = document.querySelector("#load-track-sub");
 const jumpHome = document.querySelector("#jump-home");
 const importMidiBtn = document.querySelector("#import-midi");
@@ -1359,7 +1381,8 @@ loadTrack.addEventListener("click", () => {
   loadTrack.setAttribute("aria-expanded", String(!loadTrackSub.hidden));
 });
 loadTrackSub.querySelectorAll("button").forEach((btn) => {
-  btn.addEventListener("click", () => device.loadGenre(Number(btn.dataset.track)));
+  const demo = STUDIO[Number(btn.dataset.track)-1];
+  btn.addEventListener("click", () => chooseKit(demo.slot, demo));
 });
 
 importMidiBtn.addEventListener("click", () => openImport());
