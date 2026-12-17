@@ -1,5 +1,11 @@
 * { box-sizing: border-box; }
-.teensy-container { max-width: 720px; }
+/* Match the standalone SD Tool content grid. */
+.tool-page .tool-content { width: min(100%, 1120px); }
+.tool-page .teensy-container { max-width: none; }
+.tool-page .tool-nav { padding-inline: max(1.25rem, calc((100% - 1120px) / 2)); }
+@media (max-width: 720px) {
+  .tool-page .tool-nav { padding-inline: 1rem; }
+}
 .tool-header { margin-bottom: 2rem; }
 .tool-header h1 { margin-top: 0; }
 .update-guide { overflow: hidden; background: var(--tool-surface); border: 1px solid var(--grid-line); border-radius: 12px; }

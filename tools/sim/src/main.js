@@ -89,8 +89,8 @@ app.innerHTML = `
   <div class="crosshair" aria-hidden="true"><span class="crosshair-x"></span><span class="crosshair-y"></span></div>
   <aside class="key-legend" aria-label="Keyboard shortcuts">
     <div class="key-brand">
-      <p class="key-brand-logo">TŒRN</p>
-      <p class="key-brand-sub">Simulator · ${VERSION}</p>
+      <p class="key-brand-logo">TŒRN<span>${VERSION}</span></p>
+      <p class="key-brand-sub">Simulator</p>
     </div>
     <p class="status" id="status" role="status"></p>
     <p class="jump-help" id="jump-help"></p>

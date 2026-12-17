@@ -27,7 +27,7 @@ body {
   min-height: 0;
   overflow: clip;
   display: grid;
-  grid-template-columns: minmax(180px, 18vw) minmax(0, 1fr) clamp(280px, 25vw, 360px);
+  grid-template-columns: 265px minmax(0, 1fr) clamp(280px, 25vw, 360px);
   grid-template-rows: minmax(0, 1fr);
   align-items: center;
 }
@@ -742,55 +742,86 @@ body {
   grid-column: 1;
   grid-row: 1;
   align-self: stretch;
-  justify-self: stretch;
-  width: 100%;
-  max-width: none;
-  height: 100%;
+  min-width: 0;
   min-height: 0;
-  margin: 0;
-  padding: 28px 16px;
-  color: #1d2027;
-  background: #ececee;
+  padding: 22px 19px 0;
+  background: #f4f4f2;
+  border-right: 1px solid rgba(0, 0, 0, .1);
+  color: #1a1a1c;
+  font: 13px/1.55 "Inter", sans-serif;
   z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-sizing: border-box;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 
+.key-legend > p { margin: 0; }
 .key-legend hr {
-  border: 0;
-  border-top: 1px solid #d0d0d4;
-  margin: 8px 0 0;
   width: 100%;
-  flex: 0 0 auto;
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid rgba(0, 0, 0, .1);
 }
 
 .key-brand {
-  margin: 0 0 8px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid #d0d0d4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .key-brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin: 0;
-  color: #000;
-  font-family: "Bebas Neue", "DIN Condensed", "Bahnschrift", sans-serif;
-  font-size: 42px;
-  font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: 0.02em;
+  color: #1a1a1c;
+  font: 400 39px/normal "Bebas Neue", sans-serif;
+  letter-spacing: -.7px;
+}
+
+.key-brand-logo span {
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 59, 48, .28);
+  border-radius: 4px;
+  background: rgba(255, 59, 48, .08);
+  color: #b42620;
+  font: 12px "JetBrains Mono", monospace;
+  letter-spacing: 0;
 }
 
 .key-brand-sub {
-  margin: 6px 0 0;
-  color: #3a3d44;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 0;
+  color: #5e5e66;
+  font: 13px "Space Grotesk", sans-serif;
+  letter-spacing: .01em;
+}
+
+.key-legend .jump-title {
+  margin: 0;
+  font: 400 11px "JetBrains Mono", monospace;
+  letter-spacing: 1px;
+  color: #5e5e66;
+}
+
+.key-legend .status {
+  border: 1px solid rgba(0, 0, 0, .1);
+  border-radius: 4px;
+  background: #fff;
+  color: #1a1a1c;
+  font: 11px/1.45 "JetBrains Mono", monospace;
+}
+
+.key-legend .jump-footer {
+  border-top: 1px solid rgba(0, 0, 0, .1);
+  padding: 12px 0 17px;
+}
+
+.key-legend .jump-footer > * {
+  padding-inline: 0;
+  font-family: "JetBrains Mono", monospace;
 }
 
 .key-brand-what {
@@ -1033,16 +1064,17 @@ html.rotate-gate-on body {
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font: 13px/1.4 "Space Grotesk", sans-serif;
+}
+
+.key-legend-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, .1);
 }
 
 .key-legend-list kbd {
-  color: #c62828;
-  font: inherit;
+  color: #b42620;
+  font: 12px "JetBrains Mono", monospace;
 }
 
 .key-legend-note {
@@ -1855,7 +1887,6 @@ html.assist-on #matrix.device-focused:focus {
 }
 
 .jump-panel-meta.muted,
-.key-legend,
 .sd-crumbs,
 .sd-kind,
 .sd-size,

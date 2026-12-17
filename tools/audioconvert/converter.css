@@ -1,0 +1,61 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.tool-page { line-height: 1.4; }
+.tool-page .tool-nav { padding-inline: max(1.25rem, calc((100% - 1120px) / 2)); }
+.tool-page .tool-shell { padding-block: 1.25rem 1.5rem; }
+.tool-page .tool-content { width: min(100%, 1120px); }
+.tool-page .tool-header { margin-bottom: .85rem; }
+.tool-page .tool-kicker { margin-bottom: .35rem; }
+.tool-page .tool-header h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: .5rem; }
+.tool-page .tool-header > p:last-child { font-size: .9rem; line-height: 1.4; }
+.tool-page .tool-card { padding: .85rem 1rem; margin-bottom: 1rem; }
+.tool-page .tool-card h2 { font-size: 1.05rem; margin-bottom: .6rem; }
+.tool-subline { font-size: .9rem; margin-bottom: .75rem; }
+
+.tool-form, .upload-option { display: grid; gap: .45rem; }
+.upload-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .75rem; align-items: end; }
+.field-label, .separator, .sd-tree-label, .progress-head {
+  color: var(--text-muted);
+  font: .72rem/1.4 var(--font-tech);
+}
+.separator { align-self: center; }
+.tool-form input[type="file"] { width: 100%; padding: .3rem; font: .75rem var(--font-tech); }
+.tool-form input[type="file"]::file-selector-button { margin-inline-end: .5rem; }
+.tool-page #submitBtn, .tool-page .sd-download-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: .35rem .6rem;
+  font-size: .72rem;
+  line-height: 1.2;
+}
+.tool-page .sd-download-btn { color: var(--text-p); }
+#submitBtn { cursor: pointer; }
+
+.sd-card-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 2fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.sd-info-block, .sd-tree { padding: .75rem 1rem; border-radius: 6px; }
+.tool-page .sd-tree-label { margin-bottom: .5rem; font-family: var(--font-tech); }
+.sd-tree-wrap { margin-top: 1rem; }
+.sd-tree { overflow-x: auto; font: .75rem/1.55 var(--font-tech); }
+.sd-tree-highlight { display: block; min-width: max-content; }
+.sd-info-list { margin-left: 1.25rem; color: var(--text-main); font: .85rem/1.55 var(--font-body); }
+.sd-info-list li + li { margin-top: .25rem; }
+.tool-note, .sd-tree-note { margin-top: .65rem; color: var(--text-muted); font-size: .8rem; }
+.status { margin-top: .65rem; font: .85rem var(--font-body); }
+.status:empty { display: none; }
+.status.is-error { color: #b32b23; }
+.progress-wrap { margin-top: .65rem; }
+.progress-head { display: flex; justify-content: space-between; margin-bottom: .3rem; }
+.progress-track { height: 8px; border: 1px solid var(--grid-line); border-radius: 999px; overflow: hidden; }
+.progress-fill { width: 0; height: 100%; transition: width .28s ease; }
+
+@media (max-width: 720px) {
+  .tool-page .tool-nav { padding-inline: 1rem; }
+  .upload-row, .sd-card-info { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+}
