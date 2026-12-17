@@ -421,8 +421,9 @@ device.onMidiPorts((ports, selected) => {
 });
 midiOutput.addEventListener("change", () => device.selectMidiOutput(midiOutput.value));
 
-window.addEventListener("keydown", (e) => device.keydown(e), true);
-window.addEventListener("keyup", (e) => device.keyup(e), true);
+const focusedPadKey = e => e.target?.matches?.(".pad") && (e.key === " " || e.key === "Enter");
+window.addEventListener("keydown", (e) => { if (!focusedPadKey(e)) device.keydown(e); }, true);
+window.addEventListener("keyup", (e) => { if (!focusedPadKey(e)) device.keyup(e); }, true);
 
 const canvas = document.querySelector("#matrix");
 const assistToggle = document.querySelector("#assist-toggle");
@@ -690,7 +691,7 @@ document.querySelectorAll(".pad").forEach((pad) => {
   pad.addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
-      pressPad();
+      if (!e.repeat) pressPad();
     }
   });
   pad.addEventListener("keyup", (e) => {

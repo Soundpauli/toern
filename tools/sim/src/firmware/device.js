@@ -251,7 +251,7 @@ export function createDevice(matrix, statusEl, rings) {
   let nextMidiClockAt = 0;
   let midiControlHandler = null;
   const hold = {};
-  const touch = { l: false, m: false, t4: false, first: 0, chord: false, fnCopy: false };
+  const touch = { t4: false, gridPad: 0, arm: false };
 
   function sendsMidiClock() { return s.clockInt && s.midiSend !== 1; }
   function usesUsbClock() { return !s.clockInt; }
@@ -2037,22 +2037,13 @@ export function createDevice(matrix, statusEl, rings) {
     } else if (enc === 3) { exitTouchyToMenu(); }
   }
   const touchyTouchDown = Array(5).fill(false);
-  const touchyTouchLatched = Array(5).fill(false);
-  const touchyReleasedAt = Array(5).fill(0);
   function releaseTouchyPad(pad) {
-    if (touchyTouchDown[pad]) touchyReleasedAt[pad] = performance.now();
     touchyTouchDown[pad] = false;
   }
   function touchyTouch(id, down) {
     if (id < 1 || id > 5) return;
-    // A pad release after returning from FILTER must clear its exit gesture.
-    touch.l = touch.m = touch.chord = touch.arm = false;
-    touch.first = 0;
-    const pad = id - 1, now = performance.now();
-    if (!touchyTouchDown[pad] && now - touchyReleasedAt[pad] >= 30) touchyTouchLatched[pad] = false;
-    if (!down && touchyTouchDown[pad]) touchyReleasedAt[pad] = now;
-    if (down && !touchyTouchLatched[pad]) {
-      touchyTouchLatched[pad] = true;
+    const pad = id - 1;
+    if (down && !touchyTouchDown[pad]) {
       s.touchyLastVoice = id;
       s.touchyTintActive = true;
       s.GLOB.currentChannel = id;
@@ -2547,33 +2538,13 @@ export function createDevice(matrix, statusEl, rings) {
       }
     }
   }
-  function onMeta(down) {
-    if (s.mode === "touchy") { touchyTouch(2, down); return; }
-    if (down && s.fnHeld && (s.mode === "draw" || s.mode === "single")) {
-      toggleCopy();
-      touch.fnCopy = true;
-      return;
-    }
-    if (!down && touch.fnCopy) { touch.fnCopy = false; return; }
-    touch.m = down;
-    if (down && s.mode === "filter") { cycleFilter(); return; }
-    if (down) {
-      if (!touch.first) touch.first = 2;
-      if (touch.l && touch.first === 2 && (s.mode === "draw" || s.mode === "single")) { enterFilter(); touch.chord = true; }
-      if (touch.l && touch.first === 1 && (s.mode === "draw" || s.mode === "single") && s.GLOB.currentChannel >= 1 && s.GLOB.currentChannel <= 8) {
-        refreshBrowse();
-        s.mode = "wav";
-        previewWav();
-        touch.chord = true;
-      }
-      return;
-    }
-    if (!touch.chord && touch.first === 2 && !touch.l) {
-      if (s.childLock && (s.mode === "draw" || s.mode === "single")) touch.arm = true;
-      else if (s.mode === "draw" || s.mode === "single") s.mode = "menu";
-      else if (s.mode !== "filter" && s.mode !== "velocity") backToGrid();
-    }
-    if (!touch.l) { touch.first = 0; touch.chord = false; }
+  function onMeta() {
+    if (s.mode === "filter") { cycleFilter(); return; }
+    if (s.mode === "draw" || s.mode === "single") {
+      if (s.fnHeld) toggleCopy();
+      else if (s.childLock) touch.arm = true;
+      else s.mode = "menu";
+    } else if (s.mode !== "velocity" && s.mode !== "boot") backToGrid();
   }
   function toggleSingle() {
     if (s.mode === "single") {
@@ -2607,19 +2578,28 @@ export function createDevice(matrix, statusEl, rings) {
     if (!SOUND_CH.has(ch) || s.mode === "rec") return;
     engine.ensure(); applyFilt(ch);
     engine.trigger(ch, 100, engine.now(), wavOpts(ch), row);
-    if (s.mode === "single" && s.playing) placeLiveGridNote(s.beat, baseRow(ch), ch, 100, 255);
+    if (s.mode === "single" && s.playing) {
+      pendingAudition = { ch, step: s.beat, at: performance.now() + 40 };
+    }
+  }
+  function commitAuditionNote() {
+    if (!pendingAudition) return;
+    const { ch, step } = pendingAudition;
+    pendingAudition = null;
+    placeLiveGridNote(step, baseRow(ch), ch, 100, 255);
   }
   function handleTouch(id, down) {
     if (id < 1 || id > 5) return;
     down = !!down;
     if (padDown[id] === down) return;
     padDown[id] = down;
+    if (!down && touch.gridPad === id) touch.gridPad = 0;
     if (looper.touch(id,down)) return;
     if (["agen","novation","remote","apps"].includes(s.mode)) {
       if (id===1 && down) s.mode = s.mode==="apps" ? "menu" : "apps";
       return;
     }
-    if(s.demoActive){if(id===1&&!down){s.demoActive=false;s.infoAt=0;}return;}
+    if(s.demoActive){if(id===1&&down){s.demoActive=false;s.infoAt=0;}return;}
     if (s.mode === "confirm") { if(id===5)s.fnHeld=down;if(id===2&&down)finishBrowserConfirmation(false);return; }
     if (s.mode !== "touchy" && !down) releaseTouchyPad(id - 1);
     if (s.mode === "touchy") { s.fnHeld = false; touchyTouch(id, down); return; }
@@ -2657,71 +2637,43 @@ export function createDevice(matrix, statusEl, rings) {
       if (id === 4 && down && !fillChordConsumed && s.mode !== "rec") {
         const ch = s.GLOB.currentChannel;
         const row = s.mode === "single" && !s.playing ? s.GLOB.y : baseRow(ch);
-        // Allow the second pointer/key to join before SINGLE writes a note.
-        if (s.playing) pendingAudition = { ch, row, at: performance.now() + 40 };
-        else playPadAudition(ch, row);
+        playPadAudition(ch, row);
       }
-      if (id === 4 && !down && pendingAudition) {
-        playPadAudition(pendingAudition.ch, pendingAudition.row); pendingAudition = null;
-      }
+      if (id === 4 && !down) commitAuditionNote();
       if (id === 5 && s.fnHeld) for (const h of Object.values(hold)) if (h && !h.fired) h.fn = true;
       return;
     }
-    if (id === 1) onTouchL(down);
-    else if (id === 2) onMeta(down);
-    else onTouch3(down);
-  }
-  function onTouchL(down) {
-    if (s.mode === "touchy") { touchyTouch(1, down); return; }
-    touch.l = down;
+    if (id === 3) { onTouch3(down); return; }
+    if (!down) return;
     noteActivity();
-    if (down) {
-      if (s.mode === "filter") {
-        s.GLOB.singleMode = false;
-        s.mode = s.touchyEnabled ? "touchy" : "draw";
-        touch.chord = true;
-        return;
-      }
-      if (!touch.first) touch.first = 1;
-      if (touch.m && touch.first === 2 && (s.mode === "draw" || s.mode === "single")) { enterFilter(); touch.chord = true; }
-      if (touch.m && touch.first === 1 && s.GLOB.currentChannel >= 1 && s.GLOB.currentChannel <= 8) {
+    // The first grid pad acts immediately. A second held pad selects the chord.
+    if (touch.gridPad && touch.gridPad !== id) {
+      touch.gridPad = 0;
+      if (id === 1) enterFilter();
+      else if (s.GLOB.currentChannel >= 1 && s.GLOB.currentChannel <= 8) {
         refreshBrowse();
         s.mode = "wav";
         previewWav();
-        touch.chord = true;
       }
       return;
     }
-    if (touch.arm && !touch.m && (s.mode === "draw" || s.mode === "single")) {
+    const grid = s.mode === "draw" || s.mode === "single";
+    if (grid && !s.fnHeld) touch.gridPad = id;
+    if (id === 2) { onMeta(); return; }
+    if (grid && touch.arm) {
       touch.arm = false;
       s.mode = "menu";
-      applyDrawSingleYEncoderLimits();
-    } else if (!touch.chord && touch.first === 1 && !touch.m && s.imageMode && (s.mode === "draw" || s.mode === "single")) {
-      // IMG: touch1 cycles brush voice 1–8
+    } else if (grid && s.imageMode) {
       s.imgBrushChannel = (s.imgBrushChannel % 8) + 1;
       s.GLOB.currentChannel = s.imgBrushChannel;
       saveEeprom();
-    } else if (!touch.chord && touch.first === 1 && !touch.m && s.mode === "draw" && s.GLOB.y === 1) {
-      togglePlay();
-    } else if (!touch.chord && touch.first === 1 && !touch.m && (s.mode === "draw" || s.mode === "single")) {
-      if (s.mode === "single") {
-        s.GLOB.currentChannel = channelOfRow(s.GLOB.y);
-        s.GLOB.singleMode = false;
-        s.mode = s.touchyEnabled ? "touchy" : "draw";
-      } else if (s.GLOB.y < 16) {
-        const ch = channelOfRow(s.GLOB.y);
-        if ((ch >= 1 && ch <= 8) || ch === 11 || ch === 13 || ch === 14) {
-          s.GLOB.currentChannel = ch;
-          s.GLOB.singleMode = true;
-          s.mode = "single";
-        }
-      }
-    }
-    if (!touch.chord && s.mode !== "draw" && s.mode !== "single" && s.mode !== "boot") {
+    } else if (s.mode === "draw" && s.GLOB.y === 1) togglePlay();
+    else if (grid) toggleSingle();
+    else if (s.mode !== "boot") {
+      if (s.mode === "filter") s.GLOB.singleMode = false;
       backToGrid();
       applyDrawSingleYEncoderLimits();
     }
-    if (!touch.m) { touch.first = 0; touch.chord = false; }
   }
   function midiArpClock(when = engine.now(), beat = s.beat) {
     return { now: performance.now(), playing: s.playing, bpm: s.bpm, beat, when };
@@ -3032,8 +2984,8 @@ export function createDevice(matrix, statusEl, rings) {
       if (s.mode === "velocity") { backToGrid(); announceState(); return; }
       if (s.mode === "draw" || s.mode === "single" || s.mode === "filter") hold[3] = { at: performance.now(), turned: false, had: !!note[s.GLOB.x][s.GLOB.y].channel };
       else shortPress(3);
-    } else if (isTouch1Key(e)) onTouchL(true);
-    else if (isTouch2Key(e)) onMeta(true);
+    } else if (isTouch1Key(e)) handleTouch(1, true);
+    else if (isTouch2Key(e)) handleTouch(2, true);
     if (s.GLOB.x !== beforeX || s.GLOB.y !== beforeY) announceState();
   }
   function keyup(e) {
@@ -3069,8 +3021,8 @@ export function createDevice(matrix, statusEl, rings) {
       if (h.fired) return;
       if (!h.turned) shortPress(3);
       announceState();
-    } else if (isTouch1Key(e)) onTouchL(false);
-    else if (isTouch2Key(e)) onMeta(false);
+    } else if (isTouch1Key(e)) handleTouch(1, false);
+    else if (isTouch2Key(e)) handleTouch(2, false);
   }
   function tick(now) {
     if (s.agen.active && (s.touchyEnabled || s.fastRecActive || s.mode === "rec")) stopAutogen();
@@ -3078,7 +3030,7 @@ export function createDevice(matrix, statusEl, rings) {
     syncMuteAudio();
     if (s.agen.active && now-agenVolumeAt >= 30) { agenVolumeAt=now; liveMix(); }
     if (s.playing && appliedBpm !== s.bpm) applyMix();
-    if (pendingAudition && now >= pendingAudition.at) { playPadAudition(pendingAudition.ch, pendingAudition.row); pendingAudition = null; }
+    if (pendingAudition && now >= pendingAudition.at) commitAuditionNote();
     if (!s.bootAt) s.bootAt = now;
     if (["apps","looper","touchy"].includes(s.mode)) {
       for (let i=0;i<4;i++) if (hold[i] && !hold[i].turned && !hold[i].fired && now - hold[i].at >= LONG_MS) {
