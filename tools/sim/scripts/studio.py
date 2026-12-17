@@ -139,9 +139,7 @@ def synths():
         mod = index*exp(-t/.142)*sin(p*ratio+.32*sin(4*p)*exp(-t/.034))
         x = sin(p+mod)+.31*sin(2.003*p+.81*mod)+.13*sin(6.99*p)*exp(-t/.091)
     x *= exp(-t/[.106,.36,.158,.16,.41][k])
-    # Printed dotted echo stays audible with dry default firmware settings.
-    delay = round(SR*45/[136,91,174,126,76][k])
-    x[delay:] += .19*x[:-delay].copy()
+    # A sampled repeat changes speed with pitch. Keep the keys dry of rhythmic echoes.
     save(7, space(x, .48, .135), .46, 118, .002)
 
     t = clock(1.83)
