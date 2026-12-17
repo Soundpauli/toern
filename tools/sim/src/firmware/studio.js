@@ -17,7 +17,7 @@ export function studioFilters(demo) {
   filters[7].r = 8;
   filters[8].r = 10;
   filters[8].rel = 12;
-  if (demo.score === voltage) filters[5].dlay = 24;
+  if (demo.score === voltage) filters[8].dlay = 26;
   if (demo.score === tide) {
     Object.assign(filters[7], {dlay:30, r:21, rel:20});
     Object.assign(filters[8], {r:27, rel:32});
@@ -48,15 +48,18 @@ export function studioCells(demo) {
 }
 
 function voltage(b, drums, lane) {
-  const turn = b%4 === 3, cut = b === 6;
-  drums(cut ? "X...........X..." : turn ? "X...X...X.....x." : "X...X...X...X...",
-    turn ? "....x......-x.+o" : "....x.......x...",
-    cut ? "..o...o...o...o." : "o-..+..-o.+.o..+",
-    turn ? "..o...o...x....." : "..o...o...o...x.",
-    b%2 ? "...+..o..+....o." : ".+....o....+....");
-  lane(6, cut ? [[3,-5,107],[11,-5]] : [[3,-5,105],[6,-5,79],[8,-5,98],[11,-5,106],[14,turn?-2:-5],[16,b%2?-7:2,75]]);
-  lane(7, b%2 ? [[1,5],[5,7,69],[9,-5],[13,2,76],[15,5,64]] : [[1,7],[7,10,75],[9,7],[15,2,83]]);
-  lane(8, cut ? [[1,-5,110],[9,0]] : turn ? [[7,-5],[11,0,73]] : [[b%2?12:2,-5,80]]);
+  const strip = b === 6, turnaround = b === 7;
+  drums(turnaround ? "X...X...X......." : "X...X...X...X...",
+    strip ? "................" : "....o.......x...",
+    "o..-..+.o..-..+.",
+    strip ? "......+.......+." : "..o...o...x...o.",
+    b%2 ? ".......+......-." : "...+.......-....");
+  // A low F pedal leaves the kick transient clear. Accents shift over the same pitch.
+  lane(6, strip ? [[3,-7,84],[11,-7,84]] :
+    [[3,-7,95],[7,-7,79],[11,-7,98],[15,-7,turnaround?55:82]]);
+  lane(7, b%2 ? [[1,-7,85],[7,-7,62],[11,-7,77]] :
+    [[1,-7,86],[7,-7,69],[13,-7,78]]);
+  if ([1,3,5,7].includes(b)) lane(8, [[turnaround?9:15,-7,turnaround?93:64]]);
 }
 
 function velvet(b, drums, lane) {
@@ -79,16 +82,20 @@ function velvet(b, drums, lane) {
 }
 
 function slipstream(b, drums, lane) {
-  const roll = b%4 === 3, half = b === 6;
-  drums(half ? "X.....o........." : ["X.........X.....","X..x......X....o","X......x..X.....","X.....x..X....o."][b%4],
-    half ? "........X....-.." : roll ? "....X..+...oX.ox" : "....X..-.-..X...",
-    roll ? "x.+.o.+.x.+.o+oo" : "x.o+o.+.x.o.o.+-",
-    b%2 ? "..o...........o." : "......o....+....",
-    b%2 ? ".+......o..+...." : "...o....+......+");
-  const r = [-3,-3,-5,-7,-3,-8,-5,-7][b];
-  lane(6, half ? [[1,r,112],[10,r]] : [[2,r,114],[6,r,96],[9,r+12,71],[11,r,109],[15,roll?-5:r+7,81]]);
-  lane(7, b%2 ? [[1,12],[5,9],[7,4,74],[13,7],[15,9,66]] : [[1,4],[7,7,75],[13,9]]);
-  lane(8, [[b%2?6:1, [9,9,7,9,9,9,7,9][b]-12,98]]);
+  const answer = b%2 === 1, drop = b === 6, fill = b === 7;
+  drums(drop ? "X..............." : answer ? "X......o.X......" : "X.........X.....",
+    drop ? "........X......." : fill ? "....X..-..+.X.ox" :
+    answer ? "....X.....-.X..." : "....X..-....X...",
+    drop ? "..+.......+....." : answer ? "o.+-x.o.o..+x.o-" : "x.o.o.+-x.o.o.+.",
+    answer ? "..............o." : "......+.........",
+    fill ? ".........o.-...o" : answer ? "...-.......+...." : ".........-......");
+  // F sub, answered by Ab and Eb. Leave the last beat clear for the chopped snare.
+  if (drop) lane(6, [[1,-7,115],[11,0,85]]);
+  else if (answer) lane(6, [[2,-4,104],[6,-4,78],[10,-9,111],...(fill?[]:[[15,-9,83]])]);
+  else lane(6, [[1,-7,116],[7,5,85],[11,-7,113],[14,0,80]]);
+  if (answer) lane(7, [[1,3,87],[7,0,66],[fill?11:13,-2,76]]);
+  else if (!drop) lane(7, [[1,5,94],[9,0,67]]);
+  if ([0,3,6].includes(b)) lane(8, [[b===3?9:1,b===3?-9:-7,drop?103:78]]);
 }
 
 function prism(b, drums, lane) {

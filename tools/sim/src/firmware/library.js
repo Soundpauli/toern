@@ -44,6 +44,7 @@ export function patternUrl(slot) {
 }
 
 export function kitRevision(slot) {
+  if (slot === 14) return "?v=5";
   if (slot === 11) return "?v=3";
   return slot >= 12 && slot <= 15 ? "?v=2" : "";
 }

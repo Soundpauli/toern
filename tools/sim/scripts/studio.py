@@ -185,20 +185,22 @@ def character():
         hit(7,sin(p+4*exp(-t/.087)*sin(1.5*p)),exp(-t/.097),.51,110)
         wash=sum(sin(p*r+.6*sin(p*r*2.002)) for r in 2**(np.array([0,7,10,14])/12))
         hit(8,wash,(1-exp(-t/.12))*exp(-t/.6),.5,180)
-    elif k == 3:  # Industrial techno, rumble, struck steel and gated fifth
+    elif k == 3:  # Warehouse techno, rumble kick and filtered dub stab
         core=sin(TAU*(48*t+2.7*(1-exp(-t/.018))))*exp(-t/.106)
         rumble=band(space(core,.6,.85,58),45,144)
         save(1,np.tanh(2.9*core)+.52*np.roll(rumble,int(.103*SR)),.84,27)
-        clang=sum(sin(TAU*f*t)*exp(-t/d) for f,d in [(218,.057),(589,.064),(1331,.029)])
-        hit(2,np.tanh(clang+noise(t,1200,8200)*exp(-t/.033)),exp(-t/.10),.73,145)
-        hit(4,sum(sin(TAU*f*t+.98*sin(TAU*1741*t)) for f in [4297,5153,7293]),
-            exp(-t/.093),.39,2900)
-        hit(5,sin(TAU*386*t+4.1*sin(TAU*583*t)),exp(-t/.119),.48,170)
-        hit(6,np.tanh(2.7*(analog(p/4,t,18,.27)+.6*sin(5*p/4)*exp(-t/.075))),
-            exp(-t/.115),.62,28)
-        hit(7,sin(p+5*exp(-t/.085)*sin(1.414*p)),exp(-t/.16),.49,140)
-        stab=analog(p/2,t,16,.255)+analog(p*.75,t,12,.255)
-        hit(8,np.tanh(1.7*stab),exp(-t/.088),.54,140)
+        # Short noise clap with three close transients, a hiss hat, a contact click.
+        clap = noise(t, 780, 4100)
+        bursts = sum(exp(-np.maximum(t-start,0)/.007)*(t>=start) for start in [0,.009,.021])
+        save(2, np.tanh(.75*clap*(bursts+.48*exp(-t/.052))), .69, 180)
+        hit(4, noise(t, 4200, 11500), exp(-t/.081), .38, 2500)
+        hit(5, noise(t, 950, 5100), exp(-t/.012), .39, 320)
+        hit(6, np.tanh(1.7*(sin(p/4)+.36*sin(p/2))), exp(-t/.096), .60, 28)
+        # A low filtered pulse and a muted minor dub stab share the bass register.
+        pulse = analog(p/2,t,5,.11,.32)
+        hit(7, np.tanh(1.35*pulse), exp(-t/.062), .46, 105)
+        stab = sum(analog(p*r,t,5,.18,.43) for r in 2**(np.array([-12,-5,3])/12))
+        save(8, space(stab*exp(-t/.081),.39,.24), .49, 158,.006)
     else:  # Ambient instrument: felt mallet, brushed noise, droplets, bowed glass
         hit(1,sin(TAU*58*t)+.32*sin(TAU*94*t),exp(-t/.22),.65,30,.022)
         save(2,space(noise(t,480,3300)*exp(-t/.12),.65,.53),.43,280,.028)
