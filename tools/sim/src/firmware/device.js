@@ -121,11 +121,10 @@ export function createDevice(matrix, statusEl, rings) {
   const mute = Array(16).fill(false);
   const song = Array(64).fill(0);
   const subPick = { look: Array(13).fill(0), recs: Array(6).fill(0), midi: Array(10).fill(0), vol: Array(8).fill(0), etc: Array(12).fill(0) };
-  // Simulator defaults follow firmware, with the idle eyes disabled.
+  // Simulator defaults follow firmware, with Full view and the idle eyes disabled.
   subPick.recs[3] = 2;
   subPick.recs[4] = 0;
   subPick.recs[5] = 1;
-  subPick.look[0] = 1;
   subPick.look[6] = 1;
   subPick.look[7] = 3; // 2B: 32×16 with rotated panel (matches firmware DEFAULT_LED_MODE=4)
   subPick.midi[3] = 1; // RCVE NOTE
@@ -154,7 +153,7 @@ export function createDevice(matrix, statusEl, rings) {
     midiChMode: 0, midiTransport: 0, midiSend: 0, midiReceive: true, midiClamp: true, midiWriteOverwrite: false,
     eyesMode: 0, eyesIdleMs: EYES_IDLE_MS[0], lastActivityAt: 0,
     imageMode: false, imgBrushChannel: 1,
-    flow: true, voiceMode: false, fireVoice: 0, fireLevel: 8, fireSize: 1, fireGravity: 0, fireColor: 8, fireFocus: 0, voiceLen: Array(16).fill(0), voiceMask: Array(16).fill(0), voicePages: 1,
+    flow: false, voiceMode: false, fireVoice: 0, fireLevel: 8, fireSize: 1, fireGravity: 0, fireColor: 8, fireFocus: 0, voiceLen: Array(16).fill(0), voiceMask: Array(16).fill(0), voicePages: 1,
     voiceLoop: Array(16).fill(1), voiceOffset: Array(16).fill(0), voiceEdit: Array(16).fill(0),
     pmode: 0, ctrlVol: true, prevMode: 0, drawR: false, cursorType: 0,
     swapFrom: 1, swapTo: 11, swapAt: 0, swapOctaves: [0, 0], swapHeld: [false, false],
