@@ -1245,13 +1245,30 @@ bool appControllerCopyKeysCell(uint8_t target,unsigned page) {
 }
 
 #if TOERN_APP_LOOPER
-FLASHMEM int looperSavePattern(unsigned slot,bool start){
-  if(start){
-    if(patternFamilySaveBusy())return 0;
-    beginPatternFamilySave(slot,true);
-    patternSaveFromLooper=patternFamilyBusy();
+// Export the active DRAW grid to the matching pattern slot. Leave the live
+// pattern number, transport and the destination's other banks alone.
+FLASHMEM int looperSavePattern(unsigned slot, bool start) {
+  static DMAMEM SubpatternWriter writer;
+  if (start) {
+    if (patternFamilySaveBusy() || subpatternWriteJob.busy()) return 0;
+    char folder[20], path[36];
+    if (!toern_pattern_slots::familyDir(folder, sizeof(folder), slot)) return -1;
+    if ((!SD.exists("patterns") && !SD.mkdir("patterns")) ||
+        (!SD.exists(folder) && !SD.mkdir(folder))) return -1;
+    toern_pattern_slots::path(path, sizeof(path), slot, 0);
+    Device settings;
+    subpatternCaptureSettings(settings, slot);
+    settings.pack = slot;
+    for (unsigned ch = 5; ch <= 8; ++ch) {
+      settings.samplePathRel[ch][0] = 0;
+      settings.sp0Active[ch] = false;
+    }
+    writer.begin(path, note, settings, 0, 0, FILE_WRITE_BEGIN);
   }
-  if(patternFamilyBusy())return 1;
-  return lastPatternSaveOk && patternFamilyTarget==slot ? 2 : -1;
+  const auto result = writer.tick(SD);
+  if (result == SubpatternIoResult::Running) return 1;
+  if (result != SubpatternIoResult::Valid) return -1;
+  ++patternStorageRevision;
+  return 2;
 }
 #endif

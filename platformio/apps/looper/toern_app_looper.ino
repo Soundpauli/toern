@@ -14,7 +14,7 @@ EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
 bool ready, inDraw, lost, recoveryOnly;
-bool saveRequested;
+bool saveRequested, patternWriting;
 bool clickEnabled = true, sessionForeground = false;
 bool previousMute[Tracks]{};
 bool handingOff[Tracks]{};
@@ -529,6 +529,7 @@ FLASHMEM void buttons(const uint8_t s[4]) {
             setSettings(false);
         } else {
             storeError = false;
+            patternWriting = false;
             saveRequested = true;
         }
         return;
@@ -873,8 +874,16 @@ FLASHMEM void service() {
             for (int i = 0; i < Tracks; ++i)
                 clean &= saved[i] == engine->tracks[i].revision;
             if (clean) {
-                saveRequested = false;
-                exitApp();
+                const int result = looperSavePattern(kit, !patternWriting);
+                patternWriting = result == 1;
+                if (result == 2) {
+                    saveRequested = false;
+                    exitApp();
+                } else if (result < 0) {
+                    saveRequested = false;
+                    tell("PATT ERR");
+                    setSettings(false);
+                }
             }
         }
     }

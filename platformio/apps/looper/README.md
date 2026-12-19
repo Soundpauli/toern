@@ -69,7 +69,9 @@ takes over on each voice’s next grid trigger. New kits use
 slot **99**. Cards with an existing Looper kit use the slot recorded in
 `looper.id`. Looper reads and writes its own takes plus numbered WAVs on
 voices **5–8**. The backing kit and numbered WAVs on voices 1–4 are preserved.
-The ordinary DRAW arrangement is separate from the Looper kit.
+After saving the kit, LOOPER saves the current DRAW grid as pattern A in the
+same numbered slot. This does not change the active pattern during playback.
+PATT ERR means the kit was saved but the pattern write failed.
 
 DIN MIDI channel 16 accepts CC80 to arm, CC81 to undo, CC82 to stop/resume the selected voice and CC83 to stop transport. Values 64–127 activate a command. LOOPER uses the standard KIT progress and result animation when restoring takes or saving on exit. SAVING means a write is pending, FULL indicates capacity, INPUT? means input blocks were unavailable, CLOCK? means external clock loss and SD ERR means the save failed. Keep the instrument powered to retain the take in RAM. Confirm SAVE? again to retry.
 
