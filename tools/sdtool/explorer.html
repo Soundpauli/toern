@@ -1693,6 +1693,7 @@ function setBusy(v) {
   if (!v) hideProgress();
   $("btnMigrate").disabled = v || !state.connected;
   $("btnCleanUp").disabled = v || !state.connected;
+  updatePasteButton();
   renderFileDetails();
 }
 
@@ -1700,6 +1701,7 @@ function setConnected(connected, portLabel, message) {
   state.connected = !!connected;
   $("btnMigrate").disabled = !state.connected || state.busy;
   $("btnCleanUp").disabled = !state.connected || state.busy;
+  updatePasteButton();
   renderFileDetails();
   state.portLabel = portLabel || null;
   panelEl.classList.toggle("locked", !state.connected);
@@ -1733,8 +1735,9 @@ function isWav(name) {
 }
 
 function sortedEntries() {
-  const dirs = state.entries.filter((e) => e.type === "dir");
-  const files = state.entries.filter((e) => e.type !== "dir");
+  const entries = state.entries || [];
+  const dirs = entries.filter((e) => e.type === "dir");
+  const files = entries.filter((e) => e.type !== "dir");
   const mul = state.sortAsc ? 1 : -1;
   const cmp = (a, b) => {
     if (state.sortKey === "size") {
@@ -2889,22 +2892,28 @@ function isUnderPath(child, parent) {
   return c === p || c.startsWith(p + "/");
 }
 
+function canPaste() {
+  return !!state.clipboard && state.connected && !state.busy;
+}
+
+function updatePasteButton() {
+  $("btnPaste").disabled = !canPaste();
+}
+
 function updateClipboardBar() {
+  updatePasteButton();
   const bar = $("clipboardBar");
-  const pasteBtn = $("btnPaste");
-  if (!bar || !pasteBtn) return;
   if (!state.clipboard) {
     bar.hidden = true;
     bar.classList.remove("show");
     bar.innerHTML = "";
-    pasteBtn.disabled = true;
     return;
   }
   const label = state.clipboard.type === "dir" ? state.clipboard.name + "/" : state.clipboard.name;
   bar.hidden = false;
   bar.classList.add("show");
-  bar.innerHTML = `<span>Cut:</span> <strong>${label}</strong> <button type="button" class="sd-btn" id="btnClearClip">Clear</button>`;
-  pasteBtn.disabled = !state.connected || state.busy;
+  bar.innerHTML = '<span>Cut:</span> <strong></strong> <button type="button" class="sd-btn" id="btnClearClip">Clear</button>';
+  bar.querySelector("strong").textContent = label;
   const clear = $("btnClearClip");
   if (clear) clear.onclick = () => { state.clipboard = null; updateClipboardBar(); renderList(); };
 }
@@ -2964,7 +2973,7 @@ async function moveEntry(srcPath, destDir, srcType) {
 }
 
 async function pasteClipboard() {
-  if (!state.clipboard) return;
+  if (!canPaste()) return;
   const src = state.clipboard.path;
   const label = state.clipboard.type === "dir" ? state.clipboard.name + "/" : state.clipboard.name;
   const srcType = state.clipboard.type;
@@ -3268,6 +3277,13 @@ document.addEventListener("keydown", (ev) => {
   if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
   if ($("mkdirDlg").open || $("renameDlg").open || $("needSdDlg").open || ($("uploadErrDlg") && $("uploadErrDlg").open)) return;
 
+  if ((ev.key === "v" || ev.key === "V") && (ev.metaKey || ev.ctrlKey)) {
+    if (canPaste()) {
+      ev.preventDefault();
+      pasteClipboard();
+    }
+    return;
+  }
   const entries = sortedEntries();
   if (!entries.length && ev.key !== "ArrowLeft") return;
 
@@ -3306,9 +3322,6 @@ document.addEventListener("keydown", (ev) => {
   } else if ((ev.key === "x" || ev.key === "X") && (ev.metaKey || ev.ctrlKey)) {
     ev.preventDefault();
     cutSelected();
-  } else if ((ev.key === "v" || ev.key === "V") && (ev.metaKey || ev.ctrlKey)) {
-    ev.preventDefault();
-    pasteClipboard();
   } else if (ev.key === "Delete" || ev.key === "Backspace") {
     if (ev.key === "Backspace" && !ev.metaKey && !ev.ctrlKey) return;
     ev.preventDefault();
