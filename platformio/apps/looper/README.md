@@ -55,8 +55,12 @@ The dry mono input is captured. Playback and monitoring pass through the voice e
 
 Recording, playback, undo and a visit to DRAW use RAM. Stopping transport
 does not save the Looper kit. Touch 1 asks SAVE? when leaving the session.
-Turn encoder 4 to YES or NO and click it. NO leaves the SD kit alone and
-keeps the session in RAM until it is replaced or the instrument is restarted.
+Turn encoder 4 to CANCEL, NO or YES and click it. CANCEL returns to LOOPER.
+NO leaves the SD kit alone and keeps the session in RAM until it is replaced
+or the instrument is restarted. On either completed exit, active takes are
+copied into the ordinary grid sample voices, where pitch, OCT and DETUNE work
+again. A take longer than the standard sampler slot is trimmed only in that
+copy. Touch 2 keeps the Looper player active for its temporary visit to DRAW.
 
 YES saves changed takes and undo audio to the Looper-owned kit. New kits use
 slot **99**. Cards with an existing Looper kit use the slot recorded in

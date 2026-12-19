@@ -80,6 +80,15 @@ export function createLooper(s, matrix, engine, controls) {
     } catch { error="SD ERR"; return -1; }
   }
   const host = {
+    voiceMuted: ch => !!s.mute[ch],
+    installTake(ch, pcm, frames) {
+      const buffer = engine.ensure().createBuffer(1, frames, 44100);
+      const samples = buffer.getChannelData(0);
+      const offset = pcm / 2;
+      for (let i=0; i<frames; i++) samples[i] = runtime.HEAP16[offset+i] / 32768;
+      engine.stopChannel(ch);
+      engine.loadBuffer(ch, buffer);
+    },
     width: () => COLS, glyph:c => glyphWidth(String.fromCharCode(c)),
     voiceColor(ch) { const [r,g,b]=SCHEMES[s.scheme].col[ch]; return (r<<16)|(g<<8)|b; },
     bpm:()=>s.bpm, playing:()=>s.playing, inDraw:()=>s.mode==="draw",

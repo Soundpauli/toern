@@ -1,3 +1,4 @@
+#include "apps/looper/host.h"
 #include "src/toern_note_scope.h"
 #include "src/toern_build_types.h"
 #include "toern_hardware.h"

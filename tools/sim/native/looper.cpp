@@ -1,6 +1,7 @@
 // Adapt the firmware app's framework calls to the existing simulator device.
 #include <emscripten.h>
 #include <Audio.h>
+#include <cstdlib>
 #include "toern_app_api.h"
 #include "apps/looper/host.h"
 
@@ -52,6 +53,14 @@ void toernLaunchAppById(const char *) { returnToLooper(); }
 bool looperClockLost() { return EM_ASM_INT({ return Module.host.clockLost(); }); }
 bool looperConnect(AudioStream &audio, const unsigned char *voices) { EM_ASM({ Module.host.connect(HEAPU8.slice($0,$0+4)); }, voices); stream = &audio; return true; }
 ToernPatternAccess &appPattern() { return pattern; }
+bool appVoiceMuted(int voice, bool) { return EM_ASM_INT({ return Module.host.voiceMuted($0); }, voice); }
+void looperInstallTake(unsigned voice, int take, unsigned frames, LooperTakeReader read) {
+    auto *pcm = static_cast<int16_t *>(std::malloc(frames * sizeof(int16_t)));
+    if (!pcm) return;
+    read(take, 0, pcm, frames);
+    EM_ASM({ Module.host.installTake($0, $1, $2); }, voice, pcm, frames);
+    std::free(pcm);
+}
 void looperPreparePattern() { memset(notes,0,sizeof(notes)); }
 static unsigned gridSpan;
 bool looperExtendGrid(unsigned span) { gridSpan = span; return span <= APP_PATTERN_STEPS; }

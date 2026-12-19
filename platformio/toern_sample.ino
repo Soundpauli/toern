@@ -892,6 +892,31 @@ FLASHMEM void loadSample(unsigned int packID, unsigned int sampleID) {
 
 
 
+#if TOERN_APP_LOOPER
+FLASHMEM void looperInstallTake(unsigned ch, int take, unsigned frames, LooperTakeReader read) {
+  if (ch < 5 || ch > 8 || !frames) return;
+  beginChannelSampleReload(ch);
+  auto *buffer = reinterpret_cast<int16_t *>(sampled[ch]);
+  const unsigned capacity = sizeof(sampled[ch]) / sizeof(*buffer);
+  frames = std::min(frames, capacity);
+  for (unsigned offset = 0; offset < frames;) {
+    const unsigned count = std::min(frames - offset, 4096u);
+    read(take, offset, buffer + offset, count);
+    offset += count;
+    sdIoYield();
+  }
+  const unsigned pad = std::min(1024u, capacity - frames);
+  memset(buffer + frames, 0, pad * sizeof(*buffer));
+  SampleRate[ch] = loadedSampleRate[ch] = 3;
+  loadedSampleLen[ch] = frames + pad;
+  samplerAddSample(ch, SAMPLE_POLY_ROOT, buffer, loadedSampleLen[ch], 1);
+  channelDirection[ch] = 1;
+  SMP.samplePathRel[ch][0] = 0;
+  setVoiceLoadedPathRel(ch, nullptr);
+  endChannelSampleReload(ch);
+}
+#endif
+
 
 // Gradient: green (0–500 KB) → blue (500–1200 KB) → red (approaching 1707 KB)
 static CRGB fileSizeToColor(uint32_t bytes) {

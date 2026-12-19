@@ -89,6 +89,17 @@ struct Engine {
         occupied[id] = false;
     }
     int16_t &sample(int id, unsigned index) { return pcm[clips[id].pages[index / Page]][index % Page]; }
+    void copyTake(int id, unsigned offset, int16_t *out, unsigned count) {
+        const auto &clip = clips[id];
+        while (count) {
+            unsigned source = clip.sourceFrame(offset);
+            unsigned block = std::min({count, Page - source % Page, clip.frames - source});
+            std::copy_n(&sample(id, source), block, out);
+            count -= block;
+            offset += block;
+            out += block;
+        }
+    }
     void cancel() {
         if (owner >= 0)
             tracks[owner].pending = Action::None;

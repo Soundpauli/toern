@@ -16,6 +16,7 @@ Engine *engine;
 bool ready, inDraw, lost, recoveryOnly;
 bool saveRequested;
 bool clickEnabled = true, sessionForeground = false;
+bool previousMute[Tracks]{};
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
 int observedTake[Tracks] = {-2, -2, -2, -2};
@@ -40,7 +41,7 @@ class LoopAudio : public AudioStream {
     LoopAudio() : AudioStream(1, inputs) {}
     void update() override {
         audio_block_t *b = receiveReadOnly();
-        if (ready) {
+        if (ready && sessionForeground) {
             if (clickFrames) {
                 auto *click = allocate();
                 if (click) {
@@ -90,7 +91,7 @@ class LoopAudio : public AudioStream {
 } loopAudio;
 } // namespace
 void looperClockStep(unsigned position, float bpm) {
-    if (!ready || lost || !position)
+    if (!ready || !sessionForeground || lost || !position)
         return;
     Guard lock;
     engine->step(position, bpm);
@@ -109,7 +110,7 @@ bool looperTransportStop() {
     return sessionForeground;  // A Looper Stop leaves the session in RAM.
 }
 bool looperGridHit(int ch) {
-    if (!ready || ch < 1)
+    if (!ready || !sessionForeground || ch < 1)
         return false;
     Guard lock;
     for (int i = 0; i < Tracks; ++i)
@@ -170,7 +171,7 @@ FLASHMEM void setSettings(bool open) {
 }
 FLASHMEM void confirmKit(Prompt kind) {
     prompt = kind;
-    appSetEncoderRange(3, 0, 1, 0);
+    appSetEncoderRange(3, 0, kind == Prompt::Save ? 2 : 1, 0);
     for (int i = 0; i < 3; ++i)
         appSetEncoderColor(i, 0);
 }
@@ -221,6 +222,9 @@ FLASHMEM void startSession(bool load) {
             tell("KIT ERR");
         }
     }
+    if (!sessionForeground)
+        for (int i = 0; i < Tracks; ++i)
+            previousMute[i] = appVoiceMuted(voice[i]);
     sessionForeground = true;
     for (auto &t : engine->tracks)
         t.grid = false;
@@ -288,16 +292,30 @@ FLASHMEM void toggle() {
         ++t.revision;
     }
 }
+FLASHMEM void syncPattern();
+void readTakeForSampler(int id, unsigned offset, int16_t *out, unsigned count) {
+    engine->copyTake(id, offset, out, count);
+}
 FLASHMEM void exitApp() {
-    if (ready) {
-        Guard lock;
-        if (engine->owner >= 0)
-            engine->cancel();
+    if (ready && sessionForeground) {
+        {
+            Guard lock;
+            engine->stop();
+            clickFrames = 0;
+        }
+        syncPattern();
+        sessionForeground = false;
+        bool active[Tracks]{};
+        for (int i = 0; i < Tracks; ++i) {
+            const auto &track = engine->tracks[i];
+            active[i] = !previousMute[i];
+            if (track.current >= 0) {
+                looperInstallTake(voice[i], track.current, engine->clips[track.current].frames, readTakeForSampler);
+                active[i] = !track.muted;
+            }
+        }
+        looperPatternVoices(voice, active);
     }
-    sessionForeground = false;
-    if (ready)
-        for (auto &t : engine->tracks)
-            t.grid = true;
     inDraw = false;
     looperOpenDraw();
 }
@@ -330,14 +348,12 @@ FLASHMEM void touches() {
     if (saveRequested)
         return;
     if (prompt == Prompt::Load || prompt == Prompt::Save) {
-        if (edge[0]) {
-            if (prompt == Prompt::Load) {
-                prompt = Prompt::None;
-                startSession(false);
-            } else {
-                prompt = Prompt::None;
-                exitApp();
-            }
+        if (prompt == Prompt::Save && (edge[0] || edge[1])) {
+            prompt = Prompt::None;
+            setSettings(false);
+        } else if (prompt == Prompt::Load && edge[0]) {
+            prompt = Prompt::None;
+            startSession(false);
         }
         return;
     }
@@ -477,12 +493,14 @@ FLASHMEM void buttons(const uint8_t s[4]) {
     if (prompt == Prompt::Load || prompt == Prompt::Save) {
         if (s[3] != 1)
             return;
-        const bool accept = appGetEncoder(3) != 0;
+        const int choice = appGetEncoder(3);
         const bool load = prompt == Prompt::Load;
         prompt = Prompt::None;
         if (load) {
-            startSession(accept);
-        } else if (!accept) {
+            startSession(choice == 1);
+        } else if (choice == 0) {
+            setSettings(false);
+        } else if (choice == 1) {
             exitApp();
         } else if (recoveryOnly || !prepareKitSave()) {
             tell(recoveryOnly ? "SD READ" : "KIT ERR");
@@ -600,10 +618,13 @@ FLASHMEM void drawScreen() {
     appClearLeds();
     char text[24];
     if (prompt == Prompt::Load || prompt == Prompt::Save) {
-        const bool accept = appGetEncoder(3) != 0;
-        drawLabel(prompt == Prompt::Load ? "LOAD?" : "SAVE?", 11, UI_RED);
-        drawLabel(accept ? "YES" : "NO", 5, accept ? UI_GREEN : UI_BLUE);
-        appSetEncoderColor(3, accept ? 0x00ff00 : 0x0000ff);
+        const int choice = appGetEncoder(3);
+        const bool load = prompt == Prompt::Load;
+        const bool cancel = !load && choice == 0;
+        const bool accept = choice == (load ? 1 : 2);
+        drawLabel(load ? "LOAD?" : "SAVE?", 11, UI_RED);
+        drawLabel(cancel ? "CANCEL" : accept ? "YES" : "NO", 5, cancel ? UI_ORANGE : accept ? UI_GREEN : UI_BLUE);
+        appSetEncoderColor(3, cancel ? 0xff8822 : accept ? 0x00ff00 : 0x0000ff);
     } else if (saveRequested)
         drawLabel("SAVING", 8, UI_ORANGE);
     else if (!ready)
@@ -819,7 +840,8 @@ FLASHMEM void service() {
                 carry2 = now;
         }
     }
-    syncPattern();
+    if (sessionForeground)
+        syncPattern();
     if (saveRequested && !appIsPlaying() && !kitSavePending()) {
         serviceKitWithFeedback(true);
         if (storeError) {

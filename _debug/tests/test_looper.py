@@ -132,6 +132,9 @@ int main(){
  assert(pickup.shiftTake(0,-1) && clip.startStep==15 && clip.shiftOffset==-1 && rot.position==96);
  pickup.render(0,output,128);
  assert(output[0]==2016 && output[32]==0 && rot.position==224);
+ int16_t exported[128];
+ pickup.copyTake(rot.current,96,exported,128);
+ assert(exported[0]==2016 && exported[31]==2047 && exported[32]==0 && exported[127]==95);
  assert(pickup.shiftTake(0,1) && clip.startStep==0 && clip.shiftOffset==0);
  assert(pickup.shiftTake(0,32) && clip.shiftOffset==15 && clip.startStep==15);
  assert(!pickup.shiftTake(0,1));
