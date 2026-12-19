@@ -29,6 +29,7 @@ uint32_t snapshotRevision = 0;
 File sink, mirror;
 enum class Io { Idle, Assets, Pcm, VerifyAsset, Publish, Mirror, VerifyMirror, Manifest } io = Io::Idle;
 bool storeError = false;
+bool remappedTracks = false;
 bool mirrorNeedsPublish[Tracks]{};
 DMAMEM int16_t verifySamples[Page];
 char asset[64], temporary[64], standard[64], backup[64];
@@ -182,9 +183,12 @@ FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice, TrackLoad
 }
 FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
     bool claimed[9]{};
+    uint8_t reassigned[9]{};
+    remappedTracks = false;
     for (int i = 0; i < Tracks; ++i) {
         if (progress)
             progress(i * 100 / Tracks);
+        voice[i] = 5 + i;
         TrackFile a{}, b{};
         bool haveA = readTrack(i, 'A', a), haveB = readTrack(i, 'B', b);
         if (!haveA && !haveB) {
@@ -214,7 +218,12 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
             mirrorNeedsPublish[i] = true;
             ++t.revision;
         }
-        voice[i] = m.voice;
+        if (voice[i] != m.voice) {
+            reassigned[m.voice] = voice[i];
+            remappedTracks = true;
+            mirrorNeedsPublish[i] = true;
+            ++t.revision;
+        }
         t.undoable = m.undoable;
         t.muted = m.muted;
         t.level = m.level;
@@ -225,22 +234,15 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
         gridRepeats[i] = m.grid;
         gridBase[i] = m.reserved;
     }
-    auto &pattern = appPattern();
-    for (unsigned x = 1; x <= APP_PATTERN_STEPS; ++x)
-        for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y) {
-            unsigned ch = pattern.grid[x][y].channel;
-            if (ch <= 8)
-                claimed[ch] = true;
-        }
-    const uint8_t order[] = {1, 2, 4, 6, 7, 8, 3, 5};
-    for (auto &ch : voice)
-        if (!ch)
-            for (auto candidate : order)
-                if (!claimed[candidate]) {
-                    claimed[candidate] = true;
-                    ch = candidate;
-                    break;
-                }
+    if (remappedTracks) {
+        auto &pattern = appPattern();
+        for (unsigned x = 1; x <= APP_PATTERN_STEPS; ++x)
+            for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y) {
+                auto &cell = pattern.grid[x][y];
+                if (cell.channel <= 8 && reassigned[cell.channel])
+                    cell.channel = reassigned[cell.channel];
+            }
+    }
     return true;
 }
 int errorLine = 0;

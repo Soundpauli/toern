@@ -1,6 +1,6 @@
 # LOOPER · four recording voices
 
-LOOPER is included in the default Beta firmware for Normal and Modular. On the instrument, open MENU → APPS → LOOPER.
+Looper uses sample voices 5–8. Voices 1–4 remain available for backing notes and can be edited in DRAW with Touch 2. LOOPER is included in the default Beta firmware for Normal and Modular. On the instrument, open MENU → APPS → LOOPER.
 
 1. Turn encoder 4 to select a voice. A frame in the voice color marks the selected tile. Press encoder 2 to open that voice’s filters and Touch 1 to return.
 2. Turn encoder 1 to choose 1, 2, 4 or 8 bars for that voice. Press encoder 3 to hear the beat.
@@ -11,7 +11,7 @@ LOOPER is included in the default Beta firmware for Normal and Modular. On the i
 
 Four tiles fill the 32×16 matrix. Each shows the voice number and loop length in bars. Encoder 4 directly selects 1B, 2B, 4B or 8B for the next recording on that voice. Changing it leaves the existing audio playing at its recorded length. The steady tile label shows your selection. The moving dot follows the recording being captured, or the actual playback period on an occupied voice.
 
-Each label and its 16-dot line use the same voice color as DRAW. The moving dot starts at the left edge on the first recorded step. For one bar, beats 1, 2, 3 and 4 land on dots 1, 5, 9 and 13. Longer takes spread evenly across the same line. The selected tile has a frame in its voice color, with the 16-dot progress line as its bottom edge. A black column on each side separates the text from the frame. Other tiles are 30% dimmer and tinted toward white. Four separated dots mark an empty voice. A continuous 16-dot line marks a voice with a take, including while its playback is stopped. An orange light marks a stopped take. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
+Each label and its 16-dot line use the same voice color as DRAW. The moving dot starts at the left edge on the first recorded step. For one bar, beats 1, 2, 3 and 4 land on dots 1, 5, 9 and 13. Longer takes spread evenly across the same line. The selected tile has a frame in its voice color, with the 16-dot progress line as its bottom edge. A black column on each side separates the text from the frame. Other tiles are 30% dimmer and tinted toward white. Four separated dots mark an empty voice. A continuous 16-dot line marks a voice with a take, including while its playback is stopped. A muted take’s voice number blinks orange. The upper-right light follows the metronome. A yellow light on the right indicates a save in progress. Wait for it to clear before powering down.
 
 ## Controls
 
@@ -49,9 +49,9 @@ The default is next bar, four-bar count-in on, click on, and two bars with TSR p
 
 Internal clock follows project BPM. External mode follows the selected MIDI or analog clock. Arm before transport Start to record on the scheduled downbeat. Stop or external clock loss discards an unfinished take. After clock recovery, arm again. Eight bars at 120 BPM uses 16 seconds. All four voices, the incoming recording and their undo buffers share roughly 53 seconds of mono audio. NO ROOM / BUSY when arming means another voice is recording or the selected length needs more memory than is free. One voice records at a time.
 
-The dry mono input is captured. Playback and monitoring pass through the voice effects. Recording, undo/redo and voice stop/resume regenerate the dedicated pattern. Each voice gets triggers at its own interval. Unused voices are muted in that pattern. Touch 1 exits into DRAW. Moving notes in DRAW survives the return gesture. Save a separate pattern copy to keep a hand-edited arrangement independently of regeneration.
+The dry mono input is captured. Playback and monitoring pass through the voice effects. Recording, undo/redo and voice stop/resume regenerate the dedicated pattern. Each voice gets triggers at its own interval. Unused Looper voices are muted in that pattern. Backing notes and mutes on other voices are preserved. Touch 1 exits into DRAW. Moving notes in DRAW survives the return gesture. Save a separate pattern copy to keep a hand-edited arrangement independently of regeneration.
 
-New sessions use kit **99** and pattern **99**. LOOPER checks that both are free before creating the session. Cards with an existing Looper session reopen the slot recorded in `looper.id`.
+New sessions use kit **99** and pattern **99**. LOOPER checks that both are free before creating the session. Cards with an existing Looper session reopen the slot recorded in `looper.id`. Older sessions remap their recorded takes to voices 5–8 and save that mapping on Stop. The original numbered WAVs on voices 1–4 stay on the card.
 
 LOOPER keeps new takes, undo audio, FX and arrangement edits in RAM during performance. Stopping transport writes the changed voices and pattern to the private numbered kit. Returning from FX or DRAW does not start a save. If you edit while stopped, play and stop once to commit those changes. Wait for the save light to finish before powering down. First-time kit creation performs an initial SD write. A save already in progress may finish if playback resumes. When upgrading an existing five-voice session, the recorder reopens voices 1–4. The former fifth voice's files remain on SD and its triggers are omitted from the regenerated pattern.
 

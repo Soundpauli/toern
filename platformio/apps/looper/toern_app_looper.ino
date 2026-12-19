@@ -26,7 +26,7 @@ bool kitSaveVisual;
 unsigned kitSaveTracks, kitSaveCompleted;
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
 Mode loopMode = {
-    "LOOP", {1, 0, 0, 0}, {4, 100, 24, 3}, {1, 100, 12, 1}, {0x20ff40, 0x4444ff, 0xff8040, 0xffffff}};
+    "LOOP", {0, 0, 0, 0}, {3, 100, 24, 3}, {2, 100, 12, 0}, {0x20ff40, 0x4444ff, 0xff8040, 0xffffff}};
 int selected;
 const char *message;
 uint32_t messageUntil;
@@ -131,6 +131,7 @@ bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
 uint8_t chord;
 bool shifting;
 constexpr int ShiftCenter = 128;
+constexpr int LastLength = 3;
 uint32_t chordAt, nextFrame, drawHintUntil;
 enum class TileHint { None, Clear, Volume, Transpose, Shift };
 struct TileFeedback {
@@ -144,11 +145,11 @@ const unsigned lengths[] = {16, 32, 64, 128};
 
 FLASHMEM void syncControls() {
     auto &t = engine->tracks[selected];
-    appSetEncoder(3, Tracks - selected);
+    appSetEncoder(3, selected);
     appSetEncoder(1, t.level);
     appSetEncoder(2, t.pitch + 12);
     if (!shifting)
-        appSetEncoder(0, lengthChoice[selected]);
+        appSetEncoder(0, LastLength - lengthChoice[selected]);
 }
 FLASHMEM void setSettings(bool open) {
     settings = open;
@@ -159,10 +160,10 @@ FLASHMEM void setSettings(bool open) {
         for (int i = 0; i < 4; ++i)
             appSetEncoderRange(i, 0, 1, values[i]);
     } else {
-        appSetEncoderRange(3, 1, Tracks, Tracks - selected);
+        appSetEncoderRange(3, 0, Tracks - 1, selected);
         appSetEncoderRange(1, 0, 100, engine->tracks[selected].level);
         appSetEncoderRange(2, 0, 24, engine->tracks[selected].pitch + 12);
-        appSetEncoderRange(0, 0, 3, lengthChoice[selected]);
+        appSetEncoderRange(0, 0, LastLength, LastLength - lengthChoice[selected]);
     }
     for (int i = 0; i < 4; ++i)
         appSetEncoderColor(i, colors[i]);
@@ -196,8 +197,6 @@ FLASHMEM void enter() {
         char backing[48];
         snprintf(backing, sizeof(backing), "patterns/%u/%u.txt", kit, kit);
         patternDirty = needsSeed || !SD.exists(backing);
-        if (patternDirty)
-            looperPreparePattern();
         storageTransferBegin(true, false);
         const bool restored = restoreTracks(storageTransferProgress) && looperConnect(loopAudio, voice);
         storageTransferFinish(restored, false);
@@ -222,6 +221,7 @@ FLASHMEM void enter() {
             }
             rebuildPattern = false;
         }
+        patternDirty |= remappedTracks;
         ToernWsola::init();
         ready = true;
     } else if (!needsSeed && !returningToSession) {
@@ -298,7 +298,7 @@ FLASHMEM void exitApp() {
 }
 FLASHMEM void shiftEncoder(bool held) {
     if (shifting) {
-        int delta = appGetEncoder(0) - ShiftCenter;
+        int delta = ShiftCenter - appGetEncoder(0);
         if (delta) {
             appSetEncoder(0, ShiftCenter);
             if (writing != selected && !recoveryOnly) {
@@ -308,9 +308,9 @@ FLASHMEM void shiftEncoder(bool held) {
             }
         }
         if (!held)
-            appSetEncoderRange(0, 0, 3, lengthChoice[selected]);
+            appSetEncoderRange(0, 0, LastLength, LastLength - lengthChoice[selected]);
     } else if (held) {
-        lengthChoice[selected] = appGetEncoder(0);
+        lengthChoice[selected] = LastLength - appGetEncoder(0);
         appSetEncoderRange(0, 0, 2 * ShiftCenter, ShiftCenter);
     }
     shifting = held;
@@ -411,9 +411,16 @@ FLASHMEM void syncPattern() {
             span = std::min<unsigned>(APP_PATTERN_STEPS, span / a * steps);
         }
     looperPreparePattern();
-    looperExtendGrid(span);
     bool active[Tracks]{};
     auto &p = appPattern();
+    for (unsigned x = APP_PATTERN_STEPS; x > span; --x) {
+        bool backing = false;
+        for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y)
+            backing |= p.grid[x][y].channel != 0;
+        if (backing)
+            span = x;
+    }
+    looperExtendGrid(span);
     {
         Guard lock;
         for (int i = 0; i < Tracks; ++i) {
@@ -428,8 +435,13 @@ FLASHMEM void syncPattern() {
             if (!period || row < 1 || row > APP_PATTERN_ROWS)
                 continue;
             for (unsigned x = 1; x <= span; x += period) {
-                p.grid[x][row] = {voice[i], 127, 100, 0, NOTE_MIDI_PITCH_NONE};
-                ++gridRepeats[i];
+                unsigned target = row;
+                if (p.grid[x][target].channel)
+                    for (target = 2; target <= APP_PATTERN_ROWS && p.grid[x][target].channel; ++target) {}
+                if (target <= APP_PATTERN_ROWS) {
+                    p.grid[x][target] = {voice[i], 127, 100, 0, NOTE_MIDI_PITCH_NONE};
+                    ++gridRepeats[i];
+                }
             }
         }
     }
@@ -510,14 +522,15 @@ FLASHMEM void drawLabel(const char *label, int row, CRGB color) {
     appDrawText(label, x, row, color);
 }
 // A 16-pixel tile leaves 12 columns for ink after its sides and gutters.
-FLASHMEM void drawTileLabel(const char *label, int x, int y, CRGB ink) {
+FLASHMEM void drawTileLabel(const char *label, int x, int y, CRGB ink, bool blinkVoice) {
     if (strlen(label) < 4) {
         appDrawText(label, x + 2, y, ink);
         return;
     }
     if (label[1] == ' ') {
         char number[] = {label[0], 0};
-        appDrawText(number, x + 2, y, ink);
+        if (!blinkVoice || (millis() / 250) % 2 == 0)
+            appDrawText(number, x + 2, y, blinkVoice ? UI_ORANGE : ink);
         appDrawText(label + 2, x + 7, y, ink);
         return;
     }
@@ -573,7 +586,7 @@ FLASHMEM void drawScreen() {
         for (int i = 0; i < 4; ++i)
             appDrawText(labels[i], 1 + (i % 2) * 16, 10 - (i / 2) * 8, CRGB(colors[i]));
     } else {
-        int next = Tracks - appGetEncoder(3);
+        int next = appGetEncoder(3);
         if (next >= 0 && next < Tracks && next != selected) {
             selected = next;
             syncControls();
@@ -588,7 +601,7 @@ FLASHMEM void drawScreen() {
             t.setMix(level, pitch);
         }
         if (!shifting)
-            lengthChoice[selected] = appGetEncoder(0);
+            lengthChoice[selected] = LastLength - appGetEncoder(0);
         struct Lane {
             bool queued, capturing, loaded, muted;
             unsigned dot, beatsLeft, startStep;
@@ -647,7 +660,7 @@ FLASHMEM void drawScreen() {
             else if (hint.hint == TileHint::Shift)
                 snprintf(text, sizeof(text), "%u", lane.startStep + 1);
             else
-                snprintf(text, sizeof(text), "%d %uB", i + 1, 1u << lengthChoice[i]);
+                snprintf(text, sizeof(text), "%d %uB", int(voice[i]), 1u << lengthChoice[i]);
             if (i == selected) {
                 CRGB border = color;
                 border.nscale8_video(88);
@@ -658,7 +671,7 @@ FLASHMEM void drawScreen() {
                     appSetPixel(x + LaneDots - 1, row, border);
                 }
             }
-            drawTileLabel(label, x, y, ink);
+            drawTileLabel(label, x, y, ink, lane.loaded && lane.muted);
             for (unsigned j = 1; j <= LaneDots; ++j) {
                 const bool division = (j - 1) % 4 == 0;
                 if (!lane.loaded && !lane.capturing && !division)
@@ -668,8 +681,6 @@ FLASHMEM void drawScreen() {
                     pixel.nscale8_video(division ? 95 : 52);
                 appSetPixel(x + j - 1, y - 1, pixel);
             }
-            if (!lane.queued && lane.loaded && lane.muted)
-                appSetPixel(x + 12, y + 5, UI_ORANGE);
         }
         const char *alert = storeError         ? "SD ERR"
                             : lost             ? "CLOCK?"

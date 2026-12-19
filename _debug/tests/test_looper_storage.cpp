@@ -107,24 +107,25 @@ int main() {
     assert(!openKit() && !fs::exists("looper.id"));
     SD.rejectInstall.clear();
     assert(openKit() && kit == 99 && openKit() && restoreTracks());
+    for (int i = 0; i < Tracks; ++i) assert(voice[i] == 5 + i);
     const fs::path folder = "kits/99";
     capture(310);
     flushTrack();
     assert(!storeError);
-    auto original = bytes(folder / "1.wav");
+    auto original = bytes(folder / "5.wav");
     capture(940);
-    SD.rejectInstall = "kits/99/1.loop-next";
+    SD.rejectInstall = "kits/99/5.loop-next";
     flushTrack();
-    assert(storeError && bytes(folder / "1.wav") == original && disk[0].generation == 1);
-    auto replacement = bytes(folder / "1.loop-next");
+    assert(storeError && bytes(folder / "5.wav") == original && disk[0].generation == 1);
+    auto replacement = bytes(folder / "5.loop-next");
     assert(replacement != original);
     serviceKit();
-    assert(storeError && bytes(folder / "1.loop-next") == replacement);
+    assert(storeError && bytes(folder / "5.loop-next") == replacement);
     SD.rejectInstall.clear();
     storeError = false;  // A new Stop.
     flushTrack();
-    assert(!storeError && bytes(folder / "1.wav") == replacement);
-    assert(!fs::exists(folder / "B1-1.wav"));
+    assert(!storeError && bytes(folder / "5.wav") == replacement);
+    assert(!fs::exists(folder / "B5-1.wav"));
 
     // Mimic the field failure: advertised size matches but the take starts with
     // unrelated data. Only the numbered WAV is eligible to restore active PCM.
@@ -143,9 +144,9 @@ int main() {
     assert(recoveryOnly);
     ++t.revision;
     serviceKit();
-    assert(writing == -1 && bytes(assetPath)[0] == 'B' && bytes(folder / "1.wav") == replacement);
+    assert(writing == -1 && bytes(assetPath)[0] == 'B' && bytes(folder / "5.wav") == replacement);
     // Stand in for a backup restored onto a fresh card before the next test.
-    fs::copy_file(folder / "1.wav", assetPath, fs::copy_options::overwrite_existing);
+    fs::copy_file(folder / "5.wav", assetPath, fs::copy_options::overwrite_existing);
     recoveryOnly = false;
     Engine recovered(pcm);
     engine = &recovered;
@@ -155,13 +156,13 @@ int main() {
     // must rebuild the numbered file even when the take ID is unchanged.
     char interrupted[64];
     backupPath(interrupted, voice[0], disk[0].generation);
-    fs::rename(folder / "1.wav", interrupted);
+    fs::rename(folder / "5.wav", interrupted);
     Engine interruptedBoot(pcm);
     engine = &interruptedBoot;
     std::fill_n(saved, Tracks, 0);
     assert(restoreTracks() && !recoveryOnly);
     flushTrack();
-    assert(!storeError && bytes(folder / "1.wav") == replacement);
+    assert(!storeError && bytes(folder / "5.wav") == replacement);
 
     capture(2100);
     while (io != Io::VerifyAsset) {
@@ -172,5 +173,23 @@ int main() {
     corruptNextRead = true;
     auto generation = disk[0].generation;
     flushTrack();
-    assert(storeError && disk[0].generation == generation && bytes(folder / "1.wav") == replacement);
+    assert(storeError && disk[0].generation == generation && bytes(folder / "5.wav") == replacement);
+    char manifest[64];
+    trackPath(manifest, 0, (disk[0].generation & 1) ? 'A' : 'B');
+    TrackFile legacy = disk[0];
+    legacy.voice = 1;
+    legacy.checksum = hashBytes(&legacy, offsetof(TrackFile, checksum));
+    assert(writeBlob(manifest, &legacy, sizeof(legacy)));
+    fs::copy_file(folder / "5.wav", folder / "1.wav");
+    pattern.grid[1][2].channel = 1;
+    pattern.grid[1][3].channel = 2;
+    Engine upgraded(pcm);
+    engine = &upgraded;
+    std::fill_n(saved, Tracks, 0);
+    storeError = false;
+    assert(restoreTracks() && remappedTracks && voice[0] == 5);
+    assert(pattern.grid[1][2].channel == 5 && pattern.grid[1][3].channel == 2);
+    flushTrack();
+    assert(disk[0].voice == 5 && bytes(folder / "1.wav") == replacement);
+
 }

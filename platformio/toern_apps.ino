@@ -683,19 +683,20 @@ FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[4]) 
   return true;
 }
 void looperPreparePattern(){
-  clearPatternNotes();loopLength=1;GLOB.edit=GLOB.page=1;updateLastPage();
+  for(unsigned x=1;x<=APP_PATTERN_STEPS;++x)
+    for(unsigned y=1;y<=APP_PATTERN_ROWS;++y)
+      if(note[x][y].channel>=5 && note[x][y].channel<=8)note[x][y]=Note{};
 }
 void looperPatternVoices(const unsigned char voices[4],const bool active[4]){
-  for(unsigned ch=1;ch<=14;++ch){
-    bool enabled=false;
-    for(unsigned i=0;i<4;++i)if(voices[i]==ch && active[i])enabled=true;
-    if(getMuteState(ch)==enabled)setMuteState(ch,!enabled);
+  for(unsigned i=0;i<4;++i){
+    const unsigned ch=voices[i];
+    if(ch && getMuteState(ch)==active[i])setMuteState(ch,!active[i]);
   }
 }
 unsigned looperGridSpan(){return std::max(1u,lastPage)*maxX;}
 bool looperExtendGrid(unsigned steps){
   if(steps>unsigned(effectivePageCount())*maxX)return false;
-  if(steps>looperGridSpan())loopLength=(steps+maxX-1)/maxX;
+  loopLength=std::max(1u,(steps+maxX-1)/maxX);
   return true;
 }
 FLASHMEM bool looperRecallSession(unsigned slot, bool reloadPattern) {
