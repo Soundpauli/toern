@@ -15,6 +15,7 @@ struct Clip {
     unsigned allocated = 0, frames = 0, steps = 0;
     uint32_t fileId = 0;
     unsigned startStep = 0, startFrame = 0;
+    int shiftOffset = 0;
     unsigned sourceFrame(unsigned frame) const {
         frame += startFrame;
         return frame < frames ? frame : frame - frames;
@@ -65,6 +66,7 @@ struct Engine {
             return -1;
         auto &c = clips[id];
         c.allocated = c.frames = c.steps = c.fileId = c.startStep = c.startFrame = 0;
+        c.shiftOffset = 0;
         unsigned wanted = (frames + Page - 1) / Page;
         for (int p = 0; p < Pages && c.allocated < wanted; ++p)
             if (!used[p]) {
@@ -142,12 +144,12 @@ struct Engine {
         if (owner == i || t.current < 0)
             return false;
         auto &c = clips[t.current];
-        int step = (int(c.startStep) + delta) % int(c.steps);
-        if (step < 0)
-            step += c.steps;
-        if (unsigned(step) == c.startStep)
+        const int offset = std::clamp(c.shiftOffset + delta, -15, 15);
+        if (!c.steps || offset == c.shiftOffset)
             return false;
-        c.startStep = step;
+        c.shiftOffset = offset;
+        const int period = int(c.steps);
+        c.startStep = (offset % period + period) % period;
         c.startFrame = c.frames * c.startStep / c.steps;
         c.fileId = 0;
         t.dsp.reset();

@@ -43,7 +43,7 @@ Each of the four display tiles matches an encoder ring. Turn that encoder to cho
 | 3 | Blue | CLK+ / CLK− turns the metronome on or off. It follows the transport on empty voices and accents the first beat. |
 | 4 | Magenta | BAR / BEAT sets the next recording and playback launch boundary. |
 
-With FN held, turning encoder 1 clockwise starts the sample one sixteenth later. Counterclockwise moves it earlier. The skipped audio wraps around to the other end. The tile briefly shows the new starting sixteenth, counting from 1. This also works during playback. Stop saves the rotated audio in the private kit WAV. After reload, step 1 is the saved start.
+With FN held, turning encoder 1 clockwise starts the sample one sixteenth later. Counterclockwise moves it earlier. The skipped audio wraps around to the other end. The tile shows an offset from −15 to +15 sixteenths, with 0 at the original start. This also works during playback. Saving the kit on exit writes the rotated audio. After reload, 0 is the saved start.
 
 The default is next bar, four-beat count-in on, click on, and two bars with TSR per new voice. Length selection applies to the next take. On reopening after a reboot, supported recorded lengths initialize the voice selectors. Timing and click options reset at boot. Level, pitch, pitch mode, stopped state, current recording and undo take are saved per voice.
 

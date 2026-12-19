@@ -129,11 +129,15 @@ int main(){
  auto &rot=pickup.tracks[0];auto &clip=pickup.clips[rot.current];
  for(unsigned n=0;n<clip.frames;n++)pickup.sample(rot.current,n)=int(n);
  rot.position=96;rot.sounding=true;
- assert(pickup.shiftTake(0,-1) && clip.startStep==15 && rot.position==96);
+ assert(pickup.shiftTake(0,-1) && clip.startStep==15 && clip.shiftOffset==-1 && rot.position==96);
  pickup.render(0,output,128);
  assert(output[0]==2016 && output[32]==0 && rot.position==224);
- assert(pickup.shiftTake(0,1) && clip.startStep==0);
- assert(!pickup.shiftTake(0,16) && !pickup.shiftTake(2,1));
+ assert(pickup.shiftTake(0,1) && clip.startStep==0 && clip.shiftOffset==0);
+ assert(pickup.shiftTake(0,32) && clip.shiftOffset==15 && clip.startStep==15);
+ assert(!pickup.shiftTake(0,1));
+ assert(pickup.shiftTake(0,-32) && clip.shiftOffset==-15 && clip.startStep==1);
+ assert(!pickup.shiftTake(0,-1) && !pickup.shiftTake(2,1));
+ assert(pickup.shiftTake(0,15) && clip.shiftOffset==0 && clip.startStep==0);
  int keep=free.current;
  e.clearVoice(3);assert(free.current<0 && !free.sounding && free.previous==keep);
  e.undo(3);assert(free.current==keep);

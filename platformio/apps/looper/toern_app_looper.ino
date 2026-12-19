@@ -646,7 +646,8 @@ FLASHMEM void drawScreen() {
             lengthChoice[selected] = LastLength - appGetEncoder(0);
         struct Lane {
             bool queued, capturing, loaded, muted;
-            unsigned dot, beatsLeft, startStep;
+            unsigned dot, beatsLeft;
+            int shiftOffset;
         } lanes[Tracks]{};
         bool running, clickBeat;
         {
@@ -664,7 +665,7 @@ FLASHMEM void drawScreen() {
                 if (lane.queued && !lane.capturing)
                     lane.beatsLeft = engine->beatsUntilRecording();
                 if (lane.loaded)
-                    lane.startStep = engine->clips[track.current].startStep;
+                    lane.shiftOffset = engine->clips[track.current].shiftOffset;
                 if (running && (lane.capturing || (!lane.queued && lane.loaded && !lane.muted))) {
                     unsigned steps = lane.capturing ? engine->length : engine->clips[track.current].steps;
                     lane.dot = Engine::playheadDot(engine->tick, lane.capturing ? engine->beginAt : track.origin, steps);
@@ -700,7 +701,7 @@ FLASHMEM void drawScreen() {
             else if (hint.hint == TileHint::Transpose)
                 snprintf(text, sizeof(text), "%+dT", engine->tracks[i].pitch);
             else if (hint.hint == TileHint::Shift)
-                snprintf(text, sizeof(text), "%u", lane.startStep + 1);
+                snprintf(text, sizeof(text), lane.shiftOffset ? "%+d" : "%d", lane.shiftOffset);
             else
                 snprintf(text, sizeof(text), "%d %uB", int(voice[i]), 1u << lengthChoice[i]);
             if (i == selected) {
