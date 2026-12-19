@@ -31,7 +31,9 @@ enum class Io { Idle, Assets, Pcm, VerifyAsset, Publish, Mirror, VerifyMirror, M
 bool storeError = false;
 bool remappedTracks = false;
 bool mirrorNeedsPublish[Tracks]{};
-DMAMEM int16_t verifySamples[Page];
+// One bounded SD operation per background service pass, including readback.
+constexpr unsigned TransferFrames = 4096;
+alignas(32) DMAMEM int16_t transferSamples[TransferFrames];
 char asset[64], temporary[64], standard[64], backup[64];
 FLASHMEM void trackPath(char *path, int i, char suffix) {
     snprintf(path, 64, "kits/%u/L%d%c.bin", kit, i + 1, suffix);
@@ -151,14 +153,22 @@ FLASHMEM int loadAudio(const char *path, const TakeRef &ref, TrackLoadProgress p
     if (id < 0)
         return -2;
     auto &c = engine->clips[id];
-    for (unsigned n = 0; n < ref.frames; n += Page) {
-        unsigned amount = std::min<unsigned>(Page, ref.frames - n) * 2;
-        if (f.read(&engine->sample(id, n), amount) != int(amount)) {
+    for (unsigned n = 0; n < ref.frames;) {
+        const unsigned frames = std::min<unsigned>(TransferFrames, ref.frames - n);
+        const unsigned bytes = frames * sizeof(int16_t);
+        if (f.read(transferSamples, bytes) != int(bytes)) {
             engine->release(id);
             return -2;
         }
+        for (unsigned copied = 0; copied < frames;) {
+            const unsigned position = n + copied;
+            const unsigned block = std::min(frames - copied, Page - position % Page);
+            memcpy(&engine->sample(id, position), transferSamples + copied, block * sizeof(int16_t));
+            copied += block;
+        }
+        n += frames;
         if (progress.show)
-            progress.show((progress.part * 100 + (n + amount / 2) * 100 / ref.frames) / (Tracks * 2));
+            progress.show((progress.part * 100 + n * 100 / ref.frames) / (Tracks * 2));
         yield();
     }
     c.frames = ref.frames;
@@ -286,11 +296,27 @@ FLASHMEM TakeRef refOf(int id) {
 }
 // A rotated take may cross a non-contiguous RAM page or its wrap point.
 FLASHMEM bool writeAudioChunk(File &out, int id) {
-    const auto &c = engine->clips[id];
-    unsigned source = c.sourceFrame(offset);
-    unsigned count = std::min({Page - source % Page, c.frames - source, c.frames - offset});
-    if (out.write(&engine->sample(id, source), count * 2) != count * 2)
+    const unsigned count = std::min(TransferFrames, engine->clips[id].frames - offset);
+    engine->copyTake(id, offset, transferSamples, count);
+    const unsigned bytes = count * sizeof(int16_t);
+    if (out.write(transferSamples, bytes) != bytes)
         return false;
+    offset += count;
+    return true;
+}
+FLASHMEM bool verifyAudioChunk(File &file, int id) {
+    const auto &clip = engine->clips[id];
+    const unsigned count = std::min(TransferFrames, clip.frames - offset);
+    const unsigned bytes = count * sizeof(int16_t);
+    if (file.read(transferSamples, bytes) != int(bytes))
+        return false;
+    for (unsigned checked = 0; checked < count;) {
+        const unsigned source = clip.sourceFrame(offset + checked);
+        const unsigned block = std::min({count - checked, Page - source % Page, clip.frames - source});
+        if (memcmp(transferSamples + checked, &engine->sample(id, source), block * sizeof(int16_t)))
+            return false;
+        checked += block;
+    }
     offset += count;
     return true;
 }
@@ -381,16 +407,10 @@ FLASHMEM void serviceKit() {
         int id = isAsset ? pcmId : srcId;
         auto &file = isAsset ? sink : mirror;
         if (id >= 0 && offset < engine->clips[id].frames) {
-            const auto &clip = engine->clips[id];
-            unsigned source = clip.sourceFrame(offset);
-            unsigned count = std::min({Page - source % Page, clip.frames - source, clip.frames - offset});
-            unsigned bytes = count * sizeof(int16_t);
-            if (file.read(verifySamples, bytes) != int(bytes) ||
-                memcmp(verifySamples, &engine->sample(id, source), bytes)) {
+            if (!verifyAudioChunk(file, id)) {
                 ioFailed(__LINE__);
                 return;
             }
-            offset += count;
             return;
         }
         file.close();

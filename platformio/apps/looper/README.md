@@ -62,7 +62,10 @@ copied into the ordinary grid sample voices, where pitch, OCT and DETUNE work
 again. A take longer than the standard sampler slot is trimmed only in that
 copy. Touch 2 keeps the Looper player active for its temporary visit to DRAW.
 
-YES saves changed takes and undo audio to the Looper-owned kit. New kits use
+YES saves changed takes and undo audio to the Looper-owned kit while the
+transport continues playing. The app writes and verifies recoverable takes
+and the numbered WAVs in background chunks. On exit, the regular sampler
+takes over on each voice’s next grid trigger. New kits use
 slot **99**. Cards with an existing Looper kit use the slot recorded in
 `looper.id`. Looper reads and writes its own takes plus numbered WAVs on
 voices **5–8**. The backing kit and numbered WAVs on voices 1–4 are preserved.

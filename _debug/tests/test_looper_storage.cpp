@@ -84,7 +84,8 @@ static void capture(int16_t value) {
     int16_t input[128];
     std::fill_n(input, 128, value);
     for (int step = 1; step <= 16; ++step) {
-        engine->capture(input, 128);
+        for (int block = 0; block < 3; ++block)
+            engine->capture(input, 128);
         engine->step(1 + step % 16, 120);
     }
     engine->stop();

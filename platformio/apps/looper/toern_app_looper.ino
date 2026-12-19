@@ -17,6 +17,7 @@ bool ready, inDraw, lost, recoveryOnly;
 bool saveRequested;
 bool clickEnabled = true, sessionForeground = false;
 bool previousMute[Tracks]{};
+bool handingOff[Tracks]{};
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
 int observedTake[Tracks] = {-2, -2, -2, -2};
@@ -34,6 +35,9 @@ void tell(const char *text) {
     message = text;
     messageUntil = millis() + 1600;
 }
+bool samplerHandoffActive() {
+    return std::any_of(handingOff, handingOff + Tracks, [](bool active) { return active; });
+}
 class LoopAudio : public AudioStream {
     audio_block_t *inputs[1];
 
@@ -41,7 +45,7 @@ class LoopAudio : public AudioStream {
     LoopAudio() : AudioStream(1, inputs) {}
     void update() override {
         audio_block_t *b = receiveReadOnly();
-        if (ready && sessionForeground) {
+        if (ready && (sessionForeground || samplerHandoffActive())) {
             if (clickFrames) {
                 auto *click = allocate();
                 if (click) {
@@ -60,7 +64,10 @@ class LoopAudio : public AudioStream {
             engine->capture(b ? b->data : nullptr, AUDIO_BLOCK_SAMPLES);
             for (int i = 0; i < Tracks; ++i) {
                 auto &t = engine->tracks[i];
-                const bool playback = t.sounding && t.current >= 0;
+                const bool playback = t.sounding && t.current >= 0 &&
+                                      (sessionForeground || handingOff[i]);
+                if (!playback)
+                    handingOff[i] = false;
                 const bool monitor = b && engine->recording && engine->owner == i;
                 if (!monitor && !playback)
                     continue;
@@ -91,9 +98,11 @@ class LoopAudio : public AudioStream {
 } loopAudio;
 } // namespace
 void looperClockStep(unsigned position, float bpm) {
-    if (!ready || !sessionForeground || lost || !position)
+    if (!ready || lost || !position)
         return;
     Guard lock;
+    if (!sessionForeground)
+        return;
     engine->step(position, bpm);
     if (clickEnabled && sessionForeground && (engine->stepInBar - 1) % 4 == 0) {
         clickFrames = 880;
@@ -105,16 +114,21 @@ bool looperTransportStop() {
     if (ready) {
         Guard lock;
         engine->stop();
-
+        std::fill_n(handingOff, Tracks, false);
     }
     return sessionForeground;  // A Looper Stop leaves the session in RAM.
 }
 bool looperGridHit(int ch) {
-    if (!ready || !sessionForeground || ch < 1)
+    if (!ready || ch < 1)
         return false;
     Guard lock;
     for (int i = 0; i < Tracks; ++i)
         if (voice[i] == ch) {
+            if (!sessionForeground) {
+                if (handingOff[i])
+                    engine->tracks[i].sounding = handingOff[i] = false;
+                return false;
+            }
             if (!engine->tracks[i].grid)
                 return true;
             engine->tracks[i].origin = engine->tick;
@@ -225,6 +239,7 @@ FLASHMEM void startSession(bool load) {
     if (!sessionForeground)
         for (int i = 0; i < Tracks; ++i)
             previousMute[i] = appVoiceMuted(voice[i]);
+    std::fill_n(handingOff, Tracks, false);
     sessionForeground = true;
     for (auto &t : engine->tracks)
         t.grid = false;
@@ -298,14 +313,10 @@ void readTakeForSampler(int id, unsigned offset, int16_t *out, unsigned count) {
 }
 FLASHMEM void exitApp() {
     if (ready && sessionForeground) {
-        {
-            Guard lock;
-            engine->stop();
-            clickFrames = 0;
-        }
         syncPattern();
-        sessionForeground = false;
+        const bool playing = appIsPlaying();
         bool active[Tracks]{};
+        // Prepare the sampler voices while the Looper player is still audible.
         for (int i = 0; i < Tracks; ++i) {
             const auto &track = engine->tracks[i];
             active[i] = !previousMute[i];
@@ -313,6 +324,17 @@ FLASHMEM void exitApp() {
                 looperInstallTake(voice[i], track.current, engine->clips[track.current].frames, readTakeForSampler);
                 active[i] = !track.muted;
             }
+        }
+        {
+            Guard lock;
+            clickFrames = 0;
+            for (int i = 0; i < Tracks; ++i) {
+                auto &track = engine->tracks[i];
+                handingOff[i] = playing && track.sounding && active[i];
+                if (!handingOff[i])
+                    track.sounding = false;
+            }
+            sessionForeground = false;
         }
         looperPatternVoices(voice, active);
     }
@@ -508,8 +530,6 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         } else {
             storeError = false;
             saveRequested = true;
-            if (appIsPlaying())
-                appPause();
         }
         return;
     }
@@ -842,7 +862,7 @@ FLASHMEM void service() {
     }
     if (sessionForeground)
         syncPattern();
-    if (saveRequested && !appIsPlaying() && !kitSavePending()) {
+    if (saveRequested && !kitSavePending()) {
         serviceKitWithFeedback(true);
         if (storeError) {
             saveRequested = false;
