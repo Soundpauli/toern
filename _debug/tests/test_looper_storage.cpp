@@ -61,7 +61,7 @@ void yield() {}
 struct { struct { unsigned channel; } grid[17][17]; } pattern;
 auto &appPattern() { return pattern; }
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
-bool saveOnStop, recoveryOnly;
+bool recoveryOnly;
 static int16_t pcm[Pages][Page];
 Engine *engine;
 #include "apps/looper/kit.h"
@@ -94,6 +94,7 @@ int main() {
     assert(fs::is_empty(fs::current_path()));
     Engine first(pcm);
     engine = &first;
+    assert(!openKit(false) && fs::is_empty(fs::current_path()));
     fs::create_directory("99");
     assert(!openKit() && !fs::exists("looper.id"));
     fs::remove("99");
@@ -106,7 +107,8 @@ int main() {
     SD.rejectInstall = "looper.tmp";
     assert(!openKit() && !fs::exists("looper.id"));
     SD.rejectInstall.clear();
-    assert(openKit() && kit == 99 && openKit() && restoreTracks());
+    assert(openKit(false) && !fs::exists("looper.id"));
+    assert(openKit() && kit == 99 && openKit(false) && restoreTracks());
     for (int i = 0; i < Tracks; ++i) assert(voice[i] == 5 + i);
     const fs::path folder = "kits/99";
     capture(310);
@@ -191,5 +193,17 @@ int main() {
     assert(pattern.grid[1][2].channel == 5 && pattern.grid[1][3].channel == 2);
     flushTrack();
     assert(disk[0].voice == 5 && bytes(folder / "1.wav") == replacement);
+
+    const auto previousGeneration = disk[0].generation;
+    Engine ramOnly(pcm);
+    engine = &ramOnly;
+    std::fill_n(disk, Tracks, TrackFile{});
+    std::fill_n(saved, Tracks, 0);
+    capture(2600);
+    assert(disk[0].generation == 0 && bytes(folder / "5.wav") == replacement);
+    assert(prepareKitSave());
+    flushTrack();
+    assert(disk[0].generation == previousGeneration + 1);
+    assert(bytes(folder / "5.wav") != replacement && bytes(folder / "1.wav") == replacement);
 
 }

@@ -47,7 +47,7 @@ struct Engine {
     Track tracks[Tracks]{};
     uint32_t tick = 0, end = 0;
     int work = -1, owner = -1;
-    static constexpr unsigned CountInSteps = 4 * 16;
+    static constexpr unsigned CountInSteps = 4 * 4;
     unsigned length = 32, quantum = 16, stepInBar = 1;
     bool countIn = true;
     uint32_t beginAt = 0;

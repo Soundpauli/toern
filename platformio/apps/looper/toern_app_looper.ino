@@ -14,14 +14,13 @@ EXTMEM int16_t loopMemory[Pages][Page];
 alignas(Engine) DMAMEM uint8_t engineStorage[sizeof(Engine)];
 Engine *engine;
 bool ready, inDraw, lost, recoveryOnly;
-volatile bool saveOnStop, stopRequested;
+bool saveRequested;
 bool clickEnabled = true, sessionForeground = false;
 volatile unsigned clickFrames = 0;
 float clickPhase = 0, clickFrequency = 1400;
 int observedTake[Tracks] = {-2, -2, -2, -2};
 bool observedMute[Tracks]{};
 bool rebuildPattern = true;
-bool needsSeed, seedStarted, patternDirty, patternWriting;
 bool kitSaveVisual;
 unsigned kitSaveTracks, kitSaveCompleted;
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
@@ -105,10 +104,9 @@ bool looperTransportStop() {
     if (ready) {
         Guard lock;
         engine->stop();
-        saveOnStop = !recoveryOnly;
-        stopRequested = true;
+
     }
-    return recoveryOnly;
+    return sessionForeground;  // A Looper Stop leaves the session in RAM.
 }
 bool looperGridHit(int ch) {
     if (!ready || ch < 1)
@@ -127,7 +125,9 @@ bool looperGridHit(int ch) {
 namespace {
 #include "kit.h"
 bool pendingUndo[Tracks]{};
-bool settings, exitPrompt, carry2, inFx, touchDown[5]{};
+bool settings, carry2, inFx, touchDown[5]{};
+enum class Prompt { None, Load, Finish, Save };
+Prompt prompt;
 uint8_t chord;
 bool shifting;
 constexpr int ShiftCenter = 128;
@@ -168,73 +168,77 @@ FLASHMEM void setSettings(bool open) {
     for (int i = 0; i < 4; ++i)
         appSetEncoderColor(i, colors[i]);
 }
+FLASHMEM void confirmKit(Prompt kind) {
+    prompt = kind;
+    appSetEncoderRange(3, 0, 1, 0);
+    for (int i = 0; i < 3; ++i)
+        appSetEncoderColor(i, 0);
+}
+FLASHMEM void resetSession() {
+    Guard lock;
+    ready = recoveryOnly = storeError = false;
+    engine = new (engineStorage) Engine(loopMemory);
+    for (int i = 0; i < Tracks; ++i) {
+        voice[i] = 5 + i;
+        gridRepeats[i] = gridBase[i] = 0;
+        disk[i] = {};
+        saved[i] = 0;
+        mirrorNeedsPublish[i] = pendingUndo[i] = false;
+        feedback[i] = {};
+        lengthChoice[i] = 1;
+    }
+    rebuildPattern = true;
+}
+FLASHMEM void startSession(bool load) {
+    if (load || !ready) {
+        const bool available = load && openKit(false);
+        if (!load || available || !ready) {
+            resetSession();
+            bool restored = true;
+            if (available) {
+                storageTransferBegin(true, false);
+                restored = restoreTracks(storageTransferProgress, false);
+                storageTransferFinish(restored, false);
+                if (!restored)
+                    resetSession();
+            }
+            if (load && (!available || !restored))
+                tell("KIT ERR");
+            if (!looperConnect(loopAudio, voice)) {
+                tell("AUDIO ERR");
+                return;
+            }
+            for (int i = 0; i < Tracks; ++i) {
+                const auto &t = engine->tracks[i];
+                if (t.current >= 0)
+                    for (unsigned k = 0; k < 4; ++k)
+                        if (engine->clips[t.current].steps == lengths[k])
+                            lengthChoice[i] = k;
+            }
+            ToernWsola::init();
+            ready = true;
+        } else {
+            tell("KIT ERR");
+        }
+    }
+    sessionForeground = true;
+    for (auto &t : engine->tracks)
+        t.grid = false;
+    setSettings(false);
+}
 FLASHMEM void enter() {
-    const bool returningToSession = inDraw || inFx;
-    if (returningToSession)
-        patternDirty = true;
-    inFx = false;
-    inDraw = false;
+    const bool returning = inDraw || inFx;
+    inFx = inDraw = false;
     carry2 = appReadTouch(1);
-    settings = exitPrompt = false;
+    settings = false;
+    prompt = Prompt::None;
     chord = 0;
     for (int p = 0; p < 5; ++p)
         touchDown[p] = appReadTouch(p);
-    sessionForeground = true;
-    if (!ready) {
-        memset(voice, 0, sizeof(voice));
-        engine = new (engineStorage) Engine(loopMemory);
-        if (!openKit()) {
-            tell("KIT ERR");
-            return;
-        }
-        char marker[48];
-        snprintf(marker, sizeof(marker), "kits/%u/backing.ok", kit);
-        needsSeed = !SD.exists(marker);
-        if (!needsSeed && !looperRecallSession(kit, true)) {
-            tell("KIT ERR");
-            return;
-        }
-        char backing[48];
-        snprintf(backing, sizeof(backing), "patterns/%u/%u.txt", kit, kit);
-        patternDirty = needsSeed || !SD.exists(backing);
-        storageTransferBegin(true, false);
-        const bool restored = restoreTracks(storageTransferProgress) && looperConnect(loopAudio, voice);
-        storageTransferFinish(restored, false);
-        if (!restored) {
-            tell("KIT ERR");
-            return;
-        }
-        for (int i = 0; i < Tracks; ++i) {
-            auto &t = engine->tracks[i];
-            if (t.current < 0)
-                t.muted = false;
-            else
-                for (unsigned k = 0; k < 4; ++k)
-                    if (engine->clips[t.current].steps == lengths[k])
-                        lengthChoice[i] = k;
-        }
-        if (!patternDirty) {
-            // The recalled DRAW arrangement is authoritative until a take changes.
-            for (int i = 0; i < Tracks; ++i) {
-                observedTake[i] = engine->tracks[i].current;
-                observedMute[i] = engine->tracks[i].muted;
-            }
-            rebuildPattern = false;
-        }
-        patternDirty |= remappedTracks;
-        ToernWsola::init();
-        ready = true;
-    } else if (!needsSeed && !returningToSession) {
-        looperRecallSession(kit);
-    }
-    if (ready) {
-        if (recoveryOnly)
-            tell("SD READ");
-        for (auto &t : engine->tracks)
-            t.grid = false;
-        setSettings(false);
-        syncControls();
-    }
+    if (returning && ready)
+        startSession(false);
+    else
+        confirmKit(Prompt::Load);
 }
 FLASHMEM void record() {
     if (recoveryOnly) {
@@ -250,7 +254,7 @@ FLASHMEM void record() {
         engine->arm(selected, 0, appBpm());
         return;
     }
-    if (needsSeed || writing == selected) {
+    if (writing == selected) {
         tell("SAVING");
         return;
     }
@@ -285,14 +289,15 @@ FLASHMEM void toggle() {
     }
 }
 FLASHMEM void exitApp() {
-    if (engine) {
+    if (ready) {
         Guard lock;
         if (engine->owner >= 0)
             engine->cancel();
     }
     sessionForeground = false;
-    for (auto &t : engine->tracks)
-        t.grid = true;
+    if (ready)
+        for (auto &t : engine->tracks)
+            t.grid = true;
     inDraw = false;
     looperOpenDraw();
 }
@@ -322,50 +327,66 @@ FLASHMEM void touches() {
         edge[i] = held[i] && !touchDown[i];
         touchDown[i] = held[i];
     }
-    if (edge[0]) {
-        if (settings) {
-            setSettings(false);
+    if (saveRequested)
+        return;
+    if (prompt == Prompt::Load || prompt == Prompt::Save) {
+        if (edge[0]) {
+            if (prompt == Prompt::Load) {
+                prompt = Prompt::None;
+                startSession(false);
+            } else {
+                prompt = Prompt::None;
+                exitApp();
+            }
+        }
+        return;
+    }
+    if (prompt == Prompt::Finish) {
+        if (edge[1]) {
+            prompt = Prompt::None;
             return;
         }
-        if (ready && engine->recording) {
-            exitPrompt = true;
-            tell("4 END 5 DROP");
-        } else
+        if (edge[4] || edge[3]) {
+            {
+                Guard lock;
+                if (engine->owner >= 0) {
+                    if (edge[3] && engine->recording) {
+                        engine->openLength = true;
+                        engine->finish();
+                    } else
+                        engine->cancel();
+                }
+            }
+            confirmKit(Prompt::Save);
+        }
+        return;
+    }
+    if (edge[0]) {
+        if (settings)
+            setSettings(false);
+        else if (!ready)
             exitApp();
+        else if (engine->recording)
+            prompt = Prompt::Finish;
+        else {
+            {
+                Guard lock;
+                if (engine->owner >= 0)
+                    engine->cancel();
+            }
+            confirmKit(Prompt::Save);
+        }
         return;
     }
     if (!ready)
         return;
-    if (edge[2] && !exitPrompt) {
+    if (edge[2]) {
         setSettings(!settings);
         return;
     }
     if (settings)
         return;
-    if (exitPrompt) {
-        if (edge[4]) {
-            exitPrompt = false;
-            exitApp();
-        }
-        if (edge[3]) {
-            if (engine->openLength) {
-                Guard lock;
-                engine->arm(selected, 0, appBpm());
-            }
-            exitPrompt = false;
-            inDraw = false;
-            sessionForeground = false;
-            for (auto &t : engine->tracks)
-                t.grid = true;
-            looperOpenDraw();
-        }
-        if (edge[1])
-            exitPrompt = false;
-        return;
-    }
     if (edge[1]) {
-        if (settings)
-            setSettings(false);
         for (auto &t : engine->tracks)
             t.grid = true;
         inDraw = true;
@@ -448,13 +469,35 @@ FLASHMEM void syncPattern() {
     looperPatternVoices(voice, active);
     appUpdatePatternLength();
     appRequestRedraw();
-    patternDirty = true;
     rebuildPattern = false;
 }
 FLASHMEM void buttons(const uint8_t s[4]) {
-    if (!ready)
+    if (saveRequested)
         return;
-    if (!settings && s[3] == 2) {
+    if (prompt == Prompt::Load || prompt == Prompt::Save) {
+        if (s[3] != 1)
+            return;
+        const bool accept = appGetEncoder(3) != 0;
+        const bool load = prompt == Prompt::Load;
+        prompt = Prompt::None;
+        if (load) {
+            startSession(accept);
+        } else if (!accept) {
+            exitApp();
+        } else if (recoveryOnly || !prepareKitSave()) {
+            tell(recoveryOnly ? "SD READ" : "KIT ERR");
+            setSettings(false);
+        } else {
+            storeError = false;
+            saveRequested = true;
+            if (appIsPlaying())
+                appPause();
+        }
+        return;
+    }
+    if (!ready || prompt == Prompt::Finish)
+        return;
+    if (!settings && s[0] == 2) {
         if (recoveryOnly) {
             tell("SD READ");
             return;
@@ -477,23 +520,15 @@ FLASHMEM void buttons(const uint8_t s[4]) {
     }
 #if TOERN_EXT_TOUCH
     if (s[0] == 1) {
-        if (exitPrompt) {
-            exitPrompt = false;
-            sessionForeground = false;
-            inDraw = false;
-            for (auto &t : engine->tracks)
-                t.grid = true;
-            looperOpenDraw();
-        } else
-            record();
+        record();
         return;
     }
-    if (s[0] == 2) {
+    if (s[3] == 2) {
         undo();
         return;
     }
 #endif
-    if (s[3] == 1 && !exitPrompt && !appReadTouch(4)) {
+    if (s[3] == 1 && !appReadTouch(4)) {
         toggle();
         return;
     }
@@ -564,9 +599,16 @@ FLASHMEM void drawScreen() {
     nextFrame = millis() + 40;
     appClearLeds();
     char text[24];
-    if (!ready)
+    if (prompt == Prompt::Load || prompt == Prompt::Save) {
+        const bool accept = appGetEncoder(3) != 0;
+        drawLabel(prompt == Prompt::Load ? "LOAD?" : "SAVE?", 11, UI_RED);
+        drawLabel(accept ? "YES" : "NO", 5, accept ? UI_GREEN : UI_BLUE);
+        appSetEncoderColor(3, accept ? 0x00ff00 : 0x0000ff);
+    } else if (saveRequested)
+        drawLabel("SAVING", 8, UI_ORANGE);
+    else if (!ready)
         drawLabel("KIT ERR", 8, UI_RED);
-    else if (exitPrompt) {
+    else if (prompt == Prompt::Finish) {
         drawLabel("4 END", 10, UI_GREEN);
         drawLabel("5 DROP", 4, UI_ORANGE);
     } else if (settings) {
@@ -695,7 +737,7 @@ FLASHMEM void drawScreen() {
         }
         if (clickEnabled && sessionForeground && running)
             appSetPixel(appMatrixWidth() - 2, 15, clickBeat ? UI_WHITE : UI_DIM_WHITE);
-        if (writing >= 0 || needsSeed || patternWriting)
+        if (writing >= 0 || saveRequested)
             appSetPixel(appMatrixWidth() - 5, 15, UI_YELLOW);
     }
     appShowLeds();
@@ -776,55 +818,22 @@ FLASHMEM void service() {
                 carry2 = now;
         }
     }
-    {
-        Guard lock;
-        if (stopRequested) {
-            stopRequested = false;
-            storeError = false;
-            if (recoveryOnly)
-                tell("SD READ");
-        }
-    }
-    if (recoveryOnly) {
-        syncPattern();
-        return;
-    }
-    if (needsSeed) {
-        if (storeError)
-            return;
-        int state = looperSeedKit(kit, !seedStarted);
-        if (state == 1 && !seedStarted)
-            storageTransferShowKitSave();
-        seedStarted = state == 1;
-        if (state == 2) {
-            char marker[48];
-            snprintf(marker, sizeof(marker), "kits/%u/backing.ok", kit);
-            if (writeBlob(marker, &kit, sizeof(kit))) {
-                needsSeed = false;
-                storeError = false;
-            } else
-                ioFailed(__LINE__);
-        } else if (state < 0)
-            ioFailed(__LINE__);
-        return;
-    }
     syncPattern();
-    // A stop starts one flush. Finish in-flight transactions if playback resumes.
-    bool flush = saveOnStop && !appIsPlaying();
-    if (!patternWriting && !kitSavePending() && (flush || writing >= 0 || kitSaveVisual))
-        serviceKitWithFeedback(flush);
-    if ((patternWriting || (flush && patternDirty && !storageResultVisible())) &&
-        engine->owner < 0 && writing < 0 && !kitSaveVisual && !kitSavePending() && !storeError) {
-        int state = looperSavePattern(kit, !patternWriting);
-        if (!patternWriting && state == 1)
-            patternDirty = false;
-        patternWriting = state == 1;
-        if (state < 0) {
-            patternDirty = true;
-            ioFailed(__LINE__);
+    if (saveRequested && !appIsPlaying() && !kitSavePending()) {
+        serviceKitWithFeedback(true);
+        if (storeError) {
+            saveRequested = false;
+            tell("SD ERR");
+            setSettings(false);
+        } else if (writing < 0 && !kitSaveVisual) {
+            bool clean = true;
+            for (int i = 0; i < Tracks; ++i)
+                clean &= saved[i] == engine->tracks[i].revision;
+            if (clean) {
+                saveRequested = false;
+                exitApp();
+            }
         }
-        if (state == 2)
-            storeError = false;
     }
     for (int i = 0; i < Tracks; ++i)
         if (pendingUndo[i] && writing != i) {
@@ -832,16 +841,6 @@ FLASHMEM void service() {
             pendingUndo[i] = false;
             engine->undo(i);
         }
-    if (saveOnStop && writing < 0 && !patternWriting && !patternDirty) {
-        bool clean = true;
-        for (int i = 0; i < Tracks; ++i)
-            if (voice[i] && saved[i] != engine->tracks[i].revision)
-                clean = false;
-        if (clean)
-            saveOnStop = false;
-    }
-    if (appIsPlaying())
-        saveOnStop = false;
 }
 uint8_t mask() { return inDraw && appInPatternEditor() ? 2 : 0; }
 ToernApp looperApp = {"LOOP",
@@ -882,16 +881,16 @@ FLASHMEM void looperPrintState() {
         selected + 1, kit, (unsigned long)engine->tick, engine->owner, int(engine->recording),
         t.current >= 0 ? engine->clips[t.current].frames : 0,
         t.previous >= 0 ? engine->clips[t.previous].frames : 0,
-        int(needsSeed || patternWriting || writing >= 0 || saveOnStop), int(storeError), int(inDraw),
+        int(saveRequested || writing >= 0), int(storeError), int(inDraw),
         int(lost));
     Serial.printf(",\"looper_io\":%d,\"looper_write\":%d,\"looper_errline\":%d,\"looper_pattern\":%d",
-                  int(io), writing, errorLine, int(patternDirty || patternWriting));
+                  int(io), writing, errorLine, int(rebuildPattern));
     Serial.printf(",\"looper_take\":%lu",
                   static_cast<unsigned long>(t.current >= 0 ? engine->clips[t.current].fileId : 0));
 }
 #endif
 void looperFootCommand(unsigned cc, unsigned value) {
-    if (!ready || value < 64 || (toernActiveApp() != &looperApp && !inDraw))
+    if (!ready || saveRequested || prompt != Prompt::None || value < 64 || (toernActiveApp() != &looperApp && !inDraw))
         return;
     if (cc == 80)
         record();

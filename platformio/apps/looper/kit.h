@@ -61,7 +61,7 @@ FLASHMEM bool readBlob(const char *path, void *bytes, size_t n) {
     f.close();
     return ok;
 }
-FLASHMEM bool openKit() {
+FLASHMEM bool openKit(bool create = true) {
     uint16_t slot = 0;
     if (SD.exists("looper.id")) {
         if (!readBlob("looper.id", &slot, sizeof(slot)) || !slot || slot > 999)
@@ -75,6 +75,13 @@ FLASHMEM bool openKit() {
         return true;
     }
     slot = 99;
+    if (!create) {
+        uint16_t owner = 0;
+        if (!readBlob("kits/99/LOOPER.ID", &owner, sizeof(owner)) || owner != slot)
+            return false;
+        kit = slot;
+        return true;
+    }
     if (!SD.exists("kits/99")) {
         if (SD.exists("99") || SD.exists("patterns/99"))
             return false;
@@ -181,7 +188,7 @@ FLASHMEM int loadTake(int i, const TakeRef &ref, unsigned mirrorVoice, TrackLoad
     }
     return id;
 }
-FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
+FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr, bool remapGrid = true) {
     bool claimed[9]{};
     uint8_t reassigned[9]{};
     remappedTracks = false;
@@ -234,7 +241,7 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
         gridRepeats[i] = m.grid;
         gridBase[i] = m.reserved;
     }
-    if (remappedTracks) {
+    if (remapGrid && remappedTracks) {
         auto &pattern = appPattern();
         for (unsigned x = 1; x <= APP_PATTERN_STEPS; ++x)
             for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y) {
@@ -242,6 +249,23 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr) {
                 if (cell.channel <= 8 && reassigned[cell.channel])
                     cell.channel = reassigned[cell.channel];
             }
+    }
+    return true;
+}
+// A RAM-only session can save to an existing kit without first loading its takes.
+FLASHMEM bool prepareKitSave() {
+    if (!openKit())
+        return false;
+    for (int i = 0; i < Tracks; ++i) {
+        if (disk[i].generation)
+            continue;
+        TrackFile a{}, b{};
+        bool haveA = readTrack(i, 'A', a), haveB = readTrack(i, 'B', b);
+        if (haveA || haveB) {
+            disk[i] = haveA && (!haveB || a.generation > b.generation) ? a : b;
+            if (saved[i] != engine->tracks[i].revision)
+                mirrorNeedsPublish[i] = true;
+        }
     }
     return true;
 }
@@ -253,7 +277,6 @@ FLASHMEM void ioFailed(int line) {
     writing = -1;
     io = Io::Idle;
     storeError = true;
-    saveOnStop = false;
 }
 FLASHMEM TakeRef refOf(int id) {
     if (id < 0)

@@ -59,11 +59,11 @@ int main(){
  for(int i=0;i<16;++i){feed(5512+(i&1));e.step(1+(i+1)%16,120);}
  assert(e.sample(e.tracks[0].current,200)==1000);
  assert(e.tracks[0].previous==dub);
- // Count-in waits four whole bars even before transport start. Open ends on
+ // Count-in waits four whole beats even before transport start. Open ends on
  // the next chosen beat after the second tap, including mid-bar launches.
  e.stop();e.quantum=4;e.countIn=1;
  assert(e.arm(2,0,120));
- for(int i=0;i<64;++i){e.step(1+i%16,120);assert(!e.recording);}
+ for(int i=0;i<16;++i){e.step(1+i%16,120);assert(!e.recording);}
  e.step(1,120);assert(e.recording);
  for(int i=0;i<5;++i){feed(5512);e.step(2+i,120);}
  assert(e.arm(2,0,120));assert(e.recording);
@@ -111,14 +111,14 @@ int main(){
  // The red beat count uses the same launch target as capture, including count-in.
  for(unsigned quantum:{4u,16u})for(unsigned count:{0u,1u}){
    Engine clock(longPcm);clock.quantum=quantum;clock.countIn=count;
-   assert(clock.arm(0,16,120));assert(clock.beatsUntilRecording()==(count?16:1));
-   for(unsigned step=0;step<64*count;++step){
+   assert(clock.arm(0,16,120));assert(clock.beatsUntilRecording()==(count?4:1));
+   for(unsigned step=0;step<16*count;++step){
      clock.step(step+1,120);
-     assert(!clock.recording && clock.beatsUntilRecording()==(64*count-step+3)/4);
+     assert(!clock.recording && clock.beatsUntilRecording()==(16*count-step+3)/4);
    }
    clock.step(1,120);assert(clock.recording);clock.stop();
    clock.step(6,120);assert(clock.arm(0,16,120));
-   unsigned remaining=(quantum-5%quantum)+count*64;
+   unsigned remaining=(quantum-5%quantum)+count*16;
    for(unsigned step=0;step<remaining;++step){
      assert(!clock.recording && clock.beatsUntilRecording()==(remaining-step+3)/4);
      clock.step(7+step,120);

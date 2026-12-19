@@ -6,7 +6,7 @@ void looperPreparePattern();
 void looperPatternVoices(const unsigned char voices[4], const bool active[4]);
 bool looperConnect(AudioStream &stream, const unsigned char voices[4]);
 void looperClockStep(unsigned position, float bpm);
-bool looperTransportStop();  // True if the kit was recovered from a damaged recording.
+bool looperTransportStop();  // True while Looper owns a RAM session, suppressing the pause autosave.
 unsigned looperGridSpan();
 bool looperExtendGrid(unsigned steps);
 bool looperGridHit(int voice);
