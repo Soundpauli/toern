@@ -23,7 +23,7 @@ struct Clip {
 struct Track {
     int current = -1, previous = -1;
     bool undoable = false, muted = false, grid = false, sounding = false;
-    bool stretch = false;
+    bool stretch = true;
     int pitch = 0, level = 100;
     float position = 0, rate = 1, durationRate = 1;
     uint32_t origin = 0, revision = 0;
@@ -47,7 +47,9 @@ struct Engine {
     Track tracks[Tracks]{};
     uint32_t tick = 0, end = 0;
     int work = -1, owner = -1;
-    unsigned length = 32, quantum = 16, countIn = 0, stepInBar = 1;
+    static constexpr unsigned CountInSteps = 4 * 16;
+    unsigned length = 32, quantum = 16, stepInBar = 1;
+    bool countIn = true;
     uint32_t beginAt = 0;
     bool muteAtEnd = false, openLength = false, freeLength = false;
     float captureBpm = 120;
@@ -119,7 +121,7 @@ struct Engine {
         owner = i;
         overflow = noInput = false;
         t.pending = Action::Record;
-        beginAt = running ? tick + 1 + countIn * 16 : countIn * 16;
+        beginAt = (running ? tick + 1 : 0) + (countIn ? CountInSteps : 0);
         if (freeLength) {
             recording = true;
             t.pending = Action::None;

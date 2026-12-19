@@ -78,6 +78,7 @@ static void flushTrack() {
     }
 }
 static void capture(int16_t value) {
+    engine->countIn = false;  // Start storage fixtures on the first beat.
     assert(engine->arm(0, 16, 120));
     engine->step(1, 120);
     int16_t input[128];

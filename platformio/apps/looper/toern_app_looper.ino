@@ -144,25 +144,25 @@ const unsigned lengths[] = {16, 32, 64, 128};
 
 FLASHMEM void syncControls() {
     auto &t = engine->tracks[selected];
-    appSetEncoder(0, Tracks - selected);
+    appSetEncoder(3, Tracks - selected);
     appSetEncoder(1, t.level);
     appSetEncoder(2, t.pitch + 12);
     if (!shifting)
-        appSetEncoder(3, lengthChoice[selected]);
+        appSetEncoder(0, lengthChoice[selected]);
 }
 FLASHMEM void setSettings(bool open) {
     settings = open;
     shifting = false;
     if (open) {
-        int values[] = {engine->quantum == 16, int(engine->countIn), int(clickEnabled),
-                        int(engine->tracks[selected].stretch)};
+        int values[] = {int(engine->tracks[selected].stretch), int(engine->countIn),
+                        int(clickEnabled), engine->quantum == 16};
         for (int i = 0; i < 4; ++i)
             appSetEncoderRange(i, 0, 1, values[i]);
     } else {
-        appSetEncoderRange(0, 1, Tracks, Tracks - selected);
+        appSetEncoderRange(3, 1, Tracks, Tracks - selected);
         appSetEncoderRange(1, 0, 100, engine->tracks[selected].level);
         appSetEncoderRange(2, 0, 24, engine->tracks[selected].pitch + 12);
-        appSetEncoderRange(3, 0, 3, lengthChoice[selected]);
+        appSetEncoderRange(0, 0, 3, lengthChoice[selected]);
     }
     for (int i = 0; i < 4; ++i)
         appSetEncoderColor(i, colors[i]);
@@ -298,9 +298,9 @@ FLASHMEM void exitApp() {
 }
 FLASHMEM void shiftEncoder(bool held) {
     if (shifting) {
-        int delta = appGetEncoder(3) - ShiftCenter;
+        int delta = appGetEncoder(0) - ShiftCenter;
         if (delta) {
-            appSetEncoder(3, ShiftCenter);
+            appSetEncoder(0, ShiftCenter);
             if (writing != selected && !recoveryOnly) {
                 Guard lock;
                 if (engine->shiftTake(selected, delta))
@@ -308,10 +308,10 @@ FLASHMEM void shiftEncoder(bool held) {
             }
         }
         if (!held)
-            appSetEncoderRange(3, 0, 3, lengthChoice[selected]);
+            appSetEncoderRange(0, 0, 3, lengthChoice[selected]);
     } else if (held) {
-        lengthChoice[selected] = appGetEncoder(3);
-        appSetEncoderRange(3, 0, 2 * ShiftCenter, ShiftCenter);
+        lengthChoice[selected] = appGetEncoder(0);
+        appSetEncoderRange(0, 0, 2 * ShiftCenter, ShiftCenter);
     }
     shifting = held;
 }
@@ -442,7 +442,7 @@ FLASHMEM void syncPattern() {
 FLASHMEM void buttons(const uint8_t s[4]) {
     if (!ready)
         return;
-    if (!settings && s[0] == 2) {
+    if (!settings && s[3] == 2) {
         if (recoveryOnly) {
             tell("SD READ");
             return;
@@ -464,7 +464,7 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         return;
     }
 #if TOERN_EXT_TOUCH
-    if (s[3] == 1) {
+    if (s[0] == 1) {
         if (exitPrompt) {
             exitPrompt = false;
             sessionForeground = false;
@@ -476,12 +476,12 @@ FLASHMEM void buttons(const uint8_t s[4]) {
             record();
         return;
     }
-    if (s[3] == 2) {
+    if (s[0] == 2) {
         undo();
         return;
     }
 #endif
-    if (s[0] == 1 && !exitPrompt && !appReadTouch(4)) {
+    if (s[3] == 1 && !exitPrompt && !appReadTouch(4)) {
         toggle();
         return;
     }
@@ -557,23 +557,23 @@ FLASHMEM void drawScreen() {
         drawLabel("4 END", 10, UI_GREEN);
         drawLabel("5 DROP", 4, UI_ORANGE);
     } else if (settings) {
-        engine->quantum = appGetEncoder(0) ? 16 : 4;
+        engine->quantum = appGetEncoder(3) ? 16 : 4;
         engine->countIn = appGetEncoder(1);
         clickEnabled = appGetEncoder(2);
         auto &t = engine->tracks[selected];
-        bool stretch = appGetEncoder(3);
+        bool stretch = appGetEncoder(0);
         if (t.stretch != stretch && engine->owner != selected) {
             Guard lock;
             t.stretch = stretch;
             t.dsp.reset();
             ++t.revision;
         }
-        const char *labels[] = {engine->quantum == 16 ? "BAR" : "BEAT", engine->countIn ? "IN 1" : "IN 0",
-                                clickEnabled ? "CLK+" : "CLK-", t.stretch ? "STR" : "TAPE"};
+        const char *labels[] = {t.stretch ? "TSR" : "TAPE", engine->countIn ? "IN+" : "IN-",
+                                clickEnabled ? "CLK+" : "CLK-", engine->quantum == 16 ? "BAR" : "BEAT"};
         for (int i = 0; i < 4; ++i)
             appDrawText(labels[i], 1 + (i % 2) * 16, 10 - (i / 2) * 8, CRGB(colors[i]));
     } else {
-        int next = Tracks - appGetEncoder(0);
+        int next = Tracks - appGetEncoder(3);
         if (next >= 0 && next < Tracks && next != selected) {
             selected = next;
             syncControls();
@@ -588,7 +588,7 @@ FLASHMEM void drawScreen() {
             t.setMix(level, pitch);
         }
         if (!shifting)
-            lengthChoice[selected] = appGetEncoder(3);
+            lengthChoice[selected] = appGetEncoder(0);
         struct Lane {
             bool queued, capturing, loaded, muted;
             unsigned dot, beatsLeft, startStep;
