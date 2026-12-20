@@ -4,6 +4,7 @@
   inset: 0;
   margin: auto;
   width: min(960px, calc(100vw - 24px));
+  max-width: none;
   height: fit-content;
   max-height: 88vh;
   max-height: 88dvh;
