@@ -9,6 +9,10 @@ import {
 } from './Teensy-Loader.js';
 import { chooseTeensyPort, permittedTeensyPort, rebootTeensyPort } from './teensy-serial.js';
 
+const TOERN_BOOTLOADER_FILTERS = TEENSY_DEVICE_FILTERS.filter(
+  ({ productId }) => productId === 0x0478 || productId === 0x0479
+);
+
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
@@ -79,7 +83,7 @@ function sleep(ms) {
 async function permittedBootloader() {
   if (!navigator.hid?.getDevices) return null;
   const devices = await navigator.hid.getDevices();
-  return devices.find((device) => TEENSY_DEVICE_FILTERS.some(
+  return devices.find((device) => TOERN_BOOTLOADER_FILTERS.some(
     (filter) => filter.vendorId === device.vendorId && filter.productId === device.productId
   )) || null;
 }
@@ -106,22 +110,12 @@ for (const usb of [navigator.serial, navigator.hid]) {
 }
 void showDetectedDevice();
 
-let awaitingHid = false;
-const selectBtn = document.getElementById('selectDeviceBtn');
+let bootloaderMode = null;
 
-function showHidChoice(message) {
-  awaitingHid = true;
-  deviceHelp.open = true;
-  setStatus(message);
-}
-
-async function rebootIntoBootloader() {
+async function rebootIntoBootloader(port) {
   if (serialManager.serialPort) {
     try { await serialManager.closeSerialPort(); } catch (_) {}
   }
-  const port = await chooseTeensyPort(navigator.serial, () => {
-    setStatus('Allow USB access to the Teensy in the browser dialog.');
-  });
   if (port.readable || port.writable) {
     try { await port.close(); } catch (_) {}
   }
@@ -129,7 +123,6 @@ async function rebootIntoBootloader() {
   if (!await rebootTeensyPort(port)) {
     throw new Error('The Teensy stayed on its serial port. Close any other serial program and click Update my TŒRN again.');
   }
-  await sleep(800);
 }
 
 async function waitForPermittedBootloader(ms) {
@@ -146,40 +139,44 @@ async function waitForPermittedBootloader(ms) {
 // only after that serial port disconnects and the red LED is on.
 async function ensureBootloader() {
   const already = await permittedBootloader();
-  if (already) {
-    awaitingHid = false;
-    return already;
-  }
-  if (!navigator.serial || (awaitingHid && !await permittedTeensyPort(navigator.serial))) return null;
+  if (already) return already;
 
-  await rebootIntoBootloader();
-  const appeared = await waitForPermittedBootloader(2500);
-  if (appeared) {
-    awaitingHid = false;
-    return appeared;
-  }
-  return null;
-}
-
-selectBtn.addEventListener('click', async () => {
-  if (!navigator.hid) { setStatus('Use Chrome or Edge on a desktop computer.'); return; }
-  if (setupWizard.busy || uploadBtn.disabled) { setStatus('Finish or stop the current device operation first.'); return; }
-  try {
-    const device = await permittedBootloader() ??
-      (await navigator.hid.requestDevice({ filters: TEENSY_DEVICE_FILTERS }))[0];
-    if (device) {
-      awaitingHid = false;
-      deviceHelp.open = false;
-      void showDetectedDevice();
-      setStatus(`Teensy ready: ${device.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
-    } else {
-      setStatus('No device selected. Press the Teensy programming button so its red LED is on.');
+  const serial = navigator.serial;
+  const runningPort = await permittedTeensyPort(serial);
+  if (runningPort || (serial && !bootloaderMode)) {
+    let port;
+    try {
+      port = runningPort ?? await chooseTeensyPort(serial, () => {
+        setStatus('Select Teensy in the browser dialog and click Connect.');
+      });
+    } catch (error) {
+      if (error.name !== 'NotFoundError') throw error;
+      bootloaderMode = 'manual';
+      deviceHelp.open = true;
+      setStatus('If the red light is off, press the programming button shown below. Then click Update my TŒRN again.');
+      return null;
     }
-  } catch (error) {
-    setStatus(`Device selection error: ${error}`);
-    console.error('Device selection error:', error);
+
+    await rebootIntoBootloader(port);
+    bootloaderMode = 'rebooted';
+    const bootloader = await waitForPermittedBootloader(2500);
+    if (bootloader) return bootloader;
   }
-});
+
+  if (navigator.userActivation?.isActive === false) {
+    setStatus('Click Update my TŒRN again to open the browser’s USB prompt.');
+    return null;
+  }
+
+  setStatus('Select Teensy or “Unknown device” in the browser dialog, then click Connect.');
+  const [device] = await navigator.hid.requestDevice({ filters: TOERN_BOOTLOADER_FILTERS });
+  if (!device) {
+    if (bootloaderMode === 'manual') bootloaderMode = null;
+    deviceHelp.open = true;
+    setStatus('Make sure the red light is on, then click Update my TŒRN again.');
+  }
+  return device;
+}
 
 document.getElementById('uploadFirmwareBtn').addEventListener('click', async () => {
   if (setupWizard.busy || firmwareWizard.busy) { setStatus('Finish firmware selection or the current device setup before flashing.'); return; }
@@ -199,11 +196,9 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
   try {
     await setupWizard.disconnect();
     const device = await ensureBootloader();
-    if (!device) {
-      showHidChoice('If the red light is on, click Choose Teensy bootloader to allow access. Otherwise, press the programming button first.');
-      return;
-    }
+    if (!device) return;
 
+    bootloaderMode = null;
     deviceHelp.open = false;
     const fw = new FirmwareFile(firmwareData, firmwareName, device.productId);
     const blocks = await fw.buildBlocks();

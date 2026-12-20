@@ -60,18 +60,14 @@
           </section>
           <section class="teensy-section update-step" id="installStep" hidden>
             <h2><span class="step-number">4</span> Start the update</h2>
-            <p>The updater uses a Teensy this browser can already access. If the browser asks for USB access, select Teensy and click Connect. Keep the cable plugged in until the update finishes.</p>
+            <p>Click <strong>Update my TŒRN</strong> and leave the USB cable plugged in. If the browser asks, select <strong>Teensy</strong> or <strong>Unknown device</strong> and click <strong>Connect</strong>. The update continues automatically.</p>
             <button type="button" class="teensy-btn" id="uploadFirmwareBtn" disabled>Update my TŒRN</button>
             <progress hidden id="flashProgress" aria-label="Update progress" value="0" max="1"></progress>
             <div id="status" role="status"></div>
             <details id="deviceHelp" class="update-details">
               <summary>Can’t find your TŒRN?</summary>
-              <p>Check that your USB cable can transfer data. Close other apps that use your TŒRN and try again.</p>
-              <p>If the small red light is already on, click <strong>Choose Teensy bootloader</strong> below. For a new board with factory software, first press the programming button shown here once to turn the light on.</p>
-              <button type="button" class="teensy-btn" id="selectDeviceBtn">Choose Teensy bootloader</button>
-              <details><summary>Show the programming button</summary>
-                <img src="public/reset.jpeg" alt="The programming button on the Teensy board is marked in red." class="teensy-reset-img">
-              </details>
+              <p>Use a USB data cable and close any other app connected to your TŒRN. If the red light is off, press the programming button shown below, then click <strong>Update my TŒRN</strong> again.</p>
+              <img src="public/reset.jpeg" alt="The programming button on the Teensy board is marked in red." class="teensy-reset-img">
             </details>
           </section>
         </div>
