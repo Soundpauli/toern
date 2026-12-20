@@ -35,20 +35,24 @@ function sleep(ms) {
  * @private
  * @param {HIDDevice} device - The HID device
  * @param {Uint8Array} data - Data buffer to send
- * @param {number} maxRetries - Maximum number of retry attempts
- * @returns {Promise<boolean>} - True if sent successfully, false otherwise
+ * @param {number} retryMs - Time to retry a rejected write, in milliseconds
+ * @param {AbortSignal} signal - Aborted when the device disconnects
+ * @returns {Promise<void>}
  */
-async function sendReportWithRetries(device, data, maxRetries = 5) {
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+async function sendReportWithRetries(device, data, retryMs, signal) {
+    const deadline = performance.now() + retryMs;
+    for (;;) {
+        signal.throwIfAborted();
         try {
             await device.sendReport(0, data);
-            return true;
-        } catch (err) {
-            console.warn(`sendReport attempt ${attempt + 1} failed:`, err);
-            await sleep(100);
+            return;
+        } catch (error) {
+            signal.throwIfAborted();
+            const remaining = deadline - performance.now();
+            if (remaining <= 0 || device.opened === false) throw error;
+            await sleep(Math.min(100, remaining));
         }
     }
-    return false;
 }
 
 /**
@@ -411,6 +415,12 @@ export class TeensyFlasher {
 
         // Attempt to open device
         await device.open();
+        const connection = new AbortController();
+        const hid = globalThis.navigator?.hid;
+        const onDisconnect = (event) => {
+            if (event.device === device) connection.abort(new Error('The Teensy disconnected during the update.'));
+        };
+        hid?.addEventListener('disconnect', onDisconnect);
         try {
             // Count total blocks that need sending
             const totalNeeded = this.countNeeded(mainBlocks) + this.countNeeded(loaderBlocks);
@@ -420,14 +430,14 @@ export class TeensyFlasher {
             await this.sendBlocks(mainBlocks, device, count => {
                 doneCount += count;
                 progressCb(doneCount / totalNeeded);
-            });
+            }, connection.signal);
 
             // 2) Send loader (RAM) blocks
             if (loaderBlocks.length > 0) {
                 await this.sendBlocks(loaderBlocks, device, count => {
                     doneCount += count;
                     progressCb(doneCount / totalNeeded);
-                });
+                }, connection.signal);
             }
 
             // 3) Final “magic” = 0xFF, 0xFF, 0xFF
@@ -437,11 +447,16 @@ export class TeensyFlasher {
             finalReport[0] = 0xff;
             finalReport[1] = 0xff;
             finalReport[2] = 0xff;
-            await sendReportWithRetries(device, finalReport, 5);
+            try {
+                await sendReportWithRetries(device, finalReport, 500, connection.signal);
+            } catch (cause) {
+                throw new Error('Could not confirm the restart after sending the firmware.', { cause });
+            }
 
             // small delay
             await sleep(100);
         } finally {
+            hid?.removeEventListener('disconnect', onDisconnect);
             await device.close().catch(() => { });
         }
     }
@@ -456,8 +471,9 @@ export class TeensyFlasher {
      * @param {Array<{ address:number, data:Uint8Array }>} blocks
      * @param {HIDDevice} device
      * @param {(count:number)=>void} incCb - increment progress
+     * @param {AbortSignal} signal - Aborted when the device disconnects
      */
-    async sendBlocks(blocks, device, incCb) {
+    async sendBlocks(blocks, device, incCb, signal) {
         const PAGE_SIZE = 1024;
         const REPORT_SIZE = PAGE_SIZE + 64;
         const report = new Uint8Array(REPORT_SIZE);
@@ -483,9 +499,13 @@ export class TeensyFlasher {
             // copy the data at offset 64
             report.set(block.data, 64);
 
-            const success = await sendReportWithRetries(device, report, 5);
-            if (!success) {
-                throw new Error(`Block upload failed at address=0x${addr.toString(16)}`);
+            // Match PJRC's longer retry window for the first five reports.
+            const retryMs = sentCount < 5 ? 45000 : 500;
+            try {
+                await sendReportWithRetries(device, report, retryMs, signal);
+            } catch (cause) {
+                const detail = signal.aborted ? 'Teensy disconnected' : 'Could not write firmware';
+                throw new Error(`${detail} at block 0x${addr.toString(16)}.`, { cause });
             }
 
             sentCount++;

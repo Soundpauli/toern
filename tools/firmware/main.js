@@ -205,7 +205,7 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
 
     flashProgress.value = 0;
     flashProgress.hidden = false;
-    setStatus('Updating your TŒRN. Keep the USB cable plugged in.');
+    setStatus('Updating your TŒRN. Preparing the device can take a moment. Keep the USB cable plugged in.');
 
     await flasher.flashFirmware(blocks, device, (progress) => {
       flashProgress.value = progress;
@@ -214,11 +214,16 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     setStatus('Update complete! Your TŒRN will restart. Once it lights up again, you’re ready to play.');
     setupWizard.afterFlash();
   } catch (err) {
-    const blocked = err && (err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError');
-    deviceHelp.open = true;
-    setStatus(blocked
-      ? 'No device connected. Try Update my TŒRN again, or use the connection help below.'
-      : `Flashing error: ${err}`);
+    if (!flashProgress.hidden) {
+      flashProgress.hidden = true;
+      setStatus(`${err.message} Check the USB connection, then click Update my TŒRN to retry.`);
+    } else {
+      const blocked = err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError';
+      deviceHelp.open = true;
+      setStatus(blocked
+        ? 'No device connected. Try Update my TŒRN again, or use the connection help below.'
+        : err.message);
+    }
     console.error('Flashing error:', err);
   } finally {
     uploadBtn.disabled = !firmwareData;
