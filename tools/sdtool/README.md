@@ -18,7 +18,7 @@ https://sdtool.toern.live serves **static files**. The browser talks to the Teen
 
 - Desktop Chrome/Edge only. Android / Pixel Chrome usually cannot see the Teensy USB serial port.
 - Opening the serial port can reboot the Teensy; the tool handles USB re-enumeration. **Disconnect** pauses automatic connection until you click **Connect** or reload the page.
-- WAV uploads are converted in the browser to **44.1 kHz mono 16-bit**.
+- WAV, MP3, FLAC, M4A and other supported audio uploads are converted in the browser to **44.1 kHz mono 16-bit WAV**. WAV files already in that format are copied directly.
 - Drag-and-drop accepts **multiple files**, **whole folders with subfolders and empty folders**, and **`.zip`** archives (extracted in the browser into the current folder). Use **Upload folder(s)** in the toolbar to pick a directory; browser folder pickers expose files and their paths, while drag-and-drop also preserves empty directories.
 - Folder/file names with spaces require firmware advertising `PUT_SPACES` in its serial greeting. Reflash the firmware built from this checkout, then reconnect. Older firmware misparsed spaces as file-size/CRC fields; the browser now rejects those uploads before writing anything.
 - Each upload stays in the SD folder selected when it began. Existing folders are merged; hidden files/folders are skipped. Paths are checked against the device's 127-byte UTF-8 limit before transfer.
@@ -60,9 +60,6 @@ systemctl disable --now toern-sdtool
 
 ## Audio conversion and factory setup
 
-**Convert audio** makes a downloadable ZIP of 44.1 kHz mono 16-bit WAVs.
-It works without connecting the device. Extract the output into `samples/`.
-
 **Factory SD setup** can download the published starter ZIP and install it
 directly on a connected card. You can also select a local copy. Review the
 plan before writing. The install puts older archive paths into the current
@@ -72,7 +69,7 @@ The original starter ZIP remains available at its existing download URL.
 For the hosted site, mount the existing AudioConvert asset directory at
 `/converter/` on SD Tool and allow cross-origin GETs of the public
 `/converter/SD-CARD-CONTENT.zip` asset for the local explorer. Redirect only
-the old AudioConvert page URLs to `https://sdtool.tyng.app/#convert`, leaving
+the old AudioConvert page URLs to `https://sdtool.tyng.app/`, leaving
 the direct archive URL in place.
 
 ## Local CLI / local web (Python + pyserial)

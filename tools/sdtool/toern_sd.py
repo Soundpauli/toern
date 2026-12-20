@@ -487,7 +487,7 @@ _converter = Path(__file__).resolve().parent.parent / "audioconvert"
 STATIC_FILES.update({
     f"/converter/{name}": _converter / name
     for name in ("client.js", "classes.js", "const.js", "errors.js", "ffmpeg-core.js",
-                 "ffmpeg-core.wasm", "jszip.mjs", "utils.js", "worker.js")
+                 "ffmpeg-core.wasm", "utils.js", "worker.js")
 })
 
 

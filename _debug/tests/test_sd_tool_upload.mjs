@@ -69,6 +69,12 @@ assert.deepEqual(calls.map((c) => c.slice(0, 2)), [
   ['put', '/target/Pack/Sub Folder/two.bin'],
 ]);
 assert.equal(state.busy, false);
+// Two names that normalize to the same WAV must not overwrite each other in one upload.
+calls.length = 0;
+await tool.uploadFiles([file('Kick.MP3'), file('kick.wav')]);
+assert.equal(calls.length, 0);
+assert.match(banners.at(-1)[0], /More than one item would upload to/);
+assert.equal(state.busy, false);
 // Already wrapped items, sparse arrays, null files, hidden folders and ancestors.
 const normalized = tool.fileListToUploadItems([
   null, , { file: file('ok.bin'), relativePath: 'Top/ok.bin' },
