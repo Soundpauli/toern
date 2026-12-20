@@ -15,7 +15,7 @@ the monitor. The voice-split output modes exclude the input monitor.
 | --- | --- |
 | Encoder 1 | Guide voice 1–8, 11, 13, or 14. Default 11. |
 | Encoder 2 | Chromatic, major, natural minor, major pentatonic, or minor pentatonic. Default minor. |
-| Encoder 3 | Retune speed. Low settings preserve more slides and vibrato. High settings move to the target note faster. |
+| Encoder 3 | Retune speed. Low settings preserve more slides and vibrato. High settings move to the target note faster. Default 90. |
 | Encoder 4 | Correction amount. 0 passes the delayed mic through. 100 applies the full pitch correction. |
 | Touch 1 | Exit to APPS and stop mic monitoring. |
 | Touch 2 | Turn live mic monitoring on or off. |
@@ -34,10 +34,12 @@ Until the first guide note, the app uses chromatic correction and shows
 and green means a correction target was available.
 
 The audio processor uses a downsampled YIN-style pitch estimate and
-pitch-synchronous crossfading delay taps. When a pitch cannot be tracked, the
-monitor crossfades toward the delayed microphone signal. The nominal dry tap
-is 1,024 samples (about 23 ms at 44.1 kHz). Measure end-to-end delay, tracking
-and CPU load with a live vocal and dense pattern before using it onstage.
+pitch-synchronous crossfading delay taps. It keeps short tracking gaps on the
+last stable pitch. Longer unvoiced passages crossfade to the delayed microphone
+signal. During stable voiced audio the monitor sends the corrected signal
+alone. The nominal dry tap is 1,024 samples (about 23 ms at 44.1 kHz). To judge
+the effect separately from the voice you hear acoustically as you sing, listen
+back to a USB recording of the TŒRN mix.
 
 ## Build
 

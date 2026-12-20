@@ -41,6 +41,46 @@ float renderedPitch(float midi, int root, Scale scale, unsigned amount, int expe
     assert(crossings > 10);
     return (crossings - 1) * rate / (last - first);
 }
+
+double spectralPower(const std::vector<int16_t> &samples, float hz) {
+    double real = 0, imaginary = 0;
+    for (int i = rate / 2; i < rate; ++i) {
+        const double phase = tau * hz * i / rate;
+        real += samples[i] * std::cos(phase);
+        imaginary += samples[i] * std::sin(phase);
+    }
+    return real * real + imaginary * imaginary;
+}
+
+void checkWetOutput() {
+    Engine engine;
+    std::vector<int16_t> audio(rate);
+    for (int i = 0; i < rate; ++i) {
+        const float phase = tau * frequency(63.1f) * i / rate;
+        audio[i] = int16_t(11000 * std::sin(phase) + 2600 * std::sin(2 * phase));
+    }
+    process(engine, audio, 0, Major, 100);
+    // At full correction a sustained note should contain no audible parallel
+    // copy of the input fundamental, even though its harmonics are preserved.
+    assert(spectralPower(audio, frequency(63.1f)) < .001 * spectralPower(audio, frequency(64)));
+}
+
+void checkBriefTrackingLoss() {
+    Engine engine;
+    std::minstd_rand source(24);
+    std::vector<int16_t> audio(rate / 2);
+    for (int i = 0; i < int(audio.size()); ++i) {
+        const float phase = tau * frequency(63.1f) * i / rate;
+        const bool interruption = i >= rate / 4 && i < rate / 4 + 520;
+        audio[i] = interruption ? int16_t(int(source() % 16000) - 8000)
+                                : int16_t(10000 * std::sin(phase));
+    }
+    for (size_t i = 0; i < audio.size(); i += 128) {
+        engine.process(audio.data() + i, std::min<size_t>(128, audio.size() - i),
+                       rate, 0, Major, 90, 100);
+        if (i > rate / 5) assert(engine.correctedNote() == 64);
+    }
+}
 }
 
 int main() {
@@ -55,6 +95,8 @@ int main() {
     assert(std::fabs(renderedPitch(63.1f, 0, Major, 50, 64) - frequency(63.55f)) < 1.f);
     assert(std::fabs(renderedPitch(63.1f, 0, Major, 0, 64) - frequency(63.1f)) < 1.f);
     assert(std::fabs(renderedPitch(41.8f, 0, Major, 100, 41) - frequency(41)) < 1.f);
+    checkWetOutput();
+    checkBriefTrackingLoss();
 
     Engine engine;
     std::minstd_rand source(17);
@@ -69,5 +111,5 @@ int main() {
     std::fill(output.begin(), output.end(), 0);
     process(engine, output, 0, Minor, 100);
     assert(std::all_of(output.begin(), output.end(), [](auto s) { return s == 0; }));
-    std::puts("TUNE: key changes, up/down correction, low voice, amount, dry delay, and unvoiced bypass passed");
+    std::puts("TUNE: key changes, correction amount, wet-only output, dropout hold, and unvoiced bypass passed");
 }

@@ -38,8 +38,12 @@ class Engine {
     static constexpr unsigned MaxLag = 145;
     static constexpr unsigned AnalysisSize = 512;
     static constexpr unsigned Delay = 1024;
+    static constexpr unsigned AnalysisBack = 128;
     static constexpr unsigned AnalyzeEvery = 512;
     static constexpr float VoicedThreshold = .18f;
+    static constexpr float TrackingThreshold = .30f;
+    static constexpr unsigned HoldFrames = 2;
+    static_assert(Window + MaxLag + AnalysisBack < AnalysisSize, "analysis ring fits");
     float divisions_[AnalysisSize]{};
     int16_t samples_[Ring]{};
     float difference_[MaxLag + 1]{};
@@ -47,9 +51,15 @@ class Engine {
     float inputDc_ = 0, sum_ = 0;
     float period_ = 200, phase_ = 0, shift_ = 1, targetShift_ = 1, wet_ = 0;
     int detected_ = -1, target_ = -1;
+    int lastRoot_ = -2;
+    Scale lastScale_ = Chromatic;
+    unsigned missedFrames_ = 0;
 
     float analyzePeriod() {
-        const unsigned start = analysisCursor_ - Window;
+        // Center the pitch estimate near the delayed output, so that a
+        // consonant arriving at the mic doesn't unlock a vowel still in flight.
+        const unsigned history = age_ / Decimation - Window - MaxLag;
+        const unsigned start = analysisCursor_ - Window - std::min(history, AnalysisBack);
         float energy = 0;
         for (unsigned i = 0; i < Window; ++i) {
             const float x = divisions_[(start + i) & (AnalysisSize - 1)];
@@ -58,6 +68,7 @@ class Engine {
         if (energy < Window * 100.0f * 100.0f) return 0;
 
         float running = 0;
+        float trackedPeriod = 0, trackedScore = TrackingThreshold;
         difference_[0] = 1;
         for (unsigned lag = 1; lag <= MaxLag; ++lag) {
             float squared = 0;
@@ -70,15 +81,20 @@ class Engine {
             running += squared;
             difference_[lag] = running > 0 ? squared * lag / running : 1;
             const unsigned center = lag - 1;
-            if (center < MinLag || difference_[center] > VoicedThreshold ||
-                difference_[center] > difference_[lag] ||
+            if (center < MinLag || difference_[center] > difference_[lag] ||
                 difference_[center] > difference_[center - 1]) continue;
             const float a = difference_[center - 1], b = difference_[center], c = difference_[lag];
+            if (b > TrackingThreshold) continue;
             const float curvature = a - 2 * b + c;
             const float offset = curvature > 0 ? .5f * (a - c) / curvature : 0;
-            return Decimation * (center + offset);
+            const float candidate = Decimation * (center + offset);
+            if (b <= VoicedThreshold) return candidate;
+            if (detected_ >= 0 && b < trackedScore && std::fabs(candidate - period_) < period_ * .16f) {
+                trackedPeriod = candidate;
+                trackedScore = b;
+            }
         }
-        return 0;
+        return trackedPeriod;
     }
 
     float read(float delay) const {
@@ -97,6 +113,9 @@ public:
         period_ = 200;
         shift_ = targetShift_ = 1;
         detected_ = target_ = -1;
+        lastRoot_ = -2;
+        lastScale_ = Chromatic;
+        missedFrames_ = 0;
         // The indices and age checks prevent reading previous session data.
     }
 
@@ -105,7 +124,8 @@ public:
 
     void process(int16_t *data, size_t count, float sampleRate, int root, Scale scale,
                  unsigned speed, unsigned amount) {
-        const float timeMs = 5.0f + 2.45f * (100 - speed);
+        const float softness = 100 - speed;
+        const float timeMs = 4.0f + .0246f * softness * softness;
         const float smoothing = 1000.0f / (sampleRate * timeMs);
         for (size_t i = 0; i < count; ++i) {
             const float sample = data[i];
@@ -121,12 +141,23 @@ public:
             if (++sinceAnalysis_ >= AnalyzeEvery && age_ >= (Window + MaxLag) * Decimation) {
                 sinceAnalysis_ = 0;
                 const float measured = analyzePeriod();
-                if (measured > 0) {
-                    const float midi = 69 + 12 * std::log2(sampleRate / (440.0f * measured));
+                if (measured > 0 || (detected_ >= 0 && missedFrames_ < HoldFrames)) {
+                    if (measured > 0) {
+                        missedFrames_ = 0;
+                        phase_ *= measured / period_;
+                        period_ = measured;
+                    } else {
+                        ++missedFrames_;
+                    }
+                    const float midi = 69 + 12 * std::log2(sampleRate / (440.0f * period_));
                     detected_ = int(std::lround(midi));
-                    target_ = targetNote(midi, root, scale);
-                    phase_ *= measured / period_;
-                    period_ = measured;
+                    const int nearest = targetNote(midi, root, scale);
+                    if (target_ < 0 || root != lastRoot_ || scale != lastScale_ ||
+                        std::fabs(target_ - midi) > std::fabs(nearest - midi) + .20f) {
+                        target_ = nearest;
+                    }
+                    lastRoot_ = root;
+                    lastScale_ = scale;
                     targetShift_ = std::exp2((target_ - midi) * amount / 1200.0f);
                 } else {
                     detected_ = target_ = -1;
@@ -140,8 +171,10 @@ public:
                 continue;
             }
             shift_ += smoothing * (targetShift_ - shift_);
-            const float wetTarget = detected_ >= 0 && std::fabs(targetShift_ - 1) > .0005f ? 1.0f : 0.0f;
-            wet_ += .004f * (wetTarget - wet_);
+            const bool voiced = detected_ >= 0 && amount > 0;
+            // A bounded transition reaches wet-only instead of perpetually
+            // mixing in dry audio. Leave the delayed dry path for unvoiced sounds.
+            wet_ = voiced ? std::min(1.0f, wet_ + .012f) : std::max(0.0f, wet_ - .008f);
             phase_ += 1 - shift_;
             if (phase_ < 0) phase_ += period_;
             if (phase_ >= period_) phase_ -= period_;
@@ -151,7 +184,8 @@ public:
             const float dry = read(Delay);
             const float first = read(Delay + phase_);
             const float second = read(Delay + phase_ - period_);
-            const float out = dry + wet_ * (first + fade * (second - first) - dry);
+            const float tuned = first + fade * (second - first);
+            const float out = wet_ == 1.0f ? tuned : dry + wet_ * (tuned - dry);
             data[i] = int16_t(std::max(-32768.0f, std::min(32767.0f, out)));
         }
     }

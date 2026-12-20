@@ -12,7 +12,7 @@ constexpr int voices[] = {1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
 constexpr const char *scales[] = {"CHR", "MAJ", "MIN", "MJP", "MNP"};
 constexpr const char *notes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 Mode tuneMode = {
-    "TUNE", {0, 0, 0, 0}, {10, ScaleCount - 1, 100, 100}, {8, Minor, 65, 100},
+    "TUNE", {0, 0, 0, 0}, {10, ScaleCount - 1, 100, 100}, {8, Minor, 90, 100},
     {0x45b7ff, 0x20ddae, 0xf6a137, 0xea5978}
 };
 bool enabled, monitorHeld, viewHeld, playHeld;
