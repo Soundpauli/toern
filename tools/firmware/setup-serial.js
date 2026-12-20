@@ -1,12 +1,13 @@
 // GPL-3.0 — line-oriented Web Serial transport for setup and diagnostics.
 import { fromHex, crc32, toHex } from './setup-settings.js';
+import { chooseTeensyPort } from './teensy-serial.js';
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export class SetupConnection {
   constructor(serial = globalThis.navigator?.serial, { prefix = 'CONFIG', replyFilter = () => true, timeoutMessage = 'No settings reply. Install the latest Beta or BETA-MODULR above, wait for TŒRN to restart, then reconnect.' } = {}) { this.prefix = prefix; this.replyFilter = replyFilter; this.timeoutMessage = timeoutMessage; this.onMessage = () => {}; this.serial = serial; this.port = null; this.pending = null; this.onDisconnect = () => {}; }
   async connect() {
     if (!this.serial) throw new Error('Use Chrome or Edge on a desktop computer to connect over USB.');
     if (this.port) return;
-    const port = await this.serial.requestPort({ filters: [{ usbVendorId: 0x16c0 }] });
+    const port = await chooseTeensyPort(this.serial);
     try {
       await port.open({ baudRate: 115200 });
       this.port = port;

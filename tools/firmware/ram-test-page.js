@@ -6,11 +6,11 @@ import {
   SerialPortManager,
   TEENSY_DEVICE_FILTERS
 } from './Teensy-Loader.js';
+import { chooseTeensyPort, permittedTeensyPort, rebootTeensyPort } from './teensy-serial.js';
 
 const FIRMWARE_URL = new URL('./public/toern_ram_test.ino.hex', import.meta.url).href;
 const FIRMWARE_NAME = 'toern_ram_test.ino.hex';
 
-let selectedDevice = null;
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
@@ -20,7 +20,6 @@ const flasher = new TeensyFlasher();
 const serialManager = new SerialPortManager();
 const uploadBtn = document.getElementById('uploadFirmwareBtn');
 const selectBtn = document.getElementById('selectDeviceBtn');
-const REBOOT_BAUD = 134;
 
 function setLoaded(message) {
   document.getElementById('firmwareLoaded').textContent = message || '';
@@ -56,38 +55,18 @@ async function permittedBootloader() {
   )) || null;
 }
 
-async function chooseRunningPort() {
-  setStatus('Choose the running Teensy serial port.');
-  return navigator.serial.requestPort({ filters: [{ usbVendorId: 0x16c0 }] });
-}
-
-function waitForDisconnect(port, ms) {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      port.removeEventListener('disconnect', onGone);
-      resolve(false);
-    }, ms);
-    const onGone = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    port.addEventListener('disconnect', onGone, { once: true });
-  });
-}
-
 async function rebootIntoBootloader() {
   if (serialManager.serialPort) {
     try { await serialManager.closeSerialPort(); } catch (_) {}
   }
-  const port = await chooseRunningPort();
+  const port = await chooseTeensyPort(navigator.serial, () => {
+    setStatus('Allow USB access to the Teensy in the browser dialog.');
+  });
   if (port.readable || port.writable) {
     try { await port.close(); } catch (_) {}
   }
   setStatus('Rebooting into programming mode…');
-  await port.open({ baudRate: REBOOT_BAUD });
-  const gone = await waitForDisconnect(port, 4000);
-  try { await port.close(); } catch (_) {}
-  if (!gone) {
+  if (!await rebootTeensyPort(port)) {
     throw new Error('The Teensy stayed on its serial port. Close any other serial program and try Upload again.');
   }
   await sleep(800);
@@ -105,18 +84,14 @@ async function waitForPermittedBootloader(ms) {
 
 async function ensureBootloader() {
   const already = await permittedBootloader();
-  if (already) return already;
-  if (awaitingHid) return null;
+  if (already) {
+    awaitingHid = false;
+    return already;
+  }
+  if (!navigator.serial || (awaitingHid && !await permittedTeensyPort(navigator.serial))) return null;
 
   await rebootIntoBootloader();
-  const appeared = await waitForPermittedBootloader(2500);
-  if (appeared) {
-    awaitingHid = false;
-    selectBtn.hidden = false;
-    return appeared;
-  }
-  showHidChoice('Teensy is in programming mode. Click Choose Teensy bootloader.');
-  return null;
+  return waitForPermittedBootloader(2500);
 }
 
 async function loadFirmware() {
@@ -161,12 +136,12 @@ selectBtn.addEventListener('click', async () => {
   if (!navigator.hid) { setStatus('Use Chrome or Edge on a desktop computer.'); return; }
   if (ramTest.busy || uploadBtn.disabled) { setStatus('Finish or stop the current device operation first.'); return; }
   try {
-    const devices = await navigator.hid.requestDevice({ filters: TEENSY_DEVICE_FILTERS });
-    if (devices && devices.length > 0) {
-      selectedDevice = devices[0];
+    const device = await permittedBootloader() ??
+      (await navigator.hid.requestDevice({ filters: TEENSY_DEVICE_FILTERS }))[0];
+    if (device) {
       awaitingHid = false;
       selectBtn.hidden = false;
-      setStatus(`Teensy ready: ${selectedDevice.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
+      setStatus(`Teensy ready: ${device.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
     } else {
       setStatus('No device selected. Press the Teensy programming button so its red LED is on.');
     }
@@ -182,7 +157,7 @@ uploadBtn.addEventListener('click', async () => {
     setStatus('Firmware is still loading.');
     return;
   }
-  if (!navigator.hid || (!selectedDevice && !navigator.serial)) {
+  if (!navigator.hid) {
     setStatus('Use Chrome or Edge on a desktop computer.');
     return;
   }
@@ -192,12 +167,11 @@ uploadBtn.addEventListener('click', async () => {
   ramTest.setFlashing(true);
   try {
     await ramTest.disconnect();
-    const device = selectedDevice || await ensureBootloader();
+    const device = await ensureBootloader();
     if (!device) {
-      showHidChoice('Teensy is in programming mode. Click Choose Teensy bootloader, then Upload RAM test.');
+      showHidChoice('If the red light is on, click Choose Teensy bootloader, then Upload RAM test. Otherwise, press the programming button first.');
       return;
     }
-    selectedDevice = null;
 
     if (![0x0478, 0x0479].includes(device.productId)) {
       throw new Error('Choose the Teensy HalfKay bootloader (16C0:0478) after pressing its programming button.');
@@ -216,7 +190,6 @@ uploadBtn.addEventListener('click', async () => {
     ramTest.afterFlash(true);
     document.getElementById('ramTest').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
-    selectedDevice = null;
     const blocked = err && (err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError');
     setStatus(blocked
       ? 'Factory firmware or no serial port? Press the Teensy programming button, then Choose Teensy bootloader and upload.'

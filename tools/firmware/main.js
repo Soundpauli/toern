@@ -7,8 +7,8 @@ import {
   SerialPortManager,
   TEENSY_DEVICE_FILTERS
 } from './Teensy-Loader.js';
+import { chooseTeensyPort, permittedTeensyPort, rebootTeensyPort } from './teensy-serial.js';
 
-let selectedDevice = null;
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
@@ -72,10 +72,6 @@ const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWiza
   },
 });
 
-// Running TŒRN sketch is USB serial (vendor 0x16C0). Bootloader PIDs are TEENSY_DEVICE_FILTERS.
-// Opening that port at 134 baud is the Teensy reboot-to-bootloader request.
-const REBOOT_BAUD = 134;
-
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -88,6 +84,28 @@ async function permittedBootloader() {
   )) || null;
 }
 
+const usbStatus = document.getElementById('usbStatus');
+let detectionRequest = 0;
+async function showDetectedDevice() {
+  const request = ++detectionRequest;
+  try {
+    const [port, bootloader] = await Promise.all([
+      permittedTeensyPort(navigator.serial),
+      permittedBootloader(),
+    ]);
+    if (request !== detectionRequest) return;
+    usbStatus.textContent = bootloader ? 'Teensy bootloader detected.' : port ? 'Teensy detected over USB.' : '';
+    usbStatus.hidden = !usbStatus.textContent;
+  } catch {
+    if (request === detectionRequest) usbStatus.hidden = true;
+  }
+}
+for (const usb of [navigator.serial, navigator.hid]) {
+  usb?.addEventListener('connect', showDetectedDevice);
+  usb?.addEventListener('disconnect', showDetectedDevice);
+}
+void showDetectedDevice();
+
 let awaitingHid = false;
 const selectBtn = document.getElementById('selectDeviceBtn');
 
@@ -97,40 +115,18 @@ function showHidChoice(message) {
   setStatus(message);
 }
 
-async function chooseRunningPort() {
-  // Always ask. A stored port can be a stale bootloader session, and the HID
-  // list cannot see a sketch that is still running.
-  setStatus('Select Teensy in the device list, then click Connect.');
-  return navigator.serial.requestPort({ filters: [{ usbVendorId: 0x16c0 }] });
-}
-
-function waitForDisconnect(port, ms) {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      port.removeEventListener('disconnect', onGone);
-      resolve(false);
-    }, ms);
-    const onGone = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    port.addEventListener('disconnect', onGone, { once: true });
-  });
-}
-
 async function rebootIntoBootloader() {
   if (serialManager.serialPort) {
     try { await serialManager.closeSerialPort(); } catch (_) {}
   }
-  const port = await chooseRunningPort();
+  const port = await chooseTeensyPort(navigator.serial, () => {
+    setStatus('Allow USB access to the Teensy in the browser dialog.');
+  });
   if (port.readable || port.writable) {
     try { await port.close(); } catch (_) {}
   }
   setStatus('Getting your TŒRN ready. Keep it plugged in…');
-  await port.open({ baudRate: REBOOT_BAUD });
-  const gone = await waitForDisconnect(port, 4000);
-  try { await port.close(); } catch (_) {}
-  if (!gone) {
+  if (!await rebootTeensyPort(port)) {
     throw new Error('The Teensy stayed on its serial port. Close any other serial program and click Update my TŒRN again.');
   }
   await sleep(800);
@@ -150,8 +146,11 @@ async function waitForPermittedBootloader(ms) {
 // only after that serial port disconnects and the red LED is on.
 async function ensureBootloader() {
   const already = await permittedBootloader();
-  if (already) return already;
-  if (awaitingHid) return null;
+  if (already) {
+    awaitingHid = false;
+    return already;
+  }
+  if (!navigator.serial || (awaitingHid && !await permittedTeensyPort(navigator.serial))) return null;
 
   await rebootIntoBootloader();
   const appeared = await waitForPermittedBootloader(2500);
@@ -166,12 +165,13 @@ selectBtn.addEventListener('click', async () => {
   if (!navigator.hid) { setStatus('Use Chrome or Edge on a desktop computer.'); return; }
   if (setupWizard.busy || uploadBtn.disabled) { setStatus('Finish or stop the current device operation first.'); return; }
   try {
-    const devices = await navigator.hid.requestDevice({ filters: TEENSY_DEVICE_FILTERS });
-    if (devices && devices.length > 0) {
-      selectedDevice = devices[0];
+    const device = await permittedBootloader() ??
+      (await navigator.hid.requestDevice({ filters: TEENSY_DEVICE_FILTERS }))[0];
+    if (device) {
       awaitingHid = false;
       deviceHelp.open = false;
-      setStatus(`Teensy ready: ${selectedDevice.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
+      void showDetectedDevice();
+      setStatus(`Teensy ready: ${device.productName || 'bootloader'}. Press ${uploadBtn.textContent}.`);
     } else {
       setStatus('No device selected. Press the Teensy programming button so its red LED is on.');
     }
@@ -187,7 +187,7 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     setStatus('Firmware is still loading.');
     return;
   }
-  if (!navigator.hid || (!selectedDevice && !navigator.serial)) {
+  if (!navigator.hid) {
     setStatus('Use Chrome or Edge on a desktop computer.');
     return;
   }
@@ -198,13 +198,13 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
   setupWizard.setFlashing(true);
   try {
     await setupWizard.disconnect();
-    const device = selectedDevice || await ensureBootloader();
+    const device = await ensureBootloader();
     if (!device) {
-      showHidChoice('The red light means your TŒRN is ready. Click Choose Teensy bootloader below and select it from the list.');
+      showHidChoice('If the red light is on, click Choose Teensy bootloader to allow access. Otherwise, press the programming button first.');
       return;
     }
-    selectedDevice = null;
 
+    deviceHelp.open = false;
     const fw = new FirmwareFile(firmwareData, firmwareName, device.productId);
     const blocks = await fw.buildBlocks();
 
@@ -219,7 +219,6 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     setStatus('Update complete! Your TŒRN will restart. Once it lights up again, you’re ready to play.');
     setupWizard.afterFlash();
   } catch (err) {
-    selectedDevice = null;
     const blocked = err && (err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError');
     deviceHelp.open = true;
     setStatus(blocked

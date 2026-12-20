@@ -103,7 +103,7 @@ export function mountSetupWizard(root, { beforeConnect, installFirmware } = {}) 
     const nav = el('div', '', 'setup-actions');
     nav.append(button('Back to answers', () => move('questions', visibleQuestions(answers).length - 1), true));
     nav.append(connected ? button(busy ? 'Applying…' : 'Apply to my TŒRN', apply) : button(busy ? 'Connecting…' : 'Connect TŒRN', connect)); body.append(nav);
-    body.append(el('p', connected ? 'Applying stops playback. Finish any recording first.' : 'Connect the running device by USB, then select its Teensy serial port. You can use setup without flashing again if the current firmware supports it.', 'setup-note'));
+    body.append(el('p', connected ? 'Applying stops playback. Finish any recording first.' : 'Connect the running device by USB and allow access if prompted. You can use setup without flashing again if the current firmware supports it.', 'setup-note'));
     body.append(button('Install compatible firmware', async () => { if (busy || flashing) return; await connection.close(); connected = false; installFirmware?.(); render(); }, true));
   }
   render();

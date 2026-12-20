@@ -15,6 +15,8 @@
  *  - Sends both sets of data to the device, using addresses in flash or RAM.
  */
 
+import { chooseTeensyPort } from './teensy-serial.js';
+
 ////////////////////////////////////////////////////////////////////////////////
 // Utility Functions 
 ////////////////////////////////////////////////////////////////////////////////
@@ -528,8 +530,9 @@ export class SerialPortManager {
         if (this.serialPort) {
             throw new Error('Serial port is already open.');
         }
-        this.serialPort = await navigator.serial.requestPort();
-        await this.serialPort.open(serialOptions);
+        const port = await chooseTeensyPort(navigator.serial);
+        await port.open(serialOptions);
+        this.serialPort = port;
 
         const textDecoder = new TextDecoderStream();
         this.serialPort.readable.pipeTo(textDecoder.writable);

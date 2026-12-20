@@ -46,6 +46,7 @@
           <section class="teensy-section update-step">
             <h2><span class="step-number">1</span> Plug in your TŒRN</h2>
             <p>Connect it to your computer with the USB cable and leave it switched on.</p>
+            <p id="usbStatus" role="status" hidden></p>
           </section>
           <section class="teensy-section update-step">
             <h2><span class="step-number">2</span> Choose your version</h2>
@@ -59,7 +60,7 @@
           </section>
           <section class="teensy-section update-step" id="installStep" hidden>
             <h2><span class="step-number">4</span> Start the update</h2>
-            <p>Click the button below. If a device list opens, select Teensy and click Connect. Keep the cable plugged in until the update finishes.</p>
+            <p>The updater uses a Teensy this browser can already access. If the browser asks for USB access, select Teensy and click Connect. Keep the cable plugged in until the update finishes.</p>
             <button type="button" class="teensy-btn" id="uploadFirmwareBtn" disabled>Update my TŒRN</button>
             <progress hidden id="flashProgress" aria-label="Update progress" value="0" max="1"></progress>
             <div id="status" role="status"></div>
