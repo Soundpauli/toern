@@ -207,6 +207,12 @@ FLASHMEM void toernAppOnModeSwitch(Mode *previousMode, Mode *nextMode) {
   }
   ToernApp *prevApp = toernFindAppByMode(previousMode);
   ToernApp *nextApp = toernFindAppByMode(nextMode);
+#if TOERN_APP_TUNE
+  if (toern_tune::monitorEnabled() &&
+      (nextMode == &recordMode || (nextApp && strcmp(nextApp->id, "TUNE") != 0))) {
+    toern_tune::stopSession();
+  }
+#endif
   if(nextApp&&nextApp!=prevApp){
     // Prime debounce, then ignore a pad carried through the mode transition.
     (void)appReadTouch(0);appExitTouchHeld=true;appExitTouchReadyAt=millis()+50;

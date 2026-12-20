@@ -3,6 +3,7 @@
 // Included by the firmware sketch after the codec and monitor graph are defined.
 namespace toern_tune {
 static volatile int selectedGuide = 0;
+static InputSource activeInput = InputSource::Mic;
 
 static bool guideCell(const Note &cell, int voice) {
   return cell.channel == voice && cell.condition != NOTE_CONDITION_FILL;
@@ -48,12 +49,22 @@ Status status() {
   toern_audio::StateGuard guard;
   return tuneMonitor.status();
 }
-FLASHMEM bool setMonitor(bool enabled) {
-  if (enabled == tuneMonitor.active()) return true;
+bool monitorEnabled() { return tuneMonitor.active(); }
+
+FLASHMEM bool setMonitor(bool enabled, InputSource source) {
+  const bool wasActive = tuneMonitor.active();
+  if ((!enabled && !wasActive) || (enabled && wasActive && source == activeInput)) return true;
   if (enabled) {
     if (isRecording || fastRecordActive) return false;
-    sgtl5000_1.inputSelect(AUDIO_INPUT_MIC);
-    sgtl5000_1.micGain(micGain);
+    if (wasActive) {
+      toern_audio::StateGuard guard;
+      mixer_end.gain(3, 0.0f);
+    }
+    activeInput = source;
+    const bool mic = source == InputSource::Mic;
+    sgtl5000_1.inputSelect(mic ? AUDIO_INPUT_MIC : AUDIO_INPUT_LINEIN);
+    sgtl5000_1.micGain(mic ? micGain : 0);
+    if (!mic) sgtl5000_1.lineInLevel(lineInLevel);
   }
   {
     toern_audio::StateGuard guard;
@@ -64,7 +75,13 @@ FLASHMEM bool setMonitor(bool enabled) {
   if (!enabled) {
     sgtl5000_1.inputSelect(recInput);
     sgtl5000_1.micGain(recInput == AUDIO_INPUT_MIC ? micGain : 0);
+    if (recInput == AUDIO_INPUT_LINEIN) sgtl5000_1.lineInLevel(lineInLevel);
   }
   return true;
+}
+
+void stopSession() {
+  setMonitor(false, activeInput);
+  selectGuide(0);
 }
 }

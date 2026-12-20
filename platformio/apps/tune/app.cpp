@@ -15,7 +15,9 @@ Mode tuneMode = {
     "TUNE", {0, 0, 0, 0}, {10, 2 * octaveCenter, 100, 100}, {8, octaveCenter, 100, 100},
     {0x45b7ff, 0x20ddae, 0xf6a137, 0xea5978}
 };
-bool enabled, monitorHeld, viewHeld, playHeld;
+InputSource input = InputSource::Mic;
+bool backHeld, monitorHeld, viewHeld, inputHeld, playHeld;
+bool backToGrid;
 bool pitchView;
 bool recordingBusy;
 unsigned selectedControl;
@@ -42,17 +44,20 @@ void applyControls(bool entering) {
 void tick() { applyControls(false); }
 
 FLASHMEM void enter() {
-    enabled = false;
     recordingBusy = false;
-    pitchView = false;
+    backHeld = true;
     monitorHeld = appReadTouch(1);
     viewHeld = appReadTouch(2);
+    inputHeld = appReadTouch(3);
     playHeld = appReadTouch(4);
-    const int voice = gridVoice();
-    for (unsigned i = 0; i < sizeof(voices) / sizeof(voices[0]); ++i) {
-        if (voices[i] == voice) {
-            appSetEncoder(0, i);
-            break;
+    if (!monitorEnabled()) {
+        pitchView = false;
+        const int voice = gridVoice();
+        for (unsigned i = 0; i < sizeof(voices) / sizeof(voices[0]); ++i) {
+            if (voices[i] == voice) {
+                appSetEncoder(0, i);
+                break;
+            }
         }
     }
     for (unsigned i = 0; i < 4; ++i) lastValues[i] = appGetEncoder(i);
@@ -61,9 +66,7 @@ FLASHMEM void enter() {
 }
 
 FLASHMEM void exit() {
-    if (enabled) setMonitor(false);
-    enabled = false;
-    selectGuide(0);
+    if (!backToGrid || !monitorEnabled()) stopSession();
 }
 
 static void toggleTransport() {
@@ -71,24 +74,43 @@ static void toggleTransport() {
     else appPlay();
 }
 
+static void togglePitchView() {
+    pitchView = !pitchView;
+    feedback = 1000;
+}
+
 FLASHMEM void buttons(const uint8_t states[4]) {
-    if (appButtonsMatch(states, 0, 0, 1, 0)) toggleTransport();
+    if (appButtonsMatch(states, 1, 0, 0, 0)) togglePitchView();
+    else if (appButtonsMatch(states, 0, 0, 1, 0)) toggleTransport();
 }
 
 FLASHMEM void touches() {
-    const bool monitor = appReadTouch(1), view = appReadTouch(2), play = appReadTouch(4);
-    if (monitor && !monitorHeld) {
-        recordingBusy = !setMonitor(!enabled);
-        if (!recordingBusy) enabled = !enabled;
-        else feedback = 0;
+    const bool back = appReadTouch(0), monitor = appReadTouch(1), view = appReadTouch(2);
+    const bool source = appReadTouch(3), play = appReadTouch(4);
+    if (back && !backHeld) {
+        appSyncTouch(0, true);
+        backToGrid = true;
+        appExitToDraw();
+        backToGrid = false;
+        return;
     }
-    if (view && !viewHeld) {
-        pitchView = !pitchView;
-        feedback = 1000;
+    if (monitor && !monitorHeld) {
+        recordingBusy = !setMonitor(!monitorEnabled(), input);
+        feedback = recordingBusy ? 0 : 1000;
+    }
+    if (view && !viewHeld) togglePitchView();
+    if (source && !inputHeld) {
+        const InputSource next = input == InputSource::Mic ? InputSource::Line : InputSource::Mic;
+        recordingBusy = monitorEnabled() && !setMonitor(true, next);
+        if (!recordingBusy) input = next;
+        selectedControl = 4;
+        feedback = 0;
     }
     if (play && !playHeld) toggleTransport();
+    backHeld = back;
     monitorHeld = monitor;
     viewHeld = view;
+    inputHeld = source;
     playHeld = play;
 }
 
@@ -105,6 +127,8 @@ FLASHMEM void draw() {
     appClearLeds();
     char label[8]{}, value[8]{};
     const Status pitch = status();
+    const bool enabled = monitorEnabled();
+    CRGB color = enabled ? UI_WHITE : UI_CYAN;
     if (recordingBusy && feedback < 900) {
         snprintf(label, sizeof(label), "REC");
         snprintf(value, sizeof(value), "BUSY");
@@ -114,27 +138,29 @@ FLASHMEM void draw() {
             case 1: snprintf(label, sizeof(label), "OCT"); snprintf(value, sizeof(value), octaveOffset() ? "%+d" : "%d", octaveOffset()); break;
             case 2: snprintf(label, sizeof(label), "RATE"); snprintf(value, sizeof(value), "%d", lastValues[2]); break;
             case 3: snprintf(label, sizeof(label), "AMT"); snprintf(value, sizeof(value), "%d", lastValues[3]); break;
+            case 4: snprintf(label, sizeof(label), "IN"); snprintf(value, sizeof(value), "%s", input == InputSource::Mic ? "MIC" : "LINE"); break;
         }
     } else if (enabled && pitchView) {
-        displayNote(label, sizeof(label), pitch.detected);
-        displayNote(value, sizeof(value), pitch.target);
+        displayNote(label, sizeof(label), pitch.target);
+        displayNote(value, sizeof(value), pitch.detected);
+        color = UI_YELLOW;
     } else if (enabled) {
         snprintf(label, sizeof(label), "V%d", voices[lastValues[0]]);
         displayNote(value, sizeof(value), pitch.target);
     } else {
-        snprintf(label, sizeof(label), "MIC");
+        snprintf(label, sizeof(label), "%s", input == InputSource::Mic ? "MIC" : "LINE");
         snprintf(value, sizeof(value), "OFF");
     }
     appDrawText(label, 1, 11, UI_CYAN);
-    appDrawText(value, 1, 5, enabled ? UI_WHITE : UI_CYAN);
-    if (enabled && pitch.detected >= 0) appSetPixel(13, 2, UI_CYAN);
+    appDrawText(value, 1, 5, color);
+    if (enabled && pitch.detected >= 0) appSetPixel(13, 2, UI_YELLOW);
     if (enabled && pitch.target >= 0) appSetPixel(15, 2, UI_GREEN);
     appShowLeds();
 }
 
 ToernApp app = {
     "TUNE", "TUNE", UI_CYAN, &tuneMode,
-    APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_KEEP_PERFORMANCE,
+    APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_KEEP_PERFORMANCE | APP_FLAG_CUSTOM_TOUCH1,
     nullptr, nullptr, enter, exit, tick, draw, buttons, nullptr, touches, allowFastRecord, nullptr
 };
 TOERN_REGISTER_APP(app);

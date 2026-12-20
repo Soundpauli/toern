@@ -64,6 +64,9 @@ static int recRamDropRemaining = 0;
 
 void startRecordingRAM() {
   if (isRecording) return;
+#if TOERN_APP_TUNE
+  if (toern_tune::monitorEnabled()) toern_tune::stopSession();
+#endif
 
   if (playSdWav1.isPlaying()) playSdWav1.stop();
   // Drain any stale blocks from queue1 before starting fresh capture
@@ -198,6 +201,9 @@ void stopRecordingRAM(int fnr, int snr) {
 // --------------------
 void startFastRecord() {
   if (fastRecordActive) return;
+#if TOERN_APP_TUNE
+  if (toern_tune::monitorEnabled()) toern_tune::stopSession();
+#endif
 
   // Handle different recording modes based on recChannelClear
   if (!toernAppPausesSequencer() && (recChannelClear == 1 || recChannelClear == 3)) {

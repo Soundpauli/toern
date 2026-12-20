@@ -4,6 +4,8 @@
 
 namespace toern_tune {
 
+enum class InputSource : uint8_t { Mic, Line };
+
 struct Status {
     int detected, target;
 };
@@ -48,7 +50,9 @@ void selectGuide(int voice);
 int gridVoice();
 int guideVoice();
 void setGuideNote(int midi);
-bool setMonitor(bool enabled);
+bool monitorEnabled();
+bool setMonitor(bool enabled, InputSource source);
+void stopSession();
 void configure(int octaves, unsigned speed, unsigned amount);
 Status status();
 
