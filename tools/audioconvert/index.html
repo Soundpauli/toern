@@ -1,123 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TŒRN | Sample Converter</title>
-  <meta name="description" content="Convert folders or ZIPs to 44.1 kHz mono WAV.">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400;600&family=Space+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
-
-  <script src="fonts.js"></script>
-  <link rel="stylesheet" href="tool-theme.css?v=20261011">
-  <link rel="stylesheet" href="converter.css?v=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=https://sdtool.tyng.app/#convert">
+  <link rel="canonical" href="https://sdtool.tyng.app/#convert">
+  <title>TŒRN Audio Converter</title>
 </head>
-<body class="tool-page">
-  <noscript><style>html:not(.fonts-loaded) body{opacity:1}</style></noscript>
-  <nav class="tool-nav">
-    <div class="tool-nav-brand">
-      <a href="https://toern.live/" class="tool-nav-logo">TŒRN</a>
-      <span class="tool-nav-label">// SAMPLE CONVERTER</span>
-    </div>
-  </nav>
-
-  <main class="tool-shell">
-    <div class="tool-content">
-      <header class="tool-header"><p class="tool-kicker">// Sample converter</p><h1>Prepare your next sound.</h1><p>Convert your audio to TŒRN-ready samples, or set up a fresh SD card.</p></header>
-      <section class="tool-card" aria-label="Sample converter">
-        <h2>1. Convert samples</h2>
-        <p class="tool-subline">Choose folder files <strong>or</strong> one ZIP. Output is 44.1 kHz / mono / 16-bit WAV.</p>
-
-        <form id="converter-form" class="tool-form">
-          <div class="upload-row">
-            <div class="upload-option">
-              <label class="field-label" for="folderInput">Choose a folder</label>
-              <input id="folderInput" name="folderInput" type="file" webkitdirectory directory multiple>
-            </div>
-
-            <div class="separator" aria-hidden="true">or</div>
-
-            <div class="upload-option">
-              <label class="field-label" for="zipInput">Choose a ZIP</label>
-              <input id="zipInput" name="zipInput" type="file" accept=".zip,application/zip,application/x-zip-compressed">
-            </div>
-          </div>
-
-          <button id="submitBtn" type="submit">Convert & Download ZIP</button>
-        </form>
-
-        <div id="status" class="status" role="status" aria-live="polite"></div>
-
-        <div class="progress-wrap" aria-live="polite" aria-label="Conversion progress">
-          <div class="progress-head">
-            <span id="progressLabel">Idle</span>
-            <span id="progressPercent">0%</span>
-          </div>
-          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap">
-            <div class="progress-fill" id="progressFill"></div>
-          </div>
-        </div>
-
-        <p class="tool-note">Your files stay on your device. Conversion runs entirely in your browser; nothing is uploaded to this server. Special characters in folder/file names are normalized to ASCII. Unsupported characters are replaced with “-”.</p>
-      </section>
-
-      <section class="tool-card" aria-label="SD Card">
-        <h2>2. Set up an SD card</h2>
-        <p class="tool-subline">The starter ZIP contains sounds and settings in the older card layout. The folder tree below shows where current TŒRN firmware saves its files.</p>
-        <a class="sd-download-btn" href="./SD-CARD-CONTENT.zip" download="SD-CARD-CONTENT.zip">Download SD-CARD-CONTENT.zip</a>
-
-        <div class="sd-card-info">
-          <div class="sd-info-block">
-            <p class="sd-tree-label">Recommended card</p>
-            <ul class="sd-info-list">
-              <li><strong>SanDisk Ultra</strong> microSD (grey label)</li>
-              <li><strong>Speed class:</strong> UHS-I (Class 10)</li>
-              <li><strong>Capacity:</strong> up to 64&nbsp;GB</li>
-              <li>Use a genuine card from a trusted retailer — counterfeits often cause read errors or missing samples.</li>
-            </ul>
-          </div>
-
-          <div class="sd-info-block">
-            <p class="sd-tree-label">How to format</p>
-            <ol class="sd-info-list">
-              <li>Insert the microSD card into your computer with a card reader (not the TŒRN unit).</li>
-              <li>Download and run the <a href="https://www.sdcard.org/downloads/formatter/" target="_blank" rel="noopener noreferrer">SD Memory Card Formatter</a> from the SD Association.</li>
-              <li>Select your card, leave <strong>Format type</strong> on <em>Quick format</em>, and click <strong>Format</strong>. Cards up to 32&nbsp;GB are formatted as FAT32; 64&nbsp;GB cards use exFAT — both work with TŒRN.</li>
-              <li>Extract <strong>SD-CARD-CONTENT.zip</strong> and copy its contents to the <strong>root</strong> of the card.</li>
-              <li>Eject the card safely, insert it into TŒRN, and power on. To move older kit and pattern files into the current folders, connect your TŒRN to <a href="https://sdtool.tyng.app/">SD Tool</a> and review <strong>Legacy tools → Migrate</strong>.</li>
-            </ol>
-            <p class="sd-tree-note">Avoid formatting through Windows Explorer or macOS Disk Utility if possible — the SD Association tool sets the correct partition layout for removable media.</p>
-          </div>
-        </div>
-
-        <div class="sd-tree-wrap">
-          <p class="sd-tree-label">Current firmware SD card layout</p>
-          <pre class="sd-tree" aria-label="Current firmware SD card folder structure">/  (SD card root)
-├── settings.txt             Device preferences
-├── patterns/
-│   ├── autosaved.txt        Last session
-│   └── 1/                   Pattern slot 1 (slots 1–999)
-│       ├── 1.txt            Subpattern A
-│       ├── 1-B.txt          Subpattern B, if saved
-│       └── …                Up to 1-H.txt
-├── kits/
-│   ├── 0/                   Custom and recorded samples
-│   ├── 1/                   Kit slot 1 (slots 1–999)
-│   │   ├── 1.wav            Voice 1
-│   │   └── …                Up to 8.wav
-│   └── 2/                   Kit slot 2 follows the same layout
-├── presets/                 Synth presets, if saved
-<span class="sd-tree-highlight">└── samples/                 Copy your converted audio here for the sample browser</span>
-    ├── BASE/                Example library folder
-    └── DRUMS/               Example library folder</pre>
-          <p class="sd-tree-note">Extract converter output into <code>samples/</code> and keep any subfolders you want to browse. Numbered kit WAVs and browser samples use 44.1 kHz mono 16-bit PCM.</p>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <script type="module" src="client.js"></script>
+<body>
+  <p>Audio conversion has moved to <a href="https://sdtool.tyng.app/#convert">TŒRN SD Tool</a>.</p>
 </body>
 </html>

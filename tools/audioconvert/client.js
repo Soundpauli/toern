@@ -12,14 +12,14 @@ async function fetchFile(file) {
 }
 
 const form = document.getElementById("converter-form");
-const folderInput = document.getElementById("folderInput");
-const zipInput = document.getElementById("zipInput");
+const folderInput = document.getElementById("convertFolderInput");
+const zipInput = document.getElementById("convertZipInput");
 const submitBtn = document.getElementById("submitBtn");
-const statusEl = document.getElementById("status");
-const progressLabel = document.getElementById("progressLabel");
-const progressPercent = document.getElementById("progressPercent");
-const progressFill = document.getElementById("progressFill");
-const progressBarWrap = document.getElementById("progressBarWrap");
+const statusEl = document.getElementById("convertStatus");
+const progressLabel = document.getElementById("convertProgressLabel");
+const progressPercent = document.getElementById("convertProgressPercent");
+const progressFill = document.getElementById("convertProgressFill");
+const progressBarWrap = document.getElementById("convertProgressBar");
 
 const AUDIO_EXTENSIONS = new Set([
   ".aac", ".ac3", ".aif", ".aiff", ".aifc", ".alac", ".amr", ".ape",

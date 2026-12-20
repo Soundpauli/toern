@@ -58,6 +58,23 @@ Disable the old Python service if it was installed:
 systemctl disable --now toern-sdtool
 ```
 
+## Audio conversion and factory setup
+
+**Convert audio** makes a downloadable ZIP of 44.1 kHz mono 16-bit WAVs.
+It works without connecting the device. Extract the output into `samples/`.
+
+**Factory SD setup** can download the published starter ZIP and install it
+directly on a connected card. You can also select a local copy. Review the
+plan before writing. The install puts older archive paths into the current
+`kits/`, `patterns/` and `samples/` layout and skips existing destinations.
+Files are staged before publishing, so a retry can skip completed writes.
+The original starter ZIP remains available at its existing download URL.
+For the hosted site, mount the existing AudioConvert asset directory at
+`/converter/` on SD Tool and allow cross-origin GETs of the public
+`/converter/SD-CARD-CONTENT.zip` asset for the local explorer. Redirect only
+the old AudioConvert page URLs to `https://sdtool.tyng.app/#convert`, leaving
+the direct archive URL in place.
+
 ## Local CLI / local web (Python + pyserial)
 
 Still useful for scripting or when Web Serial is unavailable:

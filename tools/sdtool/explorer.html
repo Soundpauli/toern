@@ -401,6 +401,20 @@
     .tool-page .banner button { top: .4rem; right: .75rem; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; min-height: 28px; padding: 0; line-height: 1; font-size: 1.15rem; }
     .tool-page .legacy-tools { margin-top: 1rem; padding-top: .75rem; }
 
+
+    .sd-workbench-nav { margin: .25rem 0 1rem; }
+    .sd-utility { scroll-margin-top: 6rem; }
+    .sd-utility summary { cursor: pointer; font-size: 1.05rem; font-weight: 500; }
+    .sd-utility p { margin: .6rem 0; font-size: .9rem; }
+    .sd-utility input[type=file] { display: block; max-width: 100%; margin-top: .25rem; font: .75rem var(--font-tech); }
+    .sd-converter-fields { align-items: end; }
+    .sd-convert-progress { color: var(--text-muted); font: .75rem var(--font-tech); }
+    .sd-convert-progress > div:first-child { display: flex; justify-content: space-between; margin-bottom: .3rem; }
+    .sd-convert-progress .progress-track { height: 6px; border-radius: 6px; overflow: hidden; }
+    #convertProgressFill { width: 0; height: 100%; }
+    #convertStatus:empty { display: none; }
+    #factoryDialog { width: min(460px, calc(100% - 2rem)); }
+    #factoryDialog p { margin: .75rem 0; }
   </style>
 
 </head>
@@ -429,6 +443,39 @@
         </div>
 
         </div>
+        <nav class="sd-workbench-nav sd-row" aria-label="SD Tool utilities">
+          <a class="sd-btn" href="#convert">Convert audio</a>
+          <a class="sd-btn" href="#factory">Factory SD setup</a>
+        </nav>
+
+        <details class="sd-section sd-utility" id="convert">
+          <summary>Convert audio</summary>
+          <form id="converter-form">
+            <p>Convert a folder or ZIP to 44.1 kHz mono 16-bit WAV. Conversion runs in your browser and downloads a ZIP. Extract it into <code>samples/</code> on your card.</p>
+            <div class="sd-row sd-converter-fields">
+              <label>Folder <input id="convertFolderInput" type="file" webkitdirectory multiple></label>
+              <label>ZIP <input id="convertZipInput" type="file" accept=".zip,application/zip"></label>
+              <button id="submitBtn" type="submit" class="sd-btn primary">Convert and download ZIP</button>
+            </div>
+            <p id="convertStatus" class="status" role="status"></p>
+            <div class="sd-convert-progress">
+              <div><span id="convertProgressLabel">Idle</span> <span id="convertProgressPercent">0%</span></div>
+              <div id="convertProgressBar" class="progress-track" role="progressbar" aria-label="Audio conversion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="convertProgressFill" class="progress-fill"></div></div>
+            </div>
+          </form>
+        </details>
+
+        <details class="sd-section sd-utility" id="factory">
+          <summary>Factory SD setup</summary>
+          <p>Install the factory starter pack directly on the connected card. SD Tool places files in <code>kits/</code>, <code>patterns/</code>, and <code>samples/</code>, skips existing files, and leaves the card’s format alone.</p>
+          <div class="sd-row">
+            <button type="button" class="sd-btn primary" id="factoryReview" disabled>Review factory install</button>
+            <a class="sd-download-btn" href="https://sdtool.tyng.app/converter/SD-CARD-CONTENT.zip" download>Download original ZIP</a>
+          </div>
+          <p class="sd-help">Stop playback before installing. The archive is about 428 MiB and USB transfer can take several minutes. You can also use a copy you already downloaded.</p>
+          <label>Use local factory ZIP <input type="file" id="factoryZip" accept=".zip,application/zip"></label>
+        </details>
+
         <div class="file-workspace"><div class="sd-section explorer locked" id="panel">
           <div class="sd-head">
             <h2>Files</h2>
@@ -482,6 +529,13 @@
       <span id="xferPct"></span>
     </div>
   </div>
+
+<dialog id="factoryDialog" aria-labelledby="factoryTitle">
+  <h2 id="factoryTitle">Install factory files</h2>
+  <p id="factoryPlan"></p>
+  <p>Existing files stay in place. Keep your TŒRN connected until the transfer finishes.</p>
+  <div class="dlg-actions"><button type="button" class="sd-btn" id="factoryCancel">Cancel</button><button type="button" class="sd-btn primary" id="factoryApply">Install to SD</button></div>
+</dialog>
 
 <dialog id="migrationDlg" aria-labelledby="migrationTitle">
   <h2 id="migrationTitle">Migrate legacy card files</h2>
@@ -1693,6 +1747,7 @@ function setBusy(v) {
   if (!v) hideProgress();
   $("btnMigrate").disabled = v || !state.connected;
   $("btnCleanUp").disabled = v || !state.connected;
+  $("factoryReview").disabled = !state.connected || v;
   updatePasteButton();
   renderFileDetails();
 }
@@ -1701,6 +1756,7 @@ function setConnected(connected, portLabel, message) {
   state.connected = !!connected;
   $("btnMigrate").disabled = !state.connected || state.busy;
   $("btnCleanUp").disabled = !state.connected || state.busy;
+  $("factoryReview").disabled = !state.connected || state.busy;
   updatePasteButton();
   renderFileDetails();
   state.portLabel = portLabel || null;
@@ -3105,6 +3161,200 @@ $("btnNew").onclick = () => {
   $("mkdirName").focus();
 };
 
+// The published starter ZIP includes both root entries and a wrapped duplicate.
+function factoryFiles(items) {
+  const clean = items.map(item => ({ ...item, relativePath: normalizeRelPath(item.relativePath) }))
+    .filter(item => item.type !== "directory" && item.relativePath);
+  const wrapped = /^SD-CARD-CONTENT\//i;
+  const root = clean.filter(item => !wrapped.test(item.relativePath));
+  const sources = root.some(item => /^samples\//i.test(item.relativePath)) ? root :
+    clean.filter(item => wrapped.test(item.relativePath))
+      .map(item => ({ ...item, relativePath: item.relativePath.replace(wrapped, "") }));
+  const files = new Map();
+  for (const item of sources) {
+    const path = "/" + item.relativePath;
+    const dest = migrationDestination(path) || path;
+    if (!/^\/(?:settings\.txt|patterns\/(?:autosaved\.txt|[1-9]\d{0,2}\/[1-9]\d{0,2}(?:-[B-H])?\.txt)|kits\/(?:0|[1-9]\d{0,2})\/[1-8]\.wav|samples\/.+\.wav)$/i.test(dest)) continue;
+    validateUploadPath(dest);
+    const key = dest.toLowerCase();
+    if (files.has(key)) throw new Error("Duplicate factory destination: " + dest);
+    files.set(key, { path: dest, file: item.file });
+  }
+  if (!files.has("/kits/1/1.wav") || !Array.from(files.keys()).some(path => path.startsWith("/samples/"))) {
+    throw new Error("Choose the TŒRN factory SD ZIP. It must include kit 1 and the sample library.");
+  }
+  return [...files.values()];
+}
+
+async function planFactoryInstall(client, files) {
+  const listings = new Map();
+  const directories = new Set();
+  async function listing(path) {
+    if (!listings.has(path)) listings.set(path, await client.listDir(path, false));
+    return listings.get(path);
+  }
+  async function inspect(path) {
+    const parent = parentDir(path);
+    if (parent !== "/") {
+      const entry = await inspect(parent);
+      if (!entry || entry.type !== "dir") return null;
+    }
+    const name = baseName(path).toLowerCase();
+    return (await listing(parent)).find(entry => entry.name.toLowerCase() === name) || null;
+  }
+
+  // Existing root-level kits and patterns should not be shadowed by factory files.
+  const legacy = new Set();
+  const root = await listing("/");
+  const collectLegacy = (dir, entries) => {
+    for (const entry of entries) {
+      const dest = entry.type === "file" && migrationDestination(joinPath(dir, entry.name));
+      if (dest) legacy.add(dest.toLowerCase());
+    }
+  };
+  collectLegacy("/", root);
+  for (const entry of root) {
+    if (entry.type === "dir" && (/^(0|[1-9]\d{0,2})$/.test(entry.name) || entry.name.toLowerCase() === "patterns"))
+      collectLegacy("/" + entry.name, await listing("/" + entry.name));
+  }
+  const install = [];
+  let skipped = 0;
+  for (const item of files) {
+    if (legacy.has(item.path.toLowerCase()) || await inspect(item.path)) {
+      skipped++;
+      continue;
+    }
+    const parents = [];
+    let blocked = false;
+    for (let path = parentDir(item.path); path !== "/"; path = parentDir(path)) {
+      const entry = await inspect(path);
+      if (entry?.type === "dir") break;
+      if (entry) { blocked = true; break; }
+      parents.unshift(path);
+    }
+    if (blocked) { skipped++; continue; }
+    for (const parent of parents) directories.add(parent);
+    install.push(item);
+  }
+  return { files: install, directories: [...directories], skipped };
+}
+
+async function installFactoryFiles(client, plan, onProgress) {
+  if (client._putSpaces !== true && plan.files.some(item => item.path.includes(" "))) {
+    throw new Error("Factory sample names with spaces require current TŒRN firmware.");
+  }
+  const temporary = "/.toern-factory-" + crypto.randomUUID().slice(0, 12) + ".tmp";
+  let installed = 0, skipped = plan.skipped, staged = false;
+  try {
+    for (const path of plan.directories) {
+      try { await client.mkdir(path); }
+      catch (err) {
+        if (err.message !== "ERR EXISTS") throw err;
+        await client.listDir(path, false);
+      }
+    }
+    for (const item of plan.files) {
+      const bytes = new Uint8Array(await item.file.arrayBuffer());
+      staged = true;
+      await putBytesWithRetries(client, temporary, bytes, (sent, total) =>
+        onProgress(item.path, installed + skipped - plan.skipped, total ? sent / total : 0));
+      try {
+        await client.rename(temporary, item.path);
+        staged = false;
+        installed++;
+      } catch (err) {
+        if (err.message !== "ERR EXISTS") throw err;
+        await client.rm(temporary);
+        staged = false;
+        skipped++;
+      }
+    }
+  } catch (err) {
+    err.installed = installed;
+    throw err;
+  } finally {
+    if (staged && client.connected !== false) {
+      try { await client.rm(temporary); } catch { /* the partial file remains hidden */ }
+    }
+  }
+  return { installed, skipped };
+}
+
+let factoryArchive, reviewedFactory;
+$("factoryReview").onclick = async () => {
+  if (!state.connected || state.busy) return;
+  setBusy(true);
+  reviewedFactory = null;
+  try {
+    const client = requireSd();
+    let archive = $("factoryZip").files[0] || factoryArchive;
+    if (!archive) {
+      showProgress("Downloading factory ZIP", null, "428 MiB");
+      const response = await fetch($("factory").querySelector("a").href);
+      if (!response.ok) throw new Error("Factory download failed (" + response.status + ")");
+      archive = factoryArchive = new File([await response.blob()], "SD-CARD-CONTENT.zip");
+    }
+    showProgress("Reviewing factory files", null);
+    const items = await unzipToUploadItems(archive);
+    const plan = await planFactoryInstall(client, factoryFiles(items));
+    reviewedFactory = { client, plan };
+    const bytes = plan.files.reduce((sum, item) => sum + item.file.size, 0);
+    $("factoryPlan").textContent = `${plan.files.length} files to install (${fmtSize(bytes)}). ${plan.skipped} existing or blocked destinations will be skipped.`;
+    $("factoryApply").disabled = !plan.files.length;
+    $("factoryDialog").showModal();
+  } catch (err) {
+    showBanner(err.message, false);
+  } finally {
+    setBusy(false);
+  }
+};
+$("factoryCancel").onclick = () => $("factoryDialog").close();
+$("factoryDialog").addEventListener("close", () => { reviewedFactory = null; });
+$("factoryApply").onclick = async () => {
+  if (!reviewedFactory || !state.connected || state.busy) return;
+  const { client, plan } = reviewedFactory;
+  $("factoryDialog").close();
+  if (client !== sd) { showBanner("Connection changed. Review the factory install again.", false); return; }
+  setBusy(true);
+  try {
+    stopPlayback();
+    showProgress("Installing factory files", 0);
+    const result = await installFactoryFiles(client, plan, (path, done, ratio) =>
+      showProgress("Installing factory files", (done + ratio) / plan.files.length, path));
+    playCache.clear();
+    await refresh();
+    showBanner(`Installed ${result.installed} files. Skipped ${result.skipped}. Load KIT 1 on the device to audition the factory sounds.`, true);
+    factoryArchive = null;
+  } catch (err) {
+    showBanner(`Factory install stopped after ${err.installed || 0} files. ${err.message} Review again to continue.`, false);
+  } finally {
+    setBusy(false);
+  }
+};
+
+const converter = $("convert");
+$("submitBtn").disabled = true;
+let converterModule;
+function loadConverter() {
+  if (!converter.open || converterModule) return;
+  converterModule = import("./converter/client.js")
+    .then(() => { $("submitBtn").disabled = false; })
+    .catch(() => {
+      $("convertStatus").textContent = "Could not load the converter. Close and reopen this section to retry.";
+      converterModule = null;
+    });
+}
+converter.addEventListener("toggle", loadConverter);
+function openLinkedUtility() {
+  if (location.hash === "#convert" || location.hash === "#factory") {
+    const section = $(location.hash.slice(1));
+    section.open = true;
+    section.scrollIntoView({ block: "nearest" });
+  }
+}
+window.addEventListener("hashchange", openLinkedUtility);
+openLinkedUtility();
+
 let reviewedMigration = null;
 $("btnMigrate").onclick = async () => {
   if (!state.connected || state.busy) return;
@@ -3275,7 +3525,7 @@ panelEl.addEventListener("drop", async (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (!state.connected || state.busy) return;
   if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-  if ($("mkdirDlg").open || $("renameDlg").open || $("needSdDlg").open || ($("uploadErrDlg") && $("uploadErrDlg").open)) return;
+  if ($("factoryDialog").open || $("mkdirDlg").open || $("renameDlg").open || $("needSdDlg").open || ($("uploadErrDlg") && $("uploadErrDlg").open)) return;
 
   if ((ev.key === "v" || ev.key === "V") && (ev.metaKey || ev.ctrlKey)) {
     if (canPaste()) {

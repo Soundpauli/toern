@@ -482,6 +482,14 @@ def _resolve_website_assets() -> dict[str, Path]:
 
 STATIC_FILES = _resolve_website_assets()
 
+# Serve the same converter modules when the explorer is opened via the local CLI.
+_converter = Path(__file__).resolve().parent.parent / "audioconvert"
+STATIC_FILES.update({
+    f"/converter/{name}": _converter / name
+    for name in ("client.js", "classes.js", "const.js", "errors.js", "ffmpeg-core.js",
+                 "ffmpeg-core.wasm", "jszip.mjs", "utils.js", "worker.js")
+})
+
 
 def load_explorer_html() -> str:
     path = Path(__file__).with_name("explorer.html")
