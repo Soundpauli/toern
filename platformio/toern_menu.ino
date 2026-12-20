@@ -1515,7 +1515,7 @@ FLASHMEM void loadMenuFromEEPROM() {
   }
   
   // Safety: Ensure monitoring is OFF on startup to prevent feedback
-  mixer_end.gain(3, 0.0);
+  setInputMonitorGain(0.0);
   
   // Update maxX based on loaded ledModules value
   extern unsigned int maxX;

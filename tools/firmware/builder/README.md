@@ -11,7 +11,7 @@ It compiles actual HEX files; there is no simulated progress or substitute image
   current working changes when exported. Its SHA-256 identifies the exact source
   separately from the branch's last commit.
 - Normal uses capacitive pads; Modular / MODULR sets `TOERN_EXT_TOUCH=1`.
-- Beta allows any subset of the eleven active apps. FIRE remains disabled.
+- Beta allows any subset of the available apps. FIRE remains disabled.
 - Flags: USB-HOST, MCP (`TOERN_REMOTE_CONTROL`), reverb quality 0/1/2, audio blocks
   64/96/128, NeoSliders and NeoSlider LEDs. USB MIDI/Audio/Serial, 816 MHz and
   smallest-code optimization remain fixed.

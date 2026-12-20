@@ -16,6 +16,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [AUTOGEN](auto/README.md) | Base-range/page-count screen in `toern_app_auto.ino`; continuation policy in `auto_engine.ino.h` | `teensy41-app-auto` | `TOERN_APP_AUTO` |
 | [SONG](song/README.md) | Arrangement editing, playback controls and the complete matrix display in `toern_app_song.ino` | `teensy41-app-song` | `TOERN_APP_SONG` |
 | [LOOPER](looper/README.md) | Four clock-synced recording voices with undo and a private SD kit | `teensy41-app-looper` | `TOERN_APP_LOOPER` |
+| [TUNE](tune/README.md) | Live mic pitch correction with a sequenced guide voice | `teensy41-app-tune` | `TOERN_APP_TUNE` |
 | [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` | `TOERN_APP_TCHY` |
 | [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` | `TOERN_APP_LAUNCHPAD` |
 | [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |

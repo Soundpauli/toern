@@ -12,6 +12,7 @@ APPS = [
     ('IMG', 'PAINT', 'Paint on the matrix'),
     ('PONG', 'PONG', 'Bouncing-ball note generator'),
     ('LOOPER', 'LOOPER', 'Four recording voices with clock sync, undo and explicit kit and pattern saves'),
+    ('TUNE', 'TUNE', 'Live mic pitch correction with a grid voice setting the key'),
     ('SONG', 'SONG', 'Song arranger'),
     ('4DEMO', 'DEMO-BTN', 'Touch 4 plays CH13 C4'),
 ]

@@ -3,6 +3,15 @@
   "baseEnv": "teensy41-base",
   "apps": [
     {
+      "id": "TUNE",
+      "label": "Live Mic Pitch Correction",
+      "kind": "instrument",
+      "flag": "TOERN_APP_TUNE",
+      "defaultEnabled": false,
+      "source": "platformio/apps/tune/app.cpp",
+      "description": "Live monophonic mic correction with the key supplied by a grid voice."
+    },
+    {
       "id": "LOOP",
       "label": "Looper",
       "kind": "instrument",

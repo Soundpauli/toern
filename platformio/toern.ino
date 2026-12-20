@@ -1568,7 +1568,11 @@ uint8_t fastRecordChannel = 0;  // channel whose sample buffer is being overwrit
 // cannot loop through the speaker.
 void applySpkrHardware() {
   pinMode(30, OUTPUT);
-  const bool hwOn = spkrEnabled && !isRecording && !fastRecordActive;
+  const bool hwOn = spkrEnabled && !isRecording && !fastRecordActive
+#if TOERN_APP_TUNE
+      && !tuneMonitor.active()
+#endif
+      ;
   digitalWrite(30, hwOn ? HIGH : LOW);
 }
 bool recordingBorderArmed = false;  // red border shown before/during armed capture
@@ -2397,7 +2401,7 @@ FLASHMEM void switchMode(Mode *newMode) {
 
   if (currentMode == &recordMode && newMode != &recordMode) {
     extern AudioMixer4Limited mixer_end;
-    mixer_end.gain(3, 0.0f);
+    setInputMonitorGain(0.0f);
   }
 
   /// OLD ACTIONS
@@ -3964,7 +3968,7 @@ FLASHMEM void initSamples() {
   mixersynth_end.gain(3, GAIN_4);
 
   applyMixBusGains();
-  mixer_end.gain(3, 0.0f);  // No monitoring by default - ensure OFF on startup
+  setInputMonitorGain(0.0f);  // No monitoring by default - ensure OFF on startup
 
   // Global loudness stage (final summing before i2s)
   applyStereoChannelRouting();
@@ -6105,12 +6109,12 @@ FLASHMEM void checkEncoders() {
               // Mic input
               micGain = (unsigned int)newGain;
               sgtl5000_1.micGain(micGain);
-              mixer_end.gain(3, recInputMonitorGain());
+              setInputMonitorGain(recInputMonitorGain());
             } else {
               // Line input
               lineInLevel = (unsigned int)newGain;
               sgtl5000_1.lineInLevel(lineInLevel);
-              mixer_end.gain(3, recInputMonitorGain());
+              setInputMonitorGain(recInputMonitorGain());
             }
 
             lastInputGain = newGain;
@@ -7072,21 +7076,21 @@ FLASHMEM void showDoRecord() {
 
   if (previewIsPlaying && GLOB.y == 1 && !getSpkrEnabled()) {
     audioInputAmp.gain(1.0f);
-    mixer_end.gain(3, 1.0f);
+    setInputMonitorGain(1.0f);
     directPassThroughActive = true;
   } else if (directPassThroughActive) {
     audioInputAmp.gain(1.0f);
-    mixer_end.gain(3, 0.0f);
+    setInputMonitorGain(0.0f);
     directPassThroughActive = false;
     forcedLineMonitor = false;
   }
 
   // === INPUT MONITORING WHEN IN RECORD MODE ===
   if (!directPassThroughActive) {
-    mixer_end.gain(3, recInputMonitorGain());
+    setInputMonitorGain(recInputMonitorGain());
     forcedLineMonitor = true;
   } else if (forcedLineMonitor) {
-    mixer_end.gain(3, 0.0f);
+    setInputMonitorGain(0.0f);
     forcedLineMonitor = false;
   }
 
@@ -8021,12 +8025,12 @@ if (SMP.filter_settings[8][ACTIVE]>0){
 
     // Enable input monitoring with current gain settings
     audioInputAmp.gain(1.0f);  // Unity gain, no additional amplification
-    mixer_end.gain(3, recInputMonitorGain());
+    setInputMonitorGain(recInputMonitorGain());
     drawModeInputMonitorActive = true;
   } else if (drawModeInputMonitorActive && currentMode != &recordMode) {
     // Disable monitoring when conditions are no longer met
     extern AudioMixer4Limited mixer_end;
-    mixer_end.gain(3, 0.0f);
+    setInputMonitorGain(0.0f);
     drawModeInputMonitorActive = false;
   }
 
@@ -9756,6 +9760,11 @@ void playNote() {
     voiceFillColumn(((beat - 1) % maxX) + 1, ((beat - 1) / maxX) + 1, voiceSrc);
   }
 
+#if TOERN_APP_TUNE
+  const int tuneGuide = toern_tune::guideVoice();
+  bool tuneGuideFound = false;
+#endif
+
   for (unsigned int b = 1; b < maxY + 1; b++) {  // b is 1-indexed (row on grid)
     unsigned int srcBeat = useVoiceRead ? voicePickStep(voiceSrc, b) : beat;
     if (srcBeat > 0 && srcBeat <= maxlen) {      // Ensure beat is within valid range for note array
@@ -9769,7 +9778,14 @@ void playNote() {
         continue;  // Live preview already sounded this cell
       }
 
-      if (ch > 0 && !isChildVoiceDisabled(ch) && !getMuteState(ch)) {  // Use new per-page mute system when PMOD is enabled
+      if (ch == 0 || isChildVoiceDisabled(ch)) continue;
+      const bool muted = getMuteState(ch);
+#if TOERN_APP_TUNE
+      const bool guide = ch == tuneGuide && !tuneGuideFound && cond != NOTE_CONDITION_FILL;
+#else
+      constexpr bool guide = false;
+#endif
+      if (!muted || guide) {
 
         // Check condition - skip if not the right loop iteration
         // Condition 21 (F/F) always plays (handled separately for fill)
@@ -9845,6 +9861,18 @@ void playNote() {
           }
           continue;  // Fill notes are handled by separate fillTimer ISR
         }
+
+#if TOERN_APP_TUNE
+        if (guide) {
+          const Note &cell = note[srcBeat][b];
+          const int midi = ch == 11 ? ch11PitchForNote(cell, b) + toern_midi_pitch::kTableMidiOffset
+                                    : midiPitchForOutput(cell, b);
+          toern_tune::setGuideNote(midi);
+          tuneGuideFound = true;
+        }
+#endif
+        // A muted guide can drive the key without playing or sending MIDI.
+        if (muted) continue;
 
         // Trigger MIDI and audio as close together as possible.
         // NOTE: 'ch' is stored 1-based in 'note' (1=voice1, 2=voice2, etc.), and MIDI channels are 1-16.

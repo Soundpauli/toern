@@ -667,6 +667,10 @@ void appSetImageMode(bool enabled) {
   if (imageMode) enforceImageModeConstraints();
 }
 
+#if TOERN_APP_TUNE
+#include "apps/tune/host.h"
+#endif
+
 #if TOERN_APP_LOOPER
 FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[4]) {
   static AudioConnection connections[7];

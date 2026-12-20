@@ -4,6 +4,10 @@
 #define TOERN_APP_LOOPER 1
 #endif
 
+#ifndef TOERN_APP_TUNE
+#define TOERN_APP_TUNE 0
+#endif
+
 // Default firmware includes AGENT, KITTY, NOVATION, REMOTE and LOOPER.
 // Other available apps are opt-in through their TOERN_APP_* flags.
 // teensy41-base explicitly disables them; every TOERN_APP_* flag accepts 0/1.

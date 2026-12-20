@@ -1,4 +1,7 @@
 #include "toern_apps_config.h"
+#if TOERN_APP_TUNE
+#include "apps/tune/monitor.h"
+#endif
 #include "src/mixer_limited.h"
 #include "src/play_sd_wav_preview.h"
 // Audio Processing Nodes
@@ -183,6 +186,19 @@ AudioInputI2S                   audioInput;     //xy=3556,1189
 AudioAmplifier                  audioInputAmp;  //xy=3650,1189
 AudioFilterBiquad               recInputHpf;    // library DC block; codec ADC HPF stays off
 AudioMixer4                     recInputHpfMix; // in0 dry, in1 high-pass
+#if TOERN_APP_TUNE
+DMAMEM toern_tune::Engine tuneEngine;
+toern_tune::Monitor tuneMonitor(tuneEngine);
+static float normalInputMonitorGain = 0.0f;
+#endif
+
+static inline void setInputMonitorGain(float gain) {
+#if TOERN_APP_TUNE
+  normalInputMonitorGain = gain;
+  if (tuneMonitor.active()) return;
+#endif
+  mixer_end.gain(3, gain);
+}
 AudioMixer4                     mixer0;         //xy=3722,478
 AudioAnalyzePeak                peak1;          //xy=3727,541
 // mixerPlay removed: mixer_end now feeds mixer_stereoR/L directly
@@ -548,7 +564,12 @@ AudioConnection        patchUsbPrevL(mixer0, 0, usbMixL, 1);
 AudioConnection        patchUsbBusL(splitSelectRight, 0, usbMixL, 2);
 AudioConnection        patchCordUsb0(usbMixR, 0, usb1, 0);
 AudioConnection        patchCordUsb1(usbMixL, 0, usb1, 1);
+#if TOERN_APP_TUNE
+AudioConnection        patchTuneInput(recInputHpfMix, 0, tuneMonitor, 0);
+AudioConnection        patchCord229(tuneMonitor, 0, mixer_end, 3);
+#else
 AudioConnection        patchCord229(recInputHpfMix, 0, mixer_end, 3);
+#endif
 
 
 

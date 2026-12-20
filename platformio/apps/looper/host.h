@@ -1,6 +1,8 @@
 #pragma once
 #include "toern_apps_config.h"
 #include <stdint.h>
+// Arduino emits a prototype for the optional sketch hook even in builds without Looper.
+using LooperTakeReader = void (*)(int, unsigned, int16_t*, unsigned);
 #if TOERN_APP_LOOPER
 class AudioStream;
 void looperPreparePattern();
@@ -12,7 +14,6 @@ unsigned looperGridSpan();
 bool looperExtendGrid(unsigned steps);
 bool looperGridHit(int voice);
 bool looperClockLost();
-using LooperTakeReader = void (*)(int, unsigned, int16_t*, unsigned);
 void looperInstallTake(unsigned voice, int take, unsigned frames, LooperTakeReader read);
 void looperOpenDraw();
 bool looperRecallSession(unsigned slot, bool reloadPattern = false);

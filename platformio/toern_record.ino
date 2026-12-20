@@ -86,7 +86,7 @@ void startRecordingRAM() {
   isRecording = true;
   applySpkrHardware();
 
-  mixer_end.gain(3, recInputMonitorGain());
+  setInputMonitorGain(recInputMonitorGain());
 }
 
 void flushAudioQueueToRAM2() {
@@ -130,7 +130,7 @@ void stopRecordingRAM(int fnr, int snr) {
   applySpkrHardware();
 
   // Disable audio input monitoring
-  mixer_end.gain(3, 0.0);
+  setInputMonitorGain(0.0);
 
   if (recWriteIndex < 128) return;
 
@@ -259,7 +259,7 @@ void startFastRecord() {
   // Red border is armed + shown from main loop before this runs.
   // Do not FastLED.show() here — ON1 starts from the playNote ISR.
   
-  mixer_end.gain(3, recInputMonitorGain());
+  setInputMonitorGain(recInputMonitorGain());
 
   //Serial.printf("FAST RECORD ▶ ch%u (dropping %d blocks)\n", ch, FAST_DROP_BLOCKS);
 }
@@ -307,7 +307,7 @@ void flushAudioQueueToRAM() {
 FLASHMEM void stopFastRecord() {
   if (!fastRecordActive) return;
   // CRITICAL: Disable audio input first to stop new data from entering queue
-  mixer_end.gain(3, 0.0);
+  setInputMonitorGain(0.0);
   
   int ch = fastRecordChannel;
   auto &idx = fastRecWriteIndex[ch];
