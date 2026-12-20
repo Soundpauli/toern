@@ -7,7 +7,7 @@ It compiles actual HEX files; there is no simulated progress or substitute image
 
 - **Default v3.05**: exact `platformio/` source from commit
   `782d78106e845061f468d0ef859ed731369d4dae`; original integrated functionality.
-- **Beta v3.10**: a source snapshot of `codex/framework-standalone-apps`, including
+- **Beta v3.11**: a source snapshot of `codex/framework-standalone-apps`, including
   current working changes when exported. Its SHA-256 identifies the exact source
   separately from the branch's last commit.
 - Normal uses capacitive pads; Modular / MODULR sets `TOERN_EXT_TOUCH=1`.

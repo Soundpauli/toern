@@ -1,5 +1,5 @@
 // Generated from platformio by scripts/sync-firmware.mjs.
-export const VERSION = "v3.10";
+export const VERSION = "v3.11";
 export const MENU_LABELS = {
   "root": [
     "PATTERN",

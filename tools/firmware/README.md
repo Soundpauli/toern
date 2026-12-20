@@ -58,7 +58,7 @@ This project is licensed under the [GPL-3.0](LICENSE). The copy in this reposito
 
 ## TŒRN standalone build
 
-This fork presents Default v3.05 (pinned to 782d781) and Beta v3.10 (apps branch) in the shared TŒRN tool design. The selection wizard builds matching Normal or Modular images on demand through its same-origin API. For an independent production deployment:
+This fork presents Default v3.05 (pinned to 782d781) and Beta v3.11 (apps branch) in the shared TŒRN tool design. The selection wizard builds matching Normal or Modular images on demand through its same-origin API. For an independent production deployment:
 
 ```bash
 npm ci

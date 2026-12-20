@@ -11,7 +11,7 @@ APPS = [
     ('BACK', 'MP3-PLAY', 'Stereo WAV file player'),
     ('IMG', 'PAINT', 'Paint on the matrix'),
     ('PONG', 'PONG', 'Bouncing-ball note generator'),
-    ('LOOPER', 'LOOPER', 'Four recording voices with clock sync, undo and an automatic session kit'),
+    ('LOOPER', 'LOOPER', 'Four recording voices with clock sync, undo and explicit kit and pattern saves'),
     ('SONG', 'SONG', 'Song arranger'),
     ('4DEMO', 'DEMO-BTN', 'Touch 4 plays CH13 C4'),
 ]
