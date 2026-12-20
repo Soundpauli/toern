@@ -65,7 +65,7 @@
 
       <section class="tool-card" aria-label="SD Card">
         <h2>2. Set up an SD card</h2>
-        <p class="tool-subline">Download the default TŒRN SD card content — sample packs, settings, and folder layout. Extract the ZIP and copy the contents to your microSD card.</p>
+        <p class="tool-subline">The starter ZIP contains sounds and settings in the older card layout. The folder tree below shows where current TŒRN firmware saves its files.</p>
         <a class="sd-download-btn" href="./SD-CARD-CONTENT.zip" download="SD-CARD-CONTENT.zip">Download SD-CARD-CONTENT.zip</a>
 
         <div class="sd-card-info">
@@ -85,60 +85,34 @@
               <li>Insert the microSD card into your computer with a card reader (not the TŒRN unit).</li>
               <li>Download and run the <a href="https://www.sdcard.org/downloads/formatter/" target="_blank" rel="noopener noreferrer">SD Memory Card Formatter</a> from the SD Association.</li>
               <li>Select your card, leave <strong>Format type</strong> on <em>Quick format</em>, and click <strong>Format</strong>. Cards up to 32&nbsp;GB are formatted as FAT32; 64&nbsp;GB cards use exFAT — both work with TŒRN.</li>
-              <li>Extract <strong>SD-CARD-CONTENT.zip</strong> and copy all files and folders to the <strong>root</strong> of the card (not inside a subfolder).</li>
-              <li>Eject the card safely, insert it into TŒRN, and power on.</li>
+              <li>Extract <strong>SD-CARD-CONTENT.zip</strong> and copy its contents to the <strong>root</strong> of the card.</li>
+              <li>Eject the card safely, insert it into TŒRN, and power on. To move older kit and pattern files into the current folders, connect your TŒRN to <a href="https://sdtool.tyng.app/">SD Tool</a> and review <strong>Legacy tools → Migrate</strong>.</li>
             </ol>
             <p class="sd-tree-note">Avoid formatting through Windows Explorer or macOS Disk Utility if possible — the SD Association tool sets the correct partition layout for removable media.</p>
           </div>
         </div>
 
         <div class="sd-tree-wrap">
-          <p class="sd-tree-label">SD card layout</p>
-          <pre class="sd-tree" aria-label="SD card folder structure">/  (SD card root)
-│
-├── settings.txt              # Device preferences backup (menu settings)
-├── autosaved.txt             # Auto-saved pattern / project (last session)
-├── 1.txt                     # Saved project slot 1
-├── 2.txt                     # Saved project slot 2
-│   └── …                     # You can have 1.txt … 999.txt
-│
-├── 0/                        # Samplepack 0 — scratch / custom samples
-│   ├── 1.wav                 # Voice 1
-│   ├── 2.wav                 # Voice 2
-│   ├── …
-│   └── 8.wav                 # Voice 8
-│
-├── 1/                        # Samplepack 1 (default pack on boot)
-│   ├── 1.wav … 8.wav
-│
-├── 2/                        # Samplepack 2
-│   ├── 1.wav … 8.wav
-│   └── …                     # Kits 3 … 999 work the same way
-│
-<span class="sd-tree-highlight">└── samples/                  # Extract your converted/downloaded samples in this folder</span>
-    ├── BASE/                 # Main categorized library (~1,269 WAVs)
-    │   ├── BASS/             #   34 samples
-    │   ├── BELLS/            #   61
-    │   ├── CLAP/             #   13
-    │   ├── DIVERSE/          #   35
-    │   ├── HIHAT/            #   66
-    │   ├── KICKS/            #   23
-    │   ├── LOOPS/            #   99
-    │   ├── PADS/             #   50
-    │   ├── PERCUSSION/       #   55
-    │   ├── RAVE/             #   697
-    │   ├── SNARE/            #   50
-    │   ├── TOMS/             #   44
-    │   └── VOCALS/           #   42
-    │
-    └── DRUMS/                # Extra drum one-shots (~177 WAVs)
-        ├── 00 Kick 1.wav
-        ├── 05 Kick 6.wav
-        └── …
-
-# Files the device may create later (not in the default ZIP):
-# ERROR.txt, scheme.txt, settings.tmp</pre>
-          <p class="sd-tree-note">Samplepack WAVs and browser samples should be 44.1 kHz, mono, 16-bit WAV. Extract the ZIP and copy everything to the root of your microSD card.</p>
+          <p class="sd-tree-label">Current firmware SD card layout</p>
+          <pre class="sd-tree" aria-label="Current firmware SD card folder structure">/  (SD card root)
+├── settings.txt             Device preferences
+├── patterns/
+│   ├── autosaved.txt        Last session
+│   └── 1/                   Pattern slot 1 (slots 1–999)
+│       ├── 1.txt            Subpattern A
+│       ├── 1-B.txt          Subpattern B, if saved
+│       └── …                Up to 1-H.txt
+├── kits/
+│   ├── 0/                   Custom and recorded samples
+│   ├── 1/                   Kit slot 1 (slots 1–999)
+│   │   ├── 1.wav            Voice 1
+│   │   └── …                Up to 8.wav
+│   └── 2/                   Kit slot 2 follows the same layout
+├── presets/                 Synth presets, if saved
+<span class="sd-tree-highlight">└── samples/                 Copy your converted audio here for the sample browser</span>
+    ├── BASE/                Example library folder
+    └── DRUMS/               Example library folder</pre>
+          <p class="sd-tree-note">Extract converter output into <code>samples/</code> and keep any subfolders you want to browse. Numbered kit WAVs and browser samples use 44.1 kHz mono 16-bit PCM.</p>
         </div>
       </section>
     </div>
