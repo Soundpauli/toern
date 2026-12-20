@@ -26,8 +26,16 @@ summary { padding: .5rem 0; font-size: .9rem; }
 .update-extra textarea { width: 100%; min-height: 9rem; padding: .75rem; margin: .75rem 0; }
 .teensy-reset-img { display: block; width: 100%; height: auto; margin: .5rem 0; }
 #status:not(:empty) { margin-top: .8rem; padding: .8rem 1rem; border-left: 3px solid var(--tool-blue); background: #edf5fd; overflow-wrap: anywhere; }
-#flashProgress { display: block; margin-top: 1rem; }
-#flashProgress[hidden], [hidden] { display: none; }
+.flash-progress { display: grid; grid-template-columns: minmax(0, 1fr) 4ch; align-items: center; gap: .75rem; margin-top: 1rem; }
+.flash-progress[hidden], [hidden] { display: none; }
+.flash-progress #flashProgress { display: block; appearance: none; height: 18px; border: 0; border-radius: 6px; overflow: hidden; background: var(--tool-inset); }
+.flash-progress #flashProgress::-webkit-progress-bar { background: var(--tool-inset); border-radius: 6px; }
+.flash-progress #flashProgress::-webkit-progress-value { background: #c83027; border-radius: 6px; }
+.flash-progress #flashProgress::-moz-progress-bar { background: #c83027; border-radius: 6px; }
+.flash-progress #flashProgress:indeterminate { outline: 1px solid var(--grid-line); outline-offset: -1px; }
+#flashPercent { text-align: right; color: var(--text-p); font: 600 .85rem var(--font-tech); font-variant-numeric: tabular-nums; }
+.flash-confetti { position: fixed; inset: 0; z-index: 110; overflow: hidden; pointer-events: none; }
+.flash-confetti span { position: absolute; width: 7px; height: 11px; border-radius: 2px; }
 #uploadFirmwareBtn { padding-inline: 1.4rem; background: #c83027; }
 .firmware-model { display: inline-flex; flex-wrap: wrap; gap: .6rem; }
 .firmware-model button { padding: .5rem .85rem; border: 1px solid var(--grid-line); border-radius: 5px; background: var(--tool-inset); color: var(--text-main); font: inherit; }

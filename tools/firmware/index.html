@@ -60,9 +60,12 @@
           </section>
           <section class="teensy-section update-step" id="installStep" hidden>
             <h2><span class="step-number">4</span> Start the update</h2>
-            <p>Click <strong>Update my TŒRN</strong> and leave the USB cable plugged in. If the browser asks, select <strong>Teensy</strong> or <strong>Unknown device</strong> and click <strong>Connect</strong>. The update continues automatically.</p>
+            <p>Click <strong>Update my TŒRN</strong> and keep the USB cable plugged in until the update finishes.</p>
             <button type="button" class="teensy-btn" id="uploadFirmwareBtn" disabled>Update my TŒRN</button>
-            <progress hidden id="flashProgress" aria-label="Update progress" value="0" max="1"></progress>
+            <div class="flash-progress" id="flashProgressPanel" hidden>
+              <progress id="flashProgress" aria-label="Update progress" max="1"></progress>
+              <span id="flashPercent" aria-hidden="true"></span>
+            </div>
             <div id="status" role="status"></div>
             <details id="deviceHelp" class="update-details">
               <summary>Can’t find your TŒRN?</summary>

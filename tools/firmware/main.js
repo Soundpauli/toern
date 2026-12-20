@@ -1,6 +1,7 @@
 import { mountFirmwareWizard } from './firmware-wizard.js';
 import './firmware-wizard.css';
 import { mountSetupWizard } from './setup-wizard.js';
+import { celebrateFlash } from './flash-confetti.js';
 import {
   FirmwareFile,
   TeensyFlasher,
@@ -16,6 +17,7 @@ const TOERN_BOOTLOADER_FILTERS = TEENSY_DEVICE_FILTERS.filter(
 let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
+let flashing = false;
 
 const flasher = new TeensyFlasher();
 const serialManager = new SerialPortManager();
@@ -49,6 +51,10 @@ serialManager.onData = (line) => {
 
 const uploadBtn = document.getElementById('uploadFirmwareBtn');
 const flashProgress = document.getElementById('flashProgress');
+const flashProgressPanel = document.getElementById('flashProgressPanel');
+const flashPercent = document.getElementById('flashPercent');
+const openSerialBtn = document.getElementById('openSerialBtn');
+const closeSerialBtn = document.getElementById('closeSerialBtn');
 const deviceHelp = document.getElementById('deviceHelp');
 uploadBtn.disabled = true;
 const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWizard'), {
@@ -58,9 +64,9 @@ const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWiza
     firmwareName = null;
     uploadBtn.disabled = true;
     setStatus('');
-    flashProgress.hidden = true;
+    flashProgressPanel.hidden = true;
   },
-  onBusy(busy) { uploadBtn.disabled = busy || !firmwareData; },
+  onBusy(busy) { uploadBtn.disabled = flashing || busy || !firmwareData; },
   async onReady(job, url) {
     const request = ++firmwareLoadRequest;
     const res = await fetch(url);
@@ -71,10 +77,22 @@ const firmwareWizard = mountFirmwareWizard(document.getElementById('firmwareWiza
     if (request !== firmwareLoadRequest) return;
     firmwareData = new Uint8Array(buf);
     firmwareName = `toern-${job.config.channel}-${job.config.hardware}-${job.id.slice(0,12)}.hex`;
-
-    uploadBtn.disabled = false;
   },
 });
+
+function setFlashProgress(value) {
+  flashProgress.value = value;
+  flashPercent.textContent = `${Math.floor(value * 100)}%`;
+}
+
+function setFlashLock(locked) {
+  flashing = locked;
+  uploadBtn.textContent = locked ? 'Updating…' : 'Update my TŒRN';
+  openSerialBtn.disabled = locked;
+  closeSerialBtn.disabled = locked;
+  firmwareWizard.setFlashing(locked);
+  setupWizard.setFlashing(locked);
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -178,7 +196,8 @@ async function ensureBootloader() {
   return device;
 }
 
-document.getElementById('uploadFirmwareBtn').addEventListener('click', async () => {
+uploadBtn.addEventListener('click', async () => {
+  if (flashing) return;
   if (setupWizard.busy || firmwareWizard.busy) { setStatus('Finish firmware selection or the current device setup before flashing.'); return; }
   if (!firmwareData) {
     setStatus('Firmware is still loading.');
@@ -189,10 +208,12 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     return;
   }
 
-  flashProgress.hidden = true;
-  uploadBtn.disabled = true;
-  firmwareWizard.setFlashing(true);
-  setupWizard.setFlashing(true);
+  setFlashLock(true);
+  flashProgress.removeAttribute('value');
+  flashPercent.textContent = '';
+  flashProgressPanel.hidden = false;
+  setStatus('Connecting to your TŒRN…');
+  let writing = false;
   try {
     await setupWizard.disconnect();
     const device = await ensureBootloader();
@@ -203,19 +224,17 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
     const fw = new FirmwareFile(firmwareData, firmwareName, device.productId);
     const blocks = await fw.buildBlocks();
 
-    flashProgress.value = 0;
-    flashProgress.hidden = false;
+    writing = true;
+    setFlashProgress(0);
     setStatus('Updating your TŒRN. Preparing the device can take a moment. Keep the USB cable plugged in.');
 
-    await flasher.flashFirmware(blocks, device, (progress) => {
-      flashProgress.value = progress;
-    });
+    await flasher.flashFirmware(blocks, device, setFlashProgress);
 
+    setFlashProgress(1);
     setStatus('Update complete! Your TŒRN will restart. Once it lights up again, you’re ready to play.');
     setupWizard.afterFlash();
   } catch (err) {
-    if (!flashProgress.hidden) {
-      flashProgress.hidden = true;
+    if (writing) {
       setStatus(`${err.message} Check the USB connection, then click Update my TŒRN to retry.`);
     } else {
       const blocked = err.name === 'SecurityError' || err.name === 'NotAllowedError' || err.name === 'NotFoundError';
@@ -225,14 +244,16 @@ document.getElementById('uploadFirmwareBtn').addEventListener('click', async () 
         : err.message);
     }
     console.error('Flashing error:', err);
+    return;
   } finally {
-    uploadBtn.disabled = !firmwareData;
-    firmwareWizard.setFlashing(false);
-    setupWizard.setFlashing(false);
+    if (!writing) flashProgressPanel.hidden = true;
+    setFlashLock(false);
   }
+  celebrateFlash(flashProgress);
 });
 
-document.getElementById('openSerialBtn').addEventListener('click', async () => {
+openSerialBtn.addEventListener('click', async () => {
+  if (flashing) return;
   if (setupWizard.busy || uploadBtn.disabled) { setStatus('Wait for the current device operation to finish.'); return; }
   try {
     await setupWizard.disconnect();
@@ -244,7 +265,8 @@ document.getElementById('openSerialBtn').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('closeSerialBtn').addEventListener('click', async () => {
+closeSerialBtn.addEventListener('click', async () => {
+  if (flashing) return;
   try {
     await serialManager.closeSerialPort();
     setStatus('Serial closed.');

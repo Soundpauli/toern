@@ -15,6 +15,7 @@ let firmwareData = null;
 let firmwareName = null;
 let firmwareLoadRequest = 0;
 let awaitingHid = false;
+let flashing = false;
 
 const flasher = new TeensyFlasher();
 const serialManager = new SerialPortManager();
@@ -152,6 +153,7 @@ selectBtn.addEventListener('click', async () => {
 });
 
 uploadBtn.addEventListener('click', async () => {
+  if (flashing) return;
   if (ramTest.busy) { setStatus('Finish or stop the current device test before flashing.'); return; }
   if (!firmwareData) {
     setStatus('Firmware is still loading.');
@@ -162,7 +164,9 @@ uploadBtn.addEventListener('click', async () => {
     return;
   }
 
+  flashing = true;
   uploadBtn.disabled = true;
+  selectBtn.disabled = true;
   document.querySelectorAll('input[name="firmware"]').forEach((input) => { input.disabled = true; });
   ramTest.setFlashing(true);
   try {
@@ -196,7 +200,9 @@ uploadBtn.addEventListener('click', async () => {
       : `Flashing error: ${err}`);
     console.error('Flashing error:', err);
   } finally {
+    flashing = false;
     uploadBtn.disabled = false;
+    selectBtn.disabled = false;
     document.querySelectorAll('input[name="firmware"]').forEach((input) => { input.disabled = false; });
     ramTest.setFlashing(false);
   }
