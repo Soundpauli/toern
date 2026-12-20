@@ -29,9 +29,10 @@ summary { padding: .5rem 0; font-size: .9rem; }
 #flashProgress { display: block; margin-top: 1rem; }
 #flashProgress[hidden], [hidden] { display: none; }
 #uploadFirmwareBtn { padding-inline: 1.4rem; background: #c83027; }
-.firmware-model { display: inline-flex; gap: .3rem; padding: .25rem; border-radius: 8px; background: var(--tool-inset); }
-.firmware-model button { padding: .5rem .85rem; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text-main); font: inherit; }
-.firmware-model button[aria-pressed=true] { border-color: var(--grid-line); background: white; color: var(--text-p); box-shadow: 0 1px 3px #0001; }
+.firmware-model { display: inline-flex; flex-wrap: wrap; gap: .6rem; }
+.firmware-model button { padding: .5rem .85rem; border: 1px solid var(--grid-line); border-radius: 5px; background: var(--tool-inset); color: var(--text-main); font: inherit; }
+.firmware-model button:hover:enabled { border-color: var(--text-muted); }
+.firmware-model button[aria-pressed=true] { border-color: var(--tool-blue); background: #edf5fd; color: var(--text-p); }
 .teensy-attribution-footer { text-align: center; color: var(--text-muted); }
 @media (max-width: 480px) {
   .update-guide .update-step { padding: 1.1rem; }
