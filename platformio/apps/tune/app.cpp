@@ -10,9 +10,10 @@ using namespace toern_tune;
 
 constexpr int voices[] = {1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
 constexpr const char *notes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+constexpr unsigned octaveCenter = 2;
 Mode tuneMode = {
-    "TUNE", {0, 0, 0, 0}, {10, 0, 100, 100}, {8, 0, 100, 100},
-    {0x45b7ff, 0, 0xf6a137, 0xea5978}
+    "TUNE", {0, 0, 0, 0}, {10, 2 * octaveCenter, 100, 100}, {8, octaveCenter, 100, 100},
+    {0x45b7ff, 0x20ddae, 0xf6a137, 0xea5978}
 };
 bool enabled, monitorHeld, viewHeld, playHeld;
 bool pitchView;
@@ -20,6 +21,8 @@ bool recordingBusy;
 unsigned selectedControl;
 int lastValues[4]{};
 elapsedMillis frame, feedback;
+
+int octaveOffset() { return lastValues[1] - int(octaveCenter); }
 
 void applyControls(bool entering) {
     bool changed = entering;
@@ -33,7 +36,7 @@ void applyControls(bool entering) {
     }
     if (!changed) return;
     selectGuide(voices[lastValues[0]]);
-    configure(lastValues[2], lastValues[3]);
+    configure(octaveOffset(), lastValues[2], lastValues[3]);
 }
 
 void tick() { applyControls(false); }
@@ -63,6 +66,15 @@ FLASHMEM void exit() {
     selectGuide(0);
 }
 
+static void toggleTransport() {
+    if (appIsPlaying()) appPause();
+    else appPlay();
+}
+
+FLASHMEM void buttons(const uint8_t states[4]) {
+    if (appButtonsMatch(states, 0, 0, 1, 0)) toggleTransport();
+}
+
 FLASHMEM void touches() {
     const bool monitor = appReadTouch(1), view = appReadTouch(2), play = appReadTouch(4);
     if (monitor && !monitorHeld) {
@@ -74,10 +86,7 @@ FLASHMEM void touches() {
         pitchView = !pitchView;
         feedback = 1000;
     }
-    if (play && !playHeld) {
-        if (appIsPlaying()) appPause();
-        else appPlay();
-    }
+    if (play && !playHeld) toggleTransport();
     monitorHeld = monitor;
     viewHeld = view;
     playHeld = play;
@@ -86,7 +95,7 @@ FLASHMEM void touches() {
 bool allowFastRecord(int) { return false; }
 
 static void displayNote(char *text, size_t size, int midi) {
-    if (midi < 0) snprintf(text, size, "--");
+    if (midi < 0 || midi > 127) snprintf(text, size, "--");
     else snprintf(text, size, "%s%d", notes[midi % 12], midi / 12 - 1);
 }
 
@@ -102,6 +111,7 @@ FLASHMEM void draw() {
     } else if (feedback < 900) {
         switch (selectedControl) {
             case 0: snprintf(label, sizeof(label), "GUID"); snprintf(value, sizeof(value), "V%d", voices[lastValues[0]]); break;
+            case 1: snprintf(label, sizeof(label), "OCT"); snprintf(value, sizeof(value), octaveOffset() ? "%+d" : "%d", octaveOffset()); break;
             case 2: snprintf(label, sizeof(label), "RATE"); snprintf(value, sizeof(value), "%d", lastValues[2]); break;
             case 3: snprintf(label, sizeof(label), "AMT"); snprintf(value, sizeof(value), "%d", lastValues[3]); break;
         }
@@ -125,7 +135,7 @@ FLASHMEM void draw() {
 ToernApp app = {
     "TUNE", "TUNE", UI_CYAN, &tuneMode,
     APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_KEEP_PERFORMANCE,
-    nullptr, nullptr, enter, exit, tick, draw, nullptr, nullptr, touches, allowFastRecord, nullptr
+    nullptr, nullptr, enter, exit, tick, draw, buttons, nullptr, touches, allowFastRecord, nullptr
 };
 TOERN_REGISTER_APP(app);
 } // namespace

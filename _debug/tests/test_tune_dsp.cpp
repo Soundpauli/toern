@@ -100,10 +100,16 @@ void checkBriefTrackingLoss() {
 }
 
 int main() {
+    assert(octaveTarget(-1, 2) == -1);
+    assert(octaveTarget(60, 0) == 60);
+    assert(octaveTarget(60, 2) == 84);
+    assert(octaveTarget(60, -2) == 36);
+    assert(octaveTarget(126, 2) == 126);
+    assert(octaveTarget(5, -2) == 5);
     assert(std::fabs(renderedPitch(63.1f, 69, 100) - frequency(69)) < 1.f);
     assert(std::fabs(renderedPitch(63.1f, 57, 100) - frequency(57)) < 1.f);
-    assert(std::fabs(renderedPitch(57, 69, 100) - frequency(69)) < 1.f);
-    assert(std::fabs(renderedPitch(69, 57, 100) - frequency(57)) < 1.f);
+    assert(std::fabs(renderedPitch(57, octaveTarget(57, 1), 100) - frequency(69)) < 1.f);
+    assert(std::fabs(renderedPitch(69, octaveTarget(69, -1), 100) - frequency(57)) < 1.f);
     assert(std::fabs(renderedPitch(63.1f, 69, 50) - frequency(66.05f)) < 1.f);
     assert(std::fabs(renderedPitch(63.1f, 69, 0) - frequency(63.1f)) < 1.f);
     assert(std::fabs(renderedPitch(63.1f, -1, 100) - frequency(63.1f)) < 1.f);

@@ -40,9 +40,9 @@ void selectGuide(int voice) {
 }
 int guideVoice() { return selectedGuide; }
 void setGuideNote(int midi) { tuneMonitor.setGuideNote(midi); }
-void configure(unsigned speed, unsigned amount) {
+void configure(int octaves, unsigned speed, unsigned amount) {
   toern_audio::StateGuard guard;
-  tuneMonitor.configure(speed, amount);
+  tuneMonitor.configure(octaves, speed, amount);
 }
 Status status() {
   toern_audio::StateGuard guard;

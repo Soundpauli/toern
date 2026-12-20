@@ -6,6 +6,13 @@
 
 namespace toern_tune {
 
+inline int octaveTarget(int note, int octaves) {
+    if (note < 0) return -1;
+    const int pitchClass = note % 12;
+    const int octave = std::max(0, std::min(note / 12 + octaves, (127 - pitchClass) / 12));
+    return 12 * octave + pitchClass;
+}
+
 class Engine {
     static constexpr unsigned Ring = 2048;
     static constexpr unsigned Decimation = 4;

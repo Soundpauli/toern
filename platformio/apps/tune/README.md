@@ -14,7 +14,9 @@ the monitor. The voice-split output modes exclude the input monitor.
 | Control | Action |
 | --- | --- |
 | Encoder 1 | Guide voice 1–8, 11, 13, or 14. TUNE starts with the note under the grid cursor or the selected voice. |
-| Encoder 3 | Glide speed between pitches. Default 100 for the strongest effect. |
+| Encoder 2 | Shift the target by −2 to +2 octaves. 0 follows the guide register. |
+| Encoder 3 turn | Glide speed between pitches. Default 100 for the strongest effect. |
+| Encoder 3 press | Play or pause the pattern. |
 | Encoder 4 | Correction amount. 0 passes the delayed mic through. 100 applies the full pitch correction. |
 | Touch 1 | Exit to APPS and stop mic monitoring. |
 | Touch 2 | Turn live mic monitoring on or off. |

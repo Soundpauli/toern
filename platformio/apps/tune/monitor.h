@@ -13,7 +13,10 @@ class Monitor : public AudioStream {
     Engine &engine_;
     volatile bool active_ = false;
     volatile int guideNote_ = -1;
+    volatile int octaves_ = 0;
     volatile unsigned speed_ = 100, amount_ = 100;
+
+    int targetNote() const { return octaveTarget(guideNote_, octaves_); }
 
 public:
     explicit Monitor(Engine &engine) : AudioStream(1, inputs_), engine_(engine) {}
@@ -23,17 +26,18 @@ public:
         active_ = active;
     }
     void setGuideNote(int note) { guideNote_ = note; }
-    void configure(unsigned speed, unsigned amount) {
+    void configure(int octaves, unsigned speed, unsigned amount) {
+        octaves_ = octaves;
         speed_ = speed;
         amount_ = amount;
     }
-    Status status() const { return {engine_.detectedNote(), guideNote_}; }
+    Status status() const { return {engine_.detectedNote(), targetNote()}; }
 
     void update() override {
         audio_block_t *block = active_ ? receiveWritable() : receiveReadOnly();
         if (!block) return;
         if (active_) engine_.process(block->data, AUDIO_BLOCK_SAMPLES, AUDIO_SAMPLE_RATE_EXACT,
-                                    guideNote_, speed_, amount_);
+                                    targetNote(), speed_, amount_);
         transmit(block);
         release(block);
     }
@@ -45,7 +49,7 @@ int gridVoice();
 int guideVoice();
 void setGuideNote(int midi);
 bool setMonitor(bool enabled);
-void configure(unsigned speed, unsigned amount);
+void configure(int octaves, unsigned speed, unsigned amount);
 Status status();
 
 } // namespace toern_tune
