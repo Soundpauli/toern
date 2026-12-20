@@ -6,30 +6,6 @@
 
 namespace toern_tune {
 
-enum Scale : uint8_t { Chromatic, Major, Minor, MajorPentatonic, MinorPentatonic, ScaleCount };
-
-inline int pitchClass(int note) {
-    return (note % 12 + 12) % 12;
-}
-
-inline int targetNote(float midi, int root, Scale scale) {
-    constexpr uint16_t masks[] = {0xFFF, 0xAB5, 0x5AD, 0x295, 0x4A9};
-    // Until the first guide note, chromatic correction needs no assumed key.
-    const uint16_t mask = masks[root < 0 ? Chromatic : scale];
-    const int center = int(std::floor(midi));
-    int best = center;
-    float distance = 12.0f;
-    for (int note = center - 3; note <= center + 4; ++note) {
-        if (!(mask & (1u << pitchClass(note - root)))) continue;
-        const float candidate = std::fabs(midi - note);
-        if (candidate < distance) {
-            best = note;
-            distance = candidate;
-        }
-    }
-    return best;
-}
-
 class Engine {
     static constexpr unsigned Ring = 2048;
     static constexpr unsigned Decimation = 4;
@@ -50,9 +26,9 @@ class Engine {
     unsigned cursor_ = 0, analysisCursor_ = 0, age_ = 0, decimate_ = 0, sinceAnalysis_ = 0;
     float inputDc_ = 0, sum_ = 0;
     float period_ = 200, phase_ = 0, shift_ = 1, targetShift_ = 1, wet_ = 0;
-    int detected_ = -1, target_ = -1;
-    int lastRoot_ = -2;
-    Scale lastScale_ = Chromatic;
+    float inputMidi_ = 0;
+    int detected_ = -1, guide_ = -1;
+    unsigned amount_ = 100;
     unsigned missedFrames_ = 0;
 
     float analyzePeriod() {
@@ -106,24 +82,36 @@ class Engine {
         return first + part * (second - first);
     }
 
+    void updateShift() {
+        targetShift_ = 1;
+        if (detected_ < 0 || guide_ < 0 || amount_ == 0) return;
+        // Limit extreme shifts outside normal vocal use. This also keeps
+        // one read-head advance shorter than the minimum detected period.
+        const float semitones = std::max(-36.0f, std::min(36.0f, (guide_ - inputMidi_) * amount_ / 100.0f));
+        targetShift_ = std::exp2(semitones / 12.0f);
+    }
+
 public:
     void reset() {
         cursor_ = analysisCursor_ = age_ = decimate_ = sinceAnalysis_ = 0;
         inputDc_ = sum_ = phase_ = wet_ = 0;
         period_ = 200;
         shift_ = targetShift_ = 1;
-        detected_ = target_ = -1;
-        lastRoot_ = -2;
-        lastScale_ = Chromatic;
+        inputMidi_ = 0;
+        detected_ = guide_ = -1;
         missedFrames_ = 0;
         // The indices and age checks prevent reading previous session data.
     }
 
     int detectedNote() const { return detected_; }
-    int correctedNote() const { return target_; }
 
-    void process(int16_t *data, size_t count, float sampleRate, int root, Scale scale,
+    void process(int16_t *data, size_t count, float sampleRate, int guideNote,
                  unsigned speed, unsigned amount) {
+        if (guide_ != guideNote || amount_ != amount) {
+            guide_ = guideNote;
+            amount_ = amount;
+            updateShift();
+        }
         const float softness = 100 - speed;
         const float timeMs = 4.0f + .0246f * softness * softness;
         const float smoothing = 1000.0f / (sampleRate * timeMs);
@@ -149,20 +137,12 @@ public:
                     } else {
                         ++missedFrames_;
                     }
-                    const float midi = 69 + 12 * std::log2(sampleRate / (440.0f * period_));
-                    detected_ = int(std::lround(midi));
-                    const int nearest = targetNote(midi, root, scale);
-                    if (target_ < 0 || root != lastRoot_ || scale != lastScale_ ||
-                        std::fabs(target_ - midi) > std::fabs(nearest - midi) + .20f) {
-                        target_ = nearest;
-                    }
-                    lastRoot_ = root;
-                    lastScale_ = scale;
-                    targetShift_ = std::exp2((target_ - midi) * amount / 1200.0f);
+                    inputMidi_ = 69 + 12 * std::log2(sampleRate / (440.0f * period_));
+                    detected_ = int(std::lround(inputMidi_));
                 } else {
-                    detected_ = target_ = -1;
-                    targetShift_ = 1;
+                    detected_ = -1;
                 }
+                updateShift();
             }
 
             // Start the delayed dry signal before the pitch taps are primed.
@@ -171,7 +151,7 @@ public:
                 continue;
             }
             shift_ += smoothing * (targetShift_ - shift_);
-            const bool voiced = detected_ >= 0 && amount > 0;
+            const bool voiced = detected_ >= 0 && guide_ >= 0 && amount_ > 0;
             // A bounded transition reaches wet-only instead of perpetually
             // mixing in dry audio. Leave the delayed dry path for unvoiced sounds.
             wet_ = voiced ? std::min(1.0f, wet_ + .012f) : std::max(0.0f, wet_ - .008f);

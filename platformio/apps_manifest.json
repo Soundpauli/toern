@@ -9,7 +9,7 @@
       "flag": "TOERN_APP_TUNE",
       "defaultEnabled": false,
       "source": "platformio/apps/tune/app.cpp",
-      "description": "Live monophonic mic correction with the key supplied by a grid voice."
+      "description": "Live monophonic mic pitch shifting to the notes of a grid voice."
     },
     {
       "id": "LOOP",

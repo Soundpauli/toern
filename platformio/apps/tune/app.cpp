@@ -9,11 +9,10 @@ namespace {
 using namespace toern_tune;
 
 constexpr int voices[] = {1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14};
-constexpr const char *scales[] = {"CHR", "MAJ", "MIN", "MJP", "MNP"};
 constexpr const char *notes[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 Mode tuneMode = {
-    "TUNE", {0, 0, 0, 0}, {10, ScaleCount - 1, 100, 100}, {8, Minor, 90, 100},
-    {0x45b7ff, 0x20ddae, 0xf6a137, 0xea5978}
+    "TUNE", {0, 0, 0, 0}, {10, 0, 100, 100}, {8, 0, 100, 100},
+    {0x45b7ff, 0, 0xf6a137, 0xea5978}
 };
 bool enabled, monitorHeld, viewHeld, playHeld;
 bool pitchView;
@@ -34,7 +33,7 @@ void applyControls(bool entering) {
     }
     if (!changed) return;
     selectGuide(voices[lastValues[0]]);
-    configure(Scale(lastValues[1]), lastValues[2], lastValues[3]);
+    configure(lastValues[2], lastValues[3]);
 }
 
 void tick() { applyControls(false); }
@@ -46,6 +45,13 @@ FLASHMEM void enter() {
     monitorHeld = appReadTouch(1);
     viewHeld = appReadTouch(2);
     playHeld = appReadTouch(4);
+    const int voice = gridVoice();
+    for (unsigned i = 0; i < sizeof(voices) / sizeof(voices[0]); ++i) {
+        if (voices[i] == voice) {
+            appSetEncoder(0, i);
+            break;
+        }
+    }
     for (unsigned i = 0; i < 4; ++i) lastValues[i] = appGetEncoder(i);
     applyControls(true);
     feedback = 1000;
@@ -79,6 +85,11 @@ FLASHMEM void touches() {
 
 bool allowFastRecord(int) { return false; }
 
+static void displayNote(char *text, size_t size, int midi) {
+    if (midi < 0) snprintf(text, size, "--");
+    else snprintf(text, size, "%s%d", notes[midi % 12], midi / 12 - 1);
+}
+
 FLASHMEM void draw() {
     if (frame < 55) return;
     frame = 0;
@@ -91,16 +102,18 @@ FLASHMEM void draw() {
     } else if (feedback < 900) {
         switch (selectedControl) {
             case 0: snprintf(label, sizeof(label), "GUID"); snprintf(value, sizeof(value), "V%d", voices[lastValues[0]]); break;
-            case 1: snprintf(label, sizeof(label), "SCAL"); snprintf(value, sizeof(value), "%s", scales[lastValues[1]]); break;
             case 2: snprintf(label, sizeof(label), "RATE"); snprintf(value, sizeof(value), "%d", lastValues[2]); break;
             case 3: snprintf(label, sizeof(label), "AMT"); snprintf(value, sizeof(value), "%d", lastValues[3]); break;
         }
     } else if (enabled && pitchView) {
-        snprintf(label, sizeof(label), "%s", pitch.detected < 0 ? "--" : notes[pitchClass(pitch.detected)]);
-        snprintf(value, sizeof(value), "%s", pitch.target < 0 ? "--" : notes[pitchClass(pitch.target)]);
+        displayNote(label, sizeof(label), pitch.detected);
+        displayNote(value, sizeof(value), pitch.target);
+    } else if (enabled) {
+        snprintf(label, sizeof(label), "V%d", voices[lastValues[0]]);
+        displayNote(value, sizeof(value), pitch.target);
     } else {
-        snprintf(label, sizeof(label), "%s", enabled ? (pitch.root < 0 ? "KEY?" : "KEY") : "MIC");
-        snprintf(value, sizeof(value), "%s", enabled ? (pitch.root < 0 ? "--" : notes[pitch.root]) : "OFF");
+        snprintf(label, sizeof(label), "MIC");
+        snprintf(value, sizeof(value), "OFF");
     }
     appDrawText(label, 1, 11, UI_CYAN);
     appDrawText(value, 1, 5, enabled ? UI_WHITE : UI_CYAN);

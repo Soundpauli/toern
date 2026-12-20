@@ -9485,6 +9485,13 @@ static inline int ch11PitchForNote(const Note &cell, int row) {
   return 12 * (int)octave[0] + transpose + row - (11 + 1);
 }
 
+#if TOERN_APP_TUNE
+static inline int tuneMidiForGridNote(const Note &cell, int row) {
+  return cell.channel == 11 ? ch11PitchForNote(cell, row) + toern_midi_pitch::kTableMidiOffset
+                            : midiPitchForOutput(cell, row);
+}
+#endif
+
 FLASHMEM static void triggerActiveFillHit();
 
 FLASHMEM static void triggerFillHit(int ch, int velocity, unsigned int row, uint8_t midiPitch);
@@ -9774,18 +9781,21 @@ void playNote() {
       uint8_t cond = note[srcBeat][b].condition;    // Get condition (1, 2, 4 for 1, 1/2, 1/4)
       if (cond == 0) cond = 1;                   // Default to 1 if not set
 
+#if TOERN_APP_TUNE
+      // The guide reads the grid even if its voice is muted or the note's
+      // chance/condition prevents the audible trigger.
+      if (ch > 0 && ch == tuneGuide && !tuneGuideFound && cond != NOTE_CONDITION_FILL &&
+          !isChildVoiceDisabled(ch)) {
+        toern_tune::setGuideNote(tuneMidiForGridNote(note[srcBeat][b], b));
+        tuneGuideFound = true;
+      }
+#endif
+
       if (consumeLiveRecordSkip(srcBeat, b)) {
         continue;  // Live preview already sounded this cell
       }
 
-      if (ch == 0 || isChildVoiceDisabled(ch)) continue;
-      const bool muted = getMuteState(ch);
-#if TOERN_APP_TUNE
-      const bool guide = ch == tuneGuide && !tuneGuideFound && cond != NOTE_CONDITION_FILL;
-#else
-      constexpr bool guide = false;
-#endif
-      if (!muted || guide) {
+      if (ch > 0 && !isChildVoiceDisabled(ch) && !getMuteState(ch)) {
 
         // Check condition - skip if not the right loop iteration
         // Condition 21 (F/F) always plays (handled separately for fill)
@@ -9861,18 +9871,6 @@ void playNote() {
           }
           continue;  // Fill notes are handled by separate fillTimer ISR
         }
-
-#if TOERN_APP_TUNE
-        if (guide) {
-          const Note &cell = note[srcBeat][b];
-          const int midi = ch == 11 ? ch11PitchForNote(cell, b) + toern_midi_pitch::kTableMidiOffset
-                                    : midiPitchForOutput(cell, b);
-          toern_tune::setGuideNote(midi);
-          tuneGuideFound = true;
-        }
-#endif
-        // A muted guide can drive the key without playing or sending MIDI.
-        if (muted) continue;
 
         // Trigger MIDI and audio as close together as possible.
         // NOTE: 'ch' is stored 1-based in 'note' (1=voice1, 2=voice2, etc.), and MIDI channels are 1-16.

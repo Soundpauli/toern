@@ -13,23 +13,22 @@ float frequency(float midi) {
     return 440.0f * std::exp2((midi - 69) / 12);
 }
 
-void process(Engine &engine, std::vector<int16_t> &audio, int root, Scale scale, unsigned amount) {
+void process(Engine &engine, std::vector<int16_t> &audio, int guide, unsigned amount) {
     for (size_t i = 0; i < audio.size(); i += 128) {
         engine.process(audio.data() + i, std::min<size_t>(128, audio.size() - i),
-                       rate, root, scale, 100, amount);
+                       rate, guide, 100, amount);
     }
 }
 
-float renderedPitch(float midi, int root, Scale scale, unsigned amount, int expectedNote) {
+float renderedPitch(float midi, int guide, unsigned amount) {
     Engine engine;
     std::vector<int16_t> audio(rate);
     for (int i = 0; i < rate; ++i) {
         const float phase = tau * frequency(midi) * i / rate;
         audio[i] = int16_t(11000 * std::sin(phase) + 2600 * std::sin(2 * phase) + 700 * std::sin(3 * phase));
     }
-    process(engine, audio, root, scale, amount);
+    process(engine, audio, guide, amount);
     assert(engine.detectedNote() == std::lround(midi));
-    assert(engine.correctedNote() == expectedNote);
     int crossings = 0;
     float first = 0, last = 0;
     for (int i = rate / 2; i < rate; ++i) {
@@ -42,14 +41,31 @@ float renderedPitch(float midi, int root, Scale scale, unsigned amount, int expe
     return (crossings - 1) * rate / (last - first);
 }
 
-double spectralPower(const std::vector<int16_t> &samples, float hz) {
+double spectralPower(const std::vector<int16_t> &samples, float hz, int start = rate / 2, int end = rate) {
     double real = 0, imaginary = 0;
-    for (int i = rate / 2; i < rate; ++i) {
+    for (int i = start; i < end; ++i) {
         const double phase = tau * hz * i / rate;
         real += samples[i] * std::cos(phase);
         imaginary += samples[i] * std::sin(phase);
     }
     return real * real + imaginary * imaginary;
+}
+
+void checkGuideChanges() {
+    Engine engine;
+    std::vector<int16_t> audio(rate);
+    for (int i = 0; i < rate; ++i)
+        audio[i] = int16_t(10000 * std::sin(tau * frequency(63.1f) * i / rate));
+    for (size_t i = 0; i < audio.size(); i += 128) {
+        const int guide = i < rate / 2 ? 60 : 72;
+        engine.process(audio.data() + i, std::min<size_t>(128, audio.size() - i),
+                       rate, guide, 100, 100);
+    }
+    // The sung pitch never changes while the guide jumps a full octave.
+    assert(spectralPower(audio, frequency(60), rate / 4, rate / 2) >
+           100 * spectralPower(audio, frequency(72), rate / 4, rate / 2));
+    assert(spectralPower(audio, frequency(72), rate * 3 / 4) >
+           100 * spectralPower(audio, frequency(60), rate * 3 / 4));
 }
 
 void checkWetOutput() {
@@ -59,10 +75,10 @@ void checkWetOutput() {
         const float phase = tau * frequency(63.1f) * i / rate;
         audio[i] = int16_t(11000 * std::sin(phase) + 2600 * std::sin(2 * phase));
     }
-    process(engine, audio, 0, Major, 100);
+    process(engine, audio, 69, 100);
     // At full correction a sustained note should contain no audible parallel
     // copy of the input fundamental, even though its harmonics are preserved.
-    assert(spectralPower(audio, frequency(63.1f)) < .001 * spectralPower(audio, frequency(64)));
+    assert(spectralPower(audio, frequency(63.1f)) < .001 * spectralPower(audio, frequency(69)));
 }
 
 void checkBriefTrackingLoss() {
@@ -77,25 +93,23 @@ void checkBriefTrackingLoss() {
     }
     for (size_t i = 0; i < audio.size(); i += 128) {
         engine.process(audio.data() + i, std::min<size_t>(128, audio.size() - i),
-                       rate, 0, Major, 90, 100);
-        if (i > rate / 5) assert(engine.correctedNote() == 64);
+                       rate, 69, 90, 100);
+        if (i > rate / 5) assert(engine.detectedNote() == 63);
     }
 }
 }
 
 int main() {
-    assert(pitchClass(-1) == 11);
-    assert(targetNote(63.1f, 0, Major) == 64);
-    assert(targetNote(63.1f, 0, Minor) == 63);
-    assert(targetNote(63.1f, 3, Major) == 63);
-    assert(targetNote(63.1f, -1, Major) == 63);
-    assert(std::fabs(renderedPitch(63.1f, 0, Major, 100, 64) - frequency(64)) < 1.f);
-    assert(std::fabs(renderedPitch(63.1f, 3, Major, 100, 63) - frequency(63)) < 1.f);
-    assert(std::fabs(renderedPitch(62.8f, 0, Major, 100, 62) - frequency(62)) < 1.f);
-    assert(std::fabs(renderedPitch(63.1f, 0, Major, 50, 64) - frequency(63.55f)) < 1.f);
-    assert(std::fabs(renderedPitch(63.1f, 0, Major, 0, 64) - frequency(63.1f)) < 1.f);
-    assert(std::fabs(renderedPitch(41.8f, 0, Major, 100, 41) - frequency(41)) < 1.f);
+    assert(std::fabs(renderedPitch(63.1f, 69, 100) - frequency(69)) < 1.f);
+    assert(std::fabs(renderedPitch(63.1f, 57, 100) - frequency(57)) < 1.f);
+    assert(std::fabs(renderedPitch(57, 69, 100) - frequency(69)) < 1.f);
+    assert(std::fabs(renderedPitch(69, 57, 100) - frequency(57)) < 1.f);
+    assert(std::fabs(renderedPitch(63.1f, 69, 50) - frequency(66.05f)) < 1.f);
+    assert(std::fabs(renderedPitch(63.1f, 69, 0) - frequency(63.1f)) < 1.f);
+    assert(std::fabs(renderedPitch(63.1f, -1, 100) - frequency(63.1f)) < 1.f);
+    assert(std::fabs(renderedPitch(41.8f, 55, 100) - frequency(55)) < 1.f);
     checkWetOutput();
+    checkGuideChanges();
     checkBriefTrackingLoss();
 
     Engine engine;
@@ -103,13 +117,13 @@ int main() {
     std::vector<int16_t> noise(rate / 4);
     for (auto &sample : noise) sample = int16_t(int(source() % 6000) - 3000);
     auto output = noise;
-    process(engine, output, 0, Minor, 100);
+    process(engine, output, 60, 100);
     assert(engine.detectedNote() == -1);
     assert(std::all_of(output.begin(), output.begin() + 1024, [](auto s) { return s == 0; }));
     assert(std::equal(output.begin() + 1024, output.end(), noise.begin()));
     engine.reset();
     std::fill(output.begin(), output.end(), 0);
-    process(engine, output, 0, Minor, 100);
+    process(engine, output, 60, 100);
     assert(std::all_of(output.begin(), output.end(), [](auto s) { return s == 0; }));
-    std::puts("TUNE: key changes, correction amount, wet-only output, dropout hold, and unvoiced bypass passed");
+    std::puts("TUNE: exact grid targets, octave shifts, correction amount, wet-only output, dropout hold, and unvoiced bypass passed");
 }

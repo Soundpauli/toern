@@ -13,31 +13,29 @@ the monitor. The voice-split output modes exclude the input monitor.
 
 | Control | Action |
 | --- | --- |
-| Encoder 1 | Guide voice 1–8, 11, 13, or 14. Default 11. |
-| Encoder 2 | Chromatic, major, natural minor, major pentatonic, or minor pentatonic. Default minor. |
-| Encoder 3 | Retune speed. Low settings preserve more slides and vibrato. High settings move to the target note faster. Default 90. |
+| Encoder 1 | Guide voice 1–8, 11, 13, or 14. TUNE starts with the note under the grid cursor or the selected voice. |
+| Encoder 3 | Glide speed between pitches. Default 100 for the strongest effect. |
 | Encoder 4 | Correction amount. 0 passes the delayed mic through. 100 applies the full pitch correction. |
 | Touch 1 | Exit to APPS and stop mic monitoring. |
 | Touch 2 | Turn live mic monitoring on or off. |
-| Touch 3 | Toggle between the grid key and the detected/target note display. |
+| Touch 3 | Toggle between the guide/target display and the detected/target display. |
 | Touch 5 | Play or pause the pattern. |
 
-Put notes on the selected guide voice to set the scale root. For example, put
-A and F on different steps, set the scale to minor, and the vocal correction
-will follow A minor and F minor. Use a tuned sample with a known root or a
-synth voice if you also want to hear the guide. Muting the voice suppresses its
-sound and MIDI while leaving its key changes active. Octave duplicates set
-the same root. For a chord on the guide, the first row that passes its
-sequencer condition and probability wins. Rests hold the previous root.
-Until the first guide note, the app uses chromatic correction and shows
-`KEY?`. On the monitor screen the cyan indicator means a pitch was detected
-and green means a correction target was available.
+The guide voice sets the exact pitch, including the octave. For example, with
+C4 and G4 on alternating steps, you can sing one steady note and TUNE will move
+the vocal between C4 and G4. With the sequencer stopped, TUNE seeds the target
+from the note under the cursor or the first guide note on the visible page.
+When the transport runs, rests hold the previous target. The first guide row
+on a step wins. A muted guide still controls pitch, and sequencer probability
+and trigger conditions only affect the sound of the guide voice itself.
+Until there is a guide note, TUNE shows `--` and passes the delayed mic through.
 
 The audio processor uses a downsampled YIN-style pitch estimate and
 pitch-synchronous crossfading delay taps. It keeps short tracking gaps on the
 last stable pitch. Longer unvoiced passages crossfade to the delayed microphone
 signal. During stable voiced audio the monitor sends the corrected signal
-alone. The nominal dry tap is 1,024 samples (about 23 ms at 44.1 kHz). To judge
+alone. Shifts are limited to three octaves in either direction. The nominal
+dry tap is 1,024 samples (about 23 ms at 44.1 kHz). To judge
 the effect separately from the voice you hear acoustically as you sing, listen
 back to a USB recording of the TŒRN mix.
 

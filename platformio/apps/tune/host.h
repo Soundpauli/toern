@@ -4,17 +4,45 @@
 namespace toern_tune {
 static volatile int selectedGuide = 0;
 
+static bool guideCell(const Note &cell, int voice) {
+  return cell.channel == voice && cell.condition != NOTE_CONDITION_FILL;
+}
+
+int gridVoice() {
+  const Note &cell = appEditableGrid()[constrain(GLOB.x, 1u, MAX_STEPS)]
+                                     [constrain(GLOB.y, 1u, (unsigned)maxY)];
+  if (cell.channel && cell.condition != NOTE_CONDITION_FILL) return cell.channel;
+  return GLOB.currentChannel;
+}
+
+static int stoppedGuideNote(int voice) {
+  if (voice <= 0 || maxX == 0 || isChildVoiceDisabled(voice)) return -1;
+  const auto grid = appEditableGrid();
+  const unsigned cursor = constrain(GLOB.x, 1u, MAX_STEPS);
+  const unsigned row = constrain(GLOB.y, 1u, (unsigned)maxY);
+  if (guideCell(grid[cursor][row], voice)) return tuneMidiForGridNote(grid[cursor][row], row);
+
+  const unsigned start = (cursor - 1) / maxX * maxX + 1;
+  const unsigned end = std::min(start + maxX - 1, MAX_STEPS);
+  for (unsigned step = start; step <= end; ++step) {
+    for (unsigned y = 1; y <= (unsigned)maxY; ++y) {
+      if (guideCell(grid[step][y], voice)) return tuneMidiForGridNote(grid[step][y], y);
+    }
+  }
+  return -1;
+}
+
 void selectGuide(int voice) {
   if (voice == selectedGuide) return;
   toern_audio::StateGuard guard;
   selectedGuide = voice;
-  tuneMonitor.setRoot(-1);
+  tuneMonitor.setGuideNote(isNowPlaying ? -1 : stoppedGuideNote(voice));
 }
 int guideVoice() { return selectedGuide; }
-void setGuideNote(int midi) { tuneMonitor.setRoot(midi); }
-void configure(Scale scale, unsigned speed, unsigned amount) {
+void setGuideNote(int midi) { tuneMonitor.setGuideNote(midi); }
+void configure(unsigned speed, unsigned amount) {
   toern_audio::StateGuard guard;
-  tuneMonitor.configure(scale, speed, amount);
+  tuneMonitor.configure(speed, amount);
 }
 Status status() {
   toern_audio::StateGuard guard;
