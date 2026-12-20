@@ -1,21 +1,129 @@
-.firmware-dialog {position:fixed;inset:0;margin:auto;height:fit-content;width:min(700px,calc(100vw - 32px));max-height:85vh;max-height:85dvh;box-sizing:border-box;overflow:auto;background:var(--tool-surface,#fff);color:var(--text-p,#1a1a1c);border:1px solid var(--grid-line,#555);border-radius:16px;padding:clamp(18px,4vw,32px);font-family:var(--font-body,sans-serif)}
-.firmware-dialog::backdrop {background:rgba(26,26,28,.35)}
-.firmware-fields {display:grid;gap:12px;margin:20px 0}
-.firmware-fields h3 {margin:12px 0 0}
-.firmware-choice {text-align:left;background:transparent;color:inherit;border:1px solid var(--grid-line,#666);border-radius:10px;padding:16px;cursor:pointer}
-.firmware-choice.selected {border-color:var(--accent,#f45);box-shadow:inset 0 0 0 1px var(--accent,#f45)}
-.firmware-choice strong,.firmware-choice span {display:block}
-.firmware-choice span {margin-top:8px;line-height:1.5}
-.teensy-section .firmware-check {display:flex;align-items:flex-start;gap:10px;letter-spacing:normal;text-transform:none;font-family:var(--font-body,sans-serif);font-size:.95rem;line-height:1.45}
-.firmware-check input {flex-shrink:0;margin-top:4px;accent-color:var(--accent)}
-.firmware-fields select {display:block;width:100%;margin-top:8px;padding:10px;background:var(--tool-inset,#f4f4f2);color:var(--text-p,#1a1a1c);border:1px solid var(--grid-line,#ccc);border-radius:6px}
-.firmware-dialog pre,#firmwareWizard pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem;max-height:20em;overflow:auto;padding:12px;background:var(--tool-inset,#f4f4f2);color:var(--text-p,#1a1a1c)}
-.firmware-step {color:var(--accent);font-family:var(--font-tech,monospace)}
-.firmware-notice {white-space:pre-line;overflow-wrap:anywhere}
-.firmware-dialog .secondary {background:var(--tool-inset,#f4f4f2)}
-.firmware-download {display:inline-block;margin:12px 0}
-.firmware-download[hidden] {display:none}
-.firmware-dialog :focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.firmware-dialog {
+  --dialog-gutter: clamp(16px, 3vw, 32px);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(960px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--grid-line);
+  border-radius: 16px;
+  background: var(--tool-surface);
+  color: var(--text-p);
+  font-family: var(--font-body);
+}
 
+.firmware-dialog[open] { display: flex; flex-direction: column; }
+.firmware-dialog::backdrop { background: rgba(26, 26, 28, .42); }
+.firmware-dialog-header, .firmware-dialog-footer { flex: none; padding: 16px var(--dialog-gutter); }
+.firmware-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--grid-line);
+}
+.firmware-dialog-header h2 {
+  margin: 0;
+  font: 600 clamp(1.3rem, 3vw, 1.65rem)/1.2 var(--font-display);
+  letter-spacing: -.025em;
+  text-transform: none;
+}
+.firmware-dialog-header .firmware-step {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font: .75rem/1.5 var(--font-tech);
+}
+.firmware-dialog-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 1.6rem/1 var(--font-display);
+}
+.firmware-dialog-close:hover { background: var(--tool-inset); color: var(--text-p); }
+.firmware-dialog-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px var(--dialog-gutter);
+}
+.firmware-dialog-footer { border-top: 1px solid var(--grid-line); background: var(--tool-surface); }
+.firmware-dialog-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+.firmware-dialog-nav button:last-child { background: #c83027; border-color: #c83027; color: white; }
+.firmware-dialog-nav button:last-child:hover:enabled { background: #ac291f; border-color: #ac291f; }
+.firmware-dialog-footer .firmware-notice { margin: 0 0 .75rem; font-size: .85rem; }
+.firmware-dialog-footer .firmware-notice:empty { display: none; }
+
+.firmware-fields { display: grid; gap: 12px; }
+.firmware-fields h3, .firmware-fields h4 { margin: 0; font-family: var(--font-display); }
+.firmware-fields h3 { font-size: 1.12rem; }
+.firmware-fields h3:not(:first-child) { margin-top: .55rem; }
+.firmware-fields h4 { font-size: .95rem; }
+.firmware-fields p { margin: 0; }
+.firmware-presets { gap: .5rem; }
+.firmware-app-grid, .firmware-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.teensy-section .firmware-check {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  font-size: .9rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.firmware-check input { flex: none; margin: .2em 0 0; accent-color: #c83027; }
+.firmware-app {
+  padding: .65rem .75rem;
+  border: 1px solid var(--grid-line);
+  border-radius: 8px;
+  background: var(--tool-surface);
+}
+.firmware-app:hover { border-color: var(--text-muted); }
+.firmware-app:has(:checked) { border-color: #e6b5b0; background: #fff5f4; }
+.firmware-app strong, .firmware-app small { display: block; }
+.firmware-app small, .firmware-hint { color: var(--text-muted); font-size: .8rem; }
+.firmware-select, .firmware-import { display: block; font-size: .85rem; font-weight: 600; }
+.firmware-import input {
+  display: block;
+  max-width: 100%;
+  margin-top: .4rem;
+  padding: .35rem;
+  font-weight: 400;
+}
+.firmware-select-grid { gap: .85rem; }
+.firmware-select select {
+  display: block;
+  width: 100%;
+  margin-top: .4rem;
+  padding: .6rem;
+  border: 1px solid var(--grid-line);
+  border-radius: 6px;
+  background: var(--tool-inset);
+  color: var(--text-p);
+}
+.firmware-dialog pre, #firmwareWizard pre {
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--tool-inset);
+  color: var(--text-p);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .75rem;
+  max-height: 20em;
+  overflow: auto;
+}
+.firmware-notice { white-space: pre-line; overflow-wrap: anywhere; }
 .firmware-activity { width: 100%; height: .55rem; margin-bottom: .6rem; accent-color: var(--tool-blue); }
 .firmware-activity[hidden] { display: none; }
+
+@media (max-width: 550px) {
+  .firmware-app-grid, .firmware-select-grid { grid-template-columns: minmax(0, 1fr); }
+}

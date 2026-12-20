@@ -10,37 +10,58 @@ export async function api(route, options) {
   return body;
 }
 export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
-  const dialog = el('dialog', undefined, {className:'firmware-dialog', ariaLabel:'Customize firmware'});
+  const dialog = el('dialog', undefined, {className:'firmware-dialog'});
   const heading = el('h2', 'Customize firmware');
   heading.id = 'firmwareWizardHeading';
   dialog.setAttribute('aria-labelledby',heading.id);
   const stepText = el('p', '', {className:'firmware-step'});
   const content = el('div', undefined, {className:'firmware-fields'});
+  const body = el('div', undefined, {className:'firmware-dialog-body'});
+  body.append(content);
+  const header = el('header', undefined, {className:'firmware-dialog-header'});
+  const title = el('div');
+  title.append(heading, stepText);
+  const close = el('button', '×', {type:'button', className:'firmware-dialog-close', ariaLabel:'Close customization'});
+  header.append(title, close);
   const notice = el('p', '', {className:'firmware-notice', role:'status'});
-  const nav = el('div', undefined, {className:'teensy-buttons'});
+  const footer = el('footer', undefined, {className:'firmware-dialog-footer'});
+  const nav = el('div', undefined, {className:'firmware-dialog-nav'});
   const back = el('button', 'Back', {type:'button', className:'teensy-btn secondary'});
   const next = el('button', 'Next', {type:'button', className:'teensy-btn'});
-  const close = el('button', 'Close', {type:'button', className:'teensy-btn secondary'});
-  nav.append(back, next, close);
-  dialog.append(heading, stepText, content, notice, nav);
+  nav.append(back, next);
+  footer.append(notice, nav);
+  dialog.append(header, body, footer);
   const summary = el('p','Looking for your update…', {className:'firmware-summary'});
-  const choose = el('button','Customize firmware', {type:'button', className:'teensy-btn', disabled:true});
+  const choose = el('button','Customize firmware', {type:'button', className:'firmware-customize', disabled:true});
   const progress = el('p','', {role:'status', className:'firmware-notice'});
   const activity = el('progress',undefined,{hidden:true,ariaLabel:'Firmware build in progress',className:'firmware-activity'});
   const download = el('a','Download HEX', {hidden:true, className:'firmware-download'});
-  const log = el('details');
-  const logHeading = el('summary','Build details and compiler output');
-  const output = el('pre');
-  log.hidden = true;
-  log.append(logHeading,output);
+  const logToggle = el('button','Build details', {type:'button', className:'firmware-log-toggle', hidden:true});
+  const output = el('pre', undefined, {id:'firmwareBuildOutput', hidden:true});
+  logToggle.setAttribute('aria-controls', output.id);
+  logToggle.setAttribute('aria-expanded', 'false');
+  logToggle.addEventListener('click', () => {
+    output.hidden = !output.hidden;
+    logToggle.setAttribute('aria-expanded', String(!output.hidden));
+  });
+  function setBuildLog(text) {
+    output.textContent = text;
+    logToggle.hidden = !text;
+    if (!text) {
+      output.hidden = true;
+      logToggle.setAttribute('aria-expanded', 'false');
+    }
+  }
   const models = el('div', undefined, {className:'firmware-model', role:'group', ariaLabel:'Instrument model'});
   const channels = document.getElementById('firmwareChannels');
   const modelStep = document.getElementById('modelStep');
   const installStep = document.getElementById('installStep');
   const actions = el('div', undefined, {className:'firmware-actions'});
-  actions.append(choose,download);
+  const tools = el('div', undefined, {className:'firmware-build-tools'});
+  tools.append(download, logToggle);
+  actions.append(choose, tools);
   const details = el('div', undefined, {className:'firmware-build', hidden:true});
-  details.append(summary,progress,activity,actions,log);
+  details.append(summary,progress,activity,actions,output);
   root.append(models,details,dialog);
   let catalog, selected=defaultConfig(), draft, step=0, generation=0, waiting=false, flashing=false, timer;
   let channelChosen=false, modelChosen=false;
@@ -88,16 +109,17 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     onBusy?.(dialog.open || waiting || flashing || !modelChosen);
   }
   setBusy();
-  function field(label, key, values) {
+  function field(container, label, key, values) {
     const wrap=el('label',label);
     const select=el('select');
     for (const [value,name] of values) select.append(el('option',name,{value:String(value),selected:String(draft[key])===String(value)}));
     select.addEventListener('change',()=>{draft[key]=Number(select.value);});
-    wrap.append(select);content.append(wrap);
+    wrap.className = 'firmware-select';
+    wrap.append(select);container.append(wrap);
   }
   function check(label,key,help) {
     const wrap=el('label',undefined,{className:'firmware-check'});
-    const box=el('input',undefined,{type:'checkbox',checked:draft[key]});
+    const box=el('input',undefined,{type:'checkbox',name:key,checked:draft[key]});
     box.addEventListener('change',()=>{draft[key]=box.checked;if(!draft.usbHost)draft.apps=draft.apps.filter(a=>a!=='LAUNCHPAD');if(!draft.sliders)draft.sliderLeds=false;render();});
     wrap.append(box,el('span',label+(help?' — '+help:'')));content.append(wrap);
   }
@@ -114,7 +136,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       row.append(checkbox,el('span',project.slug));
       content.append(row);
     }
-    const label = el('label','Import an app ZIP');
+    const label = el('label','Import an app ZIP', {className:'firmware-import'});
     const upload = el('input',undefined,{type:'file',accept:'.zip,application/zip'});
     upload.addEventListener('change',async()=>{
       if (!upload.files.length) return;
@@ -137,6 +159,8 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     content.append(label);
   }
   function render() {
+    const active = document.activeElement;
+    const focusedCheckbox = content.contains(active) && active.type === 'checkbox' ? active.name : '';
     content.replaceChildren();notice.textContent='';
     stepText.textContent=step===0 ? '1 / 2 · Apps and features' : '2 / 2 · Review';
     back.hidden=step===0;
@@ -144,26 +168,32 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     if(step===0) {
       content.append(el('h3',draft.channel==='beta'?'Apps':'Original integrated firmware'));
       if(draft.channel==='beta') {
-        const buttons=el('div',undefined,{className:'teensy-buttons'});
+        const buttons=el('div',undefined,{className:'teensy-buttons firmware-presets'});
         for(const [label,apps]of [['Default apps',catalog.defaultApps],['No apps',[]]]) {
           const b=el('button',label,{type:'button',className:'teensy-btn secondary'});
           b.addEventListener('click',()=>{draft.apps=[...apps];delete draft.customApps;if(apps.includes('LAUNCHPAD'))draft.usbHost=true;render();});buttons.append(b);
         }
         content.append(buttons);
+        const apps = el('div', undefined, {className:'firmware-app-grid'});
         for(const app of catalog.apps) {
-          const label=el('label',undefined,{className:'firmware-check'});
-          const box=el('input',undefined,{type:'checkbox',checked:draft.apps.includes(app.id)});
+          const label=el('label',undefined,{className:'firmware-check firmware-app'});
+          const box=el('input',undefined,{type:'checkbox',name:app.id,checked:draft.apps.includes(app.id)});
           box.addEventListener('change',()=>{draft.apps=draft.apps.filter(a=>a!==app.id);if(box.checked)draft.apps.push(app.id);if(box.checked&&app.id==='LAUNCHPAD')draft.usbHost=true;render();});
-          label.append(box,el('span',`${app.name} — ${app.description}`));content.append(label);
+          const description = el('span');
+          description.append(el('strong', app.name), el('small', app.description));
+          label.append(box, description);
+          apps.append(label);
         }
-        content.append(el('p','REMOTE with USB-HOST off can act as CONTROLLER only.'));
+        content.append(apps, el('p','REMOTE with USB-HOST off can act as CONTROLLER only.', {className:'firmware-hint'}));
         customAppFields();
       } else content.append(el('p','This release keeps the original built-in functions. Individual app selection is available in beta.'));
       content.append(el('h3','Features'));
       check('USB-HOST','usbHost','NOVATION requires this; REMOTE uses it on MAIN');
       check('Computer / MCP remote','mcp','serial control; uses additional RAM1');
-      field('Reverb quality','reverb',[[0,'Light (recommended)'],[1,'Balanced'],[2,'Full (high RAM1 use)']]);
-      field('Audio memory blocks','audioBlocks',[[64,'64'],[96,'96 (default)'],[128,'128']]);
+      const selects = el('div', undefined, {className:'firmware-select-grid'});
+      field(selects,'Reverb quality','reverb',[[0,'Light (recommended)'],[1,'Balanced'],[2,'Full (high RAM1 use)']]);
+      field(selects,'Audio memory blocks','audioBlocks',[[64,'64'],[96,'96 (default)'],[128,'128']]);
+      content.append(selects);
       if(draft.hardware==='modular') {
         check('NeoSliders','sliders');
         if(draft.sliders)check('NeoSlider LEDs','sliderLeds');
@@ -182,13 +212,16 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       for (const app of draft.customApps || []) flags['TOERN_APP_' + app.slug.toUpperCase()] = 1;
       details.append(el('pre',`816 MHz · USB MIDI / Audio / Serial · smallest-code optimization\nSource: ${release.branch}\nCommit: ${release.commit}\nSnapshot: ${release.source}\n\n`+Object.entries(flags).map(([k,v])=>`${k}=${v}`).join('\n')));content.append(details);
     }
+    if (focusedCheckbox) {
+      content.querySelector(`input[name="${CSS.escape(focusedCheckbox)}"]`)?.focus({preventScroll:true});
+    }
   }
   function show() {if(!catalog||flashing)return;draft=structuredClone(selected);
     const projects = new Map((draft.customApps || []).map(p=>[p.slug,p]));
     for (const saved of savedApps()) projects.set(saved.slug,saved);
     availableApps = [...projects.values()];
     if (draft.customApps) draft.customApps = draft.customApps.map(p=>projects.get(p.slug));
-    step=0;render();dialog.showModal();setBusy();}
+    step=0;render();dialog.showModal();body.scrollTop=0;setBusy();}
   async function track(job, token) {
     if(token!==generation)return;
     const base=`${channelLabel(selected.channel)} ${catalog.channels[selected.channel].version} · ${selected.hardware==='normal'?'Normal':'Modular'}`;
@@ -197,18 +230,18 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
     summary.textContent=base+' · '+(selected.channel==='beta'?(appNames.join(', ')||'basic framework'):'built-in features');
     if(job.status==='ready') {
       waiting=true;setBusy();progress.textContent='Build ready. Checking firmware…';
-      output.textContent=job.log||'';log.hidden=!output.textContent;
+      setBuildLog(job.log || '');
       try {
         await onReady(job,`${API}/jobs/${job.id}/firmware.hex`);
         if(token!==generation)return;
 
         progress.textContent='Ready to update.';
-        output.textContent=['Build '+job.id,job.memory,job.log].filter(Boolean).join('\n');log.hidden=!output.textContent;
+        setBuildLog(['Build '+job.id,job.memory,job.log].filter(Boolean).join('\n'));
         download.href=`${API}/jobs/${job.id}/firmware.hex`;download.download=`toern-${selected.channel}-${selected.hardware}-${job.id.slice(0,12)}.hex`;download.hidden=false;
       } catch(error) {if(token===generation)progress.textContent='Could not load firmware: '+error.message;}
       finally {if(token===generation){waiting=false;setBusy();}}
     } else if(job.status==='failed') {
-      waiting=false;setBusy();progress.textContent=job.error;output.textContent=job.log||'';log.hidden=!output.textContent;
+      waiting=false;setBusy();progress.textContent=job.error;setBuildLog(job.log || '');
     } else {
       waiting=true;setBusy();progress.textContent=job.status==='queued'?`Queued${job.position?' · position '+job.position:''}. Your update is being prepared.`:'Compiling your selected firmware on the server…';
       timer=setTimeout(async()=>{try{await track(await api('/jobs/'+job.id),token);}catch(e){if(token===generation){waiting=false;setBusy();progress.textContent='Build status unavailable. Choose your model again to retry: '+e.message;}}},2000);
@@ -219,14 +252,14 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
       notice.textContent = 'Select up to eight custom apps with a combined build request under 512 KB.';
       return;
     }
-    selected=structuredClone(draft);const token=++generation;clearTimeout(timer);download.hidden=true;log.hidden=true;
+    selected=structuredClone(draft);const token=++generation;clearTimeout(timer);download.hidden=true;setBuildLog('');
     onInvalidate();summary.textContent='Preparing the update for your model…';progress.textContent='Requesting build…';if(dialog.open)dialog.close();waiting=true;setBusy();
     try {const job=await api('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(selected)});if(token!==generation)return;try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:job.id,config:selected,source:job.release.source}));}catch{}await track(job,token);}
     catch(e){if(token===generation){waiting=false;setBusy();progress.textContent=e.message;}}
   }
   choose.addEventListener('click',show);
-  back.addEventListener('click',()=>{step--;render();});
-  next.addEventListener('click',()=>{if(step===0){step++;render();}else requestBuild();});
+  back.addEventListener('click',()=>{step--;render();body.scrollTop=0;next.focus();});
+  next.addEventListener('click',()=>{if(step===0){step++;render();body.scrollTop=0;}else requestBuild();});
   close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',setBusy);
   const retry = el('button','Retry loading versions',{type:'button',className:'teensy-btn',hidden:true});
   channels.after(retry);

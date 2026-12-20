@@ -48,10 +48,34 @@ summary { padding: .5rem 0; font-size: .9rem; }
   .step-number { position: static; }
 }
 .firmware-build { margin-top: 1.15rem; padding-top: .9rem; border-top: 1px solid var(--grid-line); }
-.firmware-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin: .9rem 0 .4rem; }
-.firmware-actions .firmware-download { margin: 0; padding: .6rem .25rem; }
-.firmware-build summary { width: fit-content; padding: .65rem .15rem; }
-.firmware-dialog .teensy-buttons { gap: .65rem; }
-.firmware-fields label { display: block; }
-.firmware-dialog pre { max-width: 100%; }
+.firmware-actions, .firmware-build-tools { display: flex; align-items: center; gap: .85rem; }
+.firmware-actions { flex-wrap: wrap; column-gap: 1.15rem; row-gap: 0; }
+.firmware-build-tools { white-space: nowrap; }
+.firmware-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: .8rem/1.4 var(--font-body);
+  text-decoration: underline;
+  text-decoration-color: var(--grid-line);
+  text-underline-offset: .25em;
+}
+.firmware-actions :is(button:enabled, a):hover { color: var(--text-p); text-decoration-color: currentColor; }
+.firmware-actions [hidden] { display: none; }
+.firmware-actions .firmware-customize { font-weight: 600; }
+.firmware-log-toggle::after {
+  content: '';
+  width: .38rem;
+  height: .38rem;
+  margin-bottom: .16rem;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.firmware-log-toggle[aria-expanded=true]::after { margin-bottom: -.2rem; transform: rotate(225deg); }
 #firmwareChannels + button { margin: .6rem; }
