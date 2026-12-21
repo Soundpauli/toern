@@ -1,5 +1,6 @@
 #include "../../platformio/apps/scribe/chords.h"
 #include "../../platformio/apps/scribe/clock.h"
+#include "../../platformio/apps/scribe/quantize.h"
 #include "../../platformio/apps/tune/engine.h"
 #include <cassert>
 #include <initializer_list>
@@ -42,6 +43,22 @@ int main() {
     assert(chord({57}, true) == solo);
     assert(chord({60, 64, 67}, true) == major);
     assert(chord({55, 58, 62}, false) == minor);
+
+    PitchQuantizer quantizer;
+    assert(quantizer.snap(61) == 61);
+    quantizer.configure(toern_music_scales::ScaleMajor + 1, 0);
+    assert(quantizer.snap(63) == 62 && quantizer.snap(64) == 64);
+    const Notes chromaticCluster{{60, 61, 64}, 3};
+    const Notes snappedChord{{60, 64}, 2};
+    assert(quantizer.snap(chromaticCluster) == snappedChord);
+    quantizer.configure(toern_music_scales::ScaleMinor + 1, 0);
+    assert(quantizer.snap(63) == 63 && quantizer.snap(64) == 63);
+    quantizer.configure(toern_music_scales::ScaleMajor + 1, 2);
+    assert(quantizer.snap(61) == 61 && quantizer.snap(60) == 59);
+    quantizer.configure(toern_music_scales::ScalePenta + 1, 1);
+    assert(quantizer.snap(0) == 1 && quantizer.snap(127) == 126);
+    quantizer.configure(0, 1);
+    assert(quantizer.snap(127) == 127);
 
     toern_tune::Engine mono;
     int16_t block[128];

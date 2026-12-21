@@ -6,19 +6,27 @@
 #include "capture.h"
 #include "chords.h"
 #include "clock.h"
+#include "quantize.h"
 #include <cstdio>
 
 namespace {
 using namespace toern_scribe;
 
 Mode mode = {
-    "SCR", {0, 0, 0, 0}, {1, 1, 1, 0}, {0, 0, 0, 0},
-    {0x267dff, 0xb36a24, 0x20ddae, 0}
+    "SCR", {0, 0, 0, 0}, {1, 1, 1, toern_music_scales::ScaleCount}, {0, 0, 0, 0},
+    {0x267dff, 0xb36a24, 0x20ddae, 0x9b6aff}
 };
 DMAMEM toern_tune::Engine mono;
 DMAMEM ChordDetector poly;
 bool enabled, armed, overwrite, chords, listening, backHeld;
-bool wasPlaying;
+bool wasPlaying, lowerRootHeld, raiseRootHeld, showQuantization;
+unsigned scaleSelection, root;
+uint32_t quantizationChangedAt;
+PitchQuantizer quantizer;
+constexpr const char *noteNames[] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+constexpr const char *scaleNames[] = {"OFF","MAJ","MIN","HRM","DOR","PEN","BLU"};
+static_assert(sizeof(scaleNames) / sizeof(*scaleNames) == toern_music_scales::ScaleCount + 1,
+              "Every scale has a display label");
 int voice = 0;
 const void *grid = nullptr;
 Notes candidate, stable, shown;
@@ -35,6 +43,12 @@ void resetNotes() {
     inputOnset.reset();
 }
 
+void refreshQuantization() {
+    quantizer.configure(scaleSelection, root);
+    showQuantization = true;
+    quantizationChangedAt = millis();
+}
+
 void syncOptions() {
     const bool nextEnabled = appGetEncoder(0) != 0;
     if (enabled != nextEnabled) {
@@ -44,10 +58,16 @@ void syncOptions() {
     }
     overwrite = appGetEncoder(1) != 0;
     chords = appGetEncoder(2) != 0;
+    const unsigned nextScale = appGetEncoder(3);
+    if (nextScale != scaleSelection) {
+        scaleSelection = nextScale;
+        refreshQuantization();
+    }
 }
 
 FLASHMEM void enter() {
-    backHeld = true;
+    backHeld = lowerRootHeld = raiseRootHeld = true;
+    showQuantization = false;
     frame = 100;
 }
 
@@ -56,7 +76,15 @@ FLASHMEM void menuDraw() {
     frame = 0;
     syncOptions();
     appClearLeds();
+    if (showQuantization && millis() - quantizationChangedAt < 1750) {
+        appDrawText("QNT", 1, 11, UI_CYAN);
+        appDrawText(scaleNames[scaleSelection], 1, 6, UI_WHITE);
+        if (scaleSelection) appDrawText(noteNames[root], 1, 1, UI_YELLOW);
+        appShowLeds();
+        return;
+    }
     appDrawText(enabled ? "ON" : "OFF", 1, 11, enabled ? blue : UI_RED);
+    appDrawText("Q", 13, 11, scaleSelection ? UI_CYAN : CRGB(24, 24, 24));
     appDrawText("OV", 1, 6, UI_CYAN);
     appDrawText(overwrite ? "Y" : "N", 10, 6, UI_WHITE);
     appDrawText("CH", 1, 1, UI_CYAN);
@@ -84,6 +112,14 @@ FLASHMEM void touches() {
         appExitToDraw();
     }
     backHeld = back;
+    const bool lower = appReadTouch(1), raise = appReadTouch(2);
+    const int rootChange = (raise && !raiseRootHeld) - (lower && !lowerRootHeld);
+    if (scaleSelection && rootChange) {
+        root = (int(root) + 12 + rootChange) % 12;
+        refreshQuantization();
+    }
+    lowerRootHeld = lower;
+    raiseRootHeld = raise;
 }
 
 void detected(const Notes &notes, uint32_t timestamp) {
@@ -94,7 +130,7 @@ void detected(const Notes &notes, uint32_t timestamp) {
         return;
     }
     if (candidate.count) {
-        shown = candidate;
+        shown = quantizer.snap(candidate);
         detectedAt = millis();
     }
     if (confirmations != 1) return;
@@ -110,9 +146,10 @@ void detected(const Notes &notes, uint32_t timestamp) {
     if (!candidate.count) return;
     if (attack.count) {
         const uint32_t onset = inputOnset.take(candidateAt, chords ? 42000 : 23000);
-        if (armed && wasPlaying)
-            writeNotes(grid, voice, overwrite ? candidate.pitch : attack.pitch,
-                       overwrite ? candidate.count : attack.count, onset, overwrite);
+        if (armed && wasPlaying) {
+            const Notes recorded = quantizer.snap(overwrite ? candidate : attack);
+            writeNotes(grid, voice, recorded.pitch, recorded.count, onset, overwrite);
+        }
     }
 }
 
@@ -165,10 +202,9 @@ FLASHMEM void editorDraw() {
     if (armNotice && now - armNoticeAt < 620) {
         appDrawText("SCR", 2, 8, armed ? blue : UI_RED);
     } else if (shown.count && now - detectedAt < 900) {
-        constexpr const char *names[] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
         const unsigned midi = shown.pitch[(now / 270) % shown.count];
         char note[8];
-        snprintf(note, sizeof(note), "%s%d", names[midi % 12], int(midi / 12) - 1);
+        snprintf(note, sizeof(note), "%s%d", noteNames[midi % 12], int(midi / 12) - 1);
         appDrawText(note, 2, 8, UI_YELLOW);
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "src/toern_music_scales.h"
 #if defined(ARDUINO)
 #include <avr/pgmspace.h>
 #define AGEN_MUSIC_DATA PROGMEM
@@ -17,28 +18,8 @@ enum class Section {Groove,Variation,Break,Build,Fill,Drop,Solo};
 // offbeat hats and a few minor-seven stabs instead of a busy arrangement.
 enum Motion : uint8_t {MotionHold=0,MotionSoft=1,MotionLong=2,MotionLive=3,MotionDeep=4};
 // Menu 0 is AUTO (motif major/minor). Explicit picks follow.
-enum Scale : uint8_t {ScaleMajor=0,ScaleMinor,ScaleHarmonic,ScaleDorian,ScalePenta,ScaleBlues,ScaleCount};
+using namespace toern_music_scales;
 AGEN_MUSIC_CODE static Scale defaultScale(bool minor){return minor?ScaleMinor:ScaleMajor;}
-AGEN_MUSIC_CODE static unsigned scaleCount(Scale sc){
-  static const uint8_t n[] AGEN_MUSIC_DATA={7,7,7,7,5,6};
-  return n[(unsigned)sc%6];
-}
-AGEN_MUSIC_CODE static int scalePc(int tonic,Scale sc,unsigned d){
-  static const uint8_t major[] AGEN_MUSIC_DATA={0,2,4,5,7,9,11};
-  static const uint8_t naturalMinor[] AGEN_MUSIC_DATA={0,2,3,5,7,8,10};
-  static const uint8_t harmonic[] AGEN_MUSIC_DATA={0,2,3,5,7,8,11};
-  static const uint8_t dorian[] AGEN_MUSIC_DATA={0,2,3,5,7,9,10};
-  static const uint8_t penta[] AGEN_MUSIC_DATA={0,3,5,7,10};
-  static const uint8_t blues[] AGEN_MUSIC_DATA={0,3,5,6,7,10};
-  const uint8_t *table=major;
-  if(sc==ScaleMinor)table=naturalMinor;
-  else if(sc==ScaleHarmonic)table=harmonic;
-  else if(sc==ScaleDorian)table=dorian;
-  else if(sc==ScalePenta)table=penta;
-  else if(sc==ScaleBlues)table=blues;
-  const unsigned n=scaleCount(sc);
-  return (tonic+table[d%n])%12;
-}
 // One 64-bar cycle. A short rise (Build) resolves by the kick and bass coming
 // back in the following groove. The Break is a melodic solo: every drum rests
 // for eight bars. The groove then returns for four bars only and moves straight
