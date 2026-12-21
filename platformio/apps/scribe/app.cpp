@@ -12,16 +12,18 @@
 namespace {
 using namespace toern_scribe;
 
+enum Option { Active, Source, Overwrite, Chords, Scale, Root, OptionCount };
+constexpr int limits[] = {1, 1, 1, 1, toern_music_scales::ScaleCount, 11};
+constexpr const char *labels[] = {"SCR", "TYPE", "OVWR", "CHRD", "QNT", "ROOT"};
 Mode mode = {
-    "SCR", {0, 0, 0, 0}, {1, 1, 1, toern_music_scales::ScaleCount}, {0, 0, 0, 0},
-    {0x267dff, 0xb36a24, 0x20ddae, 0x9b6aff}
+    "SCR", {0, 0, 0, 0}, {0, 0, 1, OptionCount - 1}, {0, 0, 0, 0},
+    {0, 0, 0x20ddae, 0x20dd54}
 };
 DMAMEM toern_tune::Engine mono;
 DMAMEM ChordDetector poly;
-bool enabled, armed, overwrite, chords, listening, backHeld;
-bool wasPlaying, lowerRootHeld, raiseRootHeld, showQuantization;
-unsigned scaleSelection, root;
-uint32_t quantizationChangedAt;
+bool armed, listening, wasPlaying;
+int option = Active;
+int settings[OptionCount]{};
 PitchQuantizer quantizer;
 constexpr const char *noteNames[] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
 constexpr const char *scaleNames[] = {"OFF","MAJ","MIN","HRM","DOR","PEN","BLU"};
@@ -43,98 +45,67 @@ void resetNotes() {
     inputOnset.reset();
 }
 
-void refreshQuantization() {
-    quantizer.configure(scaleSelection, root);
-    showQuantization = true;
-    quantizationChangedAt = millis();
+void selectOption(int next) {
+    option = next;
+    appSetEncoderRange(2, 0, limits[option], settings[option]);
 }
 
 void syncOptions() {
-    const bool nextEnabled = appGetEncoder(0) != 0;
-    if (enabled != nextEnabled) {
-        enabled = nextEnabled;
-        armed = false;
-        resetNotes();
+    const int next = appGetEncoder(3);
+    if (next != option) {
+        selectOption(next);
+        return;
     }
-    overwrite = appGetEncoder(1) != 0;
-    chords = appGetEncoder(2) != 0;
-    const unsigned nextScale = appGetEncoder(3);
-    if (nextScale != scaleSelection) {
-        scaleSelection = nextScale;
-        refreshQuantization();
-    }
+    const int value = appGetEncoder(2);
+    if (value == settings[option]) return;
+    settings[option] = value;
+    if (option == Active) armed = false;
+    if (option == Scale || option == Root) quantizer.configure(settings[Scale], settings[Root]);
 }
 
 FLASHMEM void enter() {
-    backHeld = lowerRootHeld = raiseRootHeld = true;
-    showQuantization = false;
+    appSetEncoder(3, Active);
+    selectOption(Active);
     frame = 100;
 }
 
 FLASHMEM void menuDraw() {
     if (frame < 45) return;
     frame = 0;
-    syncOptions();
-    appClearLeds();
-    if (showQuantization && millis() - quantizationChangedAt < 1750) {
-        appDrawText("QNT", 1, 11, UI_CYAN);
-        appDrawText(scaleNames[scaleSelection], 1, 6, UI_WHITE);
-        if (scaleSelection) appDrawText(noteNames[root], 1, 1, UI_YELLOW);
-        appShowLeds();
-        return;
-    }
-    appDrawText(enabled ? "ON" : "OFF", 1, 11, enabled ? blue : UI_RED);
-    appDrawText("Q", 13, 11, scaleSelection ? UI_CYAN : CRGB(24, 24, 24));
-    appDrawText("OV", 1, 6, UI_CYAN);
-    appDrawText(overwrite ? "Y" : "N", 10, 6, UI_WHITE);
-    appDrawText("CH", 1, 1, UI_CYAN);
-    appDrawText(chords ? "Y" : "N", 10, 1, UI_WHITE);
-    appShowLeds();
+    const int value = settings[option];
+    const char *text = value ? "ON" : "OFF";
+    if (option == Source) text = value ? "INST" : "VOX";
+    if (option == Scale) text = scaleNames[value];
+    if (option == Root) text = noteNames[value];
+    drawOption(labels[option], text, option, OptionCount, option == Source || option == Root || value);
 }
 
 FLASHMEM void buttons(const uint8_t states[4]) {
-    if (states[3] == 1) {
-        syncOptions();
-        appExitToDraw();
-        return;
-    }
-    for (unsigned i = 0; i < 3; ++i) {
-        if (states[i] == 1) appSetEncoder(i, appGetEncoder(i) ? 0 : 1);
-    }
     syncOptions();
-}
-
-FLASHMEM void touches() {
-    const bool back = appReadTouch(0);
-    if (back && !backHeld) {
-        appSyncTouch(0, true);
-        syncOptions();
+    if (states[3] == 1) {
         appExitToDraw();
+    } else if (states[2] == 1) {
+        appSetEncoder(2, (settings[option] + 1) % (limits[option] + 1));
+        syncOptions();
     }
-    backHeld = back;
-    const bool lower = appReadTouch(1), raise = appReadTouch(2);
-    const int rootChange = (raise && !raiseRootHeld) - (lower && !lowerRootHeld);
-    if (scaleSelection && rootChange) {
-        root = (int(root) + 12 + rootChange) % 12;
-        refreshQuantization();
-    }
-    lowerRootHeld = lower;
-    raiseRootHeld = raise;
 }
 
 void detected(const Notes &notes, uint32_t timestamp) {
-    if (!(notes == candidate)) {
-        candidate = notes;
+    const Notes snapped = quantizer.snap(notes);
+    if (!(snapped == candidate)) {
+        candidate = snapped;
         confirmations = 1;
         candidateAt = timestamp;
         return;
     }
+    // Give vocal slides and consonants an extra analysis frame to settle.
+    const unsigned required = candidate.count && !settings[Source] && !settings[Chords] ? 3 : 2;
+    if (confirmations < required) ++confirmations;
+    if (confirmations < required) return;
     if (candidate.count) {
-        shown = quantizer.snap(candidate);
+        shown = candidate;
         detectedAt = millis();
     }
-    if (confirmations != 1) return;
-    confirmations = 2;
     if (candidate == stable) return;
 
     Notes attack;
@@ -145,16 +116,16 @@ void detected(const Notes &notes, uint32_t timestamp) {
     stable = candidate;
     if (!candidate.count) return;
     if (attack.count) {
-        const uint32_t onset = inputOnset.take(candidateAt, chords ? 42000 : 23000);
+        const uint32_t onset = inputOnset.take(candidateAt, settings[Chords] ? 42000 : 23000);
         if (armed && wasPlaying) {
-            const Notes recorded = quantizer.snap(overwrite ? candidate : attack);
-            writeNotes(grid, voice, recorded.pitch, recorded.count, onset, overwrite);
+            const Notes &recorded = settings[Overwrite] ? candidate : attack;
+            writeNotes(grid, voice, recorded.pitch, recorded.count, onset, settings[Overwrite]);
         }
     }
 }
 
 FLASHMEM void editorLoop() {
-    const bool listen = enabled && appInPatternEditor() && inputAvailable();
+    const bool listen = settings[Active] && appInPatternEditor() && inputAvailable();
     const int nextVoice = listen ? currentVoice() : 0;
     const auto *nextGrid = listen ? currentGrid() : nullptr;
     const bool playing = listen && appIsPlaying();
@@ -174,7 +145,7 @@ FLASHMEM void editorLoop() {
     for (unsigned blocks = 0; blocks < 8 && takeInput(block); ++blocks) {
         inputOnset.observe(block.samples, AUDIO_BLOCK_SAMPLES, block.timestamp, blockUs);
         Notes notes;
-        if (chords) {
+        if (settings[Chords]) {
             if (poly.process(block.samples, AUDIO_BLOCK_SAMPLES, AUDIO_SAMPLE_RATE_EXACT, notes))
                 detected(notes, block.timestamp);
         } else {
@@ -192,7 +163,7 @@ FLASHMEM void editorLoop() {
 }
 
 FLASHMEM void editorDraw() {
-    if (!enabled || !appInPatternEditor()) return;
+    if (!settings[Active] || !appInPatternEditor()) return;
     const unsigned now = millis();
     const unsigned width = appMatrixWidth();
     const unsigned start = (now / 65) % width;
@@ -212,16 +183,16 @@ FLASHMEM void editorDraw() {
 ToernApp app = {
     "SCR", "SCRIBE", blue, &mode,
     APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_CUSTOM_TOUCH1 | APP_FLAG_KEEP_PERFORMANCE,
-    nullptr, nullptr, enter, nullptr, nullptr, menuDraw, buttons, nullptr, touches,
+    nullptr, nullptr, enter, nullptr, syncOptions, menuDraw, buttons, nullptr, nullptr,
     nullptr, nullptr, editorLoop, editorDraw
 };
 TOERN_REGISTER_APP(app);
 } // namespace
 
 namespace toern_scribe {
-bool gridEnabled() { return enabled; }
+bool gridEnabled() { return settings[Active]; }
 bool toggleFromFn() {
-    if (!enabled) return false;
+    if (!settings[Active]) return false;
     armed = !armed;
     armNotice = true;
     armNoticeAt = millis();

@@ -79,6 +79,13 @@ int main() {
     assert(onset.take(190000, 42000) == 100000);
     assert(onset.take(190000, 42000) == 148000);
 
+    onset.observe(block, 128, 200000, 2902);
+    onset.observe(block, 128, 203000, 2902);
+    onset.observe(block, 128, 206000, 2902);
+    onset.observe(attack, 4, 210000, 4000);
+    // A noise peak 100 ms before a mono detection must not steal its step.
+    assert(onset.take(308000, 23000) == 285000);
+
     RecordClock clock;
     assert(clock.nearest(1000, 1, 100000) == 0);
     clock.push(100000, 63);

@@ -25,7 +25,9 @@ public:
         if (quietBlocks_ < 3) ++quietBlocks_;
     }
     uint32_t take(uint32_t detection, uint32_t latency) {
-        const bool recent = pending_ && detection - at_ <= 150000;
+        // Background noise can cross the gate well before the played note.
+        // Bound the lookback to the active detector's analysis window.
+        const bool recent = pending_ && detection - at_ <= 3 * latency;
         pending_ = false;
         return recent ? at_ : detection - latency;
     }

@@ -5412,6 +5412,19 @@ static inline void drawMenuValue(const char* label, int x, int y, CRGB color) {
   drawText(label, x, y, menuValueColor(color));
 }
 
+#if TOERN_APP_SCRIBE
+FLASHMEM void toern_scribe::drawOption(const char *label, const char *value, int option, int count, bool active) {
+  appClearLeds();
+  drawMenuText(label, 2, 10, UI_CYAN);
+  drawMenuValue(value, 2, 3, active ? UI_WHITE : UI_RED);
+  for (int i = 0; i < count; ++i)
+    light(maxX - count + i + 1, maxY, i == option ? UI_GREEN : CRGB(16, 16, 16));
+  drawMenuIndicator('L', active ? 'W' : 'R', 3);
+  drawMenuIndicator('L', 'G', 4);
+  appShowLeds();
+}
+#endif
+
 FLASHMEM void drawRecChannelClear(){
   extern bool imageMode;
   int mode = imageMode ? 2 : recChannelClear;  // IMG locks CLR to FIX

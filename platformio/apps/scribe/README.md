@@ -2,11 +2,19 @@
 
 SCRIBE transcribes pitched input from the mic or line source selected in REC. It writes MIDI pitches to the selected voice in DRAW and SINGLE. The normal sequencer keeps playing while SCRIBE listens and records.
 
-- Encoder 1 turns SCRIBE on or off.
-- Encoder 2 sets Overwrite. When enabled, SCRIBE replaces the selected voice's notes at the recorded step. Other voices keep their cells.
-- Encoder 3 enables chord detection for up to three notes. Leave it off for single-note input.
-- Turn encoder 4 to select pitch quantization. Choose OFF, Major, Natural Minor, Harmonic Minor, Dorian, Minor Pentatonic, or Blues. Tap Touch 2 or 3 to move the root down or up by one semitone. The root starts at C.
-- Touch 1 or press encoder 4 to return to the grid. A blue marquee means SCRIBE is listening.
+Turn encoder 4 to browse settings. Turn encoder 3 to change a value or press it to cycle choices. Press encoder 4 to return to the grid.
+
+| Setting | Function |
+| --- | --- |
+| SCR | Turn listening on or off. |
+| TYPE | VOX waits for a steadier sung pitch. INST responds faster to single-note attacks. |
+| OVWR | Replace the selected voice’s notes at the recorded step. Other voices keep their cells. |
+| CHRD | Detect up to three notes together. Both profiles use the same chord detector. |
+| QNT | Choose OFF, Major, Natural Minor, Harmonic Minor, Dorian, Minor Pentatonic, or Blues. |
+| ROOT | Set the root of the scale. The default is C. |
+
+A blue marquee on the grid indicates listening.
+
 - Tap FN to arm or disarm placement. The marquee turns green when armed. The SCR overlay is blue when armed and red when disarmed.
 - Start playback and play or sing into the selected input. Recognized notes appear in yellow. Notes are placed once per attack and quantized to the nearest sequencer step.
 

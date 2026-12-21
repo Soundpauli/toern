@@ -48,6 +48,7 @@ public:
     }
 };
 
+void drawOption(const char *label, const char *value, int option, int count, bool active);
 bool inputAvailable();
 int currentVoice();
 const void *currentGrid();
