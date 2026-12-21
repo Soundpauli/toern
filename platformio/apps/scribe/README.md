@@ -2,7 +2,7 @@
 
 SCRIBE transcribes pitched input from the mic or line source selected in REC. It writes MIDI pitches to the selected voice in DRAW and SINGLE. The normal sequencer keeps playing while SCRIBE listens and records.
 
-Turn encoder 4 to browse settings. Turn encoder 3 to change a value or press it to cycle choices. Press encoder 4 to return to the grid.
+Turn encoder 4 to browse settings. Turn encoder 3 to change a value or press it to cycle choices. Tap Touch 1 or press encoder 4 to return to the grid.
 
 | Setting | Function |
 | --- | --- |

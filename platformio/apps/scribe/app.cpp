@@ -21,7 +21,7 @@ Mode mode = {
 };
 DMAMEM toern_tune::Engine mono;
 DMAMEM ChordDetector poly;
-bool armed, listening, wasPlaying;
+bool armed, listening, wasPlaying, backHeld;
 int option = Active;
 int settings[OptionCount]{};
 PitchQuantizer quantizer;
@@ -64,6 +64,7 @@ void syncOptions() {
 }
 
 FLASHMEM void enter() {
+    backHeld = true;
     appSetEncoder(3, Active);
     selectOption(Active);
     frame = 100;
@@ -88,6 +89,16 @@ FLASHMEM void buttons(const uint8_t states[4]) {
         appSetEncoder(2, (settings[option] + 1) % (limits[option] + 1));
         syncOptions();
     }
+}
+
+FLASHMEM void touches() {
+    const bool back = appReadTouch(0);
+    if (back && !backHeld) {
+        syncOptions();
+        appSyncTouch(0, true);
+        appExitToDraw();
+    }
+    backHeld = back;
 }
 
 void detected(const Notes &notes, uint32_t timestamp) {
@@ -183,7 +194,7 @@ FLASHMEM void editorDraw() {
 ToernApp app = {
     "SCR", "SCRIBE", blue, &mode,
     APP_FLAG_SHOW_IN_APPS_MENU | APP_FLAG_OWN_TOUCH_PADS | APP_FLAG_CUSTOM_TOUCH1 | APP_FLAG_KEEP_PERFORMANCE,
-    nullptr, nullptr, enter, nullptr, syncOptions, menuDraw, buttons, nullptr, nullptr,
+    nullptr, nullptr, enter, nullptr, syncOptions, menuDraw, buttons, nullptr, touches,
     nullptr, nullptr, editorLoop, editorDraw
 };
 TOERN_REGISTER_APP(app);
