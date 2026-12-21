@@ -5,7 +5,7 @@ static unsigned long fnDirectionUntil = 0;
 // through into the page (CTRL page) or volume (CTRL vol) handler.
 static bool fnReleaseLatch = false;
 static bool fnReleaseWork = false;
-static bool performanceViewTap = false;
+static bool plainFnTap = false;
 
 // SMP maps physical encoder 2 to pos[2] (Seek End), and encoder 3 to pos[1].
 // FN restores physical counters, so it must use the same mapping as normal polling.
@@ -19,22 +19,36 @@ static int fnEncoderPosition(int index) {
 
 static void updateFnState() {
   if (toernAppIsExclusive()) {
-    fnHeld = fnReleaseLatch = fnReleaseWork = performanceViewTap = false;
+    fnHeld = fnReleaseLatch = fnReleaseWork = plainFnTap = false;
     return;
   }
   const bool wasHeld = fnHeld;
   const bool fillChord = pollTouchFillChord();
   fnHeld = !fillChord && !toernAppOwnsTouchPads() && currentMode != &recordMode && readDebouncedTouch(4);
-  if(fnHeld&&!wasHeld)performanceViewTap=appPerformanceActive()&&(currentMode==&draw||currentMode==&singleMode);
-  if(fillChord)performanceViewTap=false;
-  const bool viewTap=wasHeld&&!fnHeld&&performanceViewTap&&appPerformanceActive()&&(currentMode==&draw||currentMode==&singleMode);
-  if(wasHeld&&!fnHeld){
-    if(viewTap)appTogglePerformanceView();
-    performanceViewTap=false;
+  const bool inGrid = currentMode == &draw || currentMode == &singleMode;
+  if (fnHeld && !wasHeld) {
+    plainFnTap = inGrid && appPerformanceActive();
+#if TOERN_APP_SCRIBE
+    plainFnTap |= inGrid && toern_scribe::gridEnabled();
+#endif
   }
-  if(viewTap){fnReleaseLatch=false;fnReleaseWork=false;}
+  if (fillChord) plainFnTap = false;
+  bool tapHandled = false;
+  if (wasHeld && !fnHeld) {
+    if (plainFnTap && inGrid) {
+#if TOERN_APP_SCRIBE
+      tapHandled = toern_scribe::toggleFromFn();
+#endif
+      if (!tapHandled && appPerformanceActive()) {
+        appTogglePerformanceView();
+        tapHandled = true;
+      }
+    }
+    plainFnTap = false;
+  }
+  if (tapHandled) { fnReleaseLatch = false; fnReleaseWork = false; }
   if (fillChord) { subpatternSelector = false; subpatternReady = false; subpatternCancelPreview(); }
-  if (wasHeld && !fnHeld && currentMode == &draw && !viewTap) {
+  if (wasHeld && !fnHeld && currentMode == &draw && !tapHandled) {
     fnReleaseLatch = true;
     fnReleaseWork = true;
   } else if (toernAppOwnsTouchPads() || currentMode == &recordMode) {
@@ -72,7 +86,7 @@ static uint8_t fnButtonEvent(int index, uint8_t physicalState) {
   if (toernAppOwnsTouchPads() || currentMode == &recordMode) return physicalState;
   if (physicalState == 2 && fnHeld) fnButtonHeld[index] = true;
   const bool modified = fnButtonHeld[index] || fnHeld;
-  if(modified&&physicalState)performanceViewTap=false;
+  if(modified&&physicalState)plainFnTap=false;
   uint8_t event = physicalState;
   if (modified) {
     if (physicalState == 1) event = 4;
@@ -85,7 +99,7 @@ static uint8_t fnButtonEvent(int index, uint8_t physicalState) {
 
 static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (!event.fn || event.delta == 0) return false;
-  performanceViewTap=false;
+  plainFnTap=false;
   extern bool subpatternsEnabled;
   if (event.encoder == 1 && currentMode == &draw && subpatternsEnabled)
     return subpatternTurn(event.delta);

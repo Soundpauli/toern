@@ -3,6 +3,15 @@
   "baseEnv": "teensy41-base",
   "apps": [
     {
+      "id": "SCRIBE",
+      "label": "Live Note Transcription",
+      "kind": "instrument",
+      "flag": "TOERN_APP_SCRIBE",
+      "defaultEnabled": false,
+      "source": "platformio/apps/scribe/app.cpp",
+      "description": "Record detected mic or line notes directly onto the sequencer grid."
+    },
+    {
       "id": "TUNE",
       "label": "Live Mic Pitch Correction",
       "kind": "instrument",

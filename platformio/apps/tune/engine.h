@@ -98,6 +98,36 @@ class Engine {
         targetShift_ = std::exp2(semitones / 12.0f);
     }
 
+    bool observe(float sample, float sampleRate) {
+        if (age_ < Ring) ++age_;
+        inputDc_ += .004f * (sample - inputDc_);
+        sum_ += sample - inputDc_;
+        if (++decimate_ == Decimation) {
+            divisions_[analysisCursor_++ & (AnalysisSize - 1)] = sum_ / Decimation;
+            sum_ = 0;
+            decimate_ = 0;
+        }
+        if (++sinceAnalysis_ >= AnalyzeEvery && age_ >= (Window + MaxLag) * Decimation) {
+            sinceAnalysis_ = 0;
+            const float measured = analyzePeriod();
+            if (measured > 0 || (detected_ >= 0 && missedFrames_ < HoldFrames)) {
+                if (measured > 0) {
+                    missedFrames_ = 0;
+                    phase_ *= measured / period_;
+                    period_ = measured;
+                } else {
+                    ++missedFrames_;
+                }
+                inputMidi_ = 69 + 12 * std::log2(sampleRate / (440.0f * period_));
+                detected_ = int(std::lround(inputMidi_));
+            } else {
+                detected_ = -1;
+            }
+            return true;
+        }
+        return false;
+    }
+
 public:
     void reset() {
         cursor_ = analysisCursor_ = age_ = decimate_ = sinceAnalysis_ = 0;
@@ -112,6 +142,12 @@ public:
 
     int detectedNote() const { return detected_; }
 
+    // Shared with SCRIBE. Read the detector without running or rendering the shifter.
+    int recognize(const int16_t *data, size_t count, float sampleRate) {
+        for (size_t i = 0; i < count; ++i) observe(data[i], sampleRate);
+        return detected_;
+    }
+
     void process(int16_t *data, size_t count, float sampleRate, int guideNote,
                  unsigned speed, unsigned amount) {
         if (guide_ != guideNote || amount_ != amount) {
@@ -125,32 +161,7 @@ public:
         for (size_t i = 0; i < count; ++i) {
             const float sample = data[i];
             samples_[cursor_++ & (Ring - 1)] = data[i];
-            if (age_ < Ring) ++age_;
-            inputDc_ += .004f * (sample - inputDc_);
-            sum_ += sample - inputDc_;
-            if (++decimate_ == Decimation) {
-                divisions_[analysisCursor_++ & (AnalysisSize - 1)] = sum_ / Decimation;
-                sum_ = 0;
-                decimate_ = 0;
-            }
-            if (++sinceAnalysis_ >= AnalyzeEvery && age_ >= (Window + MaxLag) * Decimation) {
-                sinceAnalysis_ = 0;
-                const float measured = analyzePeriod();
-                if (measured > 0 || (detected_ >= 0 && missedFrames_ < HoldFrames)) {
-                    if (measured > 0) {
-                        missedFrames_ = 0;
-                        phase_ *= measured / period_;
-                        period_ = measured;
-                    } else {
-                        ++missedFrames_;
-                    }
-                    inputMidi_ = 69 + 12 * std::log2(sampleRate / (440.0f * period_));
-                    detected_ = int(std::lround(inputMidi_));
-                } else {
-                    detected_ = -1;
-                }
-                updateShift();
-            }
+            if (observe(sample, sampleRate)) updateShift();
 
             // Start the delayed dry signal before the pitch taps are primed.
             if (age_ <= Delay + MaxLag * Decimation) {

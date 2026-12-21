@@ -2,6 +2,10 @@
 #if TOERN_APP_TUNE
 #include "apps/tune/monitor.h"
 #endif
+#if TOERN_APP_SCRIBE
+#include "apps/scribe/capture.h"
+#include "apps/scribe/clock.h"
+#endif
 #include "src/mixer_limited.h"
 #include "src/play_sd_wav_preview.h"
 // Audio Processing Nodes
@@ -186,6 +190,9 @@ AudioInputI2S                   audioInput;     //xy=3556,1189
 AudioAmplifier                  audioInputAmp;  //xy=3650,1189
 AudioFilterBiquad               recInputHpf;    // library DC block; codec ADC HPF stays off
 AudioMixer4                     recInputHpfMix; // in0 dry, in1 high-pass
+#if TOERN_APP_SCRIBE
+toern_scribe::Capture scribeCapture;
+#endif
 #if TOERN_APP_TUNE
 DMAMEM toern_tune::Engine tuneEngine;
 toern_tune::Monitor tuneMonitor(tuneEngine);
@@ -515,6 +522,9 @@ AudioConnection        patchRecHpfDry(audioInputAmp, 0, recInputHpfMix, 0);
 AudioConnection        patchRecHpfHp(recInputHpf, 0, recInputHpfMix, 1);
 AudioConnection        patchCord221(recInputHpfMix, 0, queue1, 0);
 AudioConnection        patchCord222(recInputHpfMix, 0, peakRec, 0);
+#if TOERN_APP_SCRIBE
+AudioConnection        patchScribeInput(recInputHpfMix, 0, scribeCapture, 0);
+#endif
 AudioConnection        patchCord222b(mixer_end, 0, peakOutput, 0);  // LED strip audio level
 AudioConnection        patchCord223(mixer0, 0, mixer_stereoR, 1);
 AudioConnection        patchCord224(mixer0, 0, mixer_stereoL, 1);

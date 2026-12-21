@@ -1,0 +1,79 @@
+#include "../../platformio/apps/scribe/chords.h"
+#include "../../platformio/apps/scribe/clock.h"
+#include "../../platformio/apps/tune/engine.h"
+#include <cassert>
+#include <initializer_list>
+
+namespace {
+constexpr float SampleRate = 44100;
+constexpr float Tau = 6.28318530718f;
+
+float tone(unsigned sample, int midi, unsigned harmonic = 1) {
+    const float hz = 440 * std::exp2((midi - 69) / 12.0f);
+    return std::sin(Tau * sample * hz * harmonic / SampleRate);
+}
+
+toern_scribe::Notes chord(std::initializer_list<int> pitches, bool addHarmonics) {
+    toern_scribe::ChordDetector detector;
+    toern_scribe::Notes notes;
+    int16_t block[128];
+    for (unsigned start = 0; start < 16384; start += 128) {
+        for (unsigned i = 0; i < 128; ++i) {
+            float sample = 0;
+            for (int pitch : pitches) {
+                sample += 3500 * tone(start + i, pitch);
+                if (addHarmonics)
+                    sample += 1800 * tone(start + i, pitch, 2) + 600 * tone(start + i, pitch, 3);
+            }
+            block[i] = int16_t(sample);
+        }
+        detector.process(block, 128, SampleRate, notes);
+    }
+    return notes;
+}
+}
+
+int main() {
+    using namespace toern_scribe;
+    assert(chord({}, false).count == 0);
+    const Notes solo{ {57}, 1 };
+    const Notes major{ {60, 64, 67}, 3 };
+    const Notes minor{ {55, 58, 62}, 3 };
+    assert(chord({57}, true) == solo);
+    assert(chord({60, 64, 67}, true) == major);
+    assert(chord({55, 58, 62}, false) == minor);
+
+    toern_tune::Engine mono;
+    int16_t block[128];
+    int pitch = -1;
+    for (unsigned start = 0; start < 8192; start += 128) {
+        for (unsigned i = 0; i < 128; ++i)
+            block[i] = int16_t(6000 * tone(start + i, 69));
+        pitch = mono.recognize(block, 128, SampleRate);
+    }
+    assert(pitch == 69);
+    std::fill_n(block, 128, 0);
+    for (unsigned i = 0; i < 64; ++i) pitch = mono.recognize(block, 128, SampleRate);
+    assert(pitch == -1);
+
+    InputOnset onset;
+    int16_t attack[4]{0, 0, 400, 900};
+    onset.observe(attack, 4, 102000, 4000);
+    assert(onset.take(190000, 42000) == 100000);
+    assert(onset.take(190000, 42000) == 148000);
+
+    RecordClock clock;
+    assert(clock.nearest(1000, 1, 100000) == 0);
+    clock.push(100000, 63);
+    clock.push(200000, 64);
+    clock.push(300000, 1);
+    assert(clock.nearest(149999, 2, 100000) == 63);
+    assert(clock.nearest(150000, 2, 100000) == 64);
+    assert(clock.nearest(280000, 2, 100000) == 1);
+    assert(clock.nearest(350000, 2, 100000) == 2);
+    clock.reset();
+    clock.push(UINT32_MAX - 100, 8);
+    clock.push(99, 9);
+    assert(clock.nearest(UINT32_MAX - 1, 10, 200) == 8);
+    assert(clock.nearest(0, 10, 200) == 9);
+}

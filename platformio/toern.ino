@@ -948,6 +948,9 @@ unsigned int beat = 1;
 volatile uint16_t sequencerRecordBeat = 1;
 volatile uint16_t sequencerPreviousRecordBeat = 1;
 volatile uint32_t sequencerRecordStepStartedUs = 0;
+#if TOERN_APP_SCRIBE
+toern_scribe::RecordClock scribeClock;
+#endif
 volatile uint32_t sequencerRecordStepDurationUs = 150000;
 uint32_t sequencerSynthTick = 0;
 // Beat index that was last used for audio playback / sequencing.
@@ -8807,6 +8810,12 @@ void pause(bool skipSave) {
 
   ctrlVolumeOverlayActive = false;
   isNowPlaying = false;
+#if TOERN_APP_SCRIBE
+  {
+    toern_audio::StateGuard guard;
+    scribeClock.reset();
+  }
+#endif
   applyStereoChannelRouting();
   pendingStartOnBar = false;
   lastFlowPage = 0;
@@ -9654,6 +9663,9 @@ void playNote() {
         (uint32_t)max(1.0, playNoteInterval);
   }
   sequencerRecordStepStartedUs = recordStepNowUs;
+#if TOERN_APP_SCRIBE
+  scribeClock.push(recordStepNowUs, beat);
+#endif
   serviceMidiArpOnPlayhead((uint16_t)beat);
 
   // Handle count-in pending: wait for next beat 1 (full bar) before starting count-in

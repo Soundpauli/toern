@@ -4,6 +4,10 @@
 #define TOERN_APP_LOOPER 1
 #endif
 
+#ifndef TOERN_APP_SCRIBE
+#define TOERN_APP_SCRIBE 0
+#endif
+
 #ifndef TOERN_APP_TUNE
 #define TOERN_APP_TUNE 0
 #endif

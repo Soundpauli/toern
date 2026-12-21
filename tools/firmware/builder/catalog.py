@@ -13,6 +13,7 @@ APPS = [
     ('PONG', 'PONG', 'Bouncing-ball note generator'),
     ('LOOPER', 'LOOPER', 'Four recording voices with clock sync, undo and explicit kit and pattern saves'),
     ('TUNE', 'TUNE', 'Live mic pitch shifting to the notes of a grid voice'),
+    ('SCRIBE', 'SCRIBE', 'Transcribe live mic or line notes onto the grid'),
     ('SONG', 'SONG', 'Song arranger'),
     ('4DEMO', 'DEMO-BTN', 'Touch 4 plays CH13 C4'),
 ]
