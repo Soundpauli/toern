@@ -73,6 +73,19 @@ int main() {
     for (unsigned i = 0; i < 64; ++i) pitch = mono.recognize(block, 128, SampleRate);
     assert(pitch == -1);
 
+    // Short, connected notes and a short rest between repeated attacks.
+    mono.reset();
+    for (int key : {60, 62, 64, 65, 67, 69, 71, 72, -1, 72}) {
+        unsigned matches = 0;
+        for (unsigned start = 0; start < 1792; start += 128) {
+            for (unsigned i = 0; i < 128; ++i)
+                block[i] = key < 0 ? 0 : int16_t(6000 * tone(start + i, key));
+            pitch = mono.recognize(block, 128, SampleRate, true);
+            if (start % 256 == 128 && pitch == key) ++matches;
+        }
+        assert(matches >= 2);
+    }
+
     InputOnset onset;
     int16_t attack[4]{0, 0, 400, 900};
     onset.observe(attack, 4, 102000, 4000);

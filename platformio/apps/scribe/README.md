@@ -18,6 +18,10 @@ A blue marquee on the grid indicates listening.
 - Tap FN to arm or disarm placement. The marquee turns green when armed. The SCR overlay is blue when armed and red when disarmed.
 - Start playback and play or sing into the selected input. Recognized notes appear in yellow. Notes are placed once per attack and quantized to the nearest sequencer step.
 
+New notes first sound on the next pass through the recorded step. On synth voices 11, 13 and 14, sustained pitches extend across steps as MIDI-style glide cells when the arpeggiator is off. Sample voices record attacks only.
+
+VOX smooths vibrato and waits about 90 ms before accepting an adjacent pitch change during a sustained note. INST analyzes single pitches every 5.8 ms and releases sooner between repeated notes.
+
 Pitch quantization snaps to the nearest note in the selected scale. Ties go down and chord notes that land on the same pitch are recorded once. The yellow overlay shows the pitch that SCRIBE will write.
 
 SCRIBE adds no input monitoring. Grid notes use the selected voice's existing sound and playback settings. Chord detection works best with a clean, sustained input.

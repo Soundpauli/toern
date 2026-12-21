@@ -38,11 +38,11 @@ class Engine {
     unsigned amount_ = 100;
     unsigned missedFrames_ = 0;
 
-    float analyzePeriod() {
+    float analyzePeriod(unsigned lookback) {
         // Center the pitch estimate near the delayed output, so that a
         // consonant arriving at the mic doesn't unlock a vowel still in flight.
         const unsigned history = age_ / Decimation - Window - MaxLag;
-        const unsigned start = analysisCursor_ - Window - std::min(history, AnalysisBack);
+        const unsigned start = analysisCursor_ - Window - std::min(history, lookback);
         float energy = 0;
         for (unsigned i = 0; i < Window; ++i) {
             const float x = divisions_[(start + i) & (AnalysisSize - 1)];
@@ -98,7 +98,7 @@ class Engine {
         targetShift_ = std::exp2(semitones / 12.0f);
     }
 
-    bool observe(float sample, float sampleRate) {
+    bool observe(float sample, float sampleRate, bool instrument = false) {
         if (age_ < Ring) ++age_;
         inputDc_ += .004f * (sample - inputDc_);
         sum_ += sample - inputDc_;
@@ -107,10 +107,10 @@ class Engine {
             sum_ = 0;
             decimate_ = 0;
         }
-        if (++sinceAnalysis_ >= AnalyzeEvery && age_ >= (Window + MaxLag) * Decimation) {
+        if (++sinceAnalysis_ >= (instrument ? AnalyzeEvery / 2 : AnalyzeEvery) && age_ >= (Window + MaxLag) * Decimation) {
             sinceAnalysis_ = 0;
-            const float measured = analyzePeriod();
-            if (measured > 0 || (detected_ >= 0 && missedFrames_ < HoldFrames)) {
+            const float measured = analyzePeriod(instrument ? 0 : AnalysisBack);
+            if (measured > 0 || (!instrument && detected_ >= 0 && missedFrames_ < HoldFrames)) {
                 if (measured > 0) {
                     missedFrames_ = 0;
                     phase_ *= measured / period_;
@@ -142,9 +142,12 @@ public:
 
     int detectedNote() const { return detected_; }
 
+    float inputPitch() const { return inputMidi_; }
+    bool measuredPitch() const { return detected_ >= 0 && !missedFrames_; }
+
     // Shared with SCRIBE. Read the detector without running or rendering the shifter.
-    int recognize(const int16_t *data, size_t count, float sampleRate) {
-        for (size_t i = 0; i < count; ++i) observe(data[i], sampleRate);
+    int recognize(const int16_t *data, size_t count, float sampleRate, bool instrument = false) {
+        for (size_t i = 0; i < count; ++i) observe(data[i], sampleRate, instrument);
         return detected_;
     }
 

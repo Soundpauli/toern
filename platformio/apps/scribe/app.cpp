@@ -43,6 +43,7 @@ void resetNotes() {
     candidate = stable = shown = {};
     confirmations = monoSamples = 0;
     inputOnset.reset();
+    releaseNotes();
 }
 
 void selectOption(int next) {
@@ -105,19 +106,30 @@ void detected(const Notes &notes, uint32_t timestamp) {
     const Notes snapped = quantizer.snap(notes);
     if (!(snapped == candidate)) {
         candidate = snapped;
-        confirmations = 1;
+        confirmations = 0;
         candidateAt = timestamp;
-        return;
     }
-    // Give vocal slides and consonants an extra analysis frame to settle.
-    const unsigned required = candidate.count && !settings[Source] && !settings[Chords] ? 3 : 2;
+    const bool vocal = !settings[Source] && !settings[Chords];
+    unsigned required = 2;
+    if (vocal && candidate.count) {
+        // A held vowel can straddle two notes for several vibrato cycles.
+        const bool neighbor = stable.count && std::abs(int(candidate.pitch[0]) - stable.pitch[0]) <= 2;
+        required = neighbor ? 9 : 3;
+    }
+    // A return to the held pitch needs no new attack confirmation.
+    if (candidate == stable) required = 1;
     if (confirmations < required) ++confirmations;
     if (confirmations < required) return;
     if (candidate.count) {
         shown = candidate;
         detectedAt = millis();
     }
-    if (candidate == stable) return;
+    const uint32_t latency = settings[Chords] ? 46000 : (settings[Source] ? 9000 : 23000);
+    if (candidate == stable) {
+        if (armed && wasPlaying && candidate.count && (settings[Chords] || mono.measuredPitch()))
+            sustainNotes(grid, voice, candidate.pitch, candidate.count, timestamp - latency, settings[Overwrite]);
+        return;
+    }
 
     Notes attack;
     for (unsigned i = 0; i < candidate.count; ++i) {
@@ -125,9 +137,14 @@ void detected(const Notes &notes, uint32_t timestamp) {
             attack.pitch[attack.count++] = candidate.pitch[i];
     }
     stable = candidate;
-    if (!candidate.count) return;
+    if (!candidate.count) {
+        releaseNotes();
+        return;
+    }
+    if (armed && wasPlaying)
+        sustainNotes(grid, voice, candidate.pitch, candidate.count, candidateAt - latency, settings[Overwrite]);
     if (attack.count) {
-        const uint32_t onset = inputOnset.take(candidateAt, settings[Chords] ? 42000 : 23000);
+        const uint32_t onset = inputOnset.take(candidateAt, latency);
         if (armed && wasPlaying) {
             const Notes &recorded = settings[Overwrite] ? candidate : attack;
             writeNotes(grid, voice, recorded.pitch, recorded.count, onset, settings[Overwrite]);
@@ -160,9 +177,13 @@ FLASHMEM void editorLoop() {
             if (poly.process(block.samples, AUDIO_BLOCK_SAMPLES, AUDIO_SAMPLE_RATE_EXACT, notes))
                 detected(notes, block.timestamp);
         } else {
-            const int pitch = mono.recognize(block.samples, AUDIO_BLOCK_SAMPLES, AUDIO_SAMPLE_RATE_EXACT);
-            if ((monoSamples += AUDIO_BLOCK_SAMPLES) >= 512) {
+            const bool instrument = settings[Source];
+            int pitch = mono.recognize(block.samples, AUDIO_BLOCK_SAMPLES, AUDIO_SAMPLE_RATE_EXACT, instrument);
+            if ((monoSamples += AUDIO_BLOCK_SAMPLES) >= (instrument ? 256u : 512u)) {
                 monoSamples = 0;
+                if (!instrument && pitch >= 0 && stable.count &&
+                    std::fabs(mono.inputPitch() - stable.pitch[0]) < .72f)
+                    pitch = stable.pitch[0];
                 if (pitch >= 0 && pitch < 128) {
                     notes.count = 1;
                     notes.pitch[0] = uint8_t(pitch);

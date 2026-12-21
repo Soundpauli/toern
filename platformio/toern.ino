@@ -8814,6 +8814,8 @@ void pause(bool skipSave) {
   {
     toern_audio::StateGuard guard;
     scribeClock.reset();
+    toern_scribe::endStep();
+    toern_scribe::releaseNotes();
   }
 #endif
   applyStereoChannelRouting();
@@ -9803,6 +9805,9 @@ void playNote() {
       }
 #endif
 
+#if TOERN_APP_SCRIBE
+      if (ch && toern_scribe::skipAttack(&note[srcBeat][b], b, ch, note[srcBeat][b].midiPitch)) continue;
+#endif
       if (consumeLiveRecordSkip(srcBeat, b)) {
         continue;  // Live preview already sounded this cell
       }
@@ -9938,6 +9943,9 @@ void playNote() {
   // Commit quantized MIDI recording after this step has sounded. This prevents
   // the just-recorded grid cell from racing the immediate MIDI preview.
   onBeatTick(beat, sequencerPreviousRecordBeat);
+#if TOERN_APP_SCRIBE
+  toern_scribe::endStep();
+#endif
 
   // midi functions
   if (waitForFourBars && pulseCount >= totalPulsesToWait) {
