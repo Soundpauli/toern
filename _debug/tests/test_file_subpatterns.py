@@ -191,6 +191,10 @@ File File::openNextFile(){if(enforceBudget)++stepEntries;if(!entries||dirpos==en
  if(SD.files.count(n))f.data=SD.files[n];
  else{f.entries=std::make_shared<std::vector<std::string>>();} // directory placeholder
  return f;}
+static void cancelPlaybackAutosave();
+bool pendingStartFastRecord=false;
+bool sdSerialServerClientConnected(){return false;}
+struct {bool isPlaying(){return false;}} playSdWav1;
 HELPERS
 VALIDATOR
 SLOTS
@@ -228,6 +232,26 @@ int main(){
  updateLastPage();savePattern(false);assert(lastPatternSaveOk&&validPatternFile("patterns/1/1.txt",true));
  SD.files["patterns/1/1-B.txt"]=std::make_shared<std::vector<uint8_t>>(*SD.files["patterns/1/1.txt"]);
  (*SD.files["patterns/1/1-B.txt"])[4]=7;
+ // Live autosave owns a snapshot. Later edits must wait until the next generation.
+ isNowPlaying=true;now+=30000;
+ auto checkpoint=[](){
+   stepReads=stepWrites=0;enforceBudget=true;servicePlaybackAutosave();enforceBudget=false;
+   assert(stepReads+stepWrites<=1);
+ };
+ auto finishCheckpoint=[&](){
+   for(int i=0;i<1000&&playbackWriter.busy();++i)checkpoint();
+   assert(!playbackWriter.busy());
+ };
+ fastRecordActive=true;checkpoint();assert(!playbackWriter.busy());fastRecordActive=false;
+ checkpoint();assert(playbackWriter.busy());note[1][2].channel=8;
+ finishCheckpoint();assert(playbackSnapshotSaved&&(*SD.files[AUTOSAVE_PATH])[4]==3);
+ now+=30000;checkpoint();finishCheckpoint();assert((*SD.files[AUTOSAVE_PATH])[4]==8);
+ now+=30000;checkpoint();assert(!playbackWriter.busy());
+ note[1][2].channel=3;now+=30000;checkpoint();SD.failWrite=true;finishCheckpoint();
+ assert(!playbackSnapshotSaved&&(*SD.files[AUTOSAVE_PATH])[4]==8);SD.failWrite=false;
+ now+=30000;checkpoint();assert(playbackWriter.busy());isNowPlaying=false;checkpoint();
+ assert(!playbackWriter.busy()&&(*SD.files[AUTOSAVE_PATH])[4]==8);
+ deleteAutosaveFile();
  // Cold preview/staging never finishes a whole file in a single loop pass.
  isNowPlaying=true;auto oldGrid=note;const unsigned writesBefore=sdWrites;
  fnHeld=true;subpatternTurn(1);tick();assert(!subpatternGridReady&&note==oldGrid);

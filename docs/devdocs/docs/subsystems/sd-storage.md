@@ -44,7 +44,16 @@ Current on-card layout (one folder per pattern number — not a flat `patterns/`
 
 Pattern saves validate `<destination>.tmp`, keep the previous generation as `<destination>.bak`, then install the new file. Recovery prefers a valid destination, otherwise a valid destination-specific temporary file or backup. The old shared `pattern.tmp` is not promoted because it has no slot identity. Loading stages the complete payload before changing notes/settings.
 
-Saving an empty grid manually writes a valid empty numbered pattern; deletion is an explicit confirmed action. Autosave preserves an empty session. The five-second cooldown is updated only after a successful autosave. The power switch simply cuts power; it does not trigger saving.
+Saving an empty grid manually writes a valid empty numbered pattern; deletion is an explicit confirmed action. Autosave preserves an empty session. The five-second foreground cooldown starts after a successful foreground autosave. The power switch simply cuts power; it does not trigger saving.
+
+During DRAW or SINGLE playback, the firmware checks the grid, settings, slot and
+deletion mask every 30 seconds. The first eligible check saves a session snapshot.
+Subsequent checks skip unchanged snapshots. The writer processes one filesystem
+step or up to 512 bytes per loop pass and validates the temporary and installed
+files. Edits during a write enter the next snapshot. Playback saves are silent
+and independent of the pause acknowledgement. Recording, SD preview, kit saves,
+host transfers, performance mode and bank transitions take priority. A card with
+long write or rename latency can still delay a loop iteration.
 
 KIT saving runs cooperatively **during playback**. Overwrite discovery, file
 open/close/rename and data transfer happen in separate loop passes. Each transfer
@@ -162,8 +171,7 @@ to the application loop. MIDI, encoders and display can run between blocks.
 A single SD operation still depends on card latency; this is a work budget,
 not a hard real-time guarantee. Temporary writers use Teensy's
 `FILE_WRITE_BEGIN` followed by an explicit truncate step; SdFat's `O_TRUNC` flag
-must not be passed through the 8-bit `SD.open()` mode argument. The existing baseline manual-load/autosave paths
-are unchanged apart from the compatible identity extension.
+must not be passed through the 8-bit `SD.open()` mode argument. Manual loads and foreground autosaves use the same compatible identity extension.
 
 Automatic dirty-bank writes run only when stopped. New selection/transport
 requests preempt those writes, retaining RAM data and cleaning incomplete owned

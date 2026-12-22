@@ -1170,6 +1170,8 @@ bool subpatternShowingOtherSlot();
 bool subpatternPreviewVisible();
 bool subpatternViewedShadowed(unsigned ix, unsigned iy);
 static void serviceSubpatterns();
+static void servicePlaybackAutosave();
+static void cancelPlaybackAutosave();
 static bool subpatternOverlayVisible();
 static void drawSubpatternOverlay();
 static void patternDestination(char *out, size_t size, unsigned file);
@@ -7010,6 +7012,30 @@ void checkPendingSampleNotes() {
   }
 }
 
+// WS2812Serial sends controller 0 (matrix) by DMA. Space transfers well
+// beyond a full chain and leave the strip, overlays and encoder LEDs alone.
+static bool captureFrameDue() {
+  return millis() - lastUpdate >= 100 && !queue1.available();
+}
+
+static void showCaptureMatrix() {
+  lastUpdate = millis();
+  FastLED[0].showLeds(FastLED.getBrightness());
+}
+
+static void showFastRecordProgress() {
+  if (!fastRecordActive || pendingStopFastRecord || !captureFrameDue()) return;
+  // Preserve the grid inside the red frame. Top tracks recorded samples,
+  // bottom follows the sequencer when the transport is running.
+  const unsigned filled = fastRecWriteIndex[fastRecordChannel] * maxX / FASTREC_MAX_SAMPLES;
+  const unsigned cursor = beatForUI ? (beatForUI - 1) % maxX + 1 : 0;
+  for (unsigned x = 1; x <= maxX; ++x) {
+    light(x, maxY, x <= filled ? CRGB(255, 100, 0) : CRGB(255, 0, 0));
+    light(x, 1, isNowPlaying && x == cursor ? CRGB(255, 180, 120) : CRGB(255, 0, 0));
+  }
+  showCaptureMatrix();
+}
+
 FLASHMEM void showDoRecord() {
   // State machine: NORMAL -> RECORDING -> NORMAL -> PLAYBACK -> NORMAL
   enum RecordState { STATE_NORMAL,
@@ -7047,7 +7073,7 @@ FLASHMEM void showDoRecord() {
   }
   lastRecRgbMs = nowMs;
   auto setRecEncoderRGB = [&](uint8_t idx, uint32_t rgb) {
-    if (idx < 4 && lastRecRgb[idx] != rgb) {
+    if (!isRecording && idx < 4 && lastRecRgb[idx] != rgb) {
       lastRecRgb[idx] = rgb;
       Encoder[idx].writeRGBCode(rgb);
     }
@@ -7145,6 +7171,7 @@ FLASHMEM void showDoRecord() {
   // === DETERMINE STATE ===
   if (isRecording) {
     flushAudioQueueToRAM2();
+    if (!isRecording) return;
     state = STATE_RECORDING;
   } else if (playbackActive) {
     state = STATE_PLAYBACK;
@@ -7152,10 +7179,7 @@ FLASHMEM void showDoRecord() {
     state = STATE_NORMAL;
   }
 
-  // Present a single static "REC" frame on the matrix & encoder LEDs BEFORE starting ADC capture,
-  // matching fastRecordActive's presentRecordingBorder() pattern. While isRecording is true,
-  // FastLED.show() is frozen so 512-LED WS2812B 4MHz data bursts + simultaneous PWM latch transients
-  // on +5V/GND do not couple into the SGTL5000 analog front-end.
+  // Present the initial REC frame before starting capture.
   auto presentStaticRecFrame = [&]() {
     FastLEDclear();
     if (thresholdActive) {
@@ -7315,9 +7339,7 @@ FLASHMEM void showDoRecord() {
       }
   }
 
-  // Freeze framebuffer updates while capturing audio so FastLED.show() does not inject
-  // WS2812B 5V/GND PWM reset transients into the SGTL5000 ADC.
-  if (isRecording) return;
+  if (isRecording && !captureFrameDue()) return;
 
   // === DRAW UI ===
   FastLEDclear();
@@ -7432,6 +7454,7 @@ FLASHMEM void showDoRecord() {
       }
     }
   }
+  if (isRecording) showCaptureMatrix();
 }
 
 void checkSerialColors() {
@@ -7674,7 +7697,7 @@ FLASHMEM void loop() {
       pendingPauseAutoSave = true;  // wait for audio settle, then save
     }
     pendingPauseSkipSave = false;
-  } else if (pendingPauseAutoSave) {
+  } else if (pendingPauseAutoSave && !fastRecordActive && !isRecording && !pendingStartFastRecord) {
     if (isNowPlaying || midiTransportStartPending()) {
       pendingPauseAutoSave = false;
     } else if (sdIoAudioSettled() || pauseSdWaitMs > 2500) {
@@ -7726,16 +7749,19 @@ FLASHMEM void loop() {
       } else checkFastRec();
     }
     flushAudioQueueToRAM();
+    showFastRecordProgress();
+    flushAudioQueueToRAM();
     yield();
     return;
   }
 
   // Same clean-capture discipline for SMP RECORD_MODE (isRecording):
-  // Drain queue1 continuously, freeze FastLED.show() & strip updates, skip I2C fader
+  // Drain queue1 continuously, limit matrix refresh, skip strip updates and I2C fader
   // polling, and throttle touch/encoder polling to 8ms so fastTouchRead() (noInterrupts())
   // and I2C traffic on SGTL5000 CTRL_CLK/CTRL_DATA (pins 18/19) don't inject noise.
   if (isRecording && currentMode == &recordMode) {
     flushAudioQueueToRAM2();
+    if (!isRecording) return;
     static elapsedMillis smpRecPoll;
     if (smpRecPoll >= 8) {
       smpRecPoll = 0;
@@ -7918,6 +7944,7 @@ FLASHMEM void loop() {
   serviceSubpatterns();
   extern void serviceKitSave();
   serviceKitSave();
+  servicePlaybackAutosave();
 
   //granular on ch=8
   /*
@@ -7992,6 +8019,8 @@ if (SMP.filter_settings[8][ACTIVE]>0){
 
   // While capturing: drain queue again, then skip paint / SD / mixer slew work.
   if (fastRecordActive) {
+    flushAudioQueueToRAM();
+    showFastRecordProgress();
     flushAudioQueueToRAM();
     yield();
     return;

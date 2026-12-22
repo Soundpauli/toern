@@ -93,6 +93,6 @@ PATT uses slots **1–999** as `patterns/<n>/<n>.txt` (+ B–H companions); slot
 
 Encoder 3 on PATT toggles applying loaded sound settings to audio objects. Sideload preserves the live sound settings in memory and in the audio engine while notes, BPM, mutes and arrangement load. It resets OFF on each browser visit/file selection; normal loads apply saved sounds. There are no `.dat` files or sidecars.
 
-Pausing playback and successful sample loads request autosave. The five-second cooldown advances only after a successful save. The physical power switch does not save. Pattern loading stages the complete base payload before changing live state; legacy files without `TPIT` remain readable.
+Pausing playback and successful sample loads request a foreground autosave with a five-second cooldown after success. DRAW and SINGLE also check for changes every 30 seconds during playback and [save in the background](../subsystems/sd-storage). The physical power switch does not save. Pattern loading stages the complete base payload before changing live state; legacy files without `TPIT` remain readable.
 
 SONG holds **64 page assignments within the current pattern**, not saved pattern IDs. Clearing an assignment leaves later slots in place. Standard sequencing holds 256 steps: eight pages × 32 columns on the current panel (16 pages × 16 columns on legacy panels). PMD OFF advances pages, ON loops the selected edit page; SONG and NEXT select their existing alternate playback paths.

@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess, tempfile, sys
 root=Path(__file__).resolve().parents[2]/'platformio'
-source=(root/'toern_record.ino').read_text()+'\n'+(root/'toern_helpers.ino').read_text()
+source=(root/'toern_record.ino').read_text()+'\n'+(root/'toern_helpers.ino').read_text()+'\n'+(root/'toern.ino').read_text()
 def function(signature):
     start=source.index(signature);end=source.index('{',start)+1;depth=1
     while depth:
@@ -12,6 +12,9 @@ stop=function('void stopFastRecord() {')
 # Run the capture shutdown through its presentation, before file-system work.
 shutdown=stop[:stop.index('  // Save recording start beat')]+ '}\n'
 assert stop.index('presentRecordingStopped();') < stop.index('generateNextNumericName(')
+progress='\n'.join(function(sig) for sig in ('static bool captureFrameDue() {','static void showCaptureMatrix() {','static void showFastRecordProgress() {'))
+ramstop=function('void stopRecordingRAM(int fnr, int snr) {')
+ramstop=ramstop[:ramstop.index('  // open WAV')]+'}\n'
 code=r'''
 #include <cassert>
 #include <cstdint>
@@ -34,14 +37,27 @@ struct Queue {
  void end(){active=false;}
 }queue1;
 bool inputMuted=false;
-struct Mixer {void gain(int channel,float value){assert(channel==3&&value==0);inputMuted=true;}}mixer_end;
+void setInputMonitorGain(float value){assert(value==0);inputMuted=true;}
+constexpr size_t BUFFER_SAMPLES=270;
+int16_t recBuffer[BUFFER_SAMPLES]={};
+size_t recWriteIndex=0;
+int recRamDropRemaining=0;
+void stopRecordingRAM(int,int);
 void applySpkrHardware(){}
 int draw=0,singleMode=1,otherMode=2;int *currentMode=&draw;
 unsigned long now=2,lastUpdate=2,RefreshTime=30,lastUserActivityMs=0;
 unsigned long millis(){return now;}
 unsigned SCB_ICSR=0;
 constexpr int ICON_CLOCK=1,UI_BLUE=255;unsigned maxX=16,maxY=16;
-struct CRGB {static constexpr int Black=0;};
+struct CRGB {static constexpr int Black=0;int r,g,b;CRGB(int r,int g,int b):r(r),g(g),b(b){}};
+unsigned beatForUI=3,matrixFrames=0,progressPixels=0;
+void light(unsigned x,unsigned y,CRGB color){
+ assert(x>=1&&x<=maxX&&(y==1||y==maxY));assert(color.r==255);
+ if(y==maxY&&color.g==100)++progressPixels;
+ if(y==1)assert(color.g==(isNowPlaying&&x==3?180:0));
+}
+struct Matrix{void showLeds(int b){assert(b==42&&!queue1.available());++matrixFrames;}} matrix;
+struct {Matrix& operator[](int i){assert(i==0);return matrix;}int getBrightness(){return 42;}} FastLED;
 int blackPixels=0;
 void light(int x,int y,int color){
  assert(!fastRecordActive&&color==CRGB::Black);
@@ -65,17 +81,31 @@ int main(){
   fastRecordActive=true;recordingBorderArmed=true;fastRecordChannel=1;fastRecWriteIndex[1]=0;
   queue1.active=true;inputMuted=false;fastDropRemaining=0;
   for(int b=0;b<2;b++){std::array<int16_t,128> data;for(int i=0;i<128;i++)data[i]=b*128+i-128;queue1.blocks.push_back(data);}
-  presentRecordingStopped();assert(frames==0); // No LED traffic during capture.
+  presentRecordingStopped();assert(frames==0);
+  matrixFrames=progressPixels=0;
+  now+=100;showFastRecordProgress();assert(!matrixFrames); // Queue wins.
+  flushAudioQueueToRAM();showFastRecordProgress();
+  assert(matrixFrames==1&&progressPixels==maxX/2);
+  now+=99;showFastRecordProgress();assert(matrixFrames==1);
+  now++;showFastRecordProgress();assert(matrixFrames==2);
+  // A final block arrives during the matrix transfer.
+  queue1.blocks.push_back({});
   stopFastRecord();assert(frames==1&&baseDraws==1&&icons==1&&blackPixels==81&&timerDraws==(playing?1:0));
   assert(inputMuted&&!recordingBorderArmed&&!pendingStartFastRecord&&fastRecWaitRelease);
-  assert(fastRecWriteIndex[1]==256);
+  assert(fastRecWriteIndex[1]==384);
   for(int i=0;i<256;i++)assert(sampled[1][i]==i-128); // Final PCM is unchanged.
  }
  int previous=frames;SCB_ICSR=1;presentRecordingStopped();assert(frames==previous);
  SCB_ICSR=0;isRecording=true;presentRecordingStopped();assert(frames==previous);
  isRecording=false;currentMode=&otherMode;presentRecordingStopped();assert(frames==previous);
+ // The last 14 slots cannot hold a full 128-sample block. Stop once and
+ // discard overflow without recursing or touching memory beyond the buffer.
+ isRecording=true;queue1.active=true;
+ for(int i=0;i<3;i++)queue1.blocks.push_back({});
+ flushAudioQueueToRAM2();
+ assert(!isRecording&&!queue1.active&&!queue1.available()&&recWriteIndex==256);
 }
-'''.replace('FUNCTIONS', function('void flushAudioQueueToRAM() {')+'\n'+function('void presentRecordingStopped() {')+'\n'+shutdown)
+'''.replace('FUNCTIONS', progress+'\n'+function('void flushAudioQueueToRAM2() {')+'\n'+ramstop+ function('void flushAudioQueueToRAM() {')+'\n'+function('void presentRecordingStopped() {')+'\n'+shutdown)
 with tempfile.TemporaryDirectory(prefix='toern-record-release-') as tmp:
     path=Path(tmp);(path/'test.cpp').write_text(code)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []

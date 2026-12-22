@@ -22,6 +22,7 @@ FLASHMEM void clearPatternNotes() {
 }
 
 FLASHMEM void deleteAutosaveFile() {
+  cancelPlaybackAutosave();
   if (SD.exists(AUTOSAVE_PATH)) SD.remove(AUTOSAVE_PATH);
   SD.remove("patterns/autosaved.txt.tmp");
   SD.remove("patterns/autosaved.txt.bak");
@@ -97,6 +98,7 @@ FLASHMEM void deleteSelectedPatternFamily(unsigned target) {
 
 FLASHMEM void savePattern(bool autosave) {
   appStopPerformance();
+  cancelPlaybackAutosave();
   extern void stopSdPreviewIfPlaying();
   extern void sdIoYield();
   extern void sdIoYieldWithMidi();
@@ -148,9 +150,9 @@ FLASHMEM void savePattern(bool autosave) {
   char tmpPath[64], backupPath[64];
   snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", OUTPUTf);
   snprintf(backupPath, sizeof(backupPath), "%s.bak", OUTPUTf);
-  recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
+  const bool recovered = recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
   // Do not discard the only recoverable generation after failed recovery.
-  if (!validPatternFile(OUTPUTf, false) && (validPatternFile(tmpPath, true) || validPatternFile(backupPath, false))) {
+  if (!recovered && (validPatternFile(tmpPath, true) || validPatternFile(backupPath, false))) {
     sdIoEndAudioSafe();
     if (!autosave && !subpatternQuietSave) { showPatternResult(false); switchMode(&draw); }
     return;
@@ -181,7 +183,9 @@ FLASHMEM void savePattern(bool autosave) {
         buf[bufLen++] = savedNotes[sdx][sdy].velocity;
         buf[bufLen++] = savedNotes[sdx][sdy].probability;
         buf[bufLen++] = savedNotes[sdx][sdy].condition;
-        if ((++rowCount & 0x1Fu) == 0u) {
+        // The SD write already yields once per sector. Poll MIDI at each
+        // sector boundary instead of inserting four extra waits per sector.
+        if (++rowCount % (sizeof(buf) / 4) == 0u) {
           sdIoYieldWithMidi();
         }
       }
@@ -453,6 +457,7 @@ FLASHMEM void saveSamplePack(int pack) {
 }
 
 FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
+  cancelPlaybackAutosave();
   appStopPerformance();
   if (!autoload && targetFile > 1000) return;
   if (!autoload && (patternFamilyBusy() || subpatternOldSavePending || (subpatternSaveNew && !subpatternReady))) { subpatternFailure(); return; }

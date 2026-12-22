@@ -610,6 +610,7 @@ static void sdSerCmdGet(const char *pathArg) {
 
 // Host is talking (PING / pattern transfer). Does not stop audio.
 static void sdSerNoteHostPresent() {
+  cancelPlaybackAutosave();
   sdSerLastClientMs = millis();
   sdSerClientConnected = true;
 }

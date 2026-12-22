@@ -1272,3 +1272,61 @@ FLASHMEM int looperSavePattern(unsigned slot, bool start) {
   return 2;
 }
 #endif
+
+// Playback checkpoints use the same validated temp/backup format as numbered
+// patterns. Keep the writer's source private while users edit the live bank.
+// Teensy RAM2 is not initialized at startup. Construct File handles and state
+// explicitly, including after a warm reset with stale RAM.
+#include <new>
+alignas(SubpatternWriter) static DMAMEM uint8_t playbackWriterStorage[sizeof(SubpatternWriter)];
+static SubpatternWriter &playbackWriter = *new (playbackWriterStorage) SubpatternWriter();
+static DMAMEM Note playbackSnapshot[MAX_STEPS+1][maxY+1];
+static bool playbackSnapshotSaved = false;
+static uint8_t playbackSlot = 0, playbackDeleted = 0;
+static uint32_t playbackCheckMs = 0;
+
+static void cancelPlaybackAutosave() {
+  if (playbackWriter.busy() || playbackWriter.incompleteTemporary())
+    playbackWriter.abandon(SD);
+  playbackSnapshotSaved = false;
+  playbackCheckMs = millis();
+}
+
+FLASHMEM static void servicePlaybackAutosave() {
+  extern bool sdSerialServerClientConnected();
+  extern bool kitSavePending();
+  if (fastRecordActive || isRecording || pendingStartFastRecord) return;
+  const uint32_t now = millis();
+  if (!playbackWriter.busy() && now - playbackCheckMs < 30000u) return;
+  if (!isNowPlaying || (currentMode != &draw && currentMode != &singleMode)
+      || appPerformanceActive() || !appPatternStorageReady() || kitSavePending()
+      || playSdWav1.isPlaying() || sdSerialServerClientConnected()) {
+    if (playbackWriter.busy()) cancelPlaybackAutosave();
+    return;
+  }
+  if (playbackWriter.busy()) {
+    const auto result = playbackWriter.tick(SD);
+    if (result != SubpatternIoResult::Running) {
+      playbackSnapshotSaved = result == SubpatternIoResult::Valid;
+      playbackCheckMs = millis();
+    }
+    return;
+  }
+
+  playbackCheckMs = now;
+  const unsigned file = loadedPatternFile();
+  const uint8_t slot = subpatternFile == file ? subpatternSlot : 0;
+  static DMAMEM Device settings;
+  subpatternCaptureSettings(settings, file);
+  if (playbackSnapshotSaved && slot == playbackSlot && playbackDeleted == deletedSubpatternSlots
+      && playbackWriter.matchesSettings(settings)
+      && !memcmp(note, playbackSnapshot, sizeof(playbackSnapshot))) return;
+
+  // Switching is disarmed above. Copy only RAM here, never mask audio during SD I/O.
+  playbackSnapshotSaved = false;
+  playbackSlot = slot;
+  playbackDeleted = deletedSubpatternSlots;
+  memcpy(playbackSnapshot, note, sizeof(playbackSnapshot));
+  playbackWriter.begin(AUTOSAVE_PATH, playbackSnapshot, settings,
+                       playbackSlot, playbackDeleted, FILE_WRITE_BEGIN);
+}

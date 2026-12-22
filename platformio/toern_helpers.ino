@@ -237,7 +237,7 @@ FLASHMEM static void drawScreensaverMatrix() {
 }
 
 FLASHMEM void FastLEDshow() {
-  // Never push WS2812B frames while actively capturing audio in RAM (same as fastRecordActive).
+  // Capture uses a separate, rate-limited matrix-only path.
   if (isRecording || fastRecordActive) return;
   if (millis() - lastUpdate > RefreshTime) {
     lastUpdate = millis();

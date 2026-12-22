@@ -65,4 +65,4 @@ See [Firmware pin map](./firmware-pins) for the ADC constants.
 
 ## Power-off and storage
 
-S1 cuts the supply directly. Firmware cannot perform a shutdown save after that cut. Save to a numbered PATT slot before switching off; autosave is a separate pause/sample-load checkpoint with a five-second cooldown.
+S1 cuts the supply directly. Firmware cannot perform a shutdown save after that cut. Save to a numbered PATT slot before switching off. Session recovery saves on pause and sample load, and checks for changes every 30 seconds during DRAW or SINGLE playback. A power cut can interrupt a pending save.

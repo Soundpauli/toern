@@ -106,15 +106,15 @@ void flushAudioQueueToRAM2() {
     recWriteIndex += 128;
     queue1.freeBuffer();
   }
-  // if we ever hit the end of the buffer, stop automatically and save:
-  if (recWriteIndex >= BUFFER_SAMPLES) {
+  // The buffer need not end on a whole audio block.
+  if (recWriteIndex + 128 > BUFFER_SAMPLES) {
     stopRecordingRAM(0, 0);
   }
 }
 
 void stopRecordingRAM(int fnr, int snr) {
   if (!isRecording) return;
-  flushAudioQueueToRAM2();
+  // Stop the producer first. The drain below also handles a full buffer.
   queue1.end();
   while (queue1.available()) {
     if (recRamDropRemaining > 0) {

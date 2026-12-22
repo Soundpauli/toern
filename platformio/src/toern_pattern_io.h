@@ -105,6 +105,9 @@ public:
     reader_.begin(path_,false);
   }
   void cancel() { reader_.cancel(); if(file_)file_.close(); state_=Idle; result_=Result::Missing; }
+  bool matchesSettings(const Settings &settings) const {
+    return memcmp(&settings_, &settings, sizeof(settings_)) == 0;
+  }
   bool incompleteTemporary()const{return ownsTemporary_&&offset_<totalBytes;}
   template<class FS> bool abandon(FS &fs) {
     const bool incomplete=incompleteTemporary();

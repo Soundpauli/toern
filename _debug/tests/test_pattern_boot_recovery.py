@@ -84,6 +84,7 @@ void storageTransferFinish(bool,bool){}void storageTransferDismiss(){}bool stora
 void sdIoBeginAudioSafe(){}void sdIoEndAudioSafe(){}
 void FastLEDclear(){}void FastLEDshow(){}
 void appStopPerformance(){}
+void cancelPlaybackAutosave(){}
 int getBpmClockPos(){return 0;}
 void syncVoiceLoadedPathsFromStored(){}
 void clearPatternNotes(){++cleared;memset(note,0,sizeof(note));}

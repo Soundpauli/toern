@@ -334,6 +334,7 @@ void drawNoSD() {
   if (drawNoSD_hasRun) return;  // Prevent running again
   
 
+  cancelPlaybackAutosave();  // Close any live card handle before SD.begin().
   bool noSDfound = false;
 
   while (!SD.begin(INT_SD)) {

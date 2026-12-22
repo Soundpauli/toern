@@ -28,6 +28,19 @@ Colors come from `colors.h` and mode `knobcolor[]` values.
 - Prefer **one** show per frame from the main loop path.
 - WS2812 data pin and module count: `DATA_PIN`, `LED_MODULES`, runtime `maxX`.
 
+### Recording display
+
+Looper and SCRIBE receive blocks in their own audio callbacks. FastRec and REC mode
+drain the shared audio queue in the main loop. During those takes, the normal
+display path stays disabled. After draining the queue, the loop can send a matrix
+frame over WS2812Serial DMA once every 100 ms. The strip stays unchanged.
+FastRec shows buffer progress across the top border and playback position along
+the bottom. REC mode shows elapsed time, input level and peak hold.
+
+Check both line and mic recordings on hardware for clicks at the refresh cadence.
+DMA keeps the CPU free during transmission, but LED current changes can still
+couple into the analog input.
+
 ## Encoder RGB
 
 `i2cEncoderLibV2` LEDs mirror mode colors and status (e.g. blink helpers `triggerExternalOneBlink`). I2C writes belong in `loop()`, not in the playback ISR.
