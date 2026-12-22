@@ -76,6 +76,11 @@ TOUCHY is launched with MENU → APPS → TCHY, is OFF after reboot, and stops s
 
 ## Performance-fill arbitration
 
+With DRAW stopped, pressing Touch 4 auditions the voice and toggles the note at
+the cursor once. Holding the pad does not repeat the edit. The transport and copy
+rows stay protected. During DRAW playback Touch 4 auditions without editing.
+SINGLE keeps its pitched audition when stopped and its live base-pitch hit when playing.
+
 `pollTouchFillChord()` selects capacitive **touch 4+5** when `exttouch=false`, or external **C+D** when `exttouch=true`. It runs before REC/button handling and FN dispatch. `handleTouchFillChord()` accepts only during playback, outside TOUCHY and sample capture. It consumes the remaining held input until both release, preventing FN/audition or REC fallthrough. Requests capture the selected voice, not the future cursor selection.
 
 `touchFillPendingMask` accumulates voices. `servicePendingTouchFill()` starts them together on the next page downbeat. `touchFills[ch]` owns independent timing, so re-requesting a voice does not reset others. Duration is `2 * maxX` sequencer steps, with the five-section `fillHitDue()` cadence. `currentFillStepStart()` rounds forward to the step boundary to avoid callback-order offsets.

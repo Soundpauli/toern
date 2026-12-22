@@ -252,7 +252,13 @@ setLayout(32);
 stored.clear();audioCalls.length=0;globalThis.audioTime=0;
 const perf=createDevice(matrix,{},[]);
 perf.start();frame(1);now=6001;frame(now);perf.jump("empty");perf.setDevice(1);
-perf.selectVoice(1);perf.touch(4,true);perf.touch(4,false);
+perf.selectVoice(1);
+const stoppedGrid=perf.exportPatternCells().map(n=>n.channel);
+perf.touch(4,true);perf.touch(4,true);perf.touch(4,false);
+assert.equal(perf.exportPatternCells().filter((n,i)=>n.channel!==stoppedGrid[i]).length,1);
+assert.equal(audioCalls.filter(c=>c[0]==="trigger").length,1);
+perf.touch(4,true);perf.touch(4,false);
+assert.deepEqual(perf.exportPatternCells().map(n=>n.channel),stoppedGrid);
 assert(audioCalls.some(c=>c[0]==="trigger"&&c[1]===1&&c[5]===2),"T4 auditions base pitch");
 perf.togglePlay();
 function requestFill(ch){perf.selectVoice(ch);perf.touch(5,true);perf.touch(4,true);perf.touch(4,false);perf.touch(5,false);}

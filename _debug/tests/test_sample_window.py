@@ -23,6 +23,8 @@ int main(){
    auto w=toern_sample::window(frames,start,end);
    assert(w.first==uint64_t(frames)*start/100);
    assert(w.first<w.end&&w.end<=frames);
+   auto rev=toern_sample::selection(frames,100-end,100-start,true,frames);
+   assert(rev.first==frames-w.end&&rev.end==frames-w.first);
   }
  }
  auto w=toern_sample::window(10000,25,75);assert(w.first==2500&&w.end==7500);
@@ -37,6 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['c++','-std=c++17','-fsanitize=address,undefined',*flags,'-I',str(root),str(source),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
 sample=(root/'toern_sample.ino').read_text()
-assert sample.count('toern_sample::window(')==3
+assert 'toern_sample::window(dataSize / 2' in sample
+assert 'toern_sample::selection(frames' in sample
 assert 'seekEndPct - 1' not in sample and 'seekEndPct -= 1' not in sample
 print('PASS: full frame counts, last-frame quiet PCM, explicit trims and all three loader paths')

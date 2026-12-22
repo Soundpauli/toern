@@ -1934,197 +1934,41 @@ FLASHMEM void showIcons(IconType ico, CRGB colors) {
 }
 
 void processPeaks() {
-  static float interpolatedValues[32];  // Cache interpolated values (max possible width)
-  static float lastSeek = -1;
-  static float lastSeekEnd = -1;
-  static int lastPeakIndex = -1;
-  static bool hasCalculated = false;  // Track if we've calculated for current peak data
-  static CRGB cachedColors[32][6];  // Cache colors for y=5-10 (6 rows) for each x position
-  static bool colorsCached = false;
-  static float lastCachedValues[32];  // Track last interpolated values to detect changes
-  
-  // Recalculate if:
-  // 1. Parameters changed
-  // 2. We have peaks but haven't calculated yet (initial display or new sample)
-  bool needsRecalc = (GLOB.seek != lastSeek) || 
-                     (GLOB.seekEnd != lastSeekEnd) || 
-                     (peakIndex != lastPeakIndex) ||
-                     (peakIndex > 0 && !hasCalculated);
-  
-  if (needsRecalc) {
-    lastSeek = GLOB.seek;
-    lastSeekEnd = GLOB.seekEnd;
-    lastPeakIndex = peakIndex;
-  }
-  
-  // Reset calculation flag when no peaks (new sample loading)
-  if (peakIndex == 0) {
-    hasCalculated = false;
-    colorsCached = false;
-  }
-
-  if (peakIndex > 0 && needsRecalc) {
-    hasCalculated = true;  // Mark that we've calculated for current peaks
-    // For each display column, map directly to peak array considering seek range
-    for (int i = 0; i < maxX; i++) {
-      // Map i (0 to maxX-1) to normalized position within seek range
-      // This ensures x=1 gets the first peak in the visible range
-      float normalizedPos = (float)i / (float)(maxX - 1);  // 0.0 to 1.0
-      
-      // Map normalized position to seek range
-      float seekPosition = GLOB.seek + normalizedPos * (GLOB.seekEnd - GLOB.seek);
-      seekPosition = constrain(seekPosition, 0.0f, 100.0f);
-      
-      // Map seek position (0-100%) to peak array index (0 to peakIndex-1)
-      float peakPos = (seekPosition / 100.0f) * (peakIndex - 1);
-      peakPos = constrain(peakPos, 0.0f, (float)(peakIndex - 1));
-      
-      int lowerIndex = floor(peakPos);
-      int upperIndex = min(lowerIndex + 1, peakIndex - 1);
-      
-      // Interpolate between peaks
-      if (peakIndex > 1 && lowerIndex != upperIndex) {
-        float fraction = peakPos - lowerIndex;
-        interpolatedValues[i] = peakValues[lowerIndex] * (1.0f - fraction) + peakValues[upperIndex] * fraction;
-      } else {
-        interpolatedValues[i] = peakValues[lowerIndex];
-      }
-    }
-    colorsCached = false;  // Invalidate color cache when interpolation changes
-  } else if (needsRecalc) {
-    // No peaks, default to zero
-    for (int i = 0; i < maxX; i++) {
-      interpolatedValues[i] = 0;
-    }
-    colorsCached = false;  // Invalidate color cache
-  }
-
-  // === NORMALIZATION: Calculate once and cache ===
-  static float cachedGainFactor = 1.0f;
-  
-  if (needsRecalc) {
-    // Find max peak value in the visible (cut) window
-    float maxPeak = 0.0f;
-    for (int i = 0; i < maxX; i++) {
-      if (interpolatedValues[i] > maxPeak) {
-        maxPeak = interpolatedValues[i];
-      }
-    }
-    
-    // Normalize quiet cuts too — old 5%/10x left soft material invisible.
-    if (maxPeak > 0.001f) {
-      cachedGainFactor = 1.0f / maxPeak;
-      cachedGainFactor = constrain(cachedGainFactor, 1.0f, 32.0f);
-    } else {
-      cachedGainFactor = 1.0f;
-    }
-  }
-  
-  float gainFactor = cachedGainFactor;
+  // The peak producer already bins the audible selection across the matrix.
+  // Never apply seek percentages a second time or cache by sample count alone.
+  float peak = 0;
+  for (int i = 0; i < peakIndex; ++i) peak = max(peak, peakValues[i]);
+  const float gainFactor = peak > 0.001f ? constrain(1.0f / peak, 1.0f, 32.0f) : 1.0f;
 
   // Draw baseline at y=3 across full width
   for (int x = 1; x <= maxX; x++) {
     light(x, 3, CRGB(0, 0, 50));  // Dim blue baseline
   }
 
-  // Highlight seek region on baseline
-  int seekStartX = mapf(GLOB.seek, 0, 100, 1, maxX);
-  int seekEndX = mapf(GLOB.seekEnd, 0, 100, 1, maxX);
-  seekStartX = constrain(seekStartX, 1, maxX);
-  seekEndX = constrain(seekEndX, 1, maxX);
+  // The baseline locates the zoomed waveform in the original WAV. Use
+  // the actual first and last audible frames, including a RAM-limited cut.
+  const bool cached = previewCache.valid && previewCache.peakWidth &&
+                      previewCache.peakEnd > previewCache.peakFirst;
+  const uint32_t frames = cached ? previewCache.sourceFrames : 100;
+  const auto range = cached
+      ? toern_sample::Window{previewCache.firstFrame + previewCache.peakFirst,
+                             previewCache.firstFrame + previewCache.peakEnd}
+      : toern_sample::window(frames, GLOB.seek, GLOB.seekEnd);
+  const unsigned startX = 1 + ((uint64_t(range.first + 1) * maxX - 1) / frames);
+  const unsigned endX = 1 + ((uint64_t(range.end) * maxX - 1) / frames);
+  for (unsigned x = 1; x <= startX; ++x) light(x, 3, CRGB(0, 80, 0));
+  for (unsigned x = endX; x <= maxX; ++x) light(x, 3, CRGB(80, 0, 0));
+  if (startX == endX) light(startX, 3, CRGB(90, 60, 0));
 
-  if (seekEndX <= seekStartX) {
-    seekEndX = min(maxX, seekStartX + 1);
-  }
-
-  for (int x = 1; x <= seekStartX; x++) {
-    light(x, 3, CRGB(0, 80, 0));  // Green for start portion
-  }
-
-  for (int x = seekEndX; x <= maxX; x++) {
-    light(x, 3, CRGB(80, 0, 0));  // Red for end portion
-  }
-
-  // Check if we need to recalculate colors (only when interpolated values change)
-  bool needColorRecalc = !colorsCached;
-  if (!needColorRecalc) {
-    for (int i = 0; i < maxX; i++) {
-      // Use small epsilon for float comparison
-      if (fabs(interpolatedValues[i] - lastCachedValues[i]) > 0.001f) {
-        needColorRecalc = true;
-        break;
-      }
-    }
-  }
-
-  // No file peaks yet: trim bar only (don't paint a fake floor at y=5).
-  if (peakIndex <= 0) {
-    return;
-  }
-
-  // Light up LEDs with normalized values - limit drawing to y=5..10
-  for (int i = 0; i < maxX; i++) {
-    int x = i + 1;  // Ensure x values go from 1 to maxX
-    
-    // Apply normalization gain
-    float normalizedValue = interpolatedValues[i] * gainFactor;
-    normalizedValue = constrain(normalizedValue, 0.0f, 1.0f);
-    
-    // Map to y range 5-10
-    int yPeak = mapf(normalizedValue * 100, 0, 100, 5, 10);
-    yPeak = constrain(yPeak, 5, 10);
-
-    // Clear rows above the waveform area (except baseline at y=3)
-    for (int y = 2; y < 5; y++) {
-      if (y == 3) continue;
-      light(x, y, CRGB::Black);
-    }
-
-    // Recalculate colors only when needed
-    if (needColorRecalc) {
-      for (int y = 5; y <= 10; y++) {
-        // Spectral color gradient (rainbow): Red → Orange → Yellow → Green → Cyan → Blue
-        // Map y from 5-10 to hue 0-170 (red to cyan-blue range)
-        float normalizedY = mapf(y, 5, 10, 0.0f, 1.0f);
-        int hue = mapf(normalizedY, 0.0f, 1.0f, 0, 170);  // HSV hue: 0=red, 60=yellow, 120=green, 170=cyan
-        
-        // Convert HSV to RGB (hue, saturation=255, value=255)
-        // Simplified HSV to RGB conversion
-        int sector = hue / 60;
-        int remainder = hue % 60;
-        int p = 0;
-        int q = (255 * (60 - remainder)) / 60;
-        int t = (255 * remainder) / 60;
-        
-        CRGB color;
-        switch(sector) {
-          case 0: color = CRGB(255, t, p); break;      // Red → Yellow
-          case 1: color = CRGB(q, 255, p); break;      // Yellow → Green
-          case 2: color = CRGB(p, 255, t); break;      // Green → Cyan
-          default: color = CRGB(p, q, 255); break;     // Cyan → Blue
-        }
-        
-        // Reduce brightness to 40% for display
-        color.r = (color.r * 40) / 100;
-        color.g = (color.g * 40) / 100;
-        color.b = (color.b * 40) / 100;
-        
-        cachedColors[i][y - 5] = color;  // Cache color for this x,y position
-      }
-    }
-
-    // Use cached colors for drawing
-    for (int y = 5; y <= yPeak; y++) {
-      light(x, y, cachedColors[i][y - 5]);
-    }
-  }
-  
-  // Update cache state
-  if (needColorRecalc) {
-    for (int i = 0; i < maxX; i++) {
-      lastCachedValues[i] = interpolatedValues[i];
-    }
-    colorsCached = true;
+  // Red through cyan, at the same 40% brightness as the original gradient.
+  static const CRGB colors[] = {
+    CRGB(102,0,0), CRGB(102,57,0), CRGB(88,102,0),
+    CRGB(30,102,0), CRGB(0,102,27), CRGB(0,102,84)
+  };
+  for (int i = 0; i < peakIndex; ++i) {
+    const float level = constrain(peakValues[i] * gainFactor, 0.0f, 1.0f);
+    const int height = 1 + (int)(level * 5);
+    for (int y = 0; y < height; ++y) light(i + 1, 5 + y, colors[y]);
   }
 }
 

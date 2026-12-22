@@ -2636,6 +2636,13 @@ export function createDevice(matrix, statusEl, rings) {
       if (id === 4 && down && !fillChordConsumed && s.mode !== "rec") {
         const ch = s.GLOB.currentChannel;
         const row = s.mode === "single" && !s.playing ? s.GLOB.y : baseRow(ch);
+        if (s.mode === "draw" && !s.playing && !s.fnHeld && !(s.childLock && ch >= 9)) {
+          const {x, y} = s.GLOB;
+          if (y >= 2 && y <= 15 && (s.imageMode || PAINT_ROWS.has(y))) {
+            if (note[x][y].channel && !isShadowed(x, y, ch)) eraseCell(x, y);
+            else paintCell(x, y);
+          }
+        }
         playPadAudition(ch, row);
       }
       if (id === 4 && !down) commitAuditionNote();

@@ -39,6 +39,16 @@ At neutral settings, a sample plays as a one-shot through its actual end. The de
 
 The loaders use exact PCM frame windows: a **0–100%** selection includes every frame, including quiet tails and frame counts not divisible by three. There is no hidden 1% end trim or automatic fade over the end of the source. Any zero padding is appended **after** the original PCM so effects can settle; it does not replace the tail.
 
+The SMP editor expands the selected audio across the matrix. Each column shows
+the loudest absolute PCM value in its part of the selection. The lower bar locates
+that selection within the source WAV. Amber means both ends occupy one column.
+Live SD preview shows an estimate until the reader stops and the file scan finishes.
+
+A cut uses the same source frames for RAM preview and voice loading. When the WAV
+exceeds one voice slot, the editor reads from the chosen start and limits the
+selection to the available RAM. Untrimmed SD audition can still stream the full WAV.
+Reversing mirrors the frame boundaries so rounding cannot shift an odd-length cut.
+
 Filter page 3 **TRIG** selects **MONO** (single playhead) or **MULT** (round-robin across three playheads). MULT is the default. Overlapping retriggers allocate an idle playhead (or steal the oldest). A slot is claimed as soon as it is chosen, so several grid tones on the same step each get their own layer when TRIG is MULT. MONO keeps a single playhead, so only one of those tones sounds. Every grid and MIDI hit restarts that layer from silence through the configured attack (`retrigger`). A layer that is still loud fades for about 1.5 ms first, then runs the attack — continuing from its current gain skipped ATTACK on MULT round-robin. Knob edits scale the time still left in the current stage instead of restarting it, so a one-step ATTACK change does not snap the sounding note to full. The waveform joins through the reader's 64-sample declick ramp. `AudioPlayResmp::playRaw` must not `stop()` before the reader, or `_declickRestart` never arms and every overlap clicks. Live ADSR edits update all three envelopes for the channel; attack/decay/sustain/release also reshape the current stage while a layer is mid-envelope. `ToernPcmActivity` observes rendered PCM and requires two entirely zero blocks; even ±1 LSB counts as signal. This only controls that layer's restart policy. It never stops, trims or fades other layers.
 
 The stock Teensy envelope still implements `attack(0)` as eight samples (about 0.181 ms), and the output limiter retains its headroom protection. USB output therefore is not promised to be bit-identical to every source WAV. Loaded PCM can be checked exactly; playback checks compare against both the original WAV and the known native onset.

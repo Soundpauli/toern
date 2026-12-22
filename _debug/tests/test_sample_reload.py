@@ -39,12 +39,16 @@ struct Env {
  void releaseNoteOn(float ms){assert(guardDepth>0);forcedRelease=ms;}
 } env[15];
 Env *envelopes[15]={};
+constexpr int SAMPLE_POLY=3;
+Voice *samplePolyVoices[9][3]={};Env *samplePolyEnvelopes[9][3]={};
+unsigned samplePolyNoteOnMs[9][3]={},samplePolyClaimMs[9][3]={};
+int16_t *samplePolyData[9]={};unsigned samplePolyFrames[9]={},samplePolyChannels[9]={};
 struct Sampler {
  int ons=0,offs=0;std::set<int> keys;
  void noteEvent(uint8_t pitch,uint8_t velocity,bool on,bool){
   assert(guardDepth>0);if(on&&velocity){++ons;keys.insert(pitch);}else{++offs;keys.erase(pitch);}
  }
- void removeAllSamples(){assert(guardDepth>0);}
+ void removeAllSamples(){assert(guardDepth>0);keys.clear();}
 } _samplers[9];
 struct Fade {
  unsigned start=0;int outs=0;
@@ -65,6 +69,10 @@ void delayMicroseconds(unsigned us){
 '''
 harness+='\n'.join([
     function(sample,'bool isChannelSampleReloadBusy('),
+    function(main,'void samplePolyStopAll(int ch) {'),
+    function(main,'void samplePolyNoteOffAll(int ch) {'),
+    function(main,'bool samplePolyAnyPlaying(int ch) {'),
+    function(main,'static void applyPlayAmplitude(int ch, float amp) {'),
     function(main,'void samplerNoteEvent('),
     function(main,'void samplerRemoveSamples('),
     function(sample,'void beginChannelSampleReload('),
@@ -80,24 +88,26 @@ void yield(){
 int main(){
  for(unsigned ch=0;ch<9;++ch){
   voices[ch]=&voice[ch];envelopes[ch]=&env[ch];
+  samplePolyVoices[ch][0]=voices[ch];samplePolyEnvelopes[ch][0]=envelopes[ch];
+  samplePolyFrames[ch]=128;samplePolyChannels[ch]=2;
   _samplers[ch].keys={0,35,60,97,127};
   const unsigned start=now;
   beginChannelSampleReload(ch);
   assert(kitSaveCancellations==ch*2+1);
   assert(now-start==8000&&channelSampleReloadBusy[ch]);
   assert(voice[ch].stops==1&&!voice[ch].playing);
-  assert(_samplers[ch].keys.empty()&&_samplers[ch].offs==128&&_samplers[ch].ons==0);
+  assert(_samplers[ch].keys.empty()&&!samplePolyFrames[ch]&&samplePolyChannels[ch]==1&&_samplers[ch].ons==0);
   samplerNoteEvent(ch,60,127,true,true);assert(_samplers[ch].ons==0);
-  samplerNoteEvent(ch,60,0,false,false);assert(_samplers[ch].offs==129);
+  samplerNoteEvent(ch,60,0,false,false);assert(_samplers[ch].offs==(ch==0));
   endChannelSampleReload(ch);
   assert(!channelSampleReloadBusy[ch]&&voice[ch].amp==.5f);
-  samplerNoteEvent(ch,60,127,true,true);assert(_samplers[ch].ons==1);
-  if(ch>=1)assert(env[ch].forcedRelease==0); // Finished reader: fresh attack.
+  samplerNoteEvent(ch,60,127,true,true);assert(_samplers[ch].ons==(ch==0));
+  if(ch==0)assert(env[ch].forcedRelease==0); // Finished reader: fresh attack.
   voice[ch].playing=true;
   samplerNoteEvent(ch,60,127,true,true);
-  if(ch>=1)assert(env[ch].forcedRelease==5); // Still playing: preserve de-click.
+  if(ch==0)assert(env[ch].forcedRelease==5); // Still playing: preserve de-click.
   voice[ch].recent=false;samplerNoteEvent(ch,60,127,true,true);
-  if(ch>=1)assert(env[ch].forcedRelease==0); // Silent WAV tail: fresh attack.
+  if(ch==0)assert(env[ch].forcedRelease==0); // Silent WAV tail: fresh attack.
   voice[ch].recent=true;
   voice[ch].playing=false;
   const unsigned idleStart=now;beginChannelSampleReload(ch);assert(now==idleStart);
@@ -115,14 +125,16 @@ int main(){
 # Both RAM-preview fill paths and sampler registration must stop the old reader.
 preview=function(sample,'FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {')
 load=function(sample,'bool loadPreviewToChannel(')
+reader=function(sample,'FLASHMEM static bool preparePreviewWindow(')
 for body in (preview,load):
-    assert body.index('beginChannelSampleReload(0)') < body.index('previewFile.read(&sampled[0]')
-    assert body.index('endChannelSampleReload(0)') > body.index('previewFile.read(&sampled[0]')
-assert 'min(LPREVIEW_CHUNK, (size_t)(maxToRead - plen))' in load
+    assert 'preparePreviewWindow(' in body
+assert reader.index('beginChannelSampleReload(0)') < reader.index('previewFile.read(&sampled[0]') < reader.index('endChannelSampleReload(0)')
+assert 'min(chunk, bytes - plen)' in reader
+assert preview.index('beginChannelSampleReload(0)') < preview.index('samplerAddSample(0,') < preview.index('endChannelSampleReload(0)')
 assert 'sdPreviewFade.fadeIn(2);' in function(sample,'static void startSdPreviewNow(')
 assert 'stopSdPreviewForSdAccess();' in function((root/'toern_browser.ino').read_text(),'FLASHMEM void sampleBrowserRefreshList(')
 player=(root/'src'/'play_sd_wav_preview.cpp').read_text()
-open_body=player[player.index('bool AudioPlaySdWavPreview::play(const char *filename)'):player.index('void AudioPlaySdWavPreview::stop(void)')]
+open_body=player[player.index('bool AudioPlaySdWavPreview::play(const char *filename, bool native16Only)'):player.index('void AudioPlaySdWavPreview::stop(void)')]
 assert open_body.index('SD.open(filename)') < open_body.index('NVIC_DISABLE_IRQ')
 assert 'wavfile = static_cast<File&&>(opened);' in open_body
 assert 'patchCord216(playSdWav1, 0, sdPreviewFade, 0)' in (root/'audioinit.h').read_text()

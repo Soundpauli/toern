@@ -96,9 +96,9 @@ struct PeakScanState {
   uint32_t dataSize = 0;
   uint32_t totalSamples = 0;     // 16-bit samples
   uint32_t sampleIdx = 0;
-  uint16_t outIndex = 0;         // 0..maxPeaks-1 (matches peakIndex progression)
-  uint32_t samplesInWindow = 0;  // samples accumulated in current window
-  int16_t windowPeak = 0;        // max abs within current window
+  unsigned column = 0;
+  uint32_t columnEnd = 0;
+  int windowPeak = 0;
 };
 
 static PeakScanState g_peakScan;
@@ -408,7 +408,7 @@ static void stopPeakScan() {
 }
 
 // Public wrapper to start peak scan
-void startPeakScan(const char *path, bool resetPeaks = true) {
+void startPeakScan(const char *path) {
   stopPeakScan();
   if (playSdWav1.isPlaying() || g_queuedSdPreview) return;
   strncpy(g_peakScan.path, path, sizeof(g_peakScan.path) - 1);
@@ -430,22 +430,13 @@ void startPeakScan(const char *path, bool resetPeaks = true) {
   g_peakScan.dataSize = dz;
   g_peakScan.totalSamples = dz / 2;
   
-  if (resetPeaks) {
-    g_peakScan.sampleIdx = 0;
-    g_peakScan.outIndex = 0;
-    peakIndex = 0;
-    memset(peakValues, 0, sizeof(peakValues));
-  } else {
-    g_peakScan.outIndex = (uint16_t)peakIndex;
-    g_peakScan.sampleIdx = (uint32_t)peakIndex * 640;
-    if (g_peakScan.sampleIdx >= g_peakScan.totalSamples) {
-       stopPeakScan();
-       return;
-    }
-  }
-  
-  g_peakScan.samplesInWindow = 0;
+  g_previewUseLivePeaks = false;
+  g_peakScan.sampleIdx = 0;
+  g_peakScan.column = 0;
+  g_peakScan.columnEnd = toern_sample::columnEnd(g_peakScan.totalSamples, 0, maxX);
   g_peakScan.windowPeak = 0;
+  peakIndex = 0;
+  memset(peakValues, 0, sizeof(peakValues));
   g_peakScan.active = true;
 
   g_peakScan.f.seek(g_peakScan.dataStart + (g_peakScan.sampleIdx * 2));
@@ -461,13 +452,12 @@ static void servicePeakScan(uint32_t maxBytesThisCall) {
   
   if (!g_peakScan.f.available()) { stopPeakScan(); return; }
 
-  const uint32_t WINDOW_SAMPLES = 640;
   uint8_t buf[2048];  
   uint32_t bytesLeft = maxBytesThisCall;
   uint32_t bytesProcessed = 0;
   const uint32_t YIELD_INTERVAL = 2048; // Yield every 2KB to keep UI responsive
   
-  while (bytesLeft > 0 && g_peakScan.active && g_peakScan.outIndex < (uint16_t)maxPeaks) {
+  while (bytesLeft > 0 && g_peakScan.active && g_peakScan.column < maxX) {
     // Yield periodically to prevent blocking
     if (bytesProcessed >= YIELD_INTERVAL) {
       yield();
@@ -482,35 +472,18 @@ static void servicePeakScan(uint32_t maxBytesThisCall) {
 
     int samplesInChunk = n / 2;
     for (int i = 0; i < samplesInChunk; i++) {
-      int lo = buf[i * 2];
-      int hi = (int8_t)buf[i * 2 + 1];
-      int16_t v = (int16_t)((hi << 8) | lo);
-      int16_t a = (v < 0) ? (int16_t)(-v) : v;
-      if (a > g_peakScan.windowPeak) g_peakScan.windowPeak = a;
-
-      g_peakScan.sampleIdx++;
-      g_peakScan.samplesInWindow++;
-
-      if (g_peakScan.samplesInWindow >= WINDOW_SAMPLES) {
-        // Bounds check before writing to prevent buffer overflow
-        if (g_peakScan.outIndex >= (uint16_t)maxPeaks) {
-          stopPeakScan();
-          break;
-        }
-        peakValues[g_peakScan.outIndex] = (float)g_peakScan.windowPeak / 32768.0f;
-        g_peakScan.outIndex++;
-        g_peakScan.samplesInWindow = 0;
-        g_peakScan.windowPeak = 0;
-        peakIndex = (int)g_peakScan.outIndex; // progressive display
-        if (g_peakScan.outIndex >= (uint16_t)maxPeaks) { stopPeakScan(); break; }
+      const int v = (int16_t)(buf[2*i] | (uint16_t(buf[2*i+1]) << 8));
+      const int magnitude = v < 0 ? -v : v;
+      g_peakScan.windowPeak = max(g_peakScan.windowPeak, magnitude);
+      ++g_peakScan.sampleIdx;
+      // Use the entire WAV, including files longer than the old 512 * 640 limit.
+      while (g_peakScan.column < maxX && g_peakScan.sampleIdx >= g_peakScan.columnEnd) {
+        peakValues[g_peakScan.column++] = g_peakScan.windowPeak / 32768.0f;
+        peakIndex = g_peakScan.column;
+        g_peakScan.columnEnd = toern_sample::columnEnd(g_peakScan.totalSamples, g_peakScan.column, maxX);
+        if (g_peakScan.columnEnd > g_peakScan.sampleIdx) g_peakScan.windowPeak = 0;
       }
-
-      if (g_peakScan.sampleIdx >= g_peakScan.totalSamples) {
-        if (g_peakScan.samplesInWindow > 0 && g_peakScan.outIndex < (uint16_t)maxPeaks) {
-          peakValues[g_peakScan.outIndex] = (float)g_peakScan.windowPeak / 32768.0f;
-          g_peakScan.outIndex++;
-          peakIndex = (int)g_peakScan.outIndex;
-        }
+      if (g_peakScan.sampleIdx == g_peakScan.totalSamples) {
         stopPeakScan();
         break;
       }
@@ -529,9 +502,74 @@ void stopAllSetWavPreviewAudio() {
   sampleIsLoaded = false;
 }
 
+static void sampleLoadUiThrottled(uint8_t percent, bool enable, uint8_t &lastDrawn);
+
+// Both audition and load take their offsets from the original WAV. Short WAVs
+// stay resident. Long WAVs cache a slice with an explicit source-frame origin.
+FLASHMEM static bool preparePreviewWindow(const char *path, const char *rel,
+                                         toern_sample::Window &local, bool showProg,
+                                         uint8_t &lastDrawn) {
+  constexpr uint32_t capacity = sizeof(sampled[0]) / 2;
+  const bool same = previewCache.valid && !strcasecmp(previewCache.pathRel, rel);
+  const bool reversed = same && previewCache.reversed;
+  auto selected = [&](uint32_t frames) {
+    return toern_sample::selection(frames, GLOB.seek, GLOB.seekEnd, reversed, capacity);
+  };
+  auto wanted = selected(same ? previewCache.sourceFrames : 0);
+  if (!same || wanted.first < previewCache.firstFrame ||
+      wanted.end > previewCache.firstFrame + previewCache.lengthBytes / 2) {
+    sdIoYield();
+    File previewFile = SD.open(path);
+    if (!previewFile) return false;
+    uint32_t dataStart = 44, dataSize = 0;
+    if (!findWavDataChunk(previewFile, dataStart, dataSize)) {
+      dataStart = 44;
+      dataSize = previewFile.size() > 44 ? previewFile.size() - 44 : 0;
+    }
+    const uint32_t frames = dataSize / 2;
+    wanted = selected(frames);
+    const auto cached = frames <= capacity ? toern_sample::Window{0, frames} : wanted;
+    const uint32_t fileFirst = reversed ? frames - cached.end : cached.first;
+    if (!frames || !previewFile.seek(dataStart + 2 * fileFirst)) {
+      previewFile.close();
+      return false;
+    }
+    const size_t bytes = (cached.end - cached.first) * 2;
+    const size_t chunk = sdIoChunkSize();
+    size_t plen = 0;
+    beginChannelSampleReload(0);
+    previewCache.valid = false;
+    while (plen < bytes) {
+      const size_t n = previewFile.read(&sampled[0][plen], min(chunk, bytes - plen));
+      if (!n || n > bytes - plen) break;
+      plen += n;
+      sdIoYield();
+      if (showProg) sampleLoadUiThrottled(4 + plen * 62 / bytes, true, lastDrawn);
+    }
+    previewFile.close();
+    if (reversed && plen == bytes) {
+      auto *pcm = reinterpret_cast<int16_t *>(sampled[0]);
+      std::reverse(pcm, pcm + plen / 2);
+    }
+    endChannelSampleReload(0);
+    if (plen != bytes) return false;
+    snprintf(previewCache.pathRel, sizeof(previewCache.pathRel), "%s", rel);
+    previewCache.sourceFrames = frames;
+    previewCache.firstFrame = cached.first;
+    previewCache.lengthBytes = previewCache.plen = plen;
+    previewCache.rate = 3;
+    previewCache.reversed = reversed;
+    previewCache.peakWidth = 0;
+    previewCache.valid = true;
+  }
+  local = {wanted.first - previewCache.firstFrame, wanted.end - previewCache.firstFrame};
+  return local.end > local.first;
+}
+
 FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {
   g_previewPlayImmediate = false;
 
+  const bool scanning = g_peakScan.active;
   stopSdPreviewAndWait();
 
   int ch = constrain((int)GLOB.currentChannel, 1, 8);
@@ -552,150 +590,53 @@ FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {
 
   // Instant SD audition (ON, PRESS 1000, SYNC pattern hits). Never RAM-load the whole file here —
   // that path OOMs/crashes on long wavs. Trimmed windows still use the RAM slice below.
-  bool usingFullRange = !g_encoder0PressedMode && (GLOB.seek == 0) && (GLOB.seekEnd == 100 || GLOB.seekEnd == 0);
-  if (usingFullRange) {
-    if (!playAudio) {
-      sampleIsLoaded = true;
-      return;
-    }
+  if (setMaxSampleLength) {
+    GLOB.seekEnd = currentMode->pos[2] = 100;
+    if (encoderI2cWritesAllowed()) Encoder[1].writeCounter((int32_t)100);
+  }
+  const bool reversed = previewCache.valid && previewCache.reversed &&
+                        !strcasecmp(previewCache.pathRel, rel);
+  if (playAudio && !reversed && !g_encoder0PressedMode && GLOB.seek == 0 &&
+      (GLOB.seekEnd == 100 || GLOB.seekEnd == 0)) {
     if (GLOB.seekEnd == 0) {
       GLOB.seekEnd = 100;
       currentMode->pos[2] = GLOB.seekEnd;
       if (encoderI2cWritesAllowed()) Encoder[1].writeCounter((int32_t)GLOB.seekEnd);
     }
 
+    // A previous cut's peaks cannot describe the complete file.
+    const bool keepPeaks = !previewCache.valid && peakIndex > 0 &&
+                           !g_previewUseLivePeaks && !scanning;
     previewCache.valid = false;
-    previewCache.lengthBytes = 0;
-    previewCache.plen = 0;
-
-    static char lastPreviewRel[128] = {0};
-    bool isNewSample = (strcasecmp(lastPreviewRel, rel) != 0);
-    if (isNewSample) {
-      strncpy(lastPreviewRel, rel, sizeof(lastPreviewRel) - 1);
-      lastPreviewRel[sizeof(lastPreviewRel) - 1] = 0;
-    }
-
-    // PRESS / SYNC-while-playing already have a peak-scan waveform — don't wipe it.
-    // ON starts from empty and fills from live peak1 while playSdWav1 runs.
-    bool keepPeaks = (peakIndex > 0) &&
-                     (previewTriggerMode == PREVIEW_MODE_PRESS ||
-                      (previewTriggerMode == PREVIEW_MODE_SYNC && isNowPlaying));
     g_previewUseLivePeaks = !keepPeaks;
     if (!keepPeaks) {
       peakIndex = 0;
       memset(peakValues, 0, sizeof(peakValues));
     }
-
     startSdPreviewNow(OUTPUTf);
     return;
   }
 
-  if (!previewCache.valid || strcasecmp(previewCache.pathRel, rel) != 0) {
-    yield(); // Yield before SD.open() to prevent blocking main sequencer
-    File previewFile = SD.open(OUTPUTf);
-    if (!previewFile) {
-      return;
-    }
-    beginChannelSampleReload(0);
-
-    int fileSize = previewFile.size();
-    uint32_t dataStart = 44, dataSize = 0;
-    if (!findWavDataChunk(previewFile, dataStart, dataSize)) {
-      dataStart = 44;
-      dataSize = (uint32_t)max(0, fileSize - 44);
-    }
-
-    // All samples are 44.1kHz Mono - no need to check sample rate
-    // For 44.1kHz, the original code used PrevSampleRate = 3 (byte 0x44 at offset 24)
-    // Keep the original calculation: dataSize / (PrevSampleRate * 2) for compatibility
-    PrevSampleRate = 3;  // 44.1kHz Mono (original mapping: byte 68 = 0x44)
-
-    // IMPORTANT: Use WAV data chunk size (not file size). This avoids playing non-audio chunks at the end.
-    // Original calculation: dataSize / (PrevSampleRate * 2) = dataSize / 6 for 44.1kHz
-    GLOB.smplen = (int)(dataSize / (uint32_t)(PrevSampleRate * 2));
-
-    bool loadPartial = (!setMaxSampleLength) && ((int)dataSize > (int)sizeof(sampled[0]));
-
-    // Load full sample into RAM buffer (no blanket memset to keep this fast on large files)
-    int plen = 0;
-    int readStartBytes = (int)dataStart;
-    int bytesToReadAll = (int)dataSize;
-    if (loadPartial) {
-      // Compute requested window in bytes based on seek/seekEnd (after smplen computed)
-      const auto window = toern_sample::window(dataSize / 2, GLOB.seek, GLOB.seekEnd);
-      int startOffsetBytes = (int)(window.first * 2);
-      int endOffsetBytes = (int)(window.end * 2);
-      if (endOffsetBytes <= startOffsetBytes) {
-        startOffsetBytes = 0;
-        endOffsetBytes = min((int)dataSize, (int)sizeof(sampled[0]));
-      }
-      readStartBytes = (int)dataStart + startOffsetBytes;
-      bytesToReadAll = min(endOffsetBytes - startOffsetBytes, (int)sizeof(sampled[0]));
-    }
-
-    previewFile.seek(readStartBytes);
-    const size_t PREVIEW_IO_CHUNK = sdIoChunkSize();
-    while (plen < bytesToReadAll) {
-      size_t toRead = min(PREVIEW_IO_CHUNK, (size_t)(bytesToReadAll - plen));
-      size_t bytesRead = previewFile.read(&sampled[0][plen], toRead);
-      if (bytesRead == 0) break;
-      plen += (int)bytesRead;
-      sdIoYield();
-    }
-    previewFile.close();
-    endChannelSampleReload(0);
-
-    strncpy(previewCache.pathRel, rel, sizeof(previewCache.pathRel) - 1);
-    previewCache.pathRel[sizeof(previewCache.pathRel) - 1] = 0;
-    previewCache.lengthBytes = plen;
-    previewCache.rate = PrevSampleRate;
-    previewCache.valid = true;
-    previewCache.plen = plen;
-  } else {
-    PrevSampleRate = previewCache.rate;  // Keep for compatibility, should be 3 for 44.1kHz
-    // Original calculation: lengthBytes / (PrevSampleRate * 2)
-    GLOB.smplen = previewCache.lengthBytes / (PrevSampleRate * 2);
-  }
-
-  // --- Calculate offsets from seek percentages ---
-  int startOffset = (GLOB.smplen * GLOB.seek) / 100;
-  int endOffset = (GLOB.smplen * GLOB.seekEnd) / 100;
-  endOffset = min(endOffset, GLOB.smplen);
-
-  if (setMaxSampleLength) {
-    endOffset = GLOB.smplen;
-    GLOB.seekEnd = 100;
-    currentMode->pos[2] = GLOB.seekEnd;
-    if (encoderI2cWritesAllowed()) Encoder[1].writeCounter((int32_t)GLOB.seekEnd);
-  }
-
-  // Use original calculation: offset * PrevSampleRate * 2
-  int startOffsetBytes = startOffset * PrevSampleRate * 2;
-  int endOffsetBytes = endOffset * PrevSampleRate * 2;
-
-  // Clamp offsets to buffer size
-  if (startOffsetBytes >= previewCache.lengthBytes) startOffsetBytes = 0;
-  if (endOffsetBytes > previewCache.lengthBytes) endOffsetBytes = previewCache.lengthBytes;
-
-  // Ensure alignment for 16-bit playback
-  startOffsetBytes &= ~1;
-  endOffsetBytes &= ~1;
-
-   // Clamp into the file/buffer
-  startOffsetBytes = constrain(startOffsetBytes, 0, previewCache.lengthBytes);
-  endOffsetBytes   = constrain(endOffsetBytes,   0, previewCache.lengthBytes);
-
-  // If the end lies before (or equal to) the start, nothing to play
-  if (endOffsetBytes <= startOffsetBytes) {
+  toern_sample::Window local;
+  uint8_t progress = 255;
+  if (!preparePreviewWindow(OUTPUTf, rel, local, false, progress)) {
+    peakIndex = 0;
     return;
   }
-
-  // Compute number of payload bytes, force even
-  int byteCount = (endOffsetBytes - startOffsetBytes) & ~1;
-
-  // Convert bytes -> 16-bit frames
-  int16_t* samplePtr   = (int16_t*)&sampled[0][startOffsetBytes];
-  size_t    frameCount = byteCount / 2;
+  PrevSampleRate = previewCache.rate;
+  GLOB.smplen = previewCache.sourceFrames / 3;  // Legacy display units only.
+  int16_t *samplePtr = reinterpret_cast<int16_t *>(sampled[0]) + local.first;
+  const size_t frameCount = local.end - local.first;
+  g_previewUseLivePeaks = false;
+  if (previewCache.peakWidth != maxX || previewCache.peakFirst != local.first ||
+      previewCache.peakEnd != local.end || peakIndex != (int)maxX) {
+    toern_sample::columnPeaks(samplePtr, frameCount, peakValues, maxX);
+    peakIndex = previewCache.peakWidth = maxX;
+    previewCache.peakFirst = local.first;
+    previewCache.peakEnd = local.end;
+  }
+  sampleIsLoaded = true;
+  if (!playAudio) return;
 
   // Finally hand off only valid data to the sampler
   beginChannelSampleReload(0);
@@ -706,11 +647,7 @@ FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {
     rateFactor
   );
   endChannelSampleReload(0);
-  sampleIsLoaded = true;
-
-  if (playAudio) {
-    samplerNoteEvent(0, 12 * PrevSampleRate, defaultVelocity, true, false);
-  }
+  samplerNoteEvent(0, 12 * PrevSampleRate, defaultVelocity, true, false);
 }
 
 FLASHMEM void previewSample(bool setMaxSampleLength) {
@@ -1153,32 +1090,16 @@ FLASHMEM void showWave() {
 
   // ---- Encoder 0/1: Seek start/end (skip while we force 0/100 onto a new wav)
   if (!sampleChanged && !seekHwResetPending) {
-    int newSeek = constrain((int)currentMode->pos[0], 0, (int)GLOB.seekEnd - 1);
-    if (newSeek != (int)currentMode->pos[0]) {
-      currentMode->pos[0] = (unsigned int)newSeek;
-      if (allowEncWrite) Encoder[0].writeCounter((int32_t)newSeek);
-    }
-    if (newSeek != GLOB.seek) {
-      GLOB.seek = newSeek;
-      currentMode->pos[0] = newSeek;
-      if (sampleIsLoaded && previewPlaysOnSelect() && !g_peakScan.active) {
-        yield();
-        previewSample(false, true);
-      }
-    }
-
-    int newSeekEnd = constrain((int)currentMode->pos[2], (int)GLOB.seek + 1, 100);
-    if (newSeekEnd != (int)currentMode->pos[2] && allowEncWrite) {
-      Encoder[1].writeCounter((int32_t)newSeekEnd);
-      currentMode->pos[2] = (unsigned int)newSeekEnd;
-    }
-    if (newSeekEnd != GLOB.seekEnd) {
-      GLOB.seekEnd = newSeekEnd;
-      currentMode->pos[2] = newSeekEnd;
-      if (sampleIsLoaded && previewPlaysOnSelect() && !g_peakScan.active) {
-        yield();
-        previewSample(false, true);
-      }
+    const int start = constrain((int)currentMode->pos[0], 0, (int)GLOB.seekEnd - 1);
+    const int end = constrain((int)currentMode->pos[2], start + 1, 100);
+    if (allowEncWrite && start != (int)currentMode->pos[0]) Encoder[0].writeCounter((int32_t)start);
+    if (allowEncWrite && end != (int)currentMode->pos[2]) Encoder[1].writeCounter((int32_t)end);
+    currentMode->pos[0] = start;
+    currentMode->pos[2] = end;
+    if (start != (int)GLOB.seek || end != (int)GLOB.seekEnd) {
+      GLOB.seek = start;
+      GLOB.seekEnd = end;
+      if (sampleIsLoaded) previewSample(false, previewPlaysOnSelect());
     }
   }
 
@@ -1213,6 +1134,7 @@ FLASHMEM void showWave() {
     nofile = false;
 
     previewCache.valid = false;
+    peakIndex = 0;
     // seek already reset at the top of this frame (before leftover encoder values apply)
 
     if (g_suppressNextWavPreviewAfterFolderNav) {
@@ -1236,10 +1158,11 @@ FLASHMEM void showWave() {
     }
   }
 
-  // After ON preview (or on re-entry): build the matrix from the file if still empty.
+  // Replace live meter estimates with exact file peaks once the SD reader stops.
   int peakScanKey = (ch << 16) | encoderSampleValue;
-  if (selectedIsFile && peakIndex == 0 && !g_peakScan.active && !playSdWav1.isPlaying()
-      && !previewIsPlaying && !g_queuedSdPreview && lastPeakScanKey != peakScanKey) {
+  if (selectedIsFile && (g_previewUseLivePeaks || (peakIndex == 0 && lastPeakScanKey != peakScanKey))
+      && !g_peakScan.active && !playSdWav1.isPlaying() && !previewIsPlaying && !g_queuedSdPreview) {
+    g_previewUseLivePeaks = false;
     lastPeakScanKey = peakScanKey;
     char peakPath[160];
     if (buildCurrentBrowseSamplePath(peakPath, sizeof(peakPath))) {
@@ -1557,32 +1480,17 @@ FLASHMEM void copySampleToSamplepack0(unsigned int channel, bool showLoadProgres
 void reversePreviewSample() {
   extern CachedSample previewCache;
   
-  if (!previewCache.valid || previewCache.lengthBytes == 0) {
-    return;
-  }
-  
-  // Reverse the byte array in sampled[0]
-  uint8_t* buffer = sampled[0];
-  int numSamples = previewCache.lengthBytes / 2;  // Number of 16-bit samples
-  
-  // Reverse as int16_t samples (not individual bytes)
-  int16_t* sampleBuffer = (int16_t*)buffer;
-  for (int i = 0; i < numSamples / 2; i++) {
-    int16_t temp = sampleBuffer[i];
-    sampleBuffer[i] = sampleBuffer[numSamples - 1 - i];
-    sampleBuffer[numSamples - 1 - i] = temp;
-  }
-  
-  // Flip the peak visualization values array
-  extern int peakIndex;
-  extern float peakValues[];
-  
-  for (int i = 0; i < peakIndex / 2; i++) {
-    float temp = peakValues[i];
-    peakValues[i] = peakValues[peakIndex - 1 - i];
-    peakValues[peakIndex - 1 - i] = temp;
-  }
-  
+  if (!previewCache.valid) previewSample(false, false);
+  if (!previewCache.valid) return;
+  beginChannelSampleReload(0);
+  const uint32_t frames = previewCache.lengthBytes / 2;
+  auto *pcm = reinterpret_cast<int16_t *>(sampled[0]);
+  std::reverse(pcm, pcm + frames);
+  previewCache.firstFrame = previewCache.sourceFrames - previewCache.firstFrame - frames;
+  previewCache.reversed = !previewCache.reversed;
+  previewCache.peakWidth = 0;
+  endChannelSampleReload(0);
+
   // Swap seek and seekEnd positions (they're now reversed)
   int tempSeek = GLOB.seek;
   GLOB.seek = 100 - GLOB.seekEnd;
@@ -1619,97 +1527,15 @@ FLASHMEM bool loadPreviewToChannel(unsigned int targetChannel, bool showLoadProg
   // may be empty or still pointing at an older file — bind the current SET_WAV row first.
   commitCurrentBrowsePathToChannel((int)GLOB.currentChannel);
 
-  bool pathMismatch =
-      (SMP.samplePathRel[GLOB.currentChannel][0] == 0) ||
-      (strcasecmp(previewCache.pathRel, SMP.samplePathRel[GLOB.currentChannel]) != 0);
-  bool needToLoadPreview = (!previewCache.valid || previewCache.lengthBytes == 0 || pathMismatch);
+  char path[160] = {};
+  buildSamplePath(0, 0, path, sizeof(path));
+  if (!path[0] && !buildCurrentBrowseSamplePath(path, sizeof(path))) return false;
+  toern_sample::Window local;
+  if (!preparePreviewWindow(path, SMP.samplePathRel[GLOB.currentChannel], local,
+                            showProg, loadProgLast)) return false;
+  const int startSample = local.first;
+  const int trimmedSamples = local.end - local.first;
 
-  // If preview cache is not valid, ensure the sample is loaded first
-  if (needToLoadPreview) {
-    char OUTPUTf[160];
-    OUTPUTf[0] = '\0';
-    buildSamplePath(0, 0, OUTPUTf, sizeof(OUTPUTf));
-    if (!OUTPUTf[0] && !buildCurrentBrowseSamplePath(OUTPUTf, sizeof(OUTPUTf))) {
-      return false;
-    }
-
-    sdIoYield();
-    File previewFile = SD.open(OUTPUTf);
-    if (!previewFile) {
-      return false;
-    }
-    beginChannelSampleReload(0);
-
-    if (showProg) {
-      drawSampleLoadOverlay(4);
-      FastLEDshow();
-    }
-
-    int fileSize = previewFile.size();
-    uint32_t dataStart = 44, dataSize = 0;
-    if (!findWavDataChunk(previewFile, dataStart, dataSize)) {
-      dataStart = 44;
-      dataSize = (uint32_t)max(0, fileSize - 44);
-    }
-
-    // All samples are 44.1kHz Mono - no need to check sample rate
-    // For 44.1kHz, the original code used rate = 3 (byte 0x44 at offset 24)
-    int rate = 3;  // 44.1kHz Mono (original mapping: byte 68 = 0x44)
-
-    // Load data chunk into preview RAM (channel 0) — not a live play voice during SET_WAV load
-    previewFile.seek(dataStart);
-    int plen = 0;
-    const size_t LPREVIEW_CHUNK = sdIoChunkSize();
-    int chunkCount = 0;
-    int maxToRead = (int)min((uint32_t)sizeof(sampled[0]), dataSize);
-    while (plen < maxToRead) {
-      size_t toRead = min(LPREVIEW_CHUNK, (size_t)(maxToRead - plen));
-      size_t bytesRead = previewFile.read(&sampled[0][plen], toRead);
-      if (bytesRead == 0) break;
-      plen += (int)bytesRead;
-      sdIoYield();
-      chunkCount++;
-      if (showProg && maxToRead > 0 && (chunkCount % 2) == 0) {
-        uint8_t pct = (uint8_t)(4u + (uint32_t)plen * 62u / (uint32_t)maxToRead);
-        sampleLoadUiThrottled(pct, true, loadProgLast);
-      }
-    }
-    if (showProg && maxToRead > 0) {
-      sampleLoadUiThrottled(66, true, loadProgLast);
-    }
-    previewFile.close();
-    endChannelSampleReload(0);
-    
-    // Update cache
-    if (SMP.samplePathRel[GLOB.currentChannel][0]) {
-      strncpy(previewCache.pathRel, SMP.samplePathRel[GLOB.currentChannel], sizeof(previewCache.pathRel) - 1);
-      previewCache.pathRel[sizeof(previewCache.pathRel) - 1] = 0;
-    }
-    previewCache.lengthBytes = plen;
-    previewCache.rate = rate;
-    previewCache.valid = true;
-    previewCache.plen = plen;
-    if (plen < 2) {
-      previewCache.valid = false;
-      return false;
-    }
-  } else if (showProg) {
-    drawSampleLoadOverlay(50);
-    FastLEDshow();
-  }
-
-  if (previewCache.lengthBytes < 2) {
-    return false;
-  }
-
-  // Calculate the trimmed portion based on seek/seekEnd
-  int numSamples = previewCache.lengthBytes / 2;  // Total samples in preview
-  const auto window = toern_sample::window(numSamples, GLOB.seek, GLOB.seekEnd);
-  int startSample = (int)window.first;
-  int endSample = (int)window.end;
-  
-  int trimmedSamples = endSample - startSample;
-  
   // Mute target voice before rewriting its live buffer (no full-slot memset).
   beginChannelSampleReload(targetChannel);
 
@@ -1753,7 +1579,8 @@ FLASHMEM bool loadPreviewToChannel(unsigned int targetChannel, bool showLoadProg
 
   SMP.wav[targetChannel].oldID = SMP.wav[GLOB.currentChannel].oldID;
   SMP.wav[targetChannel].fileID = SMP.wav[GLOB.currentChannel].fileID;
-  strncpy(SMP.samplePathRel[targetChannel], SMP.samplePathRel[GLOB.currentChannel], 127);
+  if (targetChannel != GLOB.currentChannel)
+    strncpy(SMP.samplePathRel[targetChannel], SMP.samplePathRel[GLOB.currentChannel], 127);
   SMP.samplePathRel[targetChannel][127] = 0;
   setVoiceLoadedPathRel((int)targetChannel, SMP.samplePathRel[targetChannel]);
   return true;

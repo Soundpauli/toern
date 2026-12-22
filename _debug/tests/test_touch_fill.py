@@ -23,7 +23,7 @@ namespace toern_audio {struct StateGuard {};}
 struct Mode {} draw,singleMode,menu,recordMode,touchyMode;
 bool plainFnTap=false;bool appPerformanceActive(){return false;}void appTogglePerformanceView(){}
 Mode *currentMode=&draw;
-struct {int currentChannel=1;} GLOB;
+struct {int currentChannel=1; unsigned x=33,y=2;bool singleMode=false;} GLOB;
 bool isNowPlaying=false,isRecording=false,fastRecordActive=false,touchFillChordConsumed=false;
 bool sensCountActive=false,touch3PressProcessed=false;
 int sensCountSec=0,touch3PressStartTime=0,blockedChannel=-1;
@@ -88,6 +88,20 @@ bool appPanelTouchHeld(int){return false;}
  'static void advanceTouchFills() {',
  'void playFillNote() {',
 ])+'\n'+function('static void updateFnState() {',(root/'toern_fn.ino').read_text())+'\n'+function('bool fillRequestOverlayVisible() {',(root/'toern_ui.ino').read_text())+r'''
+bool imageMode=false,lastTouchState[4]={},touchState[4]={};
+int simpleNotesView=1,paints=0,erases=0,auditions=0,liveNotes=0;
+bool subpatternPreviewVisible(){return false;}
+bool appViewingPerformance(){return false;}
+bool canPaintOverShadowed(unsigned,unsigned,unsigned){return false;}
+unsigned cursorNoteStep(){return GLOB.x;}
+void paintCursor(bool sound){assert(!sound);++paints;note[GLOB.x][GLOB.y].channel=GLOB.currentChannel;}
+void unpaint(){++erases;note[GLOB.x][GLOB.y].channel=0;}
+void triggerCurrentVoiceAudition(int){++auditions;}
+void placeLiveGridNote(int,int,int,int,bool,bool){++liveNotes;}
+'''+function('static inline bool isPaintableDrawRow(')+r'''
+void touch4(bool touch4Pressed, bool fillChord=false){
+'''+source[source.index('  // touch4: audition current voice'):source.index('  // Tap tempo for BPM menu using touch3')]+r'''
+}
 void release(){handleTouchFillChord(false,false);}
 void step(){
  for(int i=0;i<4;i++)playFillNote();
@@ -95,6 +109,15 @@ void step(){
 }
 void resetFill(){fillRunning=fillHasTriggered=false;fillTriggerStep=fillTriggerRow=0;resetTouchFills();fillSubTick=100;hits.clear();hitChannels.clear();hitVelocities.clear();hitPitches.clear();hitSteps.clear();sequencerStep=0;}
 int main(){
+ touch4(true);touch4(true);touch4(false);
+ assert(paints==1&&!erases&&auditions==1&&note[33][2].channel==1);
+ touch4(true);touch4(false);assert(erases==1&&auditions==2&&!note[33][2].channel);
+ for(unsigned row:{1u,10u,11u,13u,16u}){GLOB.y=row;touch4(true);touch4(false);}
+ GLOB.y=2;isNowPlaying=true;touch4(true);touch4(false);
+ const auto count=auditions;touch4(true,true);touch4(false);assert(auditions==count);
+ currentMode=&singleMode;touch4(true);touch4(false);isNowPlaying=false;touch4(true);touch4(false);
+ assert(paints==1&&erases==1&&liveNotes==1);
+ currentMode=&draw;
  static_assert(sizeof(TouchFillState)==12);
  for(unsigned width:{16u,32u}){
   maxX=width;isNowPlaying=true;resetFill();

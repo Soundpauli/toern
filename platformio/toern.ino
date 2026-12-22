@@ -515,6 +515,10 @@ struct PendingNoteEvent {
 std::vector<PendingNoteEvent> pendingSampleNotes;
 
 struct CachedSample {
+  uint32_t sourceFrames, firstFrame;  // Frame 0 of RAM within the whole WAV
+  bool reversed;
+  uint32_t peakFirst, peakEnd;
+  unsigned peakWidth;
   char pathRel[128];
   uint32_t lengthBytes;
   uint8_t rate;
@@ -678,7 +682,7 @@ unsigned long playStartTime = 0;  // To track when play(true) was last called
 bool previewIsPlaying = false;
 extern bool g_previewUseLivePeaks;
 
-const int maxPeaks = 512;  // Adjust based on your needs
+const int maxPeaks = 32;  // One peak per matrix column
 DMAMEM float peakValues[maxPeaks];
 int peakIndex = 0;
 
@@ -6355,6 +6359,7 @@ static void applyPendingTouch1ModeToggle(unsigned long now);
 static void scheduleTouch1ModeToggle(bool toSingle, unsigned long now);
 void enterSingleModeDirect();
 void exitDrawFromSingleDirect();
+static void paintCursor(bool audition);
 static void triggerCurrentVoiceAudition(int pitchRow, int auditionVelocity = -1);
 static void triggerVoiceAudition(int ch, int pitchRow, int auditionVelocity);
 
@@ -6428,8 +6433,8 @@ FLASHMEM void checkTouchInputs() {
     return;
   }
 
-  // touch4: audition current voice (FX path). No grid write except SINGLE+playing
-  // (base-pitch note on current beat). SINGLE while stopped uses cursor Y pitch.
+  // touch4: audition current voice (FX path). Stopped DRAW toggles the cursor.
+  // SINGLE writes a base-pitch hit while playing and auditions cursor Y when stopped.
   // Skip in recordMode where touch4 arms/unarms the recording threshold.
   {
     if (currentMode != &recordMode && !fillChord && touch4Pressed && !lastTouchState[3]) {
@@ -6437,6 +6442,21 @@ FLASHMEM void checkTouchInputs() {
       int auditionRow = basePitchRowForChannel(ch);
       if (currentMode == &singleMode && !isNowPlaying && GLOB.y >= 1 && GLOB.y <= 15) {
         auditionRow = (int)GLOB.y;  // pitched to cursor, no note written
+      }
+      if (currentMode == &draw && !isNowPlaying && !GLOB.singleMode && !fnHeld
+          && !appViewingPerformance() && !subpatternPreviewVisible()
+          && isPaintableDrawRow(GLOB.y) && !isChildVoiceDisabled(ch)) {
+        const unsigned step = cursorNoteStep();
+        if (step >= 1 && step < maxlen) {
+          bool occupied = note[step][GLOB.y].channel != 0;
+          if (simpleNotesView == 1 && !imageMode) {
+            occupied = false;
+            for (unsigned y = 1; y <= maxY; ++y)
+              if (note[step][y].channel == ch) { occupied = true; break; }
+          }
+          if (occupied && !canPaintOverShadowed(step, GLOB.y, ch)) unpaint();
+          else paintCursor(false); // The shared audition below sounds exactly once.
+        }
       }
       triggerCurrentVoiceAudition(auditionRow);
       if (currentMode == &singleMode && isNowPlaying) {
@@ -7962,11 +7982,17 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     if (peakCaptureTimer > 15) {  // capture peaks at ~66 fps max
       peakCaptureTimer = 0;
       // Capture peaks from the audible preview for both ON and PRESS modes while playing
-      if (playSdWav1.isPlaying() && g_previewUseLivePeaks && peakIndex < maxPeaks) {
+      if (playSdWav1.isPlaying() && g_previewUseLivePeaks && currentMode == &set_Wav) {
         extern AudioAnalyzePeak peak1;
         if (peak1.available()) {
-          peakValues[peakIndex] = peak1.read();
-          peakIndex++;
+          const uint32_t duration = playSdWav1.lengthMillis();
+          const uint32_t pos = playSdWav1.positionMillis();
+          const float peak = peak1.read();
+          if (duration && pos <= duration) {
+            const unsigned x = min(maxX - 1, (unsigned)(uint64_t(pos) * maxX / duration));
+            peakValues[x] = max(peakValues[x], peak);
+            peakIndex = x + 1;
+          }
         }
       }
     }
@@ -10518,6 +10544,10 @@ void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
 }
 
 void paint() {
+  paintCursor(true);
+}
+
+static void paintCursor(bool audition) {
   if(appViewingPerformance())return;
   preventPaintUnpaint = false;  // Reset flag when paint function is called
 
@@ -10589,8 +10619,8 @@ void paint() {
     FastLEDshow();
   }
 
-  // Play sound on paint if not currently playing sequence and not prevented
-  if (!isNowPlaying && !preventPaintUnpaint) {
+  // Touch 4 already auditions the current voice.
+  if (audition && !isNowPlaying && !preventPaintUnpaint) {
     int painted_channel = note[current_x][current_y].channel;
     int painted_velocity = note[current_x][current_y].velocity;
     int pitch_from_row = current_y;  // 1-16
