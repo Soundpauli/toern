@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.11",
-      "commit": "c72808af13b54e8bd1fc735fc5da4dfbe0e8960c",
-      "source": "ca6106d15d3be3c6db2664d20c620c04e6b0aab828bfc623e44fbbaaddb76210",
+      "commit": "b29f82389e70e4b3861ea96212b590c21d5e247c",
+      "source": "2ee938394fab4b38a24fc779a670b5138fe5925465dd400202fc5d13c70610a0",
       "label": "Beta",
       "branch": "codex/framework-standalone-apps (current snapshot)"
     }
@@ -71,6 +71,18 @@
       "flag": "TOERN_APP_LOOPER"
     },
     {
+      "id": "TUNE",
+      "name": "TUNE",
+      "description": "Live mic pitch shifting to the notes of a grid voice",
+      "flag": "TOERN_APP_TUNE"
+    },
+    {
+      "id": "SCRIBE",
+      "name": "SCRIBE",
+      "description": "Transcribe live mic or line notes onto the grid",
+      "flag": "TOERN_APP_SCRIBE"
+    },
+    {
       "id": "SONG",
       "name": "SONG",
       "description": "Song arranger",
@@ -88,6 +100,7 @@
     "TCHY",
     "LAUNCHPAD",
     "REMOTE",
-    "LOOPER"
+    "LOOPER",
+    "SCRIBE"
   ]
 }
