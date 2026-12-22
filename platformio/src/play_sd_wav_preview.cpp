@@ -25,8 +25,19 @@
  */
 
 #include <Arduino.h>
+#include <string.h>
 #include "play_sd_wav_preview.h"
 #include "spi_interrupt.h"
+
+// SET_WAV whole-file audition fills the matrix from the samples already read
+// for playback, so browsing does not wait on a second SD pass. Other players
+// leave these weak defaults in place.
+extern "C" bool toernPreviewPeaksWanted() __attribute__((weak));
+extern "C" void toernPreviewPeaksBegin(uint32_t frames) __attribute__((weak));
+extern "C" void toernPreviewPeakSample(int16_t sample) __attribute__((weak));
+extern "C" bool toernPreviewPeaksWanted() { return false; }
+extern "C" void toernPreviewPeaksBegin(uint32_t) {}
+extern "C" void toernPreviewPeakSample(int16_t) {}
 
 
 #define STATE_DIRECT_8BIT_MONO		0  // playing mono at native sample rate
@@ -84,6 +95,7 @@ bool AudioPlaySdWavPreview::play(const char *filename, bool native16Only)
 	AudioStartUsingSPI();
 #endif
 	wavfile = static_cast<File&&>(opened);
+	pcmRing = nullptr;
 	buffer_length = 0;
 	buffer_offset = 0;
 	state_play = STATE_STOP;
@@ -94,6 +106,44 @@ bool AudioPlaySdWavPreview::play(const char *filename, bool native16Only)
 	return true;
 }
 
+// RAM cuts and complete files share the same outputs, preview fader and fade.
+// The caller owns the sample memory until stop() or natural completion.
+void AudioPlaySdWavPreview::playPcm(const int16_t *samples, uint32_t frames)
+{
+	stop();
+	if (!samples || !frames) return;
+	const bool irq = NVIC_IS_ENABLED(IRQ_SOFTWARE);
+	if (irq) NVIC_DISABLE_IRQ(IRQ_SOFTWARE);
+	pcm = samples;
+	pcmRing = nullptr;
+	total_length = data_length = frames * 2;
+	bytes2millis = uint32_t(4294967296000.0 / AUDIO_SAMPLE_RATE_EXACT) >> 1;
+	state_play = state = STATE_DIRECT_16BIT_MONO;
+	if (irq) NVIC_ENABLE_IRQ(IRQ_SOFTWARE);
+}
+
+void AudioPlaySdWavPreview::playPcmLive(const int16_t *ring, uint32_t capacityFrames,
+                                        volatile uint32_t *writtenFrames, volatile uint32_t *playedFrames,
+                                        volatile bool *eof)
+{
+	stop();
+	if (!ring || !capacityFrames || !writtenFrames || !playedFrames || !eof) return;
+	const bool irq = NVIC_IS_ENABLED(IRQ_SOFTWARE);
+	if (irq) NVIC_DISABLE_IRQ(IRQ_SOFTWARE);
+	pcm = nullptr;
+	pcmRing = ring;
+	pcmRingCapacity = capacityFrames;
+	pcmWritten = writtenFrames;
+	pcmPlayedOut = playedFrames;
+	pcmEof = eof;
+	pcmPlayedFrames = 0;
+	*playedFrames = 0;
+	total_length = data_length = 0;
+	bytes2millis = uint32_t(4294967296000.0 / AUDIO_SAMPLE_RATE_EXACT) >> 1;
+	state_play = state = STATE_DIRECT_16BIT_MONO;
+	if (irq) NVIC_ENABLE_IRQ(IRQ_SOFTWARE);
+}
+
 void AudioPlaySdWavPreview::stop(void)
 {
 	bool irq = false;
@@ -102,6 +152,12 @@ void AudioPlaySdWavPreview::stop(void)
 		irq = true;
 	}
 	const bool active = state != STATE_STOP;
+	const bool fromRam = pcm != nullptr || pcmRing != nullptr;
+	pcm = nullptr;
+	pcmRing = nullptr;
+	pcmWritten = nullptr;
+	pcmPlayedOut = nullptr;
+	pcmEof = nullptr;
 	if (active) {
 		audio_block_t *b1 = block_left;
 		block_left = NULL;
@@ -112,7 +168,7 @@ void AudioPlaySdWavPreview::stop(void)
 		if (b2) release(b2);
 	}
 	if (irq) NVIC_ENABLE_IRQ(IRQ_SOFTWARE);
-	if (!active) return;
+	if (!active || fromRam) return;
 	wavfile.close();
 #if defined(HAS_KINETIS_SDHC)
 	if (!(SIM_SCGC3 & SIM_SCGC3_SDHC)) AudioStopUsingSPI();
@@ -146,6 +202,44 @@ void AudioPlaySdWavPreview::update(void)
 	// allocate the audio blocks to transmit
 	block_left = allocate();
 	if (block_left == NULL) return;
+	if (pcmRing) {
+		const uint32_t written = pcmWritten ? *pcmWritten : 0;
+		const bool eof = pcmEof && *pcmEof;
+		for (uint32_t i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
+			int16_t sample = 0;
+			if (pcmPlayedFrames < written) {
+				sample = pcmRing[pcmPlayedFrames % pcmRingCapacity];
+				++pcmPlayedFrames;
+			}
+			block_left->data[i] = sample;
+		}
+		if (pcmPlayedOut) *pcmPlayedOut = pcmPlayedFrames;
+		transmit(block_left, 0);
+		transmit(block_left, 1);
+		release(block_left);
+		block_left = NULL;
+		if (eof && pcmPlayedFrames >= written) {
+			pcmRing = nullptr;
+			state_play = state = STATE_STOP;
+		}
+		return;
+	}
+	if (pcm) {
+		const uint32_t bytes = data_length < sizeof(block_left->data) ? data_length : sizeof(block_left->data);
+		memcpy(block_left->data, pcm, bytes);
+		memset(block_left->data + bytes / 2, 0, sizeof(block_left->data) - bytes);
+		data_length -= bytes;
+		pcm += bytes / 2;
+		transmit(block_left, 0);
+		transmit(block_left, 1);
+		release(block_left);
+		block_left = NULL;
+		if (!data_length) {
+			pcm = nullptr;
+			state_play = state = STATE_STOP;
+		}
+		return;
+	}
 	if (state < 8 && (state & 1) == 1) {
 		// if we're playing stereo, allocate another
 		// block for the right channel output
@@ -352,6 +446,7 @@ start:
 				const uint32_t frameBytes = (state_play & 1) ? 4 : 2;
 				if (!data_length || data_length % frameBytes || data_start > wavfile.size() ||
 				    data_length > wavfile.size() - data_start) break;
+				if (toernPreviewPeaksWanted()) toernPreviewPeaksBegin(total_length / frameBytes);
 			}
 		} else {
 			state = STATE_PARSE4;
@@ -404,6 +499,7 @@ start:
 			msb = *p++;
 			size -= 2;
 			block_left->data[block_offset++] = (msb << 8) | lsb;
+			if (toernPreviewPeaksWanted()) toernPreviewPeakSample(block_left->data[block_offset - 1]);
 			if (block_offset >= AUDIO_BLOCK_SAMPLES) {
 				transmit(block_left, 0);
 				transmit(block_left, 1);
@@ -454,6 +550,13 @@ start:
 			msb = *p++;
 			size -= 2;
 			block_right->data[block_offset++] = (msb << 8) | lsb;
+			if (toernPreviewPeaksWanted()) {
+				const int left = block_left->data[block_offset - 1];
+				const int right = block_right->data[block_offset - 1];
+				const int leftMag = left < 0 ? -left : left;
+				const int rightMag = right < 0 ? -right : right;
+				toernPreviewPeakSample(leftMag >= rightMag ? (int16_t)left : (int16_t)right);
+			}
 			if (block_offset >= AUDIO_BLOCK_SAMPLES) {
 				transmit(block_left, 0);
 				release(block_left);

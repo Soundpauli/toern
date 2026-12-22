@@ -205,32 +205,22 @@ void startFastRecord() {
   if (toern_tune::monitorEnabled()) toern_tune::stopSession();
 #endif
 
-  // Handle different recording modes based on recChannelClear
-  if (!toernAppPausesSequencer() && (recChannelClear == 1 || recChannelClear == 3)) {
-    // ON / ON1: Clear all existing notes of channel, then add triggers/notes
-    clearAllNotesOfChannel();
-  }
-  // OFF mode (recChannelClear == 0): Add triggers/notes as soon as recording starts
-  // FIX mode (recChannelClear == 2): Don't manipulate any notes - just record
+  paintMode = false;
+  freshPaint = true;
+  unpaintMode = false;
+  pressed[3] = false;
+  extern bool preventPaintUnpaint;
+  preventPaintUnpaint = false;
 
-   paintMode = false;
-            freshPaint = true;
-            unpaintMode = false;
-            pressed[3] = false;
-            
-            // Reset paint/unpaint prevention flag when starting fast record
-            extern bool preventPaintUnpaint;
-            preventPaintUnpaint = false;
-            
-  // Only add triggers/notes if not in FIX mode
-  if (!toernAppPausesSequencer() && recChannelClear != 2) {
-    note[beat][GLOB.currentChannel+1].channel = GLOB.currentChannel;
-    note[beat][GLOB.currentChannel+1].velocity = defaultVelocity;
-    note[beat][GLOB.currentChannel+1].probability = 100;
-    note[beat][GLOB.currentChannel+1].condition = 1;
-    note[beat][GLOB.currentChannel+1].midiPitch = NOTE_MIDI_PITCH_NONE;
+  if (!toernAppPausesSequencer()) {
+    const unsigned step = isNowPlaying ? appRecordStep(beatForUI) : GLOB.x;
+    if (toern_rec::placeTrigger(note, recChannelClear, GLOB.currentChannel,
+                                step, maxX, maxlen - 1, maxY, defaultVelocity, NOTE_MIDI_PITCH_NONE))
+      updateLastPage();
   }
-            
+  presentRecordingBorder();
+  pendingStartFastRecord = false;
+
   // 1) Stop & clear any queued audio so old data never sneaks in
   queue1.end();
   while (queue1.available()) {
@@ -251,7 +241,7 @@ void startFastRecord() {
   fastRecWriteIndex[ch] = 0;
   // For ON1 mode, don't drop initial audio - we want a perfect loop from beat 1
   // For other modes, drop first ~25ms to avoid noise/click at start (reduced from 200ms)
-  if (recChannelClear == 3) {
+  if (SMP_FAST_REC == toern_rec::On1) {
     fastDropRemaining = 0;  // ON1 mode: no drop, capture from beat 1
   } else {
     fastDropRemaining = FAST_DROP_BLOCKS;  // Other modes: drop first ~25ms
@@ -262,9 +252,6 @@ void startFastRecord() {
   fastRecordActive = true;
   applySpkrHardware();
 
-  // Red border is armed + shown from main loop before this runs.
-  // Do not FastLED.show() here — ON1 starts from the playNote ISR.
-  
   setInputMonitorGain(recInputMonitorGain());
 
   //Serial.printf("FAST RECORD ▶ ch%u (dropping %d blocks)\n", ch, FAST_DROP_BLOCKS);
@@ -393,9 +380,6 @@ FLASHMEM void stopFastRecord() {
   extern void presentRecordingStopped();
   presentRecordingStopped();
   
-  // Save recording start beat before resetting (needed for ON1 mode note placement)
-  unsigned int savedStartBeat = recordingStartBeat;
-  
   // Reset recording start beat tracking
   recordingStartBeat = 0;
   
@@ -464,19 +448,6 @@ FLASHMEM void stopFastRecord() {
     rateFactor
   );
   channelDirection[ch] = 1;
-  
-  // For ON1 mode: Set note at x=1 after recording and copy are complete
-  if (!toernAppPausesSequencer() && recChannelClear == 3 && savedStartBeat > 0) {
-    // Find the next x=1 position (beat 1 in the next bar)
-    // Since recording stopped at maxX, the next x=1 is at the start of the next bar
-    unsigned int nextBeat1 = ((savedStartBeat - 1) / maxX + 1) * maxX + 1;
-    // Set note at x=1
-    note[nextBeat1][ch+1].channel = ch;
-    note[nextBeat1][ch+1].velocity = defaultVelocity;
-    note[nextBeat1][ch+1].probability = 100;
-    note[nextBeat1][ch+1].condition = 1;
-    note[nextBeat1][ch+1].midiPitch = NOTE_MIDI_PITCH_NONE;
-  }
   
   // give back your knob color + preview
  // Encoder[0].writeRGBCode(CRGBToUint32(col[ch]));

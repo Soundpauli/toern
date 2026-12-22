@@ -18,29 +18,6 @@ extern int8_t channelDirection[maxFiles];
 extern unsigned int recordingStartBeat;  // Beat where recording started
 extern unsigned int RefreshTime;  // Display refresh timing (30 FPS = 33ms per frame)
 
-FLASHMEM void clearAllNotesOfChannel() {
-  uint8_t channel = GLOB.currentChannel;
-
-  for (uint16_t step = 0; step < maxlen; step++) {
-    for (uint8_t pitch = 1; pitch <= 16; pitch++) {
-      if (note[step][pitch].channel == channel) {
-        note[step][pitch].channel = 0;
-        note[step][pitch].velocity = defaultVelocity;
-        note[step][pitch].probability = 100;
-        note[step][pitch].condition = 1;
-        note[step][pitch].midiPitch = NOTE_MIDI_PITCH_NONE;
-      }
-    }
-  }
-
-  updateLastPage();  // Optional: If your UI tracks last updated page
-  // Don't FastLED.show() here — startFastRecord can run while the border is
-  // already in the framebuffer, and a throttled show would wipe/skip it.
-  if (!recordingBorderArmed && !fastRecordActive && !pendingStartFastRecord) {
-    FastLEDshow();
-  }
-}
-
 FLASHMEM void FastLEDclear() {
   // Clear ALL LEDs in the buffer to prevent flickering from uninitialized LEDs
   // Even if only 1 module is active, we must clear the entire buffer
@@ -307,10 +284,9 @@ static void presentGridThenRecordingOverlay(bool dotted) {
   if (currentMode == &draw || currentMode == &singleMode) {
     extern void drawBase();
     extern void drawTriggers();
-    extern void drawTimer();
     drawBase();
     drawTriggers();
-    if (isNowPlaying) drawTimer();
+    if (isNowPlaying && (dotted || !pendingStartFastRecord)) drawTimer();
   }
   if (dotted) {
     extern void drawRecordingBorderDotted();
@@ -318,6 +294,11 @@ static void presentGridThenRecordingOverlay(bool dotted) {
   } else {
     extern void drawRecordingBorder();
     drawRecordingBorder();
+    if (pendingStartFastRecord) {
+      memcpy(recordingGrid, leds, sizeof(leds));
+      recordingCursor = maxX + 1;
+      recordingFill = 0;
+    }
   }
   lastUpdate = 0;
   FastLEDshow();

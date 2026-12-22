@@ -126,12 +126,18 @@ int main(){
 preview=function(sample,'FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {')
 load=function(sample,'bool loadPreviewToChannel(')
 reader=function(sample,'FLASHMEM static bool preparePreviewWindow(')
-for body in (preview,load):
-    assert 'preparePreviewWindow(' in body
+assert 'preparePreviewWindow(' in preview and 'preparePreviewWindow(' in load
+assert 'startWholeFilePreview(' in preview and 'playSdWav1.playPcm(' in preview
+assert 'samplerAddSample(' not in preview
 assert reader.index('beginChannelSampleReload(0)') < reader.index('previewFile.read(&sampled[0]') < reader.index('endChannelSampleReload(0)')
 assert 'min(chunk, bytes - plen)' in reader
-assert preview.index('beginChannelSampleReload(0)') < preview.index('samplerAddSample(0,') < preview.index('endChannelSampleReload(0)')
 assert 'sdPreviewFade.fadeIn(2);' in function(sample,'static void startSdPreviewNow(')
+assert 'g_previewPeakCapture = g_previewPeakCaptureArm;' in function(sample,'static void startSdPreviewNow(')
+assert 'playPcmLive(' in function(sample,'static void startWholeFilePreview(')
+assert 'kWholePreviewPrimeBytes' in function(sample,'static void startWholeFilePreview(')
+assert 'publishWholePreviewCache(' in function(sample,'static void serviceWholeFilePreview(')
+assert 'restoreWholePeaks(' in preview
+assert 'rememberWholePeaks(' in function(sample,'static void serviceWholeFilePreview(')
 assert 'stopSdPreviewForSdAccess();' in function((root/'toern_browser.ino').read_text(),'FLASHMEM void sampleBrowserRefreshList(')
 player=(root/'src'/'play_sd_wav_preview.cpp').read_text()
 open_body=player[player.index('bool AudioPlaySdWavPreview::play(const char *filename, bool native16Only)'):player.index('void AudioPlaySdWavPreview::stop(void)')]

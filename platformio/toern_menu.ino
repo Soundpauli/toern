@@ -1139,18 +1139,24 @@ FLASHMEM void loadMenuFromEEPROM() {
       }
       EEPROM.write(EEPROM_DATA_START + 58, FASTREC_SENS_DEFAULT_MIGRATE);
     }
-    if (fastRecMode > 4) {
+    if (fastRecMode > 5) {
       fastRecMode = 2;  // Default SENS
       saveSingleModeToEEPROM(5, fastRecMode);
     }
   }
   
   recChannelClear   = (int8_t) EEPROM.read(EEPROM_DATA_START + 6);
-  if (recChannelClear < 0 || recChannelClear > 4) {
-    recChannelClear = 0;  // Default to OFF
+  // Migrate FIX to OFF and move ON1 timing to TRIGGER.
+  if (recChannelClear == 3) {
+    fastRecMode = toern_rec::On1;
+    saveSingleModeToEEPROM(5, fastRecMode);
+    recChannelClear = 1;
+    saveSingleModeToEEPROM(6, recChannelClear);
+  } else if (recChannelClear != toern_rec::clearOptions[toern_rec::clearIndex(recChannelClear)]) {
+    recChannelClear = 0;
     saveSingleModeToEEPROM(6, recChannelClear);
   }
-  
+
   previewVol   = (uint8_t) EEPROM.read(EEPROM_DATA_START + 7);
   if (previewVol > PREVIEW_VOL_MAX) {  // 0 is a valid silent preview volume.
     previewVol = 70;
@@ -1521,11 +1527,6 @@ FLASHMEM void loadMenuFromEEPROM() {
   extern unsigned int maxX;
   maxX = MATRIX_WIDTH * ledModules;
   
-  if (recChannelClear < 0 || recChannelClear > 4) {
-    recChannelClear = 0;  // Default to OFF if invalid
-    saveSingleModeToEEPROM(6, recChannelClear);
-  }
-  
   // Ensure flowMode is valid (-1 or 1)
   if (flowMode != -1 && flowMode != 1) {
     flowMode = 1;  // Default to ON if invalid value
@@ -1581,7 +1582,7 @@ FLASHMEM void loadMenuFromEEPROM() {
   MIDI_TRANSPORT_RECEIVE = (transportMode == 1);
   MIDI_TRANSPORT_SEND = (transportMode == 2);
   SMP_FAST_REC           = fastRecMode;
-  SMP_REC_CHANNEL_CLEAR  = (recChannelClear == 1);  // Only true for ON mode
+  SMP_REC_CHANNEL_CLEAR  = (recChannelClear == 1 || recChannelClear == toern_rec::Sync);
   
   // Set song mode active flag
   extern bool songModeActive;
@@ -2392,7 +2393,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 12: // CLR - Rec Channel Clear - encoder 3
       drawMenuText("CLEAR", 2, 10, currentMenuParentTextColor());
       drawRecChannelClear();
-      drawMenuIndicator('L', imageMode ? 'Y' : (recChannelClear == 0 ? 'R' : (recChannelClear == 1 ? 'G' : (recChannelClear == 2 ? 'Y' : (recChannelClear == 3 ? 'N' : 'M')))), 3);
+      drawMenuIndicator('L', imageMode || !recChannelClear ? 'R' : recChannelClear == 1 ? 'G' : recChannelClear == toern_rec::Sync ? 'N' : 'M', 3);
       break;
       
 
@@ -3112,39 +3113,20 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 12: { // CLR - Rec Channel Clear (OFF/ON/FIX/ON1/CLIC) via encoder 2 rotation
-      extern bool imageMode;
+    case 12: { // CLEAR - OFF/ON/SYNC/CLIC
       static int lastRecChannelClear = -1;
-      // IMG forces FIX (2); lock the control while IMG is on.
-      if (imageMode && recChannelClear != 2) {
-        recChannelClear = 2;
-        saveSingleModeToEEPROM(6, 2);
-        SMP_REC_CHANNEL_CLEAR = false;
-      }
-      int shown = imageMode ? 2 : recChannelClear;
       if (menuFirstEnter) {
-        Encoder[2].writeCounter((int32_t)shown);
-        Encoder[2].writeMax((int32_t)4);
+        const int shown = imageMode ? 0 : toern_rec::clearIndex(recChannelClear);
+        Encoder[2].writeMax((int32_t)(imageMode ? 0 : 3));
         Encoder[2].writeMin((int32_t)0);
-        currentMode->pos[2] = shown;
-        lastRecChannelClear = shown;
+        Encoder[2].writeCounter((int32_t)shown);
+        currentMode->pos[2] = lastRecChannelClear = shown;
         menuFirstEnter = false;
       }
       if (currentMode->pos[2] != lastRecChannelClear) {
-        if (imageMode) {
-          recChannelClear = 2;
-          Encoder[2].writeCounter((int32_t)2);
-          currentMode->pos[2] = 2;
-          lastRecChannelClear = 2;
-          saveSingleModeToEEPROM(6, 2);
-          SMP_REC_CHANNEL_CLEAR = false;
-        } else {
-          recChannelClear = constrain((int)currentMode->pos[2], 0, 4);
-          Encoder[2].writeCounter((int32_t)recChannelClear);
-          currentMode->pos[2] = recChannelClear;
-          lastRecChannelClear = recChannelClear;
-          saveSingleModeToEEPROM(6, recChannelClear);
-        }
+        lastRecChannelClear = imageMode ? 0 : constrain((int)currentMode->pos[2], 0, 3);
+        recChannelClear = toern_rec::clearOptions[lastRecChannelClear];
+        saveSingleModeToEEPROM(6, recChannelClear);
         redrawMain(setting);
       }
       break;
@@ -4128,18 +4110,18 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 11: { // TRIG - Fast Rec Mode (OFF/INST/SENS/-CON/+CON) via encoder 2 rotation
+    case 11: { // TRIG - Fast Rec Mode (OFF/INST/SENS/-CON/+CON/ON1) via encoder 2 rotation
       static int lastFastRecMode = -1;
       if (menuFirstEnter) {
         Encoder[2].writeCounter((int32_t)fastRecMode);
-        Encoder[2].writeMax((int32_t)4);
+        Encoder[2].writeMax((int32_t)5);
         Encoder[2].writeMin((int32_t)0);
         currentMode->pos[2] = fastRecMode;
         lastFastRecMode = fastRecMode;
         menuFirstEnter = false;
       }
       if (currentMode->pos[2] != lastFastRecMode) {
-        fastRecMode = constrain((int)currentMode->pos[2], 0, 4);
+        fastRecMode = constrain((int)currentMode->pos[2], 0, 5);
         Encoder[2].writeCounter((int32_t)fastRecMode);
         currentMode->pos[2] = fastRecMode;
         lastFastRecMode = fastRecMode;
@@ -4690,19 +4672,15 @@ FLASHMEM void switchMenu(int menuPosition){
       case 11:
         fastRecMode = fastRecMode + 1;
                             
-        if (fastRecMode>4) fastRecMode=0;
+        if (fastRecMode>5) fastRecMode=0;
         saveSingleModeToEEPROM(5, fastRecMode);
         drawMainSettingStatus(menuPosition);
         break;
 
          case 12: {
         extern bool imageMode;
-        if (imageMode) {
-          recChannelClear = 2;  // FIX locked while IMG on
-        } else {
-          recChannelClear = recChannelClear + 1;
-          if (recChannelClear > 4) recChannelClear = 0;  // Cycle: 0->1->2->3->4->0 (OFF->ON->FIX->ON1->CLIC->OFF)
-        }
+        recChannelClear = imageMode ? 0 :
+            toern_rec::clearOptions[(toern_rec::clearIndex(recChannelClear) + 1) % 4];
         saveSingleModeToEEPROM(6, recChannelClear);
         drawMainSettingStatus(menuPosition);
         break;
@@ -5427,13 +5405,12 @@ FLASHMEM void toern_scribe::drawOption(const char *label, const char *value, int
 
 FLASHMEM void drawRecChannelClear(){
   extern bool imageMode;
-  int mode = imageMode ? 2 : recChannelClear;  // IMG locks CLR to FIX
+  int mode = imageMode ? 0 : recChannelClear;
   const char* lbl; CRGB col;
   switch (mode) {
     case 1: lbl = "ON";   col = UI_GREEN;  SMP_REC_CHANNEL_CLEAR = true;  break;
     case 0: lbl = "OFF"; col = UI_RED;    SMP_REC_CHANNEL_CLEAR = false; break;
-    case 2: lbl = "FIX"; col = UI_YELLOW; SMP_REC_CHANNEL_CLEAR = false; break;
-    case 3: lbl = "ON1"; col = UI_CYAN;   SMP_REC_CHANNEL_CLEAR = true;  break;
+    case toern_rec::Sync: lbl = "SYNC"; col = UI_CYAN; SMP_REC_CHANNEL_CLEAR = true; break;
     case 4: lbl = "CLIC";col = UI_MAGENTA;SMP_REC_CHANNEL_CLEAR = false; break;
     default: lbl = "OFF"; col = UI_RED; SMP_REC_CHANNEL_CLEAR = false; break;
   }
@@ -5463,6 +5440,7 @@ FLASHMEM void drawMidiVoiceSelect() {
 
 FLASHMEM void drawFastRecMode() {
   switch (fastRecMode) {
+    case toern_rec::On1: drawMenuValue("ON1", 2, 3, UI_WHITE); break;
     case 4: drawMenuValue("+CON", 2, 3, UI_BLUE); break;
     case 3: drawMenuValue("-CON", 2, 3, UI_YELLOW); break;
     case 2: drawMenuValue("SENS", 2, 3, UI_CYAN); break;

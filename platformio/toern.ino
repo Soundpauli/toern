@@ -4,6 +4,7 @@
 #include "toern_hardware.h"
 #include "src/toern_demo.h"
 #include "src/toern_grid_paint.h"
+#include "src/toern_fast_record.h"
 #include "src/toern_remote_input.h"
 #include "src/toern_delay_division.h"
 #include "toern_control_input.h"
@@ -680,7 +681,7 @@ uint8_t oldButtons[NUM_ENCODERS] = { 0, 0, 0, 0 };  // Changed from int to uint8
 unsigned long playStartTime = 0;  // To track when play(true) was last called
 
 bool previewIsPlaying = false;
-extern bool g_previewUseLivePeaks;
+
 
 const int maxPeaks = 32;  // One peak per matrix column
 DMAMEM float peakValues[maxPeaks];
@@ -766,7 +767,7 @@ extern const int PREVIEW_MODE_ON = 0;
 extern const int PREVIEW_MODE_PRESS = 1;
 extern const int PREVIEW_MODE_SYNC = 2;
 int previewTriggerMode = PREVIEW_MODE_ON;
-int recChannelClear = 0;  // 0=OFF (add triggers), 1=ON (clear then add), 2=FIX (no manipulation), 3=ON1 (count-in then record on beat 1), 4=CLIC (touch3 adds trigger at current beat)
+int recChannelClear = 0;
 int transportMode = 1;
 int midiSendMode = 2;  // 0=CLCK, 1=NOTE, 2=BOTH (default to BOTH)
 int patternMode = -1;
@@ -1082,6 +1083,8 @@ elapsedMillis mRecsecs;
 elapsedMillis diagStatsTimer;
 
 DMAMEM CRGB leds[NUM_LEDS];
+DMAMEM static CRGB recordingGrid[NUM_LEDS];
+static unsigned recordingCursor, recordingFill;
 
 enum ButtonState {
   IDLE,
@@ -1356,9 +1359,9 @@ FLASHMEM void enforceImageModeConstraints() {
     updateLastPage();
   }
 
-  if (recChannelClear != 2) {
-    recChannelClear = 2;  // FIX — no note manipulation while recording
-    EEPROM.write(EEPROM_DATA_START + 6, 2);
+  if (recChannelClear != 0) {
+    recChannelClear = 0;
+    EEPROM.write(EEPROM_DATA_START + 6, 0);
     SMP_REC_CHANNEL_CLEAR = false;
   }
 
@@ -2802,10 +2805,12 @@ FLASHMEM void checkFastRec() {
     touchState[2] = currentTouchState;
 
     // CLIC mode: touch3 adds a trigger at current beat for current voice (y), no notes deleted
-    if (recChannelClear == 4 && isNowPlaying && currentTouchState && !lastTouchState[2]) {
+    if (recChannelClear == 4 && isNowPlaying && currentTouchState && !fastRecordActive) {
+      if (lastTouchState[2]) return;
+      lastTouchState[2] = true;
       bool validRow = (currentMode == &draw && isPaintableDrawRow(GLOB.y)) || (currentMode == &singleMode && GLOB.y >= 1 && GLOB.y <= 15);
       if (beat >= 1 && beat <= maxlen && GLOB.y >= 1 && GLOB.y <= (int)maxY && GLOB.currentChannel >= 0 && GLOB.currentChannel <= 15 && validRow && !isChildVoiceDisabled((int)GLOB.currentChannel)) {
-        const unsigned recordBeat=appRecordStep(beat);
+        const unsigned recordBeat=appRecordStep(beatForUI);
         note[recordBeat][GLOB.y].channel = GLOB.currentChannel;
         note[recordBeat][GLOB.y].velocity = defaultVelocity;
         note[recordBeat][GLOB.y].probability = 100;
@@ -2857,14 +2862,14 @@ FLASHMEM void checkFastRec() {
         stopFastRecord();
         if (!currentTouchState) fastRecWaitRelease = false;
       }
-    } else if (SMP_FAST_REC == 1) {
+    } else if (SMP_FAST_REC == 1 || SMP_FAST_REC == toern_rec::On1) {
       if (sensCountActive) {
         sensCountActive = false;
         sensCountSec = 0;
       }
       // ON1 mode: requires >300ms press, count-in, then auto-start/stop at beat boundaries
-      if (recChannelClear == 3) {
-        if (!fastRecordActive && !countInActive) {
+      if (SMP_FAST_REC == toern_rec::On1) {
+        if (!fastRecordActive && !countInActive && !countInPending) {
           if (currentTouchState && !touch3PressProcessed) {
             // Touch3 just pressed - start timer
             if (touch3PressStartTime == 0) {
@@ -7044,11 +7049,18 @@ static void showCaptureMatrix() {
 }
 
 static void showFastRecordProgress() {
-  if (!fastRecordActive || pendingStopFastRecord || !captureFrameDue()) return;
-  // Preserve the grid inside the red frame. Top tracks recorded samples,
-  // bottom follows the sequencer when the transport is running.
+  if (!fastRecordActive || pendingStopFastRecord || queue1.available() ||
+      millis() - lastUpdate < 33) return;
   const unsigned filled = fastRecWriteIndex[fastRecordChannel] * maxX / FASTREC_MAX_SAMPLES;
-  const unsigned cursor = beatForUI ? (beatForUI - 1) % maxX + 1 : 0;
+  const unsigned step = beatForUI;
+  const unsigned cursor = isNowPlaying && step ? (step - 1) % maxX + 1 : 0;
+  if (cursor == recordingCursor && filled == recordingFill) return;
+  recordingCursor = cursor;
+  recordingFill = filled;
+  memcpy(leds, recordingGrid, sizeof(leds));
+  if (cursor) {
+    for (unsigned y = 2; y < maxY; ++y) light(cursor, y, CRGB(255, 75, 35));
+  }
   for (unsigned x = 1; x <= maxX; ++x) {
     light(x, maxY, x <= filled ? CRGB(255, 100, 0) : CRGB(255, 0, 0));
     light(x, 1, isNowPlaying && x == cursor ? CRGB(255, 180, 120) : CRGB(255, 0, 0));
@@ -7743,10 +7755,7 @@ FLASHMEM void loop() {
 
   // Present red border, then start capture — never from the playNote ISR.
   if (pendingStartFastRecord && !fastRecordActive) {
-    pendingStartFastRecord = false;
     recordingBorderArmed = true;
-    extern void presentRecordingBorder();
-    presentRecordingBorder();
     startFastRecord();
   }
 
@@ -7977,40 +7986,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
 }else{granular1.stop();}
 */
 
-  if (!fastRecordActive && previewIsPlaying) {
-    static elapsedMillis peakCaptureTimer;
-    if (peakCaptureTimer > 15) {  // capture peaks at ~66 fps max
-      peakCaptureTimer = 0;
-      // Capture peaks from the audible preview for both ON and PRESS modes while playing
-      if (playSdWav1.isPlaying() && g_previewUseLivePeaks && currentMode == &set_Wav) {
-        extern AudioAnalyzePeak peak1;
-        if (peak1.available()) {
-          const uint32_t duration = playSdWav1.lengthMillis();
-          const uint32_t pos = playSdWav1.positionMillis();
-          const float peak = peak1.read();
-          if (duration && pos <= duration) {
-            const unsigned x = min(maxX - 1, (unsigned)(uint64_t(pos) * maxX / duration));
-            peakValues[x] = max(peakValues[x], peak);
-            peakIndex = x + 1;
-          }
-        }
-      }
-    }
-
-    if (!playSdWav1.isPlaying()) {
-      playSdWav1.stop();
-      previewIsPlaying = false;  // Playback finished
-
-      // In PREV=="PRESS" mode: do NOT resume peak scan after playback
-      // Peaks are locked when encoder(0) is pressed - they should not be modified
-      if (previewTriggerMode == PREVIEW_MODE_PRESS) {
-        extern bool isEncoder0PressedMode();
-        extern void setEncoder0PressedMode(bool state);
-        setEncoder0PressedMode(false);  // Clear flag
-        // Do NOT resume peak scan - peaks are locked and should not be modified
-      }
-    }
-  }
+  if (previewIsPlaying && !playSdWav1.isPlaying()) previewIsPlaying = false;
 
 #if TOERN_REMOTE_CONTROL
   loopTiming.mark(ToernLoopTiming::Inputs,micros());
@@ -9780,7 +9756,7 @@ void playNote() {
   // Auto-stop recording at loop end (ONLY for ON1 mode)
   // Recording should record from beat 1 until the loop end is reached
   // Stop AFTER loop end is recorded, BEFORE beat 1 (ONE) plays again
-  if (fastRecordActive && recChannelClear == 3 && recordingStartBeat > 0 && isNowPlaying) {
+  if (fastRecordActive && SMP_FAST_REC == toern_rec::On1 && recordingStartBeat > 0 && isNowPlaying) {
     unsigned int currentBeatInBar = ((beat - 1) % maxX) + 1;
 
     // Increment absolute beat counter (doesn't wrap, unlike beat in pattern mode)
@@ -9797,16 +9773,10 @@ void playNote() {
       loopEndBeat = lastPage * maxX;  // Pattern length in beats
     }
 
-    // Stop AFTER recording the full loop (including the complete last beat)
-    // We check at the start of playNote(), so:
-    // - Recording starts at beat 1, recordingBeatCount = 0
-    // - Each call increments recordingBeatCount (absolute, doesn't wrap)
-    // - When recordingBeatCount = loopEndBeat, we've recorded beats 1 through (loopEndBeat - 1)
-    // - When recordingBeatCount = loopEndBeat + 1, we've recorded beats 1 through loopEndBeat
-    //   At this point we're about to play beat (loopEndBeat + 1), which is beat 1 again
-    //   Stop here to capture the complete loop including the full audio of the last beat
-    // Defer actual stop to main loop to avoid blocking timer interrupt
-    if (currentBeatInBar == 1 && recordingBeatCount >= loopEndBeat + 1) {
+    // The start tick preceded capture. The next downbeat after N ticks
+    // completes the last step, including when a single page repeats.
+    if (SMP_PATTERN_MODE && !songModeActive) loopEndBeat = maxX;
+    if (currentBeatInBar == 1 && recordingBeatCount >= loopEndBeat) {
       pendingStopFastRecord = true;  // Defer to main loop
       recordingStartBeat = 0;        // Reset tracking
       recordingBeatCount = 0;        // Reset counter

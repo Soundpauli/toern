@@ -37,6 +37,11 @@ public:
 	AudioPlaySdWavPreview(void) : AudioStream(0, NULL), block_left(NULL), block_right(NULL) { begin(); }
 	void begin(void);
 	bool play(const char *filename, bool native16Only = false);
+	void playPcm(const int16_t *samples, uint32_t frames);
+	// Play from a ring the main loop fills. The ISR never touches the card.
+	void playPcmLive(const int16_t *ring, uint32_t capacityFrames,
+	                 volatile uint32_t *writtenFrames, volatile uint32_t *playedFrames,
+	                 volatile bool *eof);
 	void togglePlayPause(void);
 	void stop(void);
 	bool isPlaying(void);
@@ -51,6 +56,13 @@ public:
 	virtual void update(void);
 private:
 	File wavfile;
+	const int16_t *pcm = nullptr;
+	const int16_t *pcmRing = nullptr;
+	uint32_t pcmRingCapacity = 0;
+	volatile uint32_t *pcmWritten = nullptr;
+	volatile uint32_t *pcmPlayedOut = nullptr;
+	volatile bool *pcmEof = nullptr;
+	uint32_t pcmPlayedFrames = 0;
 	bool native16_only = false;
 	bool consume(uint32_t size);
 	bool parse_format(void);
