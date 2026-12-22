@@ -4991,10 +4991,11 @@ FLASHMEM void setup() {
     pinMode(SWITCH_2, INPUT_PULLDOWN);  // Capacitive input
     pinMode(SWITCH_3, INPUT_PULLDOWN);  // Rec touch (same pin as Teensy D4)
   } else {
-    // Keep J13 A/B/C pullups after the earlier capacitive-style init path.
+    // Restore all external pull-ups, including FN on J14.
     pinMode(BUTTON_A, INPUT_PULLUP);
     pinMode(BUTTON_B, INPUT_PULLUP);
     pinMode(BUTTON_C, INPUT_PULLUP);
+    pinMode(BUTTON_D, INPUT_PULLUP);
   }
   pinMode(SWITCH_5, INPUT_PULLDOWN);
   pinMode(SWITCH_4, INPUT_PULLDOWN);  // Capacitive touch4 (voice audition)

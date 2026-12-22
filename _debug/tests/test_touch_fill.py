@@ -21,7 +21,7 @@ void subpatternCancelPreview(){}
 #include <initializer_list>
 namespace toern_audio {struct StateGuard {};}
 struct Mode {} draw,singleMode,menu,recordMode,touchyMode;
-bool performanceViewTap=false;bool appPerformanceActive(){return false;}void appTogglePerformanceView(){}
+bool plainFnTap=false;bool appPerformanceActive(){return false;}void appTogglePerformanceView(){}
 Mode *currentMode=&draw;
 struct {int currentChannel=1;} GLOB;
 bool isNowPlaying=false,isRecording=false,fastRecordActive=false,touchFillChordConsumed=false;
@@ -219,6 +219,12 @@ int main(){
  currentMode=&draw;
  fastRecordActive=true;assert(!handleTouchFillChord(true,true));release();fastRecordActive=false;
  isRecording=true;assert(!handleTouchFillChord(true,true));release();isRecording=false;
+ // External D low from boot must leave VOL/PAGE available until a fresh press.
+ exttouch=true;rawButton[3]=true;
+ updateFnState();clockMs+=1000;updateFnState();assert(!fnHeld);
+ rawButton[3]=false;updateFnState();assert(!fnHeld);
+ rawButton[3]=true;updateFnState();clockMs+=10;updateFnState();assert(fnHeld);
+ rawButton[3]=false;updateFnState();clockMs+=30;updateFnState();assert(!fnHeld);
  // Capacitive 4+5 and external buttons C+D enter the hardware-specific chord.
  for(bool external:{false,true}){
    resetFill();release();exttouch=external;

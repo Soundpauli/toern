@@ -5,13 +5,19 @@ bool readDebouncedTouchRaw(int index) {
   if (index < 0 || index >= 5) return false;
   static const int pins[5] = {SWITCH_1, SWITCH_2, SWITCH_3, SWITCH_4, SWITCH_5};
   bool raw;
-  // Remote panel: grounded buttons on J12/J14. Cap pads false-trigger under EMI.
+  // Remote panel: grounded buttons on J13/J14. Cap pads false-trigger under EMI.
   if (exttouch) {
     if (index == 0) raw = digitalReadFast(BUTTON_A) == LOW;       // SINGLE
     else if (index == 1) raw = digitalReadFast(BUTTON_B) == LOW;  // MENU
     else if (index == 2) raw = digitalReadFast(BUTTON_C) == LOW;  // REC / touch3
-    else if (index == 4) raw = digitalReadFast(BUTTON_D) == LOW;  // touch5 / FN (swapped with touch4)
-    else raw = false;  // touch4 — no external button on this panel
+    else if (index == 4) {
+      // A grounded D at startup must not divert every VOL/PAGE turn to SUBP.
+      // Require a release before accepting the first physical FN press.
+      static bool seenReleased = false;
+      const bool down = digitalReadFast(BUTTON_D) == LOW;
+      if (!down) seenReleased = true;
+      raw = seenReleased && down;
+    } else raw = false;  // touch4 — no external button on this panel
   } else {
     raw = fastTouchRead(pins[index]) > touchThreshold;
   }
