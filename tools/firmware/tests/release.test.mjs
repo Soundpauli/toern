@@ -11,13 +11,14 @@ test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
   assert.equal(releases.channels.default.version, 'v3.05');
   assert.equal(releases.channels.beta.version, 'v3.11');
   assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
-  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER']);
+  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER','SCRIBE']);
   for (const hardware of ['normal','modular']) {
     assert.deepEqual(defaultConfig('beta',hardware).apps,releases.defaultApps);
     assert.deepEqual(defaultConfig('default',hardware).apps,[]);
   }
-  assert.equal(releases.apps.length,11);
-  assert.ok(releases.apps.some(app => app.flag === 'TOERN_APP_LOOPER'));
+  for (const id of releases.defaultApps) {
+    assert.ok(releases.apps.some(app => app.flag === 'TOERN_APP_' + id));
+  }
 });
 
 test('both standard HEX files are current 3.05 builds and load in the real flasher', async () => {

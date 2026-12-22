@@ -26,4 +26,4 @@ Pitch quantization snaps to the nearest note in the selected scale. Ties go down
 
 SCRIBE adds no input monitoring. Grid notes use the selected voice's existing sound and playback settings. Chord detection works best with a clean, sustained input.
 
-Build SCRIBE with the factory apps and TUNE using `teensy41-scribe` for Normal or `teensy41-modulr-scribe` for Modular. Use `teensy41-app-scribe` for the standalone app profile.
+SCRIBE is included in the default `teensy41` and `teensy41-modulr` builds. To include TUNE as well, use `teensy41-scribe` or `teensy41-modulr-scribe`. Use `teensy41-app-scribe` for the standalone app profile.

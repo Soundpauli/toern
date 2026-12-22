@@ -2,7 +2,7 @@ import { savedApps, readAppZip } from './custom-apps.js';
 const API = '/api/firmware';
 const SESSION_KEY = 'toern-firmware-build-v1';
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { ...(text === undefined ? {} : {textContent:text}), ...props });
-export const defaultConfig = (channel = 'default', hardware = 'normal') => ({channel, hardware, apps:channel === 'beta' ? ['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER'] : [], usbHost:channel === 'beta', mcp:false, reverb:0, audioBlocks:96, sliders:true, sliderLeds:false});
+export const defaultConfig = (channel = 'default', hardware = 'normal') => ({channel, hardware, apps:channel === 'beta' ? ['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER','SCRIBE'] : [], usbHost:channel === 'beta', mcp:false, reverb:0, audioBlocks:96, sliders:true, sliderLeds:false});
 export async function api(route, options) {
   const response = await fetch(API+route, options);
   const body = await response.json();

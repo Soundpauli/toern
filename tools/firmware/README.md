@@ -179,7 +179,7 @@ screensaver timer immediately, including when the device already shows DRAW.
 The four-step dialog selects version, Normal/Modular hardware, apps/features,
 and a review of the exact source digest and compiler flags. Default uses source
 from `782d781`; Beta uses the current apps branch snapshot. Beta defaults to
-AGENT, KITTY, NOVATION, REMOTE and LOOPER and permits any subset of the eleven active apps.
+AGENT, KITTY, NOVATION, REMOTE, LOOPER and SCRIBE. You can select any subset of the available apps.
 FIRE remains archived.
 
 The service compiles real images on demand and caches identical selections.

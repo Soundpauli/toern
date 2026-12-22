@@ -17,7 +17,7 @@ APPS = [
     ('SONG', 'SONG', 'Song arranger'),
     ('4DEMO', 'DEMO-BTN', 'Touch 4 plays CH13 C4'),
 ]
-DEFAULT_APPS = ['AGEN', 'TCHY', 'LAUNCHPAD', 'REMOTE', 'LOOPER']
+DEFAULT_APPS = ['AGEN', 'TCHY', 'LAUNCHPAD', 'REMOTE', 'LOOPER', 'SCRIBE']
 
 def normalize(raw):
     if not isinstance(raw, dict):

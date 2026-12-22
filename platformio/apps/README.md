@@ -31,7 +31,7 @@ For example, build the framework plus AGENT only:
 pio run -d platformio -e teensy41-app-agen
 ```
 
-`teensy41-base` contains no optional apps. `teensy41` includes AGENT, KITTY, NOVATION, REMOTE and LOOPER. These
+`teensy41-base` contains no optional apps. `teensy41` includes AGENT, KITTY, NOVATION, REMOTE, LOOPER and SCRIBE. These
 profiles produce firmware for the same instrument; “standalone” means independent
 app modules using the framework, not firmware for different hardware.
 
