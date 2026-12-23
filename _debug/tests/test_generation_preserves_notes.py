@@ -25,7 +25,7 @@ struct Note {uint8_t channel=0,velocity=127,probability=100,condition=1,midiPitc
 Note note[65][17];
 Note pageTmp[(MATRIX_WIDTH * 2) + 1][maxY + 1];
 struct {int edit=2,page=1;} GLOB;
-bool SMP_PATTERN_MODE=false,childLockEnabled=false;
+bool SMP_PATTERN_MODE=false,patternGlobalMix=false,childLockEnabled=false;
 bool globalMutes[16]={},pageMutes[4][16]={};
 bool appControllerMuteAllActive(){return false;}
 bool appPerformanceActive(){return false;}bool appPerformanceMuted(int){return false;}
@@ -48,6 +48,7 @@ CompanionHarmony companionMakeHarmony(const CompanionContext&,int){return {};}
 CompanionGroove companionMakeGroove(const CompanionContext&,int,int){return {};}
 bool generationUndoValid=false;unsigned generationUndoPage=0;unsigned generationUndoWidth=0;
 '''
+code+=function('static inline bool pageMixActive() {', (root/'toern.ino').read_text())+'\n'
 code+=function('FLASHMEM bool getMuteStateForUI(', (root/'toern.ino').read_text())+'\n'
 for signature in ['static inline uint8_t clampVel(', 'static inline void placeGenNote(',
                   'FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {',
@@ -91,10 +92,14 @@ int main(){
  // Each voice can be the sole unmuted candidate. Edited page differs from playback.
  const int channels[]={1,2,3,4,5,6,7,8,11,13,14};
  unsigned coverage=0;
- for(int mode=0;mode<2;++mode)for(int allowed:channels)for(int trial=1;trial<=80;++trial){
+ for(int mode=0;mode<3;++mode)for(int allowed:channels)for(int trial=1;trial<=80;++trial){
   for(auto &step:note)for(auto &cell:step)cell=Note{};
-  for(int ch=0;ch<16;++ch){globalMutes[ch]=ch!=allowed;pageMutes[1][ch]=ch!=allowed;pageMutes[0][ch]=ch==allowed;}
-  SMP_PATTERN_MODE=mode;seed=trial;
+  SMP_PATTERN_MODE=mode!=0;patternGlobalMix=mode==2;seed=trial;
+  for(int ch=0;ch<16;++ch){
+   globalMutes[ch]=mode==1?ch==allowed:ch!=allowed;
+   pageMutes[1][ch]=mode==1?ch!=allowed:ch==allowed;
+   pageMutes[0][ch]=ch==allowed;
+  }
   drawRandomsMultiPage();
   for(unsigned step=17;step<=32;++step)for(unsigned row=1;row<=16;++row){
    const int ch=note[step][row].channel;

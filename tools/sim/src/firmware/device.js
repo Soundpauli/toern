@@ -106,6 +106,7 @@ export function createDevice(matrix, statusEl, rings) {
   const note = Array.from({ length: STEPS + 1 }, () => Array.from({ length: ROWS + 1 }, emptyNote));
   const filt = Array.from({ length: 16 }, (_, ch) => emptyFilt(ch));
   const chVol = Array(16).fill(16);
+  const pageVolumes = Array(16).fill(null);
   const shownRing = [];
   const shownAngle = [0, 0, 0, 0];
   let shownStatus = "";
@@ -155,7 +156,7 @@ export function createDevice(matrix, statusEl, rings) {
     imageMode: false, imgBrushChannel: 1,
     flow: false, voiceMode: false, fireVoice: 0, fireLevel: 8, fireSize: 1, fireGravity: 0, fireColor: 8, fireFocus: 0, voiceLen: Array(16).fill(0), voiceMask: Array(16).fill(0), voicePages: 1,
     voiceLoop: Array(16).fill(1), voiceOffset: Array(16).fill(0), voiceEdit: Array(16).fill(0),
-    pmode: 0, ctrlVol: true, prevMode: 0, drawR: false, cursorType: 0,
+    pmode: 0, patternGlobalVolume: false, ctrlVol: true, prevMode: 0, drawR: false, cursorType: 0,
     swapFrom: 1, swapTo: 11, swapAt: 0, swapOctaves: [0, 0], swapHeld: [false, false],
     scheme: 0, childLock: false, copyArmed: false, solo: false, soloSaved: null, soloArrow: "", soloArrowAt: 0,
     volBar: 0, volBarAt: 0, chVol,
@@ -268,12 +269,14 @@ export function createDevice(matrix, statusEl, rings) {
     if (!changed) return;
     if (!s.playing) {
       s.GLOB.page = page;
+      syncPageVolumes();
       return;
     }
     if (s.pmode === 1) {
       const step = ((s.beat - 1) % COLS) + 1;
       s.GLOB.page = page;
       s.beat = (page - 1) * COLS + step;
+      syncPageVolumes();
     }
   }
   function syncChannel() {
@@ -641,6 +644,33 @@ export function createDevice(matrix, statusEl, rings) {
   function channelHeard(ch) {
     return !s.mute[ch] && !s.fullMute;
   }
+  function pageVolumesActive() {
+    return s.pmode !== 0 && !s.patternGlobalVolume && !s.agen.active && !s.childLock && !s.touchyEnabled;
+  }
+  function editVolume(ch) {
+    return (pageVolumesActive() ? pageVolumes[ch]?.[s.GLOB.edit - 1] : null) ?? chVol[ch] ?? 16;
+  }
+  function setEditVolume(ch, level) {
+    if (pageVolumesActive()) {
+      pageVolumes[ch] ??= Array(16).fill(chVol[ch]);
+      pageVolumes[ch][s.GLOB.edit - 1] = level;
+      syncPageVolumes();
+    } else {
+      chVol[ch] = level;
+      applyFilt(ch);
+    }
+    queueAutosave();
+  }
+  function syncPageVolumes() {
+    if (!pageVolumesActive()) return;
+    const page = s.playing && (s.pmode === 2 || s.pmode === 3) ? s.GLOB.page : s.GLOB.edit;
+    for (const ch of SOUND_CH) {
+      const level = pageVolumes[ch]?.[page - 1];
+      if (level == null || level === chVol[ch]) continue;
+      chVol[ch] = level;
+      applyFilt(ch);
+    }
+  }
   function performanceVolume(ch) {
     return chVol[ch] * (s.agen.active ? agen.volume(ch) : 1);
   }
@@ -683,6 +713,7 @@ export function createDevice(matrix, statusEl, rings) {
     stopAutogen();
     for (const ch of SOUND_CH) Object.assign(filt[ch], emptyFilt(ch));
     chVol.fill(16);
+    pageVolumes.fill(null);
     s.vel.vol = 16;
     applyMix();
   }
@@ -838,6 +869,7 @@ export function createDevice(matrix, statusEl, rings) {
     return n % x === 1;
   }
   function fire(step, when) {
+    syncPageVolumes();
     midiOut.release(when);
     const sendNotes = s.midiSend !== 0;
     const sendNote = (ch, row, pitch, velocity, time) => {
@@ -1030,7 +1062,7 @@ export function createDevice(matrix, statusEl, rings) {
     s.vel.v = clamp(Math.round(1 + ((n.velocity - 1) * 15) / 126), 1, 16);
     s.vel.p = Math.max(1, PROB.indexOf(n.probability) + 1);
     s.vel.c = Math.max(1, COND_VALUE.indexOf(n.condition) + 1);
-    s.vel.vol = chVol[s.GLOB.currentChannel] ?? 12;
+    s.vel.vol = editVolume(s.GLOB.currentChannel);
     s.mode = "velocity";
   }
   function applyVelocity() {
@@ -1047,8 +1079,7 @@ export function createDevice(matrix, statusEl, rings) {
       }
       n.probability = probability; n.condition = condition;
     }
-    chVol[s.GLOB.currentChannel] = s.vel.vol;
-    applyFilt(s.GLOB.currentChannel);
+    if (s.vel.vol !== editVolume(s.GLOB.currentChannel)) setEditVolume(s.GLOB.currentChannel, s.vel.vol);
     queueAutosave();
   }
   function nudgeFast(dir) {
@@ -1103,7 +1134,7 @@ export function createDevice(matrix, statusEl, rings) {
       ppqnPolarityPos: s.ppqnPolarityPos, sideVoice: s.sideVoice,
       midiWriteOverwrite: s.midiWriteOverwrite, eyesMode: s.eyesMode, imageMode: s.imageMode,
       imgBrushChannel: s.imgBrushChannel,
-      muteMask: s.muteMask, muteNext:s.muteNext, packSlot: s.packSlot, ledBrightness: s.ledBrightness,
+      muteMask: s.muteMask, muteNext:s.muteNext, patternGlobalVolume:s.patternGlobalVolume, packSlot: s.packSlot, ledBrightness: s.ledBrightness,
       deviceChosen, launchpadEnabled:s.launchpadEnabled,
     };
   }
@@ -1167,6 +1198,7 @@ export function createDevice(matrix, statusEl, rings) {
     }
     if (Number.isFinite(data.imgBrushChannel)) s.imgBrushChannel = clamp(data.imgBrushChannel, 1, 8);
     s.muteNext = data.muteNext === true;
+    s.patternGlobalVolume = data.patternGlobalVolume === true;
     if (Number.isFinite(data.muteMask)) s.muteMask = data.muteMask & 0xffff;
     if (Number.isFinite(data.ledBrightness)) s.ledBrightness = clamp(data.ledBrightness, 3, 255);
     if (!data.deviceChosen) subPick.look[7] = 3;
@@ -1179,6 +1211,7 @@ export function createDevice(matrix, statusEl, rings) {
     }
     s.launchpadEnabled = data.launchpadEnabled !== false;
     s.pmode = subPick.look[3];
+    syncPageVolumes();
     applySub("look", 0);
     applyLedLayout();
     applySub("etc", 5);
@@ -1400,6 +1433,7 @@ export function createDevice(matrix, statusEl, rings) {
     const out=captureBank(agen.original() || note);
     return {
       version: 4, patternFile, notes: out, bank:s.bank, banks:otherBanks, filt: filt.map(f => ({...f})), chVol: chVol.slice(), bpm: s.bpm,
+      pageVolumes: pageVolumes.map(levels => levels?.slice() ?? null),
       packSlot:s.loadedPackSlot, mute:mute.slice(), song:song.slice(),
       loadedSampleUrl: s.loadedSampleUrl.slice(), sampleUrl: s.sampleUrl.slice(),
       samplePaths: s.loadedSampleUrl.map(url => url?.startsWith("/sd/samples/") ?
@@ -1433,6 +1467,12 @@ export function createDevice(matrix, statusEl, rings) {
         }
         for (const ch of SOUND_CH) filt[ch].sus = clamp(filt[ch].sus, ch >= 1 && ch <= 8 ? 0 : 1, 32);
         if (Array.isArray(data.chVol)) for (const ch of SOUND_CH) chVol[ch] = clamp(data.chVol[ch] ?? 16, 0, 16);
+        for (const ch of SOUND_CH) {
+          const levels = data.pageVolumes?.[ch];
+          pageVolumes[ch] = Array.isArray(levels) && levels.length === 16 &&
+            levels.every(v => Number.isInteger(v) && v >= 0 && v <= 16) ? levels.slice() : null;
+        }
+        syncPageVolumes();
         if (Array.isArray(data.loadedSampleUrl)) {
           for (let i = 0; i < s.loadedSampleUrl.length; i++) { s.loadedSampleUrl[i] = data.loadedSampleUrl[i] || null; if (s.loadedSampleUrl[i]) engine.loadUrl(i,s.loadedSampleUrl[i]); }
         }
@@ -1503,6 +1543,7 @@ export function createDevice(matrix, statusEl, rings) {
       s.prevMode = subPick.look[1];
       s.simpleNotes = subPick.look[2] === 1;
       s.pmode = subPick.look[3];
+      if (index === 3) syncPageVolumes();
       s.loopLength = subPick.look[4];
       if (s.imageMode) {
         s.voiceMode = false;
@@ -1773,10 +1814,9 @@ export function createDevice(matrix, statusEl, rings) {
       } else if (enc === 1) {
         if (s.ctrlVol) {
           const ch = s.GLOB.currentChannel;
-          chVol[ch] = clamp((chVol[ch] ?? 16) + dir, 0, 16);
-          s.volBar = chVol[ch];
+          s.volBar = clamp(editVolume(ch) + dir, 0, 16);
           s.volBarAt = performance.now();
-          applyFilt(ch);
+          setEditVolume(ch, s.volBar);
         } else if (!s.childLock) {
           const prev = s.GLOB.edit;
           if (s.voiceMode && s.pmode !== 2) {
@@ -1833,6 +1873,12 @@ export function createDevice(matrix, statusEl, rings) {
       return;
     }
     const { mode: pageMode, index: pageIndex } = resolveSubPage(s.mode, s.subIndex);
+    if (pageMode === "look" && pageIndex === 3 && enc === 1) {
+      s.patternGlobalVolume = dir > 0;
+      syncPageVolumes();
+      saveEeprom();
+      return;
+    }
     if(pageMode==='vol'&&pageIndex===1&&enc<3){
       const key=enc===0?'gain14':enc===1?'gain58':s.gainEditAll?'gain':'gainSynth';
       s[key]=clamp(Math.round((s[key]+(enc===0?-dir:dir)*.1)*10)/10,0,2);
@@ -2867,7 +2913,8 @@ export function createDevice(matrix, statusEl, rings) {
       const pages = SUBS[mode];
       const name = pages[s.subIndex] || mode;
       const value = subValue(mode, s.subIndex);
-      return { title: mode.toUpperCase(), detail: `${name}: ${value.text}` };
+      const scope = name === "P-MODE" ? (s.patternGlobalVolume ? " · GLOB" : " · PAGE") : "";
+      return { title: mode.toUpperCase(), detail: `${name}: ${value.text}${scope}` };
     }
     if (mode === "menu") {
       const page = MENU_PAGES[s.menuIndex];
@@ -3262,13 +3309,12 @@ export function createDevice(matrix, statusEl, rings) {
     },
     setChannelVolume(ch, vol) {
       if (!((ch >= 1 && ch <= 8) || ch === 11 || ch === 13 || ch === 14)) return;
-      chVol[ch] = clamp(Math.round(vol), 0, 16);
-      s.volBar = chVol[ch];
+      s.volBar = clamp(Math.round(vol), 0, 16);
       s.volBarAt = performance.now();
-      applyFilt(ch);
+      setEditVolume(ch, s.volBar);
       announceState();
     },
-    channelVolume(ch) { return chVol[ch] ?? 16; },
+    channelVolume(ch) { return editVolume(ch); },
     soloActive() { return !!s.solo; },
     launchpadEnabled() { return s.launchpadEnabled; },
     setMidiControlHandler(fn) { midiControlHandler = typeof fn === "function" ? fn : null; },

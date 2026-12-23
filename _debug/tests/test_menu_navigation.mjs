@@ -794,6 +794,24 @@ assert.equal(parityDevice.mode(),'etc');assert.equal(parityDevice.subIndex(),0);
 assert.deepEqual(parityDevice.exportPatternCells(),notesBeforeDemo);
 console.log('PASS: device mix groups, inverted first gain knob, SYN/ALL, LOUT/HFC limits, held velocity and DEMO exit.');
 
+// Encoder 2 changes only P-MODE volume scope, including a fully silent level.
+stored.clear();
+const pm=createDevice(matrix,{},[]);
+pm.start();frame(1);now+=6000;frame(now);
+function openPmode() {
+  pm.jump('menu');pm.rotate(3,8);pm.press(3);pm.rotate(3,1);
+}
+openPmode();pm.rotate(2,1);assert.match(pm.menuSummary().detail,/P-MODE: ON · PAGE/);
+pm.jump('draw');pm.setChannelVolume(1,7);pm.rotate(3,32);
+assert.equal(pm.page(),2);assert.equal(pm.channelVolume(1),16);
+pm.setChannelVolume(1,3);pm.rotate(3,-1);assert.equal(pm.channelVolume(1),7);
+openPmode();pm.rotate(1,1);assert.match(pm.menuSummary().detail,/P-MODE: ON · GLOB/);
+assert.equal(JSON.parse(stored.get('toern-v310-eeprom')).patternGlobalVolume,true);
+pm.jump('draw');pm.setChannelVolume(1,0);pm.rotate(3,1);
+assert.equal(pm.channelVolume(1),0);assert.equal(pm.channelVolume(2),16);
+openPmode();pm.rotate(1,-1);pm.jump('draw');assert.equal(pm.channelVolume(1),3);
+console.log('PASS: P-MODE PAGE/GLOB, independent encoder selection and preserved page levels.');
+
 // A legacy browser pattern must never be restored by a current build.
 stored.clear();
 stored.set('toern-web-patterns',JSON.stringify({0:{version:2,bpm:89,notes:[]}}));

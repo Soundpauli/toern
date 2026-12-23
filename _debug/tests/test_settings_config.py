@@ -81,7 +81,7 @@ int main(){
  assert(Serial.output.find("\"first_step_us\":1020")!=std::string::npos);
  isNowPlaying=false;
  request("GET");assert(Serial.output.find("\"protocol\":1")!=std::string::npos&&EEPROM.writes==0);
- uint8_t desired[60];memcpy(desired,validBlock,60);desired[27]=0;desired[21]=3;
+ uint8_t desired[60];memcpy(desired,validBlock,60);desired[27]=0;desired[21]=7;
  isNowPlaying=true;request(set(desired));error("BUSY");assert(EEPROM.writes==0);
  request("STOP");assert(!isNowPlaying&&EEPROM.writes==0);
  quiet=false;request(set(desired));error("BUSY");assert(EEPROM.writes==0);quiet=true;

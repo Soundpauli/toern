@@ -312,7 +312,10 @@ void setFilters(FilterType filterType, int index, bool initial) {
         int slider = (int)SMP.filter_settings[index][BITCRUSHER];
         slider = constrain(slider, 0, (int)maxfilterResolution);
 
-        float channelvolume = mapf(SMP.channelVol[index], 0, maxY, 0.0f, 1.0f);
+        // A ramped sample reader already applies the voice level. Reapplying
+        // BITC (including on load) must not square it or lift a silent synth.
+        const bool onReader = index >= 1 && index <= 8 && sampleVolOnReader[index];
+        float channelvolume = onReader ? 1.0f : mapf(SMP.channelVol[index], 0, maxY, 0.0f, 1.0f);
 
         if (slider <= 0) {
           bitcrushers[index]->bits(16);
@@ -336,7 +339,7 @@ void setFilters(FilterType filterType, int index, bool initial) {
         bitcrushers[index]->sampleRate((float)xsampleRate);
 
         float crushCompGain = mapf((float)mv, 1.0f, 16.0f, max(channelvolume, 0.1f), 0.6f);
-        if (amps[index] != nullptr) amps[index]->gain(crushCompGain);
+        if (amps[index] != nullptr) amps[index]->gain(channelvolume == 0 ? 0 : crushCompGain);
         break;
       }
     case EFX:

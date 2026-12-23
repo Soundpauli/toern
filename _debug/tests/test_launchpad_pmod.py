@@ -8,7 +8,7 @@ def function(signature):
     while depth:
         depth+=(src[end]=='{')-(src[end]=='}');end+=1
     return src[start:end]
-parts='\n'.join(function(s) for s in ['bool getMuteState(int channel) {','FLASHMEM bool getMuteStateForUI(int channel) {','FLASHMEM void setMuteState(int channel, bool muted) {','void appControllerSetMuted(unsigned ch, bool muted) {','void appControllerSetEditPage(unsigned page) {','void appControllerToggleMuteAll() {'])
+parts='\n'.join(function(s) for s in ['int ctrlPageEncoder() {','void syncCtrlPageEncoder(unsigned page) {','static inline bool pageMixActive() {','bool getMuteState(int channel) {','FLASHMEM bool getMuteStateForUI(int channel) {','FLASHMEM void setMuteState(int channel, bool muted) {','void appControllerSetMuted(unsigned ch, bool muted) {','void appControllerSetEditPage(unsigned page) {','void appControllerToggleMuteAll() {'])
 code=r'''
 #include <cassert>
 #include <algorithm>
@@ -24,7 +24,7 @@ void silenceAllVoicesForFullMute(){}
 using std::max;
 template<class T>T constrain(T v,T a,T b){return std::clamp(v,a,b);}
 constexpr int maxY=16,maxPages=16,DEFAULT_CHANNEL_VOLUME=10;
-bool childLockEnabled=false,SMP_PATTERN_MODE=true,isNowPlaying=false,voiceMode=false,songModeActive=false;
+bool childLockEnabled=false,patternGlobalMix=false,SMP_PATTERN_MODE=true,isNowPlaying=false,voiceMode=false,songModeActive=false;
 int patternMode=1,editpage=1,ctrlMode=0;unsigned maxX=32,beat=1,beatForUI=1,pendingPage=0;
 struct {unsigned edit=1,page=1,x=1,currentChannel=1;} GLOB;
 struct Mode {unsigned pos[4]={};} draw,singleMode;Mode *currentMode=&draw;
@@ -60,6 +60,18 @@ int main(){
  assert(!getMuteState(1)&&getMuteStateForUI(1));
  int priorStops=stops;appControllerSetMuted(1,false);appControllerSetMuted(1,true);
  assert(stops==priorStops&&!pageMutes[0][1]&&pageMutes[3][1]&&neoSliderVelScale[0]==7.0f/16);
+ // GLOB shares playback and UI gates without editing the PAGE maps or fader gain.
+ patternGlobalMix=true;
+ for(int mode:{1,2,3}){
+  patternMode=mode;GLOB.edit=4;GLOB.page=1;
+  assert(!getMuteState(1)&&!getMuteStateForUI(1));
+  appControllerSetMuted(1,true);GLOB.edit=GLOB.page=2;
+  assert(getMuteState(1)&&getMuteStateForUI(1)&&globalMutes[1]);
+  appControllerSetMuted(1,false);GLOB.edit=4;GLOB.page=1;
+  assert(!getMuteState(1)&&!getMuteStateForUI(1)&&SMP.channelVol[1]==7);
+  assert(!pageMutes[0][1]&&!pageMutes[1][1]&&pageMutes[3][1]);
+ }
+ patternGlobalMix=false;assert(!getMuteState(1)&&getMuteStateForUI(1));
  // PMOD mute is independent of a live mid-travel fader's gain.
  neoSliderInMuteDz[0]=false;appControllerSetMuted(1,false);assert(!pageMutes[3][1]&&SMP.channelVol[1]==7);
  // Outside PMOD, existing physical-fader priority is retained.

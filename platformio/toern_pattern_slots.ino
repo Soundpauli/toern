@@ -396,7 +396,7 @@ static bool subpatternCommitAtStepStart() {
   const unsigned col=maxX&&GLOB.x?((GLOB.x-1)%maxX+1):1;
   GLOB.page=GLOB.edit=page;editpage=page;GLOB.x=(page-1)*maxX+col;beat=beatForUI=(page-1)*maxX+1;
   loopCount=1;pendingPage=0;SMP.file=subpatternFile;
-  for(unsigned ch=0;ch<maxY;++ch)SMP.mute[ch]=SMP_PATTERN_MODE?pageMutes[page-1][ch]:globalMutes[ch];
+  for(unsigned ch=0;ch<maxY;++ch)SMP.mute[ch]=pageMixActive()?pageMutes[page-1][ch]:globalMutes[ch];
   if(subpatternEmptyMask&(1u<<subpatternSlot))subpatternDirtyMask|=1u<<subpatternSlot;
   subpatternReady=false;subpatternBoundary=false;subpatternSwitchArmed=false;subpatternViewOn=false;
   subpatternAppliedPage=page;subpatternAppliedX=GLOB.x;
@@ -415,7 +415,7 @@ FLASHMEM static void applyCommittedSubpatternUi() {
   showPageSelectionOverlay();
   if(currentMode==&draw||currentMode==&singleMode){
     currentMode->pos[3]=GLOB.x;Encoder[3].writeCounter((int32_t)GLOB.x);
-    if(ctrlMode==0){currentMode->pos[1]=GLOB.edit;Encoder[1].writeMax((int32_t)encoderPageMax());Encoder[1].writeCounter((int32_t)GLOB.edit);}
+    if(ctrlMode!=1){syncCtrlPageEncoderMax();syncCtrlPageEncoder(GLOB.edit);}
     applyDrawSingleYEncoderLimits();
   }
 }

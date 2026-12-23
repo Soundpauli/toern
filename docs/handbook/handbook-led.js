@@ -963,8 +963,10 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       drawText(m, "FULL", 2, 3, 200, 200, 200);
     },
     lk_pmd(m) {
-      playSubFrame(m, 3, "P-MODE", "", "Y");
-      drawText(m, "SONG", 2, 3, 255, 255, 0);
+      const wide = m.w > 16;
+      playSubFrame(m, 3, wide ? "P-MODE" : "PM", "N", "Y");
+      drawText(m, wide ? "GLOB" : "G", wide ? 1 : 13, wide ? 3 : 10, 0, 255, 255);
+      drawText(m, "SONG", wide ? 17 : 1, 3, 255, 255, 0);
     },
     lk_loop(m) {
       playSubFrame(m, 4, "LOOP", "", "G");

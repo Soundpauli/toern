@@ -60,7 +60,8 @@ struct {unsigned x=1,page=1,edit=1;bool singleMode=false;} GLOB;
 struct Encoder {uint32_t rgb=0;void writeCounter(int32_t){}void writeMax(int32_t){}void writeRGBCode(uint32_t color){rgb=color;}} Encoder[4];
 const int NUM_ENCODERS=4;bool pressed[4]={};bool bypassModeSwitchDebounce=false;
 bool fnHeld=false,fastRecordActive=false,isRecording=false,childLockEnabled=false,imageMode=false;
-bool SMP_PATTERN_MODE=false;
+bool SMP_PATTERN_MODE=false,patternGlobalMix=false;
+PAGE_MIX_ACTIVE
 bool isNowPlaying=false,voiceMode=false,songModeActive=false,preventPaintUnpaint=false;
 unsigned lastPage=1,beat=1,beatForUI=1,loopCount=1,pendingPage=0;
 uint8_t voicePageLen[16]={},voiceModePages=1;
@@ -103,6 +104,7 @@ void restoreSampleBrowserSelection(unsigned selection){set_Wav.pos[3]=selection;
 void stopSdPreviewIfPlaying(){}
 void showPageSelectionOverlay(){}void applyDrawSingleYEncoderLimits(){}void refreshCtrlEncoderConfig(){}
 int effectivePageCount(){return 16;}int encoderPageMax(){return 16;}
+PAGE_ENCODERS
 bool SMP_LOAD_SETTINGS=false;
 unsigned samplePackID=1,loadedSampleLen[9]={};uint8_t sampled[9][8]={};
 uint32_t micros(){return now*1000;}
@@ -629,6 +631,13 @@ int main(){
  assert(!pageMutes[0][1]&&pageMutes[0][2]&&pageMutes[3][1]&&!pageMutes[3][2]);
  appControllerSelectKeysCell(originalSlot,1);pump(100);
  assert(pageMutes[0][1]&&!pageMutes[0][2]&&pageMutes[3][2]);
+ // GLOB keeps the shared gate across a bank switch while loading its dormant PAGE map.
+ patternGlobalMix=true;globalMutes[1]=true;globalMutes[2]=false;
+ appControllerSelectKeysCell(1,1);pump(100);
+ assert(SMP.mute[1]&&!SMP.mute[2]&&!pageMutes[0][1]&&pageMutes[0][2]);
+ patternGlobalMix=false;globalMutes[1]=false;
+ appControllerSelectKeysCell(originalSlot,1);pump(100);
+ assert(SMP.mute[1]&&!SMP.mute[2]);
  // A late mute edit while another bank is ready must stay with its source.
  isNowPlaying=true;GLOB.page=GLOB.edit=2;editpage=2;beat=beatForUI=33;
  appControllerSelectKeysCell(1,1);stageCue();
@@ -640,6 +649,10 @@ int main(){
 }
 '''
 
+page_encoders = main[main.index('int ctrlPageEncoder() {'):].split('}',1)[0] + '}\n'
+page_encoders += main[main.index('void syncCtrlPageEncoder(unsigned page) {'):main.index('\n}',main.index('void syncCtrlPageEncoderMax() {'))+2]
+harness = harness.replace('PAGE_ENCODERS',page_encoders)
+harness = harness.replace('PAGE_MIX_ACTIVE',main[main.index('static inline bool pageMixActive() {'):main.index('static bool pageVolumesActive() {')])
 harness = harness.replace('SAMPLE', sample).replace('DEVICE', device)
 harness = harness.replace('Note (*note)[maxY+1]=noteBanks[0];', 'Note (*note)[maxY+1]=noteBanks[0];\n#define SAMPLE_POLY 3').replace('STATE', state).replace('HELPERS', helpers).replace('VALIDATOR', validator).replace('SLOTS', slots).replace('LOADER', loader).replace('RENDERER', renderer).replace('FNDELETE', fn_delete).replace('CONFIRMBUTTONS', confirm_buttons)
 with tempfile.TemporaryDirectory(prefix='toern-subpatterns-') as tmp:

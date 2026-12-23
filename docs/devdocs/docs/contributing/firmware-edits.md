@@ -45,14 +45,14 @@ Offsets 32–33 and 34–35 are `uint16` values (`EEPROM.put`). Offset 33 is als
 | 11 | simpleNotesView |
 | 12 | loopLength |
 | 13 | ledMode |
-| 14 | ctrlMode |
+| 14 | ctrlMode (0=PAGE, 1=VOLUME, 2=V+PAGE) |
 | 15 | lineOutLevelSetting |
 | 16 | lineInLevel |
 | 17 | headphone volume (`GLOB.vol`) |
 | 18 | cursorType |
 | 19 | showChannelNr |
 | 20 | previewTriggerMode |
-| 21 | drawMode |
+| 21 | Bit 0: DRAW handedness. Bit 1: NEXT mute timing. Bit 2: P-MODE GLOB voice volume and mute (clear = PAGE). Older values 0–3 retain DRAW and MUTE. |
 | 22 | colorScheme |
 | 23 | stereoChannel |
 | 24 | midiSendMode |

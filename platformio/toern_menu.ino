@@ -30,6 +30,8 @@ static inline uint8_t mixGainStoredFromEnc0(int pos) {
 extern Mode *currentMode;
 extern int ctrlMode;
 void refreshCtrlEncoderConfig();
+int ctrlPageEncoder();
+void syncCtrlPageEncoderMax();
 extern bool MIDI_TRANSPORT_SEND;
 void updatePreviewVolume();
 extern int previewTriggerMode;
@@ -1241,7 +1243,7 @@ FLASHMEM void loadMenuFromEEPROM() {
   ledModulesRotated = (ledMode >= 3);
   
   ctrlMode = (int8_t) EEPROM.read(EEPROM_DATA_START + 14);
-  if (ctrlMode != 0 && ctrlMode != 1) {
+  if (ctrlMode < 0 || ctrlMode > 2) {
     ctrlMode = 1;  // Default to VOL
     saveSingleModeToEEPROM(14, ctrlMode);
   }
@@ -1267,14 +1269,15 @@ FLASHMEM void loadMenuFromEEPROM() {
   extern bool showChannelNr;
   showChannelNr = (EEPROM.read(EEPROM_DATA_START + 19) != 0);
   
-  // Byte 21: bit 0 DRAW mode; bit 1 NEXT mute. Legacy 0/1 keeps INST.
+  // Byte 21: DRAW, NEXT mute and P-MODE global mix, respectively.
   uint8_t drawMuteSettings = EEPROM.read(EEPROM_DATA_START + 21);
-  if (drawMuteSettings > 3) {
+  if (drawMuteSettings > 7) {
     drawMuteSettings = 0;
     saveSingleModeToEEPROM(21, 0);
   }
   drawMode = drawMuteSettings & 1;
   muteNext = (drawMuteSettings & 2) != 0;
+  patternGlobalMix = (drawMuteSettings & 4) != 0;
 
   // Load stereoChannel from EEPROM (stored at EEPROM_DATA_START + 23)
   // 0=OFF, 1=M+P, 2=L+R
@@ -1570,7 +1573,7 @@ FLASHMEM void loadMenuFromEEPROM() {
     saveSingleModeToEEPROM(13, DEFAULT_LED_MODE);
   }
 
-  if (ctrlMode != 0 && ctrlMode != 1) {
+  if (ctrlMode < 0 || ctrlMode > 2) {
     ctrlMode = 1;
     saveSingleModeToEEPROM(14, ctrlMode);
   }
@@ -1989,7 +1992,7 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
           setEtcRGB(1,0);setEtcRGB(2,0);
         } else {
           setEtcRGB(0, 0x000000);
-          setEtcRGB(1, 0x000000);
+          setEtcRGB(1, mainSetting == 9 ? rgbToU32(patternGlobalMix ? UI_CYAN : UI_ORANGE) : 0);
           setEtcRGB(2, etcValuePage ? parentRgb : 0x000000);
         }
         setEtcRGB(3, parentRgb);
@@ -2372,9 +2375,10 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
-    case 9: // PMD - Pattern Mode - encoder 3
-      drawMenuText("P-MODE", 2, 10, currentMenuParentTextColor());
+    case 9: // P-MODE: voice mix scope on 2, playback mode on 3
+      drawMenuText(maxX > 16 ? "P-MODE" : "PM", 2, 10, currentMenuParentTextColor());
       drawPatternMode();
+      drawMenuIndicator('L', patternGlobalMix ? 'N' : 'O', 2);
       drawMenuIndicator('L', patternMode == -1 ? 'R' : (patternMode == 1 ? 'G' : (patternMode == 2 ? 'Y' : 'N')), 3);
       break;
       
@@ -2697,9 +2701,9 @@ FLASHMEM void drawMainSettingStatus(int setting) {
 
     case 25: { // CTRL - encoder behaviour
       drawMenuText("CONTROL", 2, 10, currentMenuParentTextColor());
-      drawMenuValue(ctrlMode == 0 ? "PAGE" : ("VOLUME"), 2, 3, ctrlMode == 0 ? UI_GREEN : UI_ORANGE);
-      // Enc3 edits PAGE/VOL — green for PAGE, orange for VOL (ring + row-1 indicator).
-      drawMenuIndicator('L', ctrlMode == 0 ? 'G' : 'O', 3);
+      drawMenuValue(ctrlMode == 0 ? "PAGE" : (ctrlMode == 2 ? "V+PAGE" : "VOLUME"), 2, 3, ctrlMode == 0 ? UI_GREEN : (ctrlMode == 2 ? UI_CYAN : UI_ORANGE));
+      // Enc3 edits PAGE/VOLUME/V+PAGE — green, orange, or cyan.
+      drawMenuIndicator('L', ctrlMode == 0 ? 'G' : (ctrlMode == 2 ? 'C' : 'O'), 3);
       break;
     }
     
@@ -2989,6 +2993,10 @@ void toggleLedStripModeFromMenu() {
   ledStripMenuFocus=3;saveLedStripSettings();menuRequestFullRedraw();
 }
 
+static void saveDrawPreferences() {
+  saveSingleModeToEEPROM(21, drawMode | (muteNext ? 2 : 0) | (patternGlobalMix ? 4 : 0));
+}
+
 FLASHMEM bool handleAdditionalFeatureControls(int setting) {
   static bool menuFirstEnter = true;
   static bool mainMenuFirstEnter = true;
@@ -3014,7 +3022,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
     stereoChMenuFirstEnter = true;
     lastStereoCh = -1;
     infoPageFirstEnter = true;
-    if (lastSetting == 27) {
+    if (lastSetting == 27 || lastSetting == 9) {
       Encoder[1].writeMin((int32_t)0);
       Encoder[1].writeMax((int32_t)0);
       Encoder[1].writeCounter((int32_t)0);
@@ -3761,18 +3769,30 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 9: { // PMD - Pattern Mode (OFF/ON/SONG/NEXT) via encoder 2 rotation
+    case 9: { // P-MODE: encoder 2 PAGE/GLOB, encoder 3 OFF/ON/SONG/NEXT
       static int lastPatternMode = -2;
       // Map: encoder 0=-1, 1=1, 2=2, 3=3
       auto encToPm = [](int e) { return (e == 0) ? -1 : e; };
       auto pmToEnc = [](int p) { return (p == -1) ? 0 : p; };
       if (menuFirstEnter) {
+        Encoder[1].writeMin((int32_t)0);
+        Encoder[1].writeMax((int32_t)1);
+        Encoder[1].writeCounter((int32_t)patternGlobalMix);
+        currentMode->pos[1] = patternGlobalMix;
         Encoder[2].writeCounter((int32_t)pmToEnc(patternMode));
         Encoder[2].writeMax((int32_t)3);
         Encoder[2].writeMin((int32_t)0);
         currentMode->pos[2] = pmToEnc(patternMode);
         lastPatternMode = patternMode;
         menuFirstEnter = false;
+      }
+      const bool global = currentMode->pos[1] != 0;
+      if (global != patternGlobalMix) {
+        patternGlobalMix = global;
+        appliedVolumePage = 0;
+        applyMutesAfterPMODSwitch();
+        saveDrawPreferences();
+        redrawMain(setting);
       }
       if (currentMode->pos[2] != pmToEnc(patternMode) || lastPatternMode != patternMode) {
         int enc = constrain((int)currentMode->pos[2], 0, 3);
@@ -3787,8 +3807,8 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         unmuteAllChannels();
         applyMutesAfterPMODSwitch();
         if (currentMode == &draw || currentMode == &singleMode) {
-          if (SMP_PATTERN_MODE) { updateLastPage(); Encoder[1].writeMax((int32_t)encoderPageMax()); }
-          else { Encoder[1].writeMax((int32_t)maxPages); }
+          if (SMP_PATTERN_MODE) { updateLastPage(); syncCtrlPageEncoderMax(); }
+          else if (ctrlMode != 1) { Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages); }
         }
         redrawMain(setting);
       }
@@ -3944,18 +3964,18 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 25: { // CTRL - Encoder behaviour (PAGE/VOL) via encoder 2 rotation
+    case 25: { // CTRL - Encoder behaviour (PAGE/VOLUME/V+PAGE) via encoder 2 rotation
       static int lastCtrlMode = -1;
       if (menuFirstEnter) {
         Encoder[2].writeCounter((int32_t)ctrlMode);
-        Encoder[2].writeMax((int32_t)1);
+        Encoder[2].writeMax((int32_t)2);
         Encoder[2].writeMin((int32_t)0);
         currentMode->pos[2] = ctrlMode;
         lastCtrlMode = ctrlMode;
         menuFirstEnter = false;
       }
       if (currentMode->pos[2] != lastCtrlMode) {
-        ctrlMode = constrain((int)currentMode->pos[2], 0, 1);
+        ctrlMode = constrain((int)currentMode->pos[2], 0, 2);
         Encoder[2].writeCounter((int32_t)ctrlMode);
         currentMode->pos[2] = ctrlMode;
         lastCtrlMode = ctrlMode;
@@ -4078,7 +4098,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         Encoder[2].writeCounter((int32_t)drawMode);
         currentMode->pos[2] = drawMode;
         lastDrawMode = drawMode;
-        saveSingleModeToEEPROM(21, (int8_t)(drawMode | (muteNext ? 2 : 0)));
+        saveDrawPreferences();
         redrawMain(setting);
       }
       break;
@@ -4106,7 +4126,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         lastMuteTiming=muteNext;menuFirstEnter=false;
       }
       const int timing=constrain((int)currentMode->pos[2],0,1);
-      if(timing!=lastMuteTiming){lastMuteTiming=timing;muteNext=timing!=0;currentMode->pos[2]=timing;Encoder[2].writeCounter((int32_t)timing);saveSingleModeToEEPROM(21,(int8_t)(drawMode|(muteNext?2:0)));redrawMain(setting);}
+      if(timing!=lastMuteTiming){lastMuteTiming=timing;muteNext=timing!=0;currentMode->pos[2]=timing;Encoder[2].writeCounter((int32_t)timing);saveDrawPreferences();redrawMain(setting);}
       break;
     }
 
@@ -4652,10 +4672,10 @@ FLASHMEM void switchMenu(int menuPosition){
             // Pattern modes normally stop at lastPage; NEXT deliberately
             // exposes every runtime-valid page for live cueing.
             updateLastPage();
-            Encoder[1].writeMax((int32_t)encoderPageMax());
-          } else {
+            syncCtrlPageEncoderMax();
+          } else if (ctrlMode != 1) {
             // Pattern mode is OFF - allow up to maxPages
-            Encoder[1].writeMax((int32_t)maxPages);
+            Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages);
           }
         }
         break;
@@ -4845,7 +4865,7 @@ FLASHMEM void switchMenu(int menuPosition){
         case 38:
         // DRAW mode toggle: switch between L+R (0) and R (1)
         drawMode = (drawMode == 0) ? 1 : 0;
-        saveSingleModeToEEPROM(21, (int8_t)(drawMode | (muteNext ? 2 : 0)));
+        saveDrawPreferences();
         drawMainSettingStatus(menuPosition);
         break;
         
@@ -4999,7 +5019,7 @@ FLASHMEM void switchMenu(int menuPosition){
       }
 
       case 25: {
-        ctrlMode = ctrlMode ? 0 : 1;
+        ctrlMode = (ctrlMode + 1) % 3;
         drawMainSettingStatus(menuPosition);
         refreshCtrlEncoderConfig();
         saveSingleModeToEEPROM(14, ctrlMode);
@@ -5452,12 +5472,16 @@ FLASHMEM void drawFastRecMode() {
 }
 
 FLASHMEM void drawPatternMode() {
-  clearTextArea(10, 3, 8);
+  const bool wide = maxX > 16;
+  const int x = wide ? 17 : 1;
+  const CRGB scopeColor = patternGlobalMix ? UI_CYAN : UI_ORANGE;
+  if (wide) drawMenuValue(patternGlobalMix ? "GLOB" : "PAGE", 1, 3, scopeColor);
+  else drawMenuText(patternGlobalMix ? "G" : "P", 13, 10, scopeColor);
   switch (patternMode) {
-    case 2: drawMenuValue("SONG", 2, 3, CRGB(255, 255, 0)); break;
-    case 3: drawMenuValue("NEXT", 2, 3, CRGB(0, 255, 255)); break;
-    case 1: drawMenuValue("ON", 2, 3, UI_GREEN); break;
-    default: drawMenuValue("OFF", 2, 3, UI_RED); break;
+    case 2: drawMenuValue("SONG", x, 3, UI_YELLOW); break;
+    case 3: drawMenuValue("NEXT", x, 3, UI_CYAN); break;
+    case 1: drawMenuValue("ON", x, 3, UI_GREEN); break;
+    default: drawMenuValue("OFF", x, 3, UI_RED); break;
   }
   SMP_PATTERN_MODE = (patternMode == 1 || patternMode == 2 || patternMode == 3);
   if (patternMode == 3) {
@@ -5467,7 +5491,8 @@ FLASHMEM void drawPatternMode() {
     if (queuedPage > 0) {
       char pageText[4];
       snprintf(pageText, sizeof(pageText), "%02d", (int)queuedPage);
-      drawText(pageText, 10, 3, CRGB(0, 200, 200));
+      if (!wide) clearTextArea(1, 10, 10);
+      drawText(pageText, wide ? 26 : 2, 10, CRGB(0, 200, 200));
     }
   }
   FastLEDshow();

@@ -29,6 +29,7 @@ adapters='\n'.join(app_function(signature) for signature in [
  'bool appVoiceDisabled(', 'bool appVoiceMuted(', 'bool appVoiceFaderMuted(',
  'void appSetControlVolume(', 'void appStopVoiceAudio(', 'ToernVoiceLevel appGetVoiceLevel(',
  'void appRestoreVoiceLevel('])
+adapters=control_function('int ctrlPageEncoder() {')+'\n'+adapters
 volume_control=control_function('FLASHMEM void applyChannelControlVolume(').replace('appPerformanceActive','autogenActive').replace('appPerformanceSetMute','autogenSetMute')
 placement='\n'.join(function(s) for s in ['static inline uint8_t clampVel(', 'static inline void placeGenNote(', 'FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {', 'FLASHMEM static int companionChannelStepLimit(', 'FLASHMEM bool companionPlaceCellLimited('])
 implementation=engine
@@ -540,6 +541,6 @@ with tempfile.TemporaryDirectory(prefix='toern-autogen-') as tmp:
  subprocess.run([str(exe)],check=True)
 main=(root/'toern.ino').read_text();slots=(root/'toern_pattern_slots.ino').read_text();ops=(root/'toern_fileoperations.ino').read_text()
 assert 'toggleAutogen' not in main
-assert 'void pause(bool skipSave) {\n  appStopPerformance();' in main
+assert 'appStopPerformance();' in control_function('void pause(bool skipSave) {').split('cancelMidiTransportStart();')[0]
 assert 'if(appPerformanceActive())return;' in slots
 assert 'FLASHMEM void savePattern(bool autosave) {\n  appStopPerformance();' in ops

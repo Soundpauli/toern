@@ -620,13 +620,13 @@ void appClearPaint() { paintMode=unpaintMode=false; }
 void appSyncEditorCursor() {
   if(!appInPatternEditor())return;
   appSetEncoder(3,GLOB.x);
-  if(ctrlMode==0)appSetEncoder(1,GLOB.edit);
+  if(ctrlMode!=1)appSetEncoder(ctrlPageEncoder(),GLOB.edit);
 }
 void appRequestRedraw() { menuRequestFullRedraw(); }
 void appShowFailure() { showSaveFailureAnimation(false); }
 void appUpdatePatternLength() { updateLastPage(); }
 void appProtectPatternEdit(bool protect) { preventPaintUnpaint=protect; }
-bool appPageMutesEnabled() { return SMP_PATTERN_MODE; }
+bool appPageMutesEnabled() { return pageMixActive(); }
 void appCopyPageMutes(int fromPage,int toPage) { copyPageMutes(fromPage,toPage); }
 int appSynthTranspose(int voice) { return voice==11?12*((int)octave[0]-4)+transpose:0; }
 bool appVoiceDisabled(int voice) { return isChildVoiceDisabled(voice); }

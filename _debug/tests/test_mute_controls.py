@@ -14,7 +14,8 @@ def case(section,number):
   depth+=(menu[e]=='{')-(menu[e]=='}');e+=1
  return menu[b:e-1]
 loader=menu[menu.index('  // Byte 21:'):menu.index('  // Load stereoChannel',menu.index('  // Byte 21:'))]
-parts='\n'.join(function(main,signature) for signature in ['bool getMuteState(int channel) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
+parts='\n'.join(function(main,signature) for signature in ['static inline bool pageMixActive() {','bool getMuteState(int channel) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
+parts+='\n'+function(menu,'static void saveDrawPreferences()')
 parts+='\n'+function(menu,'static inline int userChToInternalDrawR(')+'\n'+function(menu,'static inline int internalToUserChDrawR(')+'\n'+function(menu,'void toggleSelectedMuteMaskChannel(){')
 code=r'''
 #include <cassert>
@@ -30,7 +31,7 @@ void subpatternRememberPageMute(unsigned,int,bool){}
 using std::min;
 constexpr int maxY=16,maxPages=2,maxlen=1,EEPROM_DATA_START=43;
 unsigned maxX=32;
-bool muteNext=false,childLockEnabled=false,SMP_PATTERN_MODE=false,menuFirstEnter=true,muteMenuTimingFocus=false;
+bool patternGlobalMix=false,muteNext=false,childLockEnabled=false,SMP_PATTERN_MODE=false,menuFirstEnter=true,muteMenuTimingFocus=false;
 int patternMode=-1,drawMode=0;
 struct {unsigned edit=1,page=1;} GLOB;
 bool globalMutes[16]={},pageMutes[2][16]={};
@@ -75,7 +76,7 @@ void render(){switch(47){case 47:{RENDER}}}
 void controlTiming(){int setting=74;switch(setting){case 74:{TIMING_CONTROL}}}
 void renderTiming(){switch(74){case 74:{TIME_SCREEN}}}
 int main(){
- for(int stored=0;stored<4;++stored){EEPROM.data[64]=stored;load();assert(drawMode==(stored&1)&&muteNext==bool(stored&2));}
+ for(int stored=0;stored<8;++stored){EEPROM.data[64]=stored;load();assert(drawMode==(stored&1)&&muteNext==bool(stored&2)&&patternGlobalMix==bool(stored&4));}
  EEPROM.data[64]=255;load();assert(drawMode==0&&!muteNext&&EEPROM.data[64]==0);
  control();render();assert(title=="MUTE"&&channel=="CH1"&&value=="ON");
  assert(channelX==2&&valueX==14);
@@ -99,7 +100,15 @@ int main(){
   SMP_PATTERN_MODE=true;patternMode=3;GLOB.edit=2;GLOB.page=1;
   pageMutes[0][ch]=pageMutes[1][ch]=false;sounding[ch]=true;cuts[ch]=0;
   setMuteState(ch,true);assert(!getMuteState(ch)&&sounding[ch]&&cuts[ch]==0);
+  setMuteState(ch,false);
   GLOB.edit=1;setMuteState(ch,true);assert(getMuteState(ch)&&sounding[ch]==next);
+  // In GLOB even the queued page controls the sounding voice, respecting INST/NEXT.
+  patternGlobalMix=true;GLOB.edit=2;sounding[ch]=true;cuts[ch]=0;
+  assert(!getMuteState(ch));setMuteState(ch,true);
+  assert(getMuteState(ch)&&sounding[ch]==next&&(cuts[ch]==0)==next);
+  assert(SMP.globalMutes[ch]&&SMP.mute[ch]&&!pageMutes[1][ch]);
+  GLOB.edit=1;setMuteState(ch,false);assert(!getMuteState(ch)&&!SMP.mute[ch]);
+  patternGlobalMix=false;assert(getMuteState(ch));
  }
  SMP_PATTERN_MODE=false;
  for(bool next:{false,true}){

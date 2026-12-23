@@ -790,6 +790,20 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     return;
   }
   const { mode: pageMode, index: pageIndex } = resolveSubPage(s.mode, s.subIndex);
+  if (pageMode === "look" && pageIndex === 3) {
+    const wide = COLS > 16;
+    const mode = s.settingValue(pageMode, pageIndex);
+    const global = s.patternGlobalVolume;
+    const pending = s.pmode === 3 && s.playing && s.GLOB.edit !== s.GLOB.page;
+    if (wide || !pending) matrix.drawText(wide ? "P-MODE" : "PM", 2, 10, parent);
+    if (pending) matrix.drawText(String(s.GLOB.edit).padStart(2,"0"), wide ? 26 : 2, 10, UI_CYAN);
+    matrix.drawText(global ? (wide ? "GLOB" : "G") : (wide ? "PAGE" : "P"),
+      wide ? 1 : 13, wide ? 3 : 10, global ? UI_CYAN : UI_ORANGE);
+    matrix.drawText(mode.text, wide ? 17 : 1, 3, mode.color);
+    matrix.drawIndicator("L", global ? "N" : "O", 2);
+    matrix.drawIndicator("L", mode.code, 3);
+    return;
+  }
   if (visibleMode === "etc" && visibleIndex === 1) {
     matrix.drawText("WEB", 2, 10, parent);
     matrix.drawText("WAIT", 2, 3, UI_YELLOW);

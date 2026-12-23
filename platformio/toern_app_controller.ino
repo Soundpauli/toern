@@ -62,13 +62,17 @@ unsigned appControllerGetChannelVolume(unsigned ch) {
   if (isNeoSliderControlledChannel((int)ch) && neoSliderLastVol[ch - 1] >= 0) {
     return (unsigned)constrain(neoSliderLastVol[ch - 1], 0, 16);
   }
-  return (unsigned)constrain((int)SMP.channelVol[ch], 0, 16);
+  return (unsigned)editVoiceVolume(ch);
 }
 void appControllerSetChannelVolume(unsigned ch, int vol) {
   if (ch < 1 || ch > 8) return;
   // Fader mid-travel: ignore pad writes. Parked at bottom: Launchpad is master.
   if (appControllerSliderOwnsChannel(ch)) return;
   vol = constrain(vol, 0, 16);
+  if (SMP_PATTERN_MODE && !appPerformanceActive() && !isNeoSliderControlledChannel(ch)) {
+    editPatternVolume(ch, vol);
+    return;
+  }
   SMP.channelVol[ch] = (unsigned int)vol;
   if (ch < maxY) lastChannelVolBeforeMute[ch] = (uint8_t)vol;
   if (isNeoSliderControlledChannel((int)ch)) {
@@ -100,7 +104,7 @@ void appControllerSetMuted(unsigned ch, bool muted) {
 
   const bool slider = isNeoSliderControlledChannel((int)ch);
   if(SMP_PATTERN_MODE){
-    // Page mute is a note gate, never a write to the shared live fader gain.
+    // P-MODE mute is a note gate, never a write to the shared live fader gain.
     if(slider){
       const int i=(int)ch-1;
       if(neoSliderInMuteDz[i])neoSliderControllerOverride[i]=true;
@@ -214,10 +218,7 @@ void appControllerNudgeCursor(int dx, int dy) {
     if (page >= 1 && page != editpage) {
       editpage = page;
       GLOB.edit = (unsigned int)page;
-      if (ctrlMode == 0) {
-        currentMode->pos[1] = (unsigned int)page;
-        Encoder[1].writeCounter((int32_t)page);
-      }
+      if (ctrlMode != 1) syncCtrlPageEncoder((unsigned)page);
     }
   }
 }
@@ -264,11 +265,10 @@ void appControllerSetEditPage(unsigned page) {
     }
     pendingPage = 0;
   }
-  if ((currentMode == &draw || currentMode == &singleMode) && ctrlMode == 0) {
+  if ((currentMode == &draw || currentMode == &singleMode) && ctrlMode != 1) {
     int encMax = max(encoderPageMax(), p);
-    Encoder[1].writeMax((int32_t)encMax);
-    currentMode->pos[1] = (unsigned int)p;
-    Encoder[1].writeCounter((int32_t)p);
+    Encoder[ctrlPageEncoder()].writeMax((int32_t)encMax);
+    syncCtrlPageEncoder((unsigned)p);
   }
   // Keep cursor on this page (preserve local column when possible).
   if (maxX > 0) {
@@ -333,10 +333,7 @@ void appControllerToggleNoteAt(unsigned step, unsigned row) {
     if (page >= 1 && page != editpage) {
       editpage = page;
       GLOB.edit = (unsigned int)page;
-      if (ctrlMode == 0) {
-        currentMode->pos[1] = (unsigned int)page;
-        Encoder[1].writeCounter((int32_t)page);
-      }
+      if (ctrlMode != 1) syncCtrlPageEncoder((unsigned)page);
     }
   }
   if (currentMode == &draw) {

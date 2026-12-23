@@ -76,6 +76,8 @@ FullMuteView fullMuteView=FullMuteView::AllMuted;
 void applyMutesAfterPMODSwitch(){}
 bool getMuteStateForUI(int ch){return muted[ch];}
 void setMuteState(int ch,bool value){assert(ch>=0&&ch<maxY);muted[ch]=value;}
+float readerScale=1;
+float sampleChannelVolScale(int){return readerScale;}
 void applyPlayAmplitude(int ch,float value){amp[ch]=value;}
 void noteUserActivity(){activity++;}
 void neoSliderFlushPendingLeds(){flushes++;}
@@ -169,6 +171,8 @@ int main(){
  adc[0]=1023-971;processOneNeoSlider(0,raw);
  adc[0]=1023-972;processOneNeoSlider(0,raw);
  assert(neoSliderLastVol[0]==16 && amp[1]==1);
+ readerScale=0;adc[0]=500;processOneNeoSlider(0,raw);assert(amp[1]==0);
+ readerScale=1;adc[0]=0;processOneNeoSlider(0,raw);assert(amp[1]==1);
  // Failed reads cannot turn into a full-volume jump or affect another fader.
  float last=amp[1];uint16_t accepted=raw[0];
  fail[0]=true;adc[0]=0;processOneNeoSlider(0,raw);

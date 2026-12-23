@@ -285,8 +285,19 @@ clears modifier state. MIDI RGB LED messages keep every component within 0–127
 
 ### PMOD live gain and per-letter page mutes
 
-Channel volume and external-fader velocity gain stay live across page/letter
-selection. Page mute is a separate note gate. Launchpad page changes no longer
+P-MODE encoder 2 selects PAGE or GLOB. GLOB uses the live levels in
+`SMP.channelVol` and the same `globalMutes` as OFF, even across A–H switches.
+Mute edits in GLOB affect playback and the editor together, including a queued
+NEXT page. Switching back to PAGE restores the saved page levels and mutes. PAGE stores four groups of four
+5-bit voice levels (0–16) in the existing sound slots `param_settings[ch][6..9]`.
+Each group is an exact integer float tagged with `0xA00000`. Untagged/invalid
+values inherit the live level. The first edit seeds the other pages for that
+voice. Page levels are shared across A–H letters, like the sound settings.
+The edit knob follows the visible page; NEXT and SONG apply the playing page
+before its first note. External-fader velocity gain remains live. Turning a
+voice fully down sets its mute, matching P-MODE OFF; raising the level unmutes
+it. A button mute at an audible level remains a note gate in both scopes.
+Launchpad page changes no longer
 copy the destination/playing page's mute map into the outgoing edit page. PMOD
 mute controls do not zero the shared live fader level; stationary bottom-fader
 polls do not overwrite newly selected pages. A real fader movement still takes

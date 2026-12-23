@@ -18,7 +18,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.11"
+#define VERSION "v3.11c"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -771,6 +771,7 @@ int recChannelClear = 0;
 int transportMode = 1;
 int midiSendMode = 2;  // 0=CLCK, 1=NOTE, 2=BOTH (default to BOTH)
 int patternMode = -1;
+bool patternGlobalMix = false;
 int flowMode = 1;  // FLOW setting: -1 = OFF, 1 = ON
 int clockMode = 1;
 int voiceSelect = 1;
@@ -782,7 +783,14 @@ bool ledModulesRotated = (DEFAULT_LED_MODE >= 3); // 1B/2B use rotated panel com
 unsigned int maxX = MATRIX_WIDTH * ((DEFAULT_LED_MODE == 1 || DEFAULT_LED_MODE == 3) ? 1 : 2);  // Runtime variable: total display width (16 or 32)
 unsigned int micGain = 0;              // Microphone gain: 0-64, default 10
 unsigned int lineInLevel = 8;          // Line input level: 0-15, default 8
-int ctrlMode = 1;                      // 0=page, 1=volume control for encoder 1
+int ctrlMode = 1;                      // 0=PAGE, 1=VOLUME, 2=V+PAGE (encoder 2 volume, encoder 3 pages)
+// CONTROL=V+PAGE parks the fast filter on encoder 3. PAGE and VOLUME keep it.
+static inline bool ctrlVolumeActive() { return ctrlMode == 1 || ctrlMode == 2; }
+static inline bool ctrlPageUsesEncoder3() { return ctrlMode == 2; }
+int ctrlPageEncoder() { return ctrlMode == 2 ? 2 : 1; }
+static inline bool ctrlFastFilterActive() { return ctrlMode != 2; }
+void syncCtrlPageEncoder(unsigned page);
+void syncCtrlPageEncoderMax();
 static int ctrlLastChannel = -1;
 static int ctrlLastVolume = -1;
 static bool ctrlVolumeOverlayActive = false;
@@ -1245,8 +1253,8 @@ struct Device {
   unsigned int mute[maxY];
   unsigned int channelVol[maxY];
   // Mute system for PMOD
-  bool globalMutes[maxY];          // Global mute states (when PMOD is off)
-  bool pageMutes[maxPages][maxY];  // Page-specific mute states (when PMOD is on)
+  bool globalMutes[maxY];          // Global mute states (OFF or GLOB)
+  bool pageMutes[maxPages][maxY];  // Page-specific mute states (PAGE)
   // Samplepack 0 tracking - which voices have individually loaded samples
   bool sp0Active[maxFiles];  // Track which voices are using samplepack 0
   // Song arrangement - which pattern plays at each position
@@ -1392,6 +1400,17 @@ static inline int encoderPageMax() {
   return maxPg;
 }
 
+void syncCtrlPageEncoder(unsigned page) {
+  if (ctrlMode == 1 || !(currentMode == &draw || currentMode == &singleMode)) return;
+  const int enc = ctrlPageEncoder();
+  currentMode->pos[enc] = page;
+  Encoder[enc].writeCounter((int32_t)page);
+}
+void syncCtrlPageEncoderMax() {
+  if (ctrlMode == 1 || !(currentMode == &draw || currentMode == &singleMode)) return;
+  Encoder[ctrlPageEncoder()].writeMax((int32_t)encoderPageMax());
+}
+
 static inline void clampGridCursor() {
   unsigned int xmax = childLockEnabled ? maxX : MAX_STEPS;
   if (xmax < 1) xmax = 1;
@@ -1497,7 +1516,7 @@ void setSampleTrigMode(int ch, int slider) {
 
 // Per-page mute system for PMOD (pattern mode)
 DMAMEM static bool pageMutes[maxPages][maxY];  // [page][channel] - stores mute state per page
-DMAMEM static bool globalMutes[maxY];          // stores global mute state when PMOD is off
+DMAMEM static bool globalMutes[maxY];          // shared by OFF and GLOB
 
 bool isChildVoiceDisabled(int channel) {
   return childLockEnabled && channel >= 9 && channel <= 14;
@@ -1565,6 +1584,12 @@ FLASHMEM void enforceChildModeRestrictions() {
     Encoder[1].writeMin((int32_t)1);
     Encoder[1].writeMax((int32_t)1);
     Encoder[1].writeCounter((int32_t)1);
+    if (ctrlPageUsesEncoder3()) {
+      currentMode->pos[2] = 1;
+      Encoder[2].writeMin((int32_t)1);
+      Encoder[2].writeMax((int32_t)1);
+      Encoder[2].writeCounter((int32_t)1);
+    }
     Encoder[3].writeMax((int32_t)maxX);
     Encoder[3].writeCounter((int32_t)GLOB.x);
   }
@@ -1661,6 +1686,43 @@ static inline bool isNeoSliderEnabled(int index) {
 static inline bool isVolumeVoiceChannel(int ch) {
   return (ch >= 1 && ch <= 8) || ch == 11 || ch == 13 || ch == 14;
 }
+
+// Four 5-bit levels per tagged integer, exactly representable in a float.
+// These spare sound slots travel with the existing Device payload, including
+// autosaves. Old files have no tag and inherit the live level on every page.
+static constexpr int PAGE_VOLUME_SLOT = 6;
+static constexpr unsigned PAGE_VOLUME_TAG = 0xA00000;
+static_assert(PARAM_COUNT <= PAGE_VOLUME_SLOT && PAGE_VOLUME_SLOT + maxPages / 4 <= SAMPLE_TRIG_SLOT);
+static volatile unsigned appliedVolumePage = 0;
+
+static inline bool pageMixActive() {
+  return SMP_PATTERN_MODE && !patternGlobalMix;
+}
+
+static bool pageVolumesActive() {
+  return pageMixActive() && !childLockEnabled && !appPerformanceActive();
+}
+
+static unsigned playingVolumePage() {
+  return isNowPlaying && (patternMode == 3 || songModeActive) && GLOB.page ? GLOB.page : GLOB.edit;
+}
+
+static int pageVoiceVolume(int ch, unsigned page) {
+  const int live = constrain((int)SMP.channelVol[ch], 0, 16);
+  if (page < 1 || page > maxPages) return live;
+  const unsigned index = page - 1;
+  const float packed = SMP.param_settings[ch][PAGE_VOLUME_SLOT + index / 4];
+  if (!(packed >= PAGE_VOLUME_TAG && packed < PAGE_VOLUME_TAG + 0x100000)
+      || packed != (unsigned)packed) return live;
+  const int level = ((unsigned)packed >> (5 * (index % 4))) & 31;
+  return level <= 16 ? level : live;
+}
+
+FLASHMEM static int editVoiceVolume(int ch) {
+  return pageVolumesActive() ? pageVoiceVolume(ch, GLOB.edit) : constrain((int)SMP.channelVol[ch], 0, 16);
+}
+
+static void editPatternVolume(int ch, int level);
 #define SS_NEOPIXEL_BASE 0x0E
 #define SS_NEOPIXEL_PIN 0x01
 #define SS_NEOPIXEL_SPEED 0x02
@@ -2026,6 +2088,7 @@ static inline void resetMidiPressedKeyCount11to14() {
 static volatile uint32_t arpStepCounter[15] = { 0 };
 // Map external 14-bit input (e.g. pitchbend) to current channel fast filter
 static inline void applyExternalFastFilter(uint16_t value14) {
+  if (!ctrlFastFilterActive()) return;
   FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
   if (dft.arr == ARR_NONE) return;
   int mapped = constrain((int)mapf(value14, 0.0f, 16383.0f, 0.0f, maxfilterResolution), 0, (int)maxfilterResolution);
@@ -2156,10 +2219,20 @@ FLASHMEM void setVelocity() {
   // Channel volume (encoder[3] / 4th)
   {
     int ch = GLOB.currentChannel;
+    static unsigned lastPage = 0;
+    const unsigned page = pageVolumesActive() ? GLOB.edit : 0;
+    if (page && page != lastPage) {
+      currentMode->pos[3] = editVoiceVolume(ch);
+      Encoder[3].writeCounter((int32_t)currentMode->pos[3]);
+    }
+    lastPage = page;
     unsigned int newVol = currentMode->pos[3];
-    if (ch >= 0 && ch < 15 && amps[ch] != nullptr && SMP.channelVol[ch] != newVol) {
-      SMP.channelVol[ch] = newVol;
-      applyVoiceAmpGainFromVol(ch, (int)newVol);
+    if (ch >= 0 && ch < 15 && amps[ch] != nullptr && editVoiceVolume(ch) != (int)newVol) {
+      if (SMP_PATTERN_MODE && !appPerformanceActive()) editPatternVolume(ch, newVol);
+      else {
+        SMP.channelVol[ch] = newVol;
+        applyVoiceAmpGainFromVol(ch, (int)newVol);
+      }
     }
   }
 
@@ -2319,7 +2392,40 @@ FLASHMEM void showInputGainOverlay(int gain, int maxGain) {
   inputGainOverlayUntil = millis() + 600;
 }
 
-void refreshCtrlEncoderConfig() {
+FLASHMEM static void restoreDrawFastFilterEncoder() {
+  FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
+  int page, slot;
+  int val = 0;
+  if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
+    val = getDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx);
+  }
+  val = constrain(val, 0, (int)maxfilterResolution);
+  currentMode->minValues[2] = 0;
+  currentMode->maxValues[2] = (unsigned int)maxfilterResolution;
+  currentMode->pos[2] = (unsigned int)val;
+  Encoder[2].writeMin((int32_t)0);
+  Encoder[2].writeMax((int32_t)maxfilterResolution);
+  Encoder[2].writeCounter((int32_t)val);
+  Encoder[2].writeRGBCode(currentMode->knobcolor[2]);
+  lastEncVal[GLOB.currentChannel] = (int16_t)val;
+  filterfreshsetted = true;
+}
+
+FLASHMEM static void configureDrawPageEncoder(int enc) {
+  updateLastPage();
+  int adjustedMax = childLockEnabled ? 1 : encoderPageMax();
+  if (adjustedMax < 1) adjustedMax = 1;
+  int target = constrain(editpage, 1, adjustedMax);
+  currentMode->minValues[enc] = 1;
+  currentMode->maxValues[enc] = adjustedMax;
+  currentMode->pos[enc] = target;
+  Encoder[enc].writeMin((int32_t)1);
+  Encoder[enc].writeMax((int32_t)adjustedMax);
+  Encoder[enc].writeCounter((int32_t)target);
+  Encoder[enc].writeRGBCode(currentMode->knobcolor[1]);
+}
+
+FLASHMEM void refreshCtrlEncoderConfig() {
   if (!(currentMode == &draw || currentMode == &singleMode)) {
     resetCtrlModeState();
     ctrlVolumeOverlayActive = false;
@@ -2329,19 +2435,8 @@ void refreshCtrlEncoderConfig() {
 
   if (ctrlMode == 0) {
     resetCtrlModeState();
-    updateLastPage();
-    int adjustedMax = encoderPageMax();
-    if (adjustedMax < 1) adjustedMax = 1;
-
-    currentMode->minValues[1] = 1;
-    currentMode->maxValues[1] = adjustedMax;
-
-    int target = constrain(editpage, 1, adjustedMax);
-    currentMode->pos[1] = target;
-    Encoder[1].writeMin((int32_t)1);
-    Encoder[1].writeMax((int32_t)adjustedMax);
-    Encoder[1].writeCounter((int32_t)target);
-    Encoder[1].writeRGBCode(currentMode->knobcolor[1]);
+    configureDrawPageEncoder(1);
+    restoreDrawFastFilterEncoder();
     ctrlVolumeOverlayActive = false;
   } else {
     ctrlLastChannel = -1;
@@ -2349,13 +2444,18 @@ void refreshCtrlEncoderConfig() {
     currentMode->minValues[1] = 0;
     currentMode->maxValues[1] = 16;
 
-    int currentVol = constrain((int)SMP.channelVol[GLOB.currentChannel], 0, 16);
+    int currentVol = editVoiceVolume(GLOB.currentChannel);
     currentMode->pos[1] = currentVol;
     Encoder[1].writeMin((int32_t)0);
     Encoder[1].writeMax((int32_t)16);
     Encoder[1].writeCounter((int32_t)currentVol);
     CRGB volColor = CRGB(currentVol * currentVol, max(0, 20 - currentVol), 0);
     Encoder[1].writeRGBCode(volColor.r << 16 | volColor.g << 8 | volColor.b);
+    if (ctrlPageUsesEncoder3()) {
+      configureDrawPageEncoder(2);
+    } else {
+      restoreDrawFastFilterEncoder();
+    }
   }
 }
 
@@ -2517,8 +2617,17 @@ FLASHMEM void switchMode(Mode *newMode) {
         } else {
           minVal = 0;
           maxVal = 16;
-          counterVal = constrain((int)SMP.channelVol[GLOB.currentChannel], 0, 16);
+          counterVal = editVoiceVolume(GLOB.currentChannel);
         }
+      } else if (i == 2 && ctrlPageUsesEncoder3() && (currentMode == &draw || currentMode == &singleMode)) {
+        if (childLockEnabled) {
+          maxVal = 1;
+        } else {
+          updateLastPage();
+          maxVal = encoderPageMax();
+        }
+        minVal = 1;
+        counterVal = constrain(editpage, (int)minVal, (int)maxVal);
       } else if (currentMode == &subpatternMode && muteModeActive && i == 0) {
         maxVal = 1;
         minVal = -1;
@@ -2526,24 +2635,32 @@ FLASHMEM void switchMode(Mode *newMode) {
         currentMode->pos[0] = 0;
       } else if (currentMode == &subpatternMode && muteModeActive && i == 2) {
         // 3rd encoder stays the fast filter while solo (0200) is held.
-        FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
-        int page, slot;
-        int val = 0;
-        if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
-          val = getDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx);
+        // CONTROL=V+PAGE leaves that assignment stored but inactive.
+        if (!ctrlFastFilterActive()) {
+          minVal = 0;
+          maxVal = 0;
+          counterVal = 0;
+          currentMode->pos[2] = 0;
+        } else {
+          FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
+          int page, slot;
+          int val = 0;
+          if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
+            val = getDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx);
+          }
+          val = constrain(val, 0, (int)maxfilterResolution);
+          minVal = 0;
+          maxVal = (int32_t)maxfilterResolution;
+          counterVal = val;
+          currentMode->pos[2] = (unsigned int)val;
         }
-        val = constrain(val, 0, (int)maxfilterResolution);
-        minVal = 0;
-        maxVal = (int32_t)maxfilterResolution;
-        counterVal = val;
-        currentMode->pos[2] = (unsigned int)val;
       } else if (currentMode == &subpatternMode && muteModeActive && i == 3) {
         // Last encoder scrolls the random sample list (was the 3rd encoder).
         maxVal = 1;
         minVal = -1;
         counterVal = 0;
         currentMode->pos[3] = 0;
-      } else if (i == 2 && (currentMode == &draw || currentMode == &singleMode) && (oldMode == &filterMode || oldMode == &subpatternMode)) {
+      } else if (i == 2 && ctrlFastFilterActive() && (currentMode == &draw || currentMode == &singleMode) && (oldMode == &filterMode || oldMode == &subpatternMode)) {
         // When exiting filtermode to draw/singleMode, preserve the fastfilter value in encoder 2
         FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
         int page, slot;
@@ -2566,7 +2683,7 @@ FLASHMEM void switchMode(Mode *newMode) {
         // Encoder[3] (4th): channel volume
         maxVal = maxY;
         minVal = 0;
-        counterVal = constrain((int)SMP.channelVol[GLOB.currentChannel], 0, (int)maxY);
+        counterVal = editVoiceVolume(GLOB.currentChannel);
         currentMode->pos[3] = counterVal;
       } else if (i == 0 && (currentMode == &draw || currentMode == &singleMode)) {
         minVal = 1;
@@ -3460,15 +3577,15 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       Encoder[0].writeCounter((int32_t)velo);
       Encoder[1].writeCounter((int32_t)probStep);
       Encoder[2].writeCounter((int32_t)condStep);
-      Encoder[3].writeCounter((int32_t)constrain((int)SMP.channelVol[GLOB.currentChannel], 0, (int)maxY));
+      Encoder[3].writeCounter((int32_t)editVoiceVolume(GLOB.currentChannel));
       currentMode->pos[1] = probStep;
       currentMode->pos[2] = condStep;
-      currentMode->pos[3] = constrain((int)SMP.channelVol[GLOB.currentChannel], 0, (int)maxY);
+      currentMode->pos[3] = editVoiceVolume(GLOB.currentChannel);
     }
 
     if (!freshPaint && note[GLOB.x][GLOB.y].channel != 0 && (currentMode == &draw) && match_buttons(currentButtonStates, 0, 0, 0, 2) && was_buttons_0000(oldButtons)) {  // "0002" - must be 0000 before
       unsigned int velo = round(mapf(note[GLOB.x][GLOB.y].velocity, 1, 127, 1, maxY));
-      unsigned int chvol = SMP.channelVol[GLOB.currentChannel];
+      unsigned int chvol = editVoiceVolume(GLOB.currentChannel);
       GLOB.velocity = velo;
 
       // Map probability to encoder range 1-5 (0%, 25%, 50%, 75%, 100%)
@@ -3649,7 +3766,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
 
   if (!childLockEnabled && (currentMode == &draw || currentMode == &singleMode) && match_buttons(currentButtonStates, 0, 1, 0, 0)) {  // "0100"
     // At y==1 in draw mode with CTRL==VOL: cycle input monitoring (off -> on -> all -> off)
-    if (currentMode == &draw && GLOB.y == 1 && ctrlMode == 1) {
+    if (currentMode == &draw && GLOB.y == 1 && ctrlVolumeActive()) {
       inputMonitoringState = (inputMonitoringState + 1) % 3;  // Cycle: 0->1->2->0
       return;                                                 // Skip mute toggle at y==1
     }
@@ -3661,7 +3778,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
 
     // If we're about to mute via button, remember the current channel volume (for later restore)
     if (!wasMuted) {
-      int v = constrain((int)SMP.channelVol[ch], 0, 16);
+      int v = SMP_PATTERN_MODE ? editVoiceVolume(ch) : constrain((int)SMP.channelVol[ch], 0, 16);
       if (v > 0 && ch >= 0 && ch < maxY) {
         lastChannelVolBeforeMute[ch] = (uint8_t)v;
       }
@@ -3671,15 +3788,20 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     // Use getMuteStateForUI() to check mute state after toggling (from displayed page)
     bool isMuted = getMuteStateForUI(ch);
 
-    // CTRL=VOL: on unmute, restore the last channel volume and update encoder(1)
-    if (ctrlMode == 1 && wasMuted && !isMuted) {
+    // CTRL=VOL: on unmute, restore the last channel volume and update encoder(1).
+    // P-MODE keeps a button mute as a gate while the level is still audible; a
+    // fully-down level is restored the same way as P-MODE OFF.
+    if (ctrlVolumeActive() && wasMuted && !isMuted && (!SMP_PATTERN_MODE || editVoiceVolume(ch) <= 0)) {
       int restoreVol = (ch >= 0 && ch < maxY) ? (int)lastChannelVolBeforeMute[ch] : 0;
       restoreVol = constrain(restoreVol, 0, 16);
       if (restoreVol == 0) restoreVol = DEFAULT_CHANNEL_VOLUME;
 
       // Apply restored volume
-      SMP.channelVol[ch] = (unsigned int)restoreVol;
-      applyVoiceAmpGainFromVol(ch, restoreVol);
+      if (SMP_PATTERN_MODE) editPatternVolume(ch, restoreVol);
+      else {
+        SMP.channelVol[ch] = (unsigned int)restoreVol;
+        applyVoiceAmpGainFromVol(ch, restoreVol);
+      }
 
       // Keep encoder(1) in sync with the restored volume
       currentMode->pos[1] = restoreVol;
@@ -4430,6 +4552,76 @@ FLASHMEM void applyChannelControlVolume(int ch,int requestedVol,int prevVolume){
   }else applyPlayAmplitude(ch,0.0f);
 }
 
+// Apply a P-MODE level. Zero silences the voice; the editor mute gate is set by editPatternVolume.
+static void applyPatternVolume(int ch, int level) {
+  const int previous = (int)SMP.channelVol[ch];
+  if (!level) {
+    SMP.channelVol[ch] = 0;
+    if (ch <= 8) {
+      sampleVolOnReader[ch] = true;
+      applyPlayAmplitude(ch, 0.0f);
+      amps[ch]->gain(1.0f);
+    } else {
+      amps[ch]->gain(0.0f);
+    }
+  } else {
+    if (!previous && ch <= 8) sampleVolOnReader[ch] = false;
+    applyChannelControlVolume(ch, level, previous);
+  }
+}
+
+// Fully down volume shows and sets mute, matching P-MODE OFF. Raising the level unmutes.
+FLASHMEM static void couplePatternVolumeMute(int ch, int level) {
+  if (!SMP_PATTERN_MODE || childLockEnabled || appPerformanceActive()) return;
+  if (ch < 0 || ch >= (int)maxY) return;
+  const bool muted = level <= 0;
+  if (getMuteStateForUI(ch) != muted) setMuteState(ch, muted);
+  SMP.mute[ch] = getMuteState(ch) ? 1u : 0u;
+}
+
+FLASHMEM static void editPatternVolume(int ch, int level) {
+  if (!isVolumeVoiceChannel(ch)) return;
+  toern_audio::StateGuard guard;
+  level = constrain(level, 0, 16);
+  if (level <= 0) {
+    const int shown = editVoiceVolume(ch);
+    if (shown > 0 && ch >= 0 && ch < (int)maxY) lastChannelVolBeforeMute[ch] = (uint8_t)shown;
+  }
+  if (pageVolumesActive()) {
+    const unsigned page = GLOB.edit;
+    if (page < 1 || page > maxPages) return;
+    // Seed untouched pages from the old mix before changing the live level.
+    for (unsigned first = 1; first <= maxPages; first += 4) {
+      unsigned packed = PAGE_VOLUME_TAG;
+      for (unsigned i = 0; i < 4; ++i) {
+        int value = first + i == page ? level : pageVoiceVolume(ch, first + i);
+        packed |= (unsigned)value << (5 * i);
+      }
+      SMP.param_settings[ch][PAGE_VOLUME_SLOT + (first - 1) / 4] = packed;
+    }
+    if (page != playingVolumePage()) {
+      couplePatternVolumeMute(ch, level);  // NEXT: mute the cue without changing the playing mix.
+      return;
+    }
+  }
+  applyPatternVolume(ch, level);
+  couplePatternVolumeMute(ch, level);
+}
+
+// Called before the first note of a page, or in the foreground when stopped.
+// No encoder, EEPROM or SD access from the sequencer timer.
+static void syncPatternVolumes() {
+  const unsigned page = pageVolumesActive() ? playingVolumePage() : 0;
+  if (page == appliedVolumePage) return;
+  appliedVolumePage = page;
+  if (!page) return;
+  for (int ch = 1; ch <= 14; ++ch) {
+    if (!isVolumeVoiceChannel(ch)) continue;
+    const int level = pageVoiceVolume(ch, page);
+    if (level != (int)SMP.channelVol[ch]) applyPatternVolume(ch, level);
+  }
+}
+
 void samplerNoteEvent(int ch, uint8_t pitch, uint8_t velocity, bool on, bool retrigger) {
   if (ch < 0 || ch > 8) return;
   toern_audio::StateGuard guard;
@@ -4552,7 +4744,9 @@ FLASHMEM void reapplyAllSampleChannelGains() {
 }
 
 FLASHMEM void resetAllChannelVolumesToDefault() {
+  appliedVolumePage = 0;
   for (int ch = 0; ch < (int)maxY; ch++) {
+    for (int i = 0; i < maxPages / 4; ++i) SMP.param_settings[ch][PAGE_VOLUME_SLOT + i] = 0;
     SMP.channelVol[ch] = (unsigned int)DEFAULT_CHANNEL_VOLUME;
     lastChannelVolBeforeMute[ch] = (uint8_t)DEFAULT_CHANNEL_VOLUME;
   }
@@ -4640,7 +4834,8 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
 
   if (!inMuteDz && (rawMoved || muteDzChanged || fullDzChanged)) {
     neoSliderVelScale[i] = faderVelScaleFromSlide(slideVal, inMuteDz, inFullDz);
-    applyPlayAmplitude(ch, neoSliderLastVelNorm[i] * neoSliderVelScale[i]);
+    // A moving fader rescales velocity, not the page/global voice level.
+    applyPlayAmplitude(ch, neoSliderLastVelNorm[i] * neoSliderVelScale[i] * sampleChannelVolScale(ch));
   }
 
   if (!first && (rawMoved || muteDzChanged || fullDzChanged)) {
@@ -4667,7 +4862,7 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
   // Never write encoder counters from faders.
 }
 
-void updateNeoSliderVolume() {
+FLASHMEM void updateNeoSliderVolume() {
   if (!exttouch || !neoSliderAnyPresent) return;
   // Preview DMA and capture retain their existing transport/noise guards.
   if (fastRecordActive || isRecording || playSdWav1.isPlaying()) return;
@@ -5457,6 +5652,10 @@ FLASHMEM void checkEncoders() {
         int pmax = encoderPageMax();
         if (rawValue < 1) rawValue = 1;
         if (rawValue > pmax) rawValue = pmax;
+      } else if (i == 2 && ctrlPageUsesEncoder3()) {
+        int pmax = encoderPageMax();
+        if (rawValue < 1) rawValue = 1;
+        if (rawValue > pmax) rawValue = pmax;
       } else if (i == 3) {
         int xmax = childLockEnabled ? (int)maxX : (int)MAX_STEPS;
         if (rawValue < 1) rawValue = 1;
@@ -5529,10 +5728,10 @@ FLASHMEM void checkEncoders() {
       currentMode->pos[i] = rawValue;
     }
 
-    // Build hash from encoder positions (skip encoder 2)
+    // Build hash from encoder positions (skip encoder 2 while it is the fast filter)
     // Note: In SET_WAV we remap encoder(1)->pos[2], encoder(2)->pos[1], but this hash is only
     // used to trigger redraws in draw/single modes below.
-    if (i != 2) {
+    if (i != 2 || ctrlPageUsesEncoder3()) {
       posHash = (posHash << 10) | (currentMode->pos[i] & 0x3FF);  // 10 bits per encoder (0-1023 range)
     }
 
@@ -5560,10 +5759,9 @@ FLASHMEM void checkEncoders() {
     unsigned int targetPage = GLOB.edit >= 1 ? GLOB.edit : 1u;
     currentMode->pos[3] = GLOB.x;
     if (allowEncWrite) Encoder[3].writeCounter((int32_t)GLOB.x);
-    if (ctrlMode == 0) {
-      currentMode->pos[1] = targetPage;
+    if (ctrlMode != 1) {
       editpage = (int)targetPage;
-      if (allowEncWrite) Encoder[1].writeCounter((int32_t)targetPage);
+      syncCtrlPageEncoder(targetPage);
     }
   }
   screensaverEncBaselineDone = true;
@@ -5634,8 +5832,10 @@ FLASHMEM void checkEncoders() {
         GLOB.y = yClamped;
       }
 
-      // Check y change after updating GLOB.y
+      // Check y change after updating GLOB.y. lastY starts at -1, so the first
+      // encoder event is not a real row change.
       bool yChanged = (GLOB.y != lastY);
+      const bool rowChanged = lastY >= 0 && yChanged;
       lastY = GLOB.y;
 
       //filterDrawActive = false;
@@ -5664,13 +5864,19 @@ FLASHMEM void checkEncoders() {
             pageNrOverlayActive = false;
           }
         }
-        FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
-        int page, slot;
-        if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
-          int val = getDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx);
-          if (allowEncWrite) Encoder[2].writeCounter((int32_t)val);
-          currentMode->pos[2] = val;
-          lastEncVal[GLOB.currentChannel] = val;
+        if (ctrlFastFilterActive()) {
+          FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
+          int page, slot;
+          if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
+            int val = getDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx);
+            if (allowEncWrite) Encoder[2].writeCounter((int32_t)val);
+            currentMode->pos[2] = val;
+            lastEncVal[GLOB.currentChannel] = val;
+          }
+        } else if (rowChanged) {
+          // Encoder 3 is the page encoder in V+PAGE. Rewriting it on every
+          // encoder event would snap a page turn back to the old edit page.
+          syncCtrlPageEncoder((unsigned)editpage);
         }
         filterfreshsetted = true;
       }
@@ -5696,7 +5902,8 @@ FLASHMEM void checkEncoders() {
       extern int patternMode;
       if (appPerformanceActive()) {
         GLOB.edit=getPage(GLOB.x);editpage=GLOB.edit;
-        if(ctrlMode==0){currentMode->pos[1]=GLOB.edit;if(allowEncWrite)Encoder[1].writeCounter((int32_t)GLOB.edit);}
+        if (allowEncWrite) syncCtrlPageEncoder(GLOB.edit);
+        else if (ctrlMode != 1) currentMode->pos[ctrlPageEncoder()] = GLOB.edit;
         appFocusEditPage();
       } else if (voiceMode && isNowPlaying && !songModeActive && !childLockEnabled) {
         // Last encoder must not change pages while a voice pattern is playing.
@@ -5734,10 +5941,10 @@ FLASHMEM void checkEncoders() {
               beat = (newEditPage - 1) * maxX + 1;
               pendingPage = 0;
             }
-            // Update encoder[1] and editpage to reflect the new edit page
-            if (ctrlMode == 0) {
-              currentMode->pos[1] = (int)newEditPage;
-              if (allowEncWrite) Encoder[1].writeCounter((int32_t)newEditPage);
+            // Update the page encoder and editpage to reflect the new edit page
+            if (ctrlMode != 1) {
+              if (allowEncWrite) syncCtrlPageEncoder(newEditPage);
+              else currentMode->pos[ctrlPageEncoder()] = (int)newEditPage;
               editpage = newEditPage;  // Keep editpage in sync
             }
           }
@@ -5746,7 +5953,7 @@ FLASHMEM void checkEncoders() {
           GLOB.edit = newEditPage;
         }
       }
-      if (!appPerformanceActive() && currentMode == &draw && yChanged && voiceMode && !songModeActive && !childLockEnabled) {
+      if (!appPerformanceActive() && currentMode == &draw && rowChanged && voiceMode && !songModeActive && !childLockEnabled) {
         voiceApplyEditPage((int)GLOB.currentChannel);
       }
     }
@@ -5912,8 +6119,8 @@ FLASHMEM void checkEncoders() {
             note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
             updateLastPage();
             // Update encoder 1 limit if pattern mode is ON or if in single mode
-            if (ctrlMode == 0 && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
-              Encoder[1].writeMax((int32_t)encoderPageMax());
+            if (ctrlMode != 1 && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
+              syncCtrlPageEncoderMax();
             }
           }
         } else {
@@ -5923,45 +6130,47 @@ FLASHMEM void checkEncoders() {
           note[paintStep][GLOB.y].condition = 1;
           note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
           updateLastPage();
-          // Update encoder 1 limit if pattern mode is ON or if in single mode
-          if (ctrlMode == 0 && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
-            Encoder[1].writeMax((int32_t)encoderPageMax());
+          // Update the page encoder limit if pattern mode is ON or if in single mode
+          if (ctrlMode != 1 && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
+            syncCtrlPageEncoderMax();
           }
         }
       }
     }
 
-    // Only allow encoder[1] page changes if NOT in song mode (song controls pages automatically)
+    // Page encoder: encoder 2 in CONTROL=PAGE, encoder 3 in CONTROL=V+PAGE.
+    // Song mode owns pages, so a page-encoder turn does not move the edit page.
     extern bool songModeActive;
     extern int patternMode;
-    if (appPerformanceActive() && ctrlMode == 0) {
-      const unsigned page=constrain((int)currentMode->pos[1],1,effectivePageCount());
+    const int pageEnc = ctrlPageEncoder();
+    if (appPerformanceActive() && ctrlMode != 1) {
+      const unsigned page=constrain((int)currentMode->pos[pageEnc],1,effectivePageCount());
       if(page!=GLOB.edit){
         GLOB.x=(page-1)*maxX+(GLOB.x-1)%maxX+1;
         GLOB.edit=page;editpage=page;currentMode->pos[3]=GLOB.x;
         if(allowEncWrite)Encoder[3].writeCounter((int32_t)GLOB.x);
         appFocusEditPage();menuRequestFullRedraw();
       }
-    } else if (childLockEnabled && ctrlMode == 0) {
-      if (editpage != 1 || currentMode->pos[1] != 1) {
+    } else if (childLockEnabled && ctrlMode != 1) {
+      if (editpage != 1 || currentMode->pos[pageEnc] != 1) {
         editpage = 1;
         GLOB.edit = 1;
         GLOB.page = 1;
         pendingPage = 0;
-        currentMode->pos[1] = 1;
-        Encoder[1].writeCounter((int32_t)1);
+        currentMode->pos[pageEnc] = 1;
+        Encoder[pageEnc].writeCounter((int32_t)1);
       }
-    } else if (holdEncoder2 && ctrlMode == 0) {
+    } else if (holdEncoder2 && ctrlMode != 1) {
       int page = editpage < 1 ? 1 : editpage;
-      if ((int)currentMode->pos[1] != page) {
-        currentMode->pos[1] = (unsigned)page;
-        if (allowEncWrite) Encoder[1].writeCounter((int32_t)page);
+      if ((int)currentMode->pos[pageEnc] != page) {
+        currentMode->pos[pageEnc] = (unsigned)page;
+        if (allowEncWrite) Encoder[pageEnc].writeCounter((int32_t)page);
       }
-    } else if (ctrlMode == 0 && currentMode->pos[1] != (unsigned int)editpage && !songModeActive) {
+    } else if (ctrlMode != 1 && currentMode->pos[pageEnc] != (unsigned int)editpage && !songModeActive) {
       updateLastPage();
       int pmax = encoderPageMax();
       int oldEdit = editpage;
-      int requested = constrain((int)currentMode->pos[1], 1, pmax);
+      int requested = constrain((int)currentMode->pos[pageEnc], 1, pmax);
       if (voiceMode && (currentMode == &draw || currentMode == &singleMode)) {
         int ch = (int)GLOB.currentChannel;
         int last = voiceLastFilledPage(ch);
@@ -5970,12 +6179,12 @@ FLASHMEM void checkEncoders() {
           requested = constrain(requested, 1, last);
           voiceLimitPageEncoder(ch);
         } else {
-          Encoder[1].writeMin((int32_t)1);
-          Encoder[1].writeMax((int32_t)pmax);
+          Encoder[pageEnc].writeMin((int32_t)1);
+          Encoder[pageEnc].writeMax((int32_t)pmax);
         }
       }
-      currentMode->pos[1] = (unsigned int)requested;
-      Encoder[1].writeCounter((int32_t)requested);
+      currentMode->pos[pageEnc] = (unsigned int)requested;
+      Encoder[pageEnc].writeCounter((int32_t)requested);
       if (requested == oldEdit) {
         editpage = requested;
       } else {
@@ -5987,7 +6196,7 @@ FLASHMEM void checkEncoders() {
         int xval = rel + (editpage - 1) * (int)maxX;
         xval = constrain(xval, 1, (int)MAX_STEPS);
 
-        // CTRL=PAGE: always flash the page number when encoder 2 changes pages.
+        // Flash the page number when the page encoder changes pages.
         if (currentMode == &draw || currentMode == &singleMode) {
           showPageSelectionOverlay();
         }
@@ -6031,18 +6240,18 @@ FLASHMEM void checkEncoders() {
       }
     }
 
-    if (ctrlMode == 1 && holdEncoder2) {
+    if (ctrlVolumeActive() && holdEncoder2) {
       // FN+encoder 2 selects a subpattern. Put the counter back on the real
       // CTRL value and do not draw or apply VOL / input gain.
       extern int recMode;
       int held = (currentMode == &draw && GLOB.y == 1)
           ? ((recMode == 1) ? (int)micGain : (int)lineInLevel)
-          : constrain((int)SMP.channelVol[GLOB.currentChannel], 0, 16);
+          : editVoiceVolume(GLOB.currentChannel);
       if ((int)currentMode->pos[1] != held) {
         currentMode->pos[1] = (unsigned)held;
         if (allowEncWrite) Encoder[1].writeCounter((int32_t)held);
       }
-    } else if (ctrlMode == 1) {
+    } else if (ctrlVolumeActive()) {
       static int lastY = -1;
 
       bool yChanged = (GLOB.y != lastY);
@@ -6146,7 +6355,7 @@ FLASHMEM void checkEncoders() {
       } else if (GLOB.y == 16) {
         // y==16 is tools row — don't edit channel volume via CTRL encoder here,
         // but never clear NeoSlider/CTRL volume overlay (it was killed every frame).
-        int channelVol = constrain((int)SMP.channelVol[GLOB.currentChannel], 0, 16);
+        int channelVol = editVoiceVolume(GLOB.currentChannel);
         if (currentMode->pos[1] != channelVol || ctrlLastChannel != -1) {
           currentMode->pos[1] = channelVol;
           Encoder[1].writeCounter((int32_t)channelVol);
@@ -6155,20 +6364,24 @@ FLASHMEM void checkEncoders() {
         ctrlLastChannel = -1;
         ctrlLastVolume = channelVol;
       } else {
-        bool channelJustChanged = (ctrlLastChannel != (int)GLOB.currentChannel);
+        static unsigned lastVolumeEditPage = 0;
+        const unsigned volumeEditPage = pageVolumesActive() ? GLOB.edit : 0;
+        bool channelJustChanged = ctrlLastChannel != (int)GLOB.currentChannel || lastVolumeEditPage != volumeEditPage;
+        lastVolumeEditPage = volumeEditPage;
         if (channelJustChanged) {
           ctrlLastChannel = GLOB.currentChannel;
-          int channelVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):constrain((int)SMP.channelVol[GLOB.currentChannel],0,16));
+          int channelVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):editVoiceVolume(GLOB.currentChannel));
           currentMode->pos[1] = channelVol;
           Encoder[1].writeCounter((int32_t)channelVol);
           ctrlLastVolume = channelVol;
         }
 
         int requestedVol = constrain((int)currentMode->pos[1], 0, 16);
-        int actualVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):constrain((int)SMP.channelVol[GLOB.currentChannel],0,16));
+        int actualVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):editVoiceVolume(GLOB.currentChannel));
         const bool manualVolumeTurn=Encoder[1].readStatus(i2cEncoderLibV2::RINC)||Encoder[1].readStatus(i2cEncoderLibV2::RDEC);
         bool automatedVolumeSync=false;
-        if(appPerformanceActive()&&!manualVolumeTurn&&actualVol!=ctrlLastVolume&&requestedVol==ctrlLastVolume){
+        if ((appPerformanceActive() || SMP_PATTERN_MODE) && !manualVolumeTurn &&
+            actualVol != ctrlLastVolume && requestedVol == ctrlLastVolume) {
           automatedVolumeSync=true;
           requestedVol=actualVol;currentMode->pos[1]=actualVol;
           if(allowEncWrite)Encoder[1].writeCounter((int32_t)actualVol);
@@ -6198,7 +6411,10 @@ FLASHMEM void checkEncoders() {
           ctrlLastVolume = requestedVol;
           if (!protectedChannel&&!automatedVolumeSync) {
             int ch = GLOB.currentChannel;
-            applyChannelControlVolume(ch,requestedVol,prevVolume);
+            if (SMP_PATTERN_MODE && !appPerformanceActive() && !childLockEnabled)
+              editPatternVolume(ch, requestedVol);
+            else
+              applyChannelControlVolume(ch,requestedVol,prevVolume);
             showCtrlVolumeChange(requestedVol);
           } else if(!automatedVolumeSync) {
             showCtrlVolumeChange(actualVol);
@@ -6221,7 +6437,7 @@ FLASHMEM void checkEncoders() {
           Encoder[1].writeRGBCode(volColor.r << 16 | volColor.g << 8 | volColor.b);
         }
 
-        if (!childLockEnabled && volumeChanged && !automatedVolumeSync && GLOB.currentChannel >= 0 && GLOB.currentChannel < maxY) {
+        if ((!SMP_PATTERN_MODE || appPerformanceActive()) && !childLockEnabled && volumeChanged && !automatedVolumeSync && GLOB.currentChannel >= 0 && GLOB.currentChannel < maxY) {
           int effectiveVol = protectedChannel ? actualVol : requestedVol;
           bool shouldMute = (effectiveVol == 0);
           setMuteState(GLOB.currentChannel, shouldMute);
@@ -6234,8 +6450,9 @@ FLASHMEM void checkEncoders() {
   }
 
   // Encoder 3 (index 2) is the fast filter in draw, and again while solo (0200) is held.
+  // CONTROL=V+PAGE leaves a stored fast-filter assignment unused.
   // This stays outside the draw/single block: solo's current mode is subpatternMode.
-  if (currentMode == &draw || (muteModeActive && currentMode == &subpatternMode)) {
+  if (ctrlFastFilterActive() && (currentMode == &draw || (muteModeActive && currentMode == &subpatternMode))) {
     FilterTarget dft = defaultFastFilter[GLOB.currentChannel];
     int page, slot;
     if (findSliderDefPageSlot(GLOB.currentChannel, dft.arr, dft.idx, page, slot)) {
@@ -6271,6 +6488,7 @@ FLASHMEM void checkEncoders() {
 }
 
 void filtercheck() {
+  if (!ctrlFastFilterActive()) return;
   int ch = GLOB.currentChannel;
   if (ch < 0 || ch >= 15) return;
 
@@ -7630,6 +7848,7 @@ struct LoopTimingScope {
 
 // UI/I/O dispatch belongs in flash; keep RAM1 available for realtime audio.
 FLASHMEM void loop() {
+  if (!isNowPlaying) syncPatternVolumes();
   toernI2cRuntimeBegin();
   extern void toernI2cService();
   if(!fastRecordActive&&!isRecording)toernI2cService();
@@ -7720,11 +7939,11 @@ FLASHMEM void loop() {
         enforceChildModeRestrictions();
       } else if (ctrlMode == 0 && SMP_PATTERN_MODE) {
         Encoder[1].writeMax((int32_t)encoderPageMax());
-      } else if (ctrlMode == 1) {
+      } else if (ctrlVolumeActive()) {
         refreshCtrlEncoderConfig();
       }
     }
-    Encoder[2].writeRGBCode(0x00FF00);
+    if (ctrlFastFilterActive()) Encoder[2].writeRGBCode(0x00FF00);
     if (!pendingPauseSkipSave) {
       pendingPauseAutoSave = true;  // wait for audio settle, then save
     }
@@ -7837,11 +8056,8 @@ FLASHMEM void loop() {
       currentMode->pos[3] = (int)newGlobalX;
       Encoder[3].writeCounter((int32_t)newGlobalX);
 
-      // Only sync encoder 1 when it's actually the page selector
-      if (ctrlMode == 0) {
-        currentMode->pos[1] = timerPage;
-        Encoder[1].writeCounter((int32_t)timerPage);
-      }
+      // Only sync the encoder that is actually the page selector
+      syncCtrlPageEncoder(timerPage);
       lastFlowPage = timerPage;
       lastAppliedFlowPage = timerPage;
     }
@@ -7925,7 +8141,7 @@ FLASHMEM void loop() {
       }
 
       // Draw input gain overlay when in draw mode at y==1
-      if (inputGainOverlayActive && currentMode == &draw && GLOB.y == 1 && ctrlMode == 1) {
+      if (inputGainOverlayActive && currentMode == &draw && GLOB.y == 1 && ctrlVolumeActive()) {
         if (millis() <= inputGainOverlayUntil) {
           drawInputGainOverlay(inputGainOverlayValue, inputGainOverlayMax);
         } else {
@@ -8175,7 +8391,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
         rModeSavedMode = currentMode;
         if (!freshPaint && note[GLOB.x][GLOB.y].channel != 0) {
           unsigned int velo = round(mapf(note[GLOB.x][GLOB.y].velocity, 1, 127, 1, maxY));
-          unsigned int chvol = SMP.channelVol[GLOB.currentChannel];
+          unsigned int chvol = editVoiceVolume(GLOB.currentChannel);
           GLOB.velocity = velo;
 
           // Map probability to encoder range 1-5 (0%, 25%, 50%, 75%, 100%)
@@ -8691,7 +8907,7 @@ void play(bool fromStart) {
     if (currentMode == &draw || currentMode == &singleMode) {
       if (ctrlMode == 0 && SMP_PATTERN_MODE) {
         Encoder[1].writeMax((int32_t)encoderPageMax());
-      } else if (ctrlMode == 1) {
+      } else if (ctrlVolumeActive()) {
         refreshCtrlEncoderConfig();
       }
     }
@@ -8764,7 +8980,8 @@ void play(bool fromStart) {
       }
     }
 
-    Encoder[2].writeRGBCode(0xFFFF00);
+    if (ctrlFastFilterActive()) Encoder[2].writeRGBCode(0xFFFF00);
+    else if (ctrlPageUsesEncoder3()) Encoder[2].writeRGBCode(0x000000);
     if (clockMode == 1) {
       // Master mode: when sending MIDI clock + transport, lock beat-1 to the
       // next on-grid 0xF8 tick without disturbing GPT2 phase.
@@ -9676,6 +9893,7 @@ void playNote() {
     }
   }
   beatForUI = beat;
+  syncPatternVolumes();
 #if TOERN_APP_LOOPER
   looperClockStep(beat, SMP.bpm);
 #endif
@@ -10293,7 +10511,7 @@ void unpaint() {
   if (currentMode == &draw || currentMode == &singleMode) {
     if (ctrlMode == 0 && (SMP_PATTERN_MODE || GLOB.singleMode)) {
       Encoder[1].writeMax((int32_t)encoderPageMax());
-    } else if (ctrlMode == 1) {
+    } else if (ctrlVolumeActive()) {
       refreshCtrlEncoderConfig();
     }
   }
@@ -10626,7 +10844,7 @@ static void paintCursor(bool audition) {
   if (currentMode == &draw || currentMode == &singleMode) {
     if (ctrlMode == 0 && (SMP_PATTERN_MODE || GLOB.singleMode)) {
       Encoder[1].writeMax((int32_t)encoderPageMax());
-    } else if (ctrlMode == 1) {
+    } else if (ctrlVolumeActive()) {
       refreshCtrlEncoderConfig();
     }
   }
@@ -10731,7 +10949,7 @@ void toggleCopyPaste() {
   if (currentMode == &draw || currentMode == &singleMode) {
     if (ctrlMode == 0 && (SMP_PATTERN_MODE || GLOB.singleMode)) {
       Encoder[1].writeMax((int32_t)encoderPageMax());
-    } else if (ctrlMode == 1) {
+    } else if (ctrlVolumeActive()) {
       refreshCtrlEncoderConfig();
     }
   }
@@ -10879,7 +11097,7 @@ FLASHMEM void switchSubPattern() {
     CRGB whiteColor = getIndicatorColor('W');
     Encoder[0].writeRGBCode(whiteColor.r << 16 | whiteColor.g << 8 | whiteColor.b);
     Encoder[1].writeRGBCode(0x000000);
-    Encoder[2].writeRGBCode(0x00FF00);  // Fast filter, same as draw
+    Encoder[2].writeRGBCode(ctrlFastFilterActive() ? 0x00FF00 : 0x000000);  // Fast filter, unless CONTROL=V+PAGE
     Encoder[3].writeRGBCode(0xFF00FF);  // Pink: random sample on the last encoder
   }
   drawIndicator('L', 'G', 3, false, false);
@@ -11628,20 +11846,24 @@ void voiceLimitPageEncoder(int channel) {
   static int sentCh = -2;
   static int sentMin = -1;
   static int sentMax = -1;
+  static int sentEnc = -1;
   int minV = 1;
   int maxV = (last < 1) ? encoderPageMax() : last;
-  if (channel == sentCh && minV == sentMin && maxV == sentMax) return;
+  int enc = ctrlPageEncoder();
+  if (channel == sentCh && minV == sentMin && maxV == sentMax && enc == sentEnc) return;
   sentCh = channel;
   sentMin = minV;
   sentMax = maxV;
-  Encoder[1].writeMin((int32_t)minV);
-  Encoder[1].writeMax((int32_t)maxV);
+  sentEnc = enc;
+  Encoder[enc].writeMin((int32_t)minV);
+  Encoder[enc].writeMax((int32_t)maxV);
 }
 
 void voiceApplyEditPage(int channel) {
   extern bool songModeActive;
   extern int ctrlMode;
-  if (appPerformanceActive() || !voiceMode || songModeActive || ctrlMode != 0 || childLockEnabled) return;
+  // PAGE and V+PAGE both own a page encoder. VOLUME leaves encoder 2 on volume.
+  if (appPerformanceActive() || !voiceMode || songModeActive || ctrlMode == 1 || childLockEnabled) return;
   if (channel < 0) channel = 0;
   if (channel > 15) channel = 15;
   updateLastPage();
@@ -11658,8 +11880,9 @@ void voiceApplyEditPage(int channel) {
   voiceLimitPageEncoder(channel);
   editpage = page;
   GLOB.edit = (unsigned int)page;
+  const int pageEnc = ctrlPageEncoder();
   if (currentMode) {
-    currentMode->pos[1] = (unsigned int)page;
+    currentMode->pos[pageEnc] = (unsigned int)page;
     int rel = ((int)GLOB.x - 1) % (int)maxX + 1;
     if (rel < 1) rel = 1;
     int xval = rel + (page - 1) * (int)maxX;
@@ -11667,7 +11890,7 @@ void voiceApplyEditPage(int channel) {
     GLOB.x = (unsigned int)xval;
     currentMode->pos[3] = (unsigned int)xval;
   }
-  Encoder[1].writeCounter((int32_t)page);
+  Encoder[pageEnc].writeCounter((int32_t)page);
   Encoder[3].writeCounter((int32_t)GLOB.x);
 }
 
@@ -11999,8 +12222,7 @@ bool getMuteState(int channel) {
     return isChildVoiceMuted(channel);
   }
 
-  if (SMP_PATTERN_MODE) {
-    // Use page-specific mutes when PMOD is enabled
+  if (pageMixActive()) {
     extern int patternMode;
     // In NEXT mode, use GLOB.page (playing page) for playback
     // In ON/SONG mode, use GLOB.edit (which equals playing page)
@@ -12008,7 +12230,6 @@ bool getMuteState(int channel) {
     if (mutePage == 0) mutePage = GLOB.edit;  // Fallback
     return pageMutes[mutePage - 1][channel];  // Page is 1-indexed, array is 0-indexed
   } else {
-    // Use global mutes when PMOD is disabled
     return globalMutes[channel];
   }
 }
@@ -12021,14 +12242,12 @@ FLASHMEM bool getMuteStateForUI(int channel) {
     return isChildVoiceMuted(channel);
   }
 
-  if (SMP_PATTERN_MODE) {
-    // Use page-specific mutes when PMOD is enabled
+  if (pageMixActive()) {
     // Always use GLOB.edit (edit page) for UI display
     unsigned int mutePage = GLOB.edit;
     if (mutePage == 0) mutePage = 1;          // Fallback
     return pageMutes[mutePage - 1][channel];  // Page is 1-indexed, array is 0-indexed
   } else {
-    // Use global mutes when PMOD is disabled
     return globalMutes[channel];
   }
 }
@@ -12068,9 +12287,8 @@ FLASHMEM void setMuteState(int channel, bool muted) {
     return;
   }
 
-  if (SMP_PATTERN_MODE) {
+  if (pageMixActive()) {
     toern_audio::StateGuard guard;
-    // Set page-specific mute when PMOD is enabled
     extern int patternMode;
     // In NEXT mode, set mute for the edit page (displayed page), not the playing page
     // In ON/SONG mode, edit and play page are the same, so use GLOB.edit
@@ -12092,8 +12310,8 @@ FLASHMEM void setMuteState(int channel, bool muted) {
       }
     }
   } else {
-    // Set global mute when PMOD is disabled
     globalMutes[channel] = muted;
+    SMP.globalMutes[channel] = muted;
     SMP.mute[channel] = muted;  // Keep SMP.mute in sync for backward compatibility
     if (muted) {
       stopMutedVoiceAudio(channel);
@@ -12133,10 +12351,10 @@ FLASHMEM void applyMutesAfterPMODSwitch() {
   }
 }
 
-// MODE > AUTO: when PMOD is on, each generated page inherits the source page's mute map
+// MODE > AUTO: in PAGE scope, each generated page inherits the source page's mute map
 // so muted voices stay silent across the continuation (pages are 1-indexed).
 FLASHMEM void copyPageMutes(int fromPage, int toPage) {
-  if (!SMP_PATTERN_MODE || childLockEnabled) return;
+  if (!pageMixActive() || childLockEnabled) return;
   if (fromPage < 1 || toPage < 1) return;
   if (fromPage > (int)maxPages || toPage > (int)maxPages) return;
   if (fromPage == toPage) return;

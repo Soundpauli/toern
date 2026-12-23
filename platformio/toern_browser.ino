@@ -850,7 +850,7 @@ FLASHMEM void loadSMPSettings() {
   // Legacy drum path removed; no initialization needed.
   
   
-  // Optionally update other settings such as channel volumes
-  // or call updateFiltersAndParameters() if needed.
-  //updateFiltersAndParameters();
+  // A different file can open on the same page as the previous pattern.
+  appliedVolumePage = 0;
+  syncPatternVolumes();
 }

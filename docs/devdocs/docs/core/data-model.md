@@ -48,7 +48,7 @@ UI often maps displayed velocity (1–16 rows) to MIDI-ish 1–127 with `mapf`.
 | `bpm`, `file`, `pack` | Tempo, pattern id, samplepack id |
 | `wav[]`, `samplePathRel[][]` | Sample browser selection + custom paths |
 | `param_settings` / `filter_settings` / `synth_settings` | Per-channel parameter tables |
-| `mute[]`, `channelVol[]` | Mutes and channel volumes |
+| `mute[]`, `channelVol[]` | Mutes and live voice levels. P-MODE PAGE recalls tagged levels from `param_settings[ch][6..9]`; GLOB uses live levels and `globalMutes[]` across all pages. |
 | `globalMutes` / `pageMutes` | Mute behavior depending on pattern mode |
 | `sp0Active[]` | Samplepack-0 (per-voice custom sample) flags |
 | `songArrangement[64]` | Song mode: page number per arrangement slot |
@@ -61,7 +61,7 @@ Placing `SMP` in **EXTMEM** (PSRAM) keeps DTCM (RAM1) free for hot code/data.
 
 Playback page vs edit page can diverge (e.g. FLOW mode follows `beatForUI` for the visible page while playback owns `GLOB.page` carefully — see comments in `loop()`).
 
-Voice mode (`voiceMode`, MODES → VMOD) gives each channel its own loop length: the highest page that contains any cell of that channel. The transport cycle is the longest voice. At global page G, voice C reads page `((G − 1 + offset) mod len) + 1` in the same column. The offset is set when encoder 2 cues that voice. Notes are matched by `note.channel`, so pitches on other rows stay with the voice. While it is on, FLOW and pattern-mode page lock do not steer playback or the page dots. LOOP is ignored for voice lengths except in **SINGLE**: with VMOD on and LOOP > 0, the focused voice’s cycle follows LOOP so live record / input / play have a fixed page span before notes fill those pages. Song mode is left alone. Encoder 2 steps only pages that contain the current voice (full range if the voice is empty). Changing voice snaps the edit page to that voice. Encoder 4 does not change pages while voice mode is playing. Condition repeats count that voice’s wraps (`voiceLoopCount`).
+Voice mode (`voiceMode`, MODES → VMOD) gives each channel its own loop length: the highest page that contains any cell of that channel. The transport cycle is the longest voice. At global page G, voice C reads page `((G − 1 + offset) mod len) + 1` in the same column. The offset is set when the page encoder cues that voice: encoder 2 in CONTROL=PAGE, encoder 3 in CONTROL=V+PAGE. Notes are matched by `note.channel`, so pitches on other rows stay with the voice. While it is on, FLOW and pattern-mode page lock do not steer playback or the page dots. LOOP is ignored for voice lengths except in **SINGLE**: with VMOD on and LOOP > 0, the focused voice’s cycle follows LOOP so live record / input / play have a fixed page span before notes fill those pages. Song mode is left alone. The page encoder steps only pages that contain the current voice (full range if the voice is empty). Changing voice snaps the edit page to that voice. Encoder 4 does not change pages while voice mode is playing. Condition repeats count that voice’s wraps (`voiceLoopCount`).
 
 ## Song mode
 

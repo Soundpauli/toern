@@ -667,6 +667,7 @@ FLASHMEM void startNew() {
   songModeActive = false;
   SMP_PATTERN_MODE = false;  // patternMode=-1 means OFF
   patternMode = -1;  // OFF (matches EEPROM default)
+  patternGlobalMix = false;
   
   // Reset paint/unpaint prevention flag
   preventPaintUnpaint = false;

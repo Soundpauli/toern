@@ -18,7 +18,7 @@ The current 32×16 matrix (16×16 retained as a legacy layout) is both display a
 | `light_single(...)` | Address a specific module |
 | `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view |
 | `drawIndicator` | Encoder-related on-matrix cues |
-| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right when CTRL is PAGE, in both NORM and CHNR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
+| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right when CTRL is PAGE or V+PAGE, in both NORM and CHNR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
 
 Colors come from `colors.h` and mode `knobcolor[]` values.
 
