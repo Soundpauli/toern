@@ -68,11 +68,12 @@ struct Card {
  File open(const char *p,int mode){if(mode){files[p].clear();return {&files[p]};}return exists(p)?File{&files[p]}:File{};}
 }SD;
 struct Eeprom {
- uint8_t bytes[256]{};unsigned writes=0;
+ uint8_t bytes[1400]{};unsigned writes=0;
  uint8_t read(unsigned p){return bytes[p];}
  void update(unsigned p,uint8_t v){bytes[p]=v;writes++;}
  void get(unsigned p,unsigned &v){memcpy(&v,bytes+p,sizeof(v));}
 }EEPROM;
+toern_app_preferences::Store appPreferencesStore;
 bool isNowPlaying=false,fastRecordActive=false,isRecording=false,channelRoutesPending=false;
 unsigned dirty=0,gainUpdates=0,routeUpdates=0;
 uint32_t channelOutputRoutes=0xffffffffu;
@@ -133,8 +134,15 @@ int main(){
  assert(mixer_stereoR.gains[0]==.5f&&mixer_stereoL.gains[0]==.5f&&mixer_stereoR.gains[1]==1);
  mode.pos[2]=3;menuTick();assert(channelOutputRoutes==wanted);
  currentMode=&backingTrackMode;applyStereoChannelRouting();assert(mixer_stereoR.gains[2]==0&&usbMixR.gains[2]==0);
- currentMode=&set_Wav;usbSmpPreview=false;applyStereoChannelRouting();assert(usbMixR.gains[1]==0);
+ currentMode=&set_Wav;usbSmpPreview=false;applyStereoChannelRouting();
+ assert(usbMixR.gains[1]==0&&mixer_stereoR.gains[1]==1&&mixer_stereoL.gains[1]==1);
  usbSmpPreview=true;applyStereoChannelRouting();assert(usbMixR.gains[1]==1&&usbMixL.gains[1]==1);
+ stereoChannel=2;currentMode=&mode;applyStereoChannelRouting();
+ assert(mixer_stereoR.gains[1]==0&&mixer_stereoL.gains[1]==0&&mixer_stereoR.gains[2]==.5f);
+ currentMode=&set_Wav;applyStereoChannelRouting();
+ assert(mixer_stereoR.gains[1]==1&&mixer_stereoL.gains[1]==1&&mixer_stereoR.gains[2]==.5f&&usbMixR.gains[1]==1);
+ currentMode=&mode;applyStereoChannelRouting();assert(mixer_stereoR.gains[1]==0&&mixer_stereoL.gains[1]==0);
+ stereoChannel=3;currentMode=&mode;applyStereoChannelRouting();
  currentMode=&mode;
  for(unsigned i=0;i<60;i++)EEPROM.bytes[43+i]=1;
  EEPROM.bytes[43+23]=3;

@@ -95,8 +95,10 @@ or reconnect audio/USB inputs. Mixer updates use the audio/PIT state guard.
 The physical left output is I2S/USB channel 0 (`mixer_stereoR` / `usbMixR` despite
 the historical name); physical right is channel 1 (`mixer_stereoL` / `usbMixL`).
 
-Normal preview/input monitor are excluded in CH; the existing SMP USBP override
-still applies. BACK keeps its dedicated stereo route. The on-card Device/pattern
+Input monitor stays excluded in CH. While the sample browser is open, preview is
+routed to both physical outputs in L+R and CH; leaving the browser mutes that
+preview again. USB sample-browser audition still follows USBP. BACK keeps its
+dedicated stereo route. The on-card Device/pattern
 layout and 60-byte USB configuration block stay unchanged. Routing uses the
 separate settings extension described in [firmware edits](../contributing/firmware-edits).
 

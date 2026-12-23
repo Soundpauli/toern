@@ -8,9 +8,9 @@
       "branch": "782d781"
     },
     "beta": {
-      "version": "v3.11c",
-      "commit": "ca6d2fe6b2a51fb7159bee3389624e8685ec65d5",
-      "source": "4572f35569d755d740c77ec5ec6ba0e0bb4b5eb324426b3558218a636c0a88bc",
+      "version": "v3.11d",
+      "commit": "c3ed1a51ca5727acafbf89c329a9373136ac5e0f",
+      "source": "11e26eff3b43e44a08b36df8080a3d72f305d1417829f305229b99a1d58cfe5d",
       "label": "Beta",
       "branch": "codex/framework-standalone-apps (current snapshot)"
     }

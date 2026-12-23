@@ -18,7 +18,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.11c"
+#define VERSION "v3.11d"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -1945,8 +1945,8 @@ AudioMixer4 *waveformmixers[15] = { nullptr, nullptr, nullptr, nullptr, nullptr,
 // VOL>2-CH: Stereo routing modes
 // 0 = OFF (normal routing: main and preview to both L+R)
 // 1 = M+P (main -> L, preview -> R)
-// 2 = L+R (legacy sample-bank split, preview muted)
-// 3 = CH (per-voice physical L/R/Both routing, including synths)
+// 2 = L+R (legacy sample-bank split; sample-browser preview on both sides)
+// 3 = CH (per-voice physical L/R/Both routing, including synths; sample-browser preview on both sides)
 int8_t stereoChannel = 0;
 uint32_t channelOutputRoutes=0xffffffffu;
 static constexpr unsigned EEPROM_LGHT=66; // 66..68 length/gap/mix, 69 validation marker.
@@ -1995,6 +1995,8 @@ FLASHMEM void applyStereoChannelRouting() {
     prevR = 1.0f;
   } else {
     busL = busR = drive;
+    // L+R and CH keep the split voice mix, but sample-browser audition stays centred.
+    if (currentMode == &set_Wav) prevL = prevR = 1.0f;
   }
 
   if (toernAppMutesMainBus()) mainL = mainR = prevL = prevR = busL = busR = 0;
