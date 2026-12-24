@@ -7,7 +7,14 @@
 // No parsing, notes, UI, or timer reconfiguration runs in the UART interrupt.
 namespace toern_midi {
 struct ReceivedByte { uint32_t us; uint8_t value; };
-static DMAMEM ReceivedByte rxBytes[512];
+// DIN MIDI at 31,250 baud delivers at most 3,125 bytes/s. Keep 1.31 s
+// of full-rate traffic in RAM2, independent of the outgoing MIDI buffers.
+static constexpr uint16_t rxCapacity = 4096;
+static constexpr uint16_t rxMask = rxCapacity - 1;
+static_assert((rxCapacity & rxMask) == 0, "RX ring must be a power of two");
+static DMAMEM ReceivedByte rxBytes[rxCapacity];
+static volatile bool rxLost = false;
+static volatile uint32_t droppedStops = 0;
 static volatile uint16_t rxHead = 0, rxTail = 0;
 static volatile uint32_t rxOverruns = 0;
 static uint32_t parsedByteUs = 0;
@@ -184,17 +191,43 @@ static void receiveSerial8() {
     const uint8_t value = Serial8.read();
     if (value == 0xFA) ++startsReceived;
     else if (value == 0xFB) ++continuesReceived;
-    const uint16_t next = (rxHead + 1u) & 511u;
-    if (next == rxTail) { ++rxOverruns; continue; }
+    const uint16_t next = (rxHead + 1u) & rxMask;
+    if (rxLost || next == rxTail) {
+      rxLost = true;
+      ++rxOverruns;
+      if (value == 0xfc) ++droppedStops;
+      continue;
+    }
     rxBytes[rxHead] = { now, value };
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     rxHead = next;
   }
 }
 
+// After data loss, never join the tail of one message to the next one.
+// Quarantine the damaged backlog and preserve Stop even if it did not fit.
+static bool recoverRx(bool &stop) {
+  if (!rxLost) return false;
+  while (rxTail != rxHead) {
+    if (rxBytes[rxTail].value == 0xfc) stop = true;
+    rxTail = (rxTail + 1u) & rxMask;
+  }
+  // Only the ISR sets this monotonic counter. A new overrun after reopening
+  // the ring is handled on the next pass, without clearing an ISR flag late.
+  static uint32_t seenStops = 0;
+  rxLost = false;
+  const uint32_t dropped = droppedStops;
+  if (dropped != seenStops) stop = true;
+  seenStops = dropped;
+  return true;
+}
+
 class TimestampedSerial {
  public:
   void begin(long baud) {
+    // MIDI.begin() also resets parser state after an overrun. Do not
+    // restart the UART, replace its vector or interrupt outgoing clocks.
+    if (_VectorsRam[IRQ_LPUART5 + 16] == receiveSerial8) return;
     Serial8.begin(baud);
 #ifdef IMXRT_LPUART5
     // Trigger TDRE as soon as TXCOUNT == 0 so our 1-byte feeder stays responsive.
@@ -213,7 +246,7 @@ class TimestampedSerial {
     attachInterruptVector(IRQ_LPUART5, receiveSerial8);
     NVIC_SET_PRIORITY(IRQ_LPUART5, 32);
   }
-  unsigned available() const { return (rxHead - rxTail) & 511u; }
+  unsigned available() const { return (rxHead - rxTail) & rxMask; }
   int read() {
     if (rxHead == rxTail) return -1;
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
@@ -222,7 +255,7 @@ class TimestampedSerial {
     const uint32_t age = micros() - byte.us;
     if (age > maxQueueAgeUs) maxQueueAgeUs = age;
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
-    rxTail = (rxTail + 1u) & 511u;
+    rxTail = (rxTail + 1u) & rxMask;
     return byte.value;
   }
   size_t write(uint8_t value) {

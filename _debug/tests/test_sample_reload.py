@@ -22,6 +22,7 @@ constexpr int IRQ_SOFTWARE=0;
 namespace toern_audio {struct StateGuard {StateGuard(){++guardDepth;}~StateGuard(){--guardDepth;}};}
 struct elapsedMicros {unsigned start=now;operator unsigned()const{return now-start;}};
 volatile bool channelSampleReloadBusy[maxFiles]={};
+uint16_t g_pendingSp0CopyMask=0;
 unsigned kitSaveCancellations=0;
 void cancelKitSaveForSampleChange(unsigned ch){assert(guardDepth==0&&ch<maxFiles);++kitSaveCancellations;}
 struct Voice {
@@ -92,7 +93,9 @@ int main(){
   samplePolyFrames[ch]=128;samplePolyChannels[ch]=2;
   _samplers[ch].keys={0,35,60,97,127};
   const unsigned start=now;
+  g_pendingSp0CopyMask = 0x1fe;
   beginChannelSampleReload(ch);
+  assert(g_pendingSp0CopyMask == (0x1fe & ~(1u << ch)));
   assert(kitSaveCancellations==ch*2+1);
   assert(now-start==8000&&channelSampleReloadBusy[ch]);
   assert(voice[ch].stops==1&&!voice[ch].playing);

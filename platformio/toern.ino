@@ -18,7 +18,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.11d"
+#define VERSION "v3.12"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -2247,6 +2247,18 @@ void staticButtonPushed(i2cEncoderLibV2 *obj) {
 
 void staticButtonReleased(i2cEncoderLibV2 *obj) {
   appPanelPhysicalButton(currentEncoderIndex, false);
+}
+
+static void pollEncoderStatus(int i) {
+  currentEncoderIndex = i;
+  // DuPPa latches both edges during a slow loop and calls release BEFORE
+  // push. If previously up, the release was ignored: complete the tap now.
+  const bool wasDown = appPhysicalPanelButtons() & (1u << i);
+  Encoder[i].updateStatus();
+  if (!wasDown && Encoder[i].readStatus(i2cEncoderLibV2::PUSHP) &&
+      Encoder[i].readStatus(i2cEncoderLibV2::PUSHR)) {
+    appPanelPhysicalButton(i, false);
+  }
 }
 
 void staticThresholds(i2cEncoderLibV2 *obj) {
@@ -4581,6 +4593,16 @@ FLASHMEM static void couplePatternVolumeMute(int ch, int level) {
   SMP.mute[ch] = getMuteState(ch) ? 1u : 0u;
 }
 
+// Encoder 2 unmutes a gated voice on any real volume turn. At level 16 the
+// counter cannot rise, so the turn itself has to clear the mute.
+FLASHMEM static void unmuteOnManualVolumeTurn(int ch, int level, bool manualTurn) {
+  if (!manualTurn || childLockEnabled || level <= 0) return;
+  if (ch < 0 || ch >= (int)maxY || !isVolumeVoiceChannel(ch)) return;
+  if (!getMuteStateForUI(ch)) return;
+  setMuteState(ch, false);
+  if (!appPerformanceActive()) SMP.mute[ch] = getMuteState(ch) ? 1u : 0u;
+}
+
 FLASHMEM static void editPatternVolume(int ch, int level) {
   if (!isVolumeVoiceChannel(ch)) return;
   toern_audio::StateGuard guard;
@@ -4864,7 +4886,7 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
   // Never write encoder counters from faders.
 }
 
-FLASHMEM void updateNeoSliderVolume() {
+void updateNeoSliderVolume() {
   if (!exttouch || !neoSliderAnyPresent) return;
   // Preview DMA and capture retain their existing transport/noise guards.
   if (fastRecordActive || isRecording || playSdWav1.isPlaying()) return;
@@ -5626,13 +5648,18 @@ FLASHMEM void checkEncoders() {
   }
 
   for (int i = 0; i < NUM_ENCODERS; i++) {
-    currentEncoderIndex = i;  // Ensure this is set before calling encoder methods or callbacks that might use it implicitly
-    if(!toernI2cReady()){handle_button_state(&Encoder[i],i);continue;}
+    if(!toernI2cReady()){
+      handle_button_state(&Encoder[i],i);
+      continue;
+    }
     const uint32_t ioErrors=toernI2cErrors();
     const uint32_t ioSkipped=toernI2cSkipped();
-    Encoder[i].updateStatus();
+    pollEncoderStatus(i);
     int rawValue = Encoder[i].readCounterInt();
-    if(ioErrors!=toernI2cErrors()||ioSkipped!=toernI2cSkipped()||!toernI2cReady()){handle_button_state(&Encoder[i],i);continue;}
+    if(ioErrors!=toernI2cErrors()||ioSkipped!=toernI2cSkipped()||!toernI2cReady()){
+      handle_button_state(&Encoder[i],i);
+      continue;
+    }
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
 #if TOERN_REMOTE_CONTROL
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
@@ -6381,6 +6408,7 @@ FLASHMEM void checkEncoders() {
         int requestedVol = constrain((int)currentMode->pos[1], 0, 16);
         int actualVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):editVoiceVolume(GLOB.currentChannel));
         const bool manualVolumeTurn=Encoder[1].readStatus(i2cEncoderLibV2::RINC)||Encoder[1].readStatus(i2cEncoderLibV2::RDEC);
+        const bool manualVolumeGesture=manualVolumeTurn||Encoder[1].readStatus(i2cEncoderLibV2::RMAX)||Encoder[1].readStatus(i2cEncoderLibV2::RMIN);
         bool automatedVolumeSync=false;
         if ((appPerformanceActive() || SMP_PATTERN_MODE) && !manualVolumeTurn &&
             actualVol != ctrlLastVolume && requestedVol == ctrlLastVolume) {
@@ -6445,6 +6473,8 @@ FLASHMEM void checkEncoders() {
           setMuteState(GLOB.currentChannel, shouldMute);
           if(!appPerformanceActive())SMP.mute[GLOB.currentChannel] = shouldMute;
         }
+        if (!protectedChannel && !automatedVolumeSync)
+          unmuteOnManualVolumeTurn((int)GLOB.currentChannel, requestedVol, manualVolumeGesture);
       }
     }
 
@@ -7992,8 +8022,7 @@ FLASHMEM void loop() {
       recTriggerPoll = 0;
       if (toernAppAllowFastRecordHold(0)) {
         // Poll only the recording button; avoid pad scans and LED writes here.
-        currentEncoderIndex = 0;
-        Encoder[0].updateStatus();
+        pollEncoderStatus(0);
         handle_button_state(&Encoder[0], 0);
         checkButtons();
       } else checkFastRec();

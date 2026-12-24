@@ -7,7 +7,7 @@ import tempfile
 root = (Path(__file__).resolve().parents[2] / 'platformio')
 source = (root / 'toern_midi.ino').read_text()
 start = source.index('void handleNoteOff(uint8_t midiChannel, uint8_t pitch, uint8_t velocity) {')
-end = source.index('\nvoid handleStart()', start)
+end = source.index('\nstatic void armExternalTransport(', start)
 harness = r'''
 #include <cassert>
 #include <cstdint>
@@ -17,6 +17,7 @@ uint8_t midiHeldVelocity[17][128]{};
 int16_t pressedKeyCount[17]{},midiHeldCh11SoundNote[128]{};
 struct Env {int releases=0; void noteOff(){++releases;}} env[17];
 Env *envelopes[17]{};
+void samplePolyNoteOffAll(int ch){if(envelopes[ch])envelopes[ch]->noteOff();}
 int mapMidiToLogicalChannel(int channel,uint8_t){return channel;}
 bool synthMidiArpEnabled(int){return false;}
 void stopSound(int,int){} void midiArpResetVoice(int){} void stopSynthChannel(int){}
@@ -47,6 +48,8 @@ int main(){
  assert(midiHeldNote[1][60]&&env[1].releases==before);
  MIDI_NOTE_RECEIVE=true;handleNoteOff(1,255,0);
  assert(midiHeldNote[1][60]&&env[1].releases==before);
+ midiHeldNote[2][60]=true;pressedKeyCount[2]=1;
+ handleNoteOff(0,60,0);assert(!pressedKeyCount[1]&&!pressedKeyCount[2]);
  // Voices without an envelope still maintain their held-key bookkeeping.
  envelopes[1]=nullptr;handleNoteOff(1,60,0);assert(pressedKeyCount[1]==0);
 }

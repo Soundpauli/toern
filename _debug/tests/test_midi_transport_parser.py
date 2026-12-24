@@ -87,6 +87,14 @@ int main(){
  assert(starts==4&&clocks==5&&stops==1);
  receive({0xf2,16,0,0xfb,0xf8});pump();
  assert(continues==1&&clocks==6&&toern_midi::continuesReceived==1);
+ // An overflow after an incomplete Note On must not splice stale data into
+ // the next message or swallow Stop. Restart only the parser, not Serial8.
+ receive({0x90,60});pump();
+ for(unsigned i=0;i<4100;++i)receive({1});
+ receive({0xfc});bool stop=false;
+ assert(toern_midi::recoverRx(stop)&&stop);
+ MIDI.begin(MIDI_CHANNEL_OMNI);MIDI.turnThruOff();
+ receive({0xfa,0xf8});pump();assert(starts==5&&clocks==7);
  // Check the actual parser settings, not just the serial-port settings.
  assert(!decltype(MIDI)::Settings::Use1ByteParsing);
  assert(decltype(MIDI)::Settings::SysExMaxSize==16);

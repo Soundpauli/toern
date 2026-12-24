@@ -7,7 +7,7 @@
       "label": "Live Note Transcription",
       "kind": "instrument",
       "flag": "TOERN_APP_SCRIBE",
-      "defaultEnabled": true,
+      "defaultEnabled": false,
       "source": "platformio/apps/scribe/app.cpp",
       "description": "Record detected mic or line notes directly onto the sequencer grid."
     },

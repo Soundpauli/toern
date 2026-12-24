@@ -6,6 +6,7 @@ import tempfile
 root = (Path(__file__).resolve().parents[2] / 'platformio')
 source = (root / 'toern.ino').read_text()
 ui_source = (root / 'toern_ui.ino').read_text()
+assert 'FLASHMEM void updateNeoSliderVolume()' not in source, 'Keep fader polling in ITCM'
 
 def function(signature, source=source):
     start = source.index(signature)

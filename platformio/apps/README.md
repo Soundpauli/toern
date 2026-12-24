@@ -31,14 +31,14 @@ For example, build the framework plus AGENT only:
 pio run -d platformio -e teensy41-app-agen
 ```
 
-`teensy41-base` contains no optional apps. `teensy41` includes AGENT, KITTY, NOVATION, REMOTE, LOOPER and SCRIBE. These
+`teensy41-base` contains no optional apps. `teensy41` includes AGENT, KITTY, NOVATION, REMOTE and LOOPER. These
 profiles produce firmware for the same instrument; “standalone” means independent
 app modules using the framework, not firmware for different hardware.
 
 ## App selection and other build options
 
 In the default `teensy41` firmware, AGENT, KITTY, NOVATION, REMOTE and LOOPER default
-to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN default to `0`
+to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG, DEMO-BTN, TUNE and SCRIBE default to `0`
 and remain available as opt-in apps through their flags or standalone profiles. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
 `=0` to omit its UI, registration and engine. This is separate from the app's
 runtime ON/OFF preference. `teensy41-base` explicitly sets all app flags to `0`.

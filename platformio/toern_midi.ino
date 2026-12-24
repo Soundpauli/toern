@@ -340,7 +340,9 @@ static void analogSyncIsr() {
 static void analogSchedulePulse(uint32_t now) {
   if(!isNowPlaying&&!pendingStartOnBar)return;
   const bool wasEmpty=analogSyncQueue.empty();
-  if(!analogSyncQueue.push(now,analogClockPeriodUs,effectiveTransportRecvDelayMs()*1000u))return;
+  if(!analogSyncQueue.push(now,analogClockPeriodUs,effectiveTransportRecvDelayMs()*1000u)){
+    return;
+  }
   if(wasEmpty&&int32_t(now-analogSyncQueue.front().due)>=0){
     analogPlaybackPeriodUs=analogSyncQueue.front().period;
     analogSyncQueue.pop();analogDirectPulse();
@@ -584,8 +586,8 @@ static void analogDirectPulse() {
 
 FASTRUN static inline void analogClockCountRise(uint32_t now) {
   if (analogClockLastUs && (uint32_t)(now - analogClockLastUs) < analogInHoldUs) return;
-  if (analogClockLastUs) analogClockPeriodUs = now - analogClockLastUs;
-  analogClockLastUs = now;
+  analogClockPeriodUs = analogClockLastUs ? now - analogClockLastUs : 0u;
+  analogClockLastUs = now ? now : 1u;  // zero means no pulse yet
   midiClockTickCounter++;
   if (analogClockPeriodUs && analogClockPeriodUs <= NO_CLOCK_TIMEOUT_US) {
     const float bpm = 60000000.0f / ((float)analogClockPeriodUs * (float)analogClockInPpqn());
@@ -606,12 +608,15 @@ FASTRUN static void analogClockIsr() {
   if (level) {
     if (analogClockHigh) {
       // Missed the falling edge: this CHANGE is a new pulse if hold-off has passed.
-      if (analogClockLastUs && (uint32_t)(now - analogClockLastUs) >= analogInHoldUs)
+      if (analogClockLastUs && (uint32_t)(now - analogClockLastUs) >= analogInHoldUs) {
         analogClockCountRise(now);
+      }
       return;
     }
     analogClockHigh = true;
-    if ((uint32_t)(now - analogClockFallUs) < ANALOG_CLOCK_REARM_US) return;
+    if ((uint32_t)(now - analogClockFallUs) < ANALOG_CLOCK_REARM_US) {
+      return;
+    }
     analogClockCountRise(now);
   } else if (analogClockHigh) {
     analogClockHigh = false;
@@ -978,9 +983,26 @@ void checkMidi() {
   static bool servicing = false;
   if (servicing) return;
   servicing = true;
-  static uint32_t seenOverruns = 0;
-  if (seenOverruns != toern_midi::rxOverruns) {
-    seenOverruns = toern_midi::rxOverruns;
+  // Expire old observations before micros() can alias them into fresh ones.
+  // Never erase a newer GPIO edge that arrived during the timeout check.
+  uint32_t rise = analogClockLastUs;
+  const uint32_t nowUs = micros();
+  if (rise && uint32_t(nowUs - rise) > NO_CLOCK_TIMEOUT_US)
+    __atomic_compare_exchange_n(&analogClockLastUs, &rise, 0u, false, __ATOMIC_RELAXED, __ATOMIC_RELAXED);
+  if (lastMidiClockUs && uint32_t(nowUs - lastMidiClockUs) > NO_CLOCK_TIMEOUT_US) {
+    lastMidiClockUs = 0;
+    midiFollower.reset();
+    midiFollowerLockNotified = false;
+    midiFollowerExitPending = false;
+  }
+  bool lostStop = false;
+  if (toern_midi::recoverRx(lostStop)) {
+    MIDI.begin(MIDI_CHANNEL_OMNI);
+    MIDI.turnThruOff();
+    if (lostStop) handleStop();
+    // Lost Note Offs must not leave voices held. Channel zero is internal.
+    for (unsigned pitch = 0; pitch < 128; ++pitch) handleNoteOff(0, pitch, 0);
+    lastMidiClockUs = 0;
     midiFollower.reset();
     midiFollowerLockNotified = false;
     midiFollowerExitPending = false;
@@ -990,7 +1012,11 @@ void checkMidi() {
   // Bound ordinary message work; leave unread messages queued for next call.
   static const uint8_t MAX_MIDI_MESSAGES_PER_LOOP = 16;
   uint8_t processedMessages = 0;
-  while (processedMessages < MAX_MIDI_MESSAGES_PER_LOOP && MIDI.read()) {
+  // Clock and Note callbacks bypass the ordinary budget. Bound them too
+  // so even a saturated DIN input gives the panel a turn each loop.
+  uint8_t remaining = 64;
+  while (processedMessages < MAX_MIDI_MESSAGES_PER_LOOP && remaining && MIDI.read()) {
+    --remaining;
     uint8_t miditype = MIDI.getType();
     // A due start must not wait for the rest of a queued burst to drain.
     serviceMidiTransportStart();
@@ -1160,7 +1186,7 @@ void myClock(unsigned long now_captured) { // Renamed 'now' for clarity
 
   if (lastMidiClockUs && uint32_t(now_captured - lastMidiClockUs) > NO_CLOCK_TIMEOUT_US)
     midiFollowerLockNotified = false;
-  lastMidiClockUs = now_captured;
+  lastMidiClockUs = now_captured ? now_captured : 1u;
 
   // Analog pulse out follows incoming MIDI clock in EXT mode
   pulseClockMidiTick();
@@ -1486,13 +1512,14 @@ void onBeatTick(unsigned int currentBeat, unsigned int previousBeat) {
 void handleNoteOff(uint8_t midiChannel, uint8_t pitch, uint8_t velocity) {
   extern bool MIDI_NOTE_RECEIVE;
   extern bool MIDI_VOICE_SELECT;
-  if (!MIDI_NOTE_RECEIVE || pitch >= 128) return;
+  const bool releaseAll = midiChannel == 0;
+  if ((!releaseAll && !MIDI_NOTE_RECEIVE) || pitch >= 128) return;
 
   // YPOS maps Note On to the selected voice. If that selection changes while a
   // key is down, Note Off must still find CH11/13/14 (and samples) by the held
   // bitmap — otherwise the voice rings until Pause.
-  const bool ypos = !MIDI_VOICE_SELECT;
-  const int mapped = mapMidiToLogicalChannel((int)midiChannel, pitch);
+  const bool ypos = releaseAll || !MIDI_VOICE_SELECT;
+  const int mapped = ypos ? 0 : mapMidiToLogicalChannel((int)midiChannel, pitch);
   const int first = ypos ? 1 : mapped;
   const int last = ypos ? 16 : mapped;
 
@@ -1624,7 +1651,8 @@ static void armExternalTransport(bool resetToStart) {
 
   // INT transport receive retains the configured start delay.
   unsigned long delayUs = effectiveTransportRecvDelayMs() * 1000UL;
-  transportStartDelayUntil = micros() + delayUs;
+  const uint32_t due = micros() + delayUs;
+  transportStartDelayUntil = due ? due : 1u;
 }
 
 void handleStart() {
@@ -1645,7 +1673,8 @@ void handleContinue() {
 }
 
 void armMasterTransportStartDelay() {
-  transportStartDelayUntil = micros() + effectiveTransportSendDelayMs() * 1000UL;
+  const uint32_t due = micros() + effectiveTransportSendDelayMs() * 1000UL;
+  transportStartDelayUntil = due ? due : 1u;
 }
 
 void handleTimeCodeQuarterFrame(uint8_t data) {

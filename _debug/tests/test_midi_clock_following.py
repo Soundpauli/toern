@@ -220,12 +220,19 @@ int main(){
  assert(toern_midi::maxQueueAgeUs==880000);
  assert(port.read()==-1);
  // Queue wrap, full detection and recovery preserve unread bytes in order.
- for(int i=0;i<600;++i)Serial8.rx.push_back(i&127);
- _VectorsRam[21](); assert(port.available()==511 && toern_midi::rxOverruns==89);
- for(int i=0;i<511;++i)assert(port.read()==(i&127));
+ for(int pass=0;pass<3;++pass){
+   for(int i=0;i<3125;++i)Serial8.rx.push_back(i&127);
+   _VectorsRam[21](); assert(port.available()==3125 && !toern_midi::rxOverruns);
+   for(int i=0;i<3125;++i)assert(port.read()==(i&127));
+ }
+ for(int i=0;i<4100;++i)Serial8.rx.push_back(i&127);
+ Serial8.rx.push_back(0xfc); _VectorsRam[21]();
+ assert(port.available()==4095 && toern_midi::rxOverruns==6);
+ bool stop=false;assert(toern_midi::recoverRx(stop)&&stop&&!port.available());
+ assert(!toern_midi::recoverRx(stop));
  port.begin(31250); Serial8.rx={0xfa,0xf8}; _VectorsRam[21]();
  assert(toern_midi::startsReceived==1&&port.read()==0xfa);
- assert(port.read()==0xf8 && coreCalls==4);
+ assert(port.read()==0xf8 && coreCalls==7);
 }
 ''')
 
@@ -253,7 +260,8 @@ namespace toern_audio {constexpr int kTimerPriority=224;}
 namespace toern_midi {
  unsigned startsHandled=0,continuesHandled=0,parsedByteUs=0,lastStartRxUs=0,lastStartHandledUs=0;
  unsigned firstStartClockUs=0,firstStartStepUs=0,transportStarts=0;
- unsigned rxOverruns=0;
+ bool lost=false;
+ bool recoverRx(bool &stop){stop=lost;lost=false;return stop;}
 }
 namespace midi {enum {Start=0xfa,Continue=0xfb,Clock=0xf8,Stop=0xfc,NoteOn=0x90,NoteOff=0x80,
  PitchBend=0xe0,SongPosition=0xf2,TimeCodeQuarterFrame=0xf1};}
@@ -274,7 +282,10 @@ struct IntervalTimer{
 } playTimer,fillTimer,midiClockTimer;
 void checkMidi();void handleStart();void myClock(unsigned long);
 struct{void write(uint8_t){}}Serial8;
+constexpr int MIDI_CHANNEL_OMNI=0;
+uint32_t analogClockLastUs=0;
 struct MidiMock {
+ int resets=0;void begin(int){++resets;} void turnThruOff(){}
  std::vector<int> messages;unsigned at=0;int type=0;
  uint32_t perReadUs=0;bool reenter=false;
  void sendRealTime(int){}
@@ -405,6 +416,10 @@ int main(){
  assert(isNowPlaying&&notes==1&&beat==9);
  // Already playing: Continue must not stop or re-arm playback.
  handleContinue();assert(isNowPlaying&&!midiStartOnClock);
+ MIDI.messages.assign(100,midi::NoteOn);MIDI.at=0;checkMidi();assert(MIDI.at==64);
+ toern_midi::lost=true;checkMidi();assert(!isNowPlaying && MIDI.resets==1);
+ analogClockLastUs=lastMidiClockUs=0xfffffff0u;now=32;checkMidi();assert(analogClockLastUs && lastMidiClockUs);
+ now+=3000000;checkMidi();assert(!analogClockLastUs&&!lastMidiClockUs);
 }
 '''.replace('/* FIRMWARE_HANDLERS */', handlers).replace('/* UI_FUNCTIONS */', ui))
 print('PASS: acquisition, fractional tempo, jitter, phase correction, rollover, UART queue, transport and timer integration.')

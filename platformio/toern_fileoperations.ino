@@ -74,7 +74,7 @@ FLASHMEM bool validPatternFile(const char *path, bool requirePitch) {
   // Check readability of the entire required payload, including settings.
   if (ok) {
     ok = f.seek(0);
-    uint8_t buf[512];
+    alignas(32) uint8_t buf[2048];
     size_t left = requirePitch ? total : base;
     while (ok && left) {
       const size_t count = min(left, sizeof(buf));
@@ -164,7 +164,7 @@ FLASHMEM void savePattern(bool autosave) {
   if (saveFile && !saveFile.truncate(0)) saveFile.close();
   bool wroteOk = false;
   if (saveFile) {
-    uint8_t buf[512];
+    alignas(32) uint8_t buf[2048];
     size_t bufLen = 0;
     unsigned rowCount = 0;
     wroteOk = true;
@@ -183,9 +183,8 @@ FLASHMEM void savePattern(bool autosave) {
         buf[bufLen++] = savedNotes[sdx][sdy].velocity;
         buf[bufLen++] = savedNotes[sdx][sdy].probability;
         buf[bufLen++] = savedNotes[sdx][sdy].condition;
-        // The SD write already yields once per sector. Poll MIDI at each
-        // sector boundary instead of inserting four extra waits per sector.
-        if (++rowCount % (sizeof(buf) / 4) == 0u) {
+        // Batch four sectors per write but continue servicing MIDI every sector.
+        if (++rowCount % (512u / 4) == 0u) {
           sdIoYieldWithMidi();
         }
       }
@@ -211,7 +210,7 @@ FLASHMEM void savePattern(bool autosave) {
       const uint8_t *smpBytes = (const uint8_t *)&SMP;
       size_t smpLeft = sizeof(SMP);
       size_t smpOff = 0;
-      const size_t smpChunk = 256;
+      const size_t smpChunk = sizeof(buf);
       while (smpLeft > 0 && wroteOk) {
         size_t n = min(smpChunk, smpLeft);
         wroteOk = patternWriteAll(saveFile, smpBytes + smpOff, n);
@@ -519,7 +518,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
     size_t offset = 0;
     bool readOk = loadFile.size() >= baseBytes;
     while (readOk && offset < baseBytes) {
-      const size_t count = min((size_t)512, baseBytes - offset);
+      const size_t count = min((size_t)2048, baseBytes - offset);
       readOk = loadFile.read(payload + offset, count) == (int)count;
       offset += count;
       if(autoload&&offset==count)Serial.println("BOOT pattern first block read");
@@ -535,7 +534,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
         && memcmp(payload + baseBytes, PITCH_EXTENSION_HEADER, sizeof(PITCH_EXTENSION_HEADER)) == 0;
       size_t pitchOffset = 0;
       while (pitchPresent && pitchOffset < expectedNotes) {
-        const size_t count = min((size_t)512, expectedNotes - pitchOffset);
+        const size_t count = min((size_t)2048, expectedNotes - pitchOffset);
         pitchPresent = loadFile.read(payload + baseBytes + sizeof(PITCH_EXTENSION_HEADER)
                                      + pitchOffset, count) == (int)count;
         pitchOffset += count;

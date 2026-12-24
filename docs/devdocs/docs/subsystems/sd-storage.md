@@ -296,7 +296,9 @@ voice. Page levels are shared across A–H letters, like the sound settings.
 The edit knob follows the visible page; NEXT and SONG apply the playing page
 before its first note. External-fader velocity gain remains live. Turning a
 voice fully down sets its mute, matching P-MODE OFF; raising the level unmutes
-it. A button mute at an audible level remains a note gate in both scopes.
+it. A button mute at an audible level remains a note gate until encoder 2 turns
+that voice. The turn unmutes as soon as the level is above zero, including a
+turn that cannot raise a level already at 16.
 Launchpad page changes no longer
 copy the destination/playing page's mute map into the outgoing edit page. PMOD
 mute controls do not zero the shared live fader level; stationary bottom-fader

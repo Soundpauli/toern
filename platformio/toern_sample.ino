@@ -550,12 +550,15 @@ bool isChannelSampleReloadBusy(unsigned int ch) {
   return channelSampleReloadBusy[ch];
 }
 
+static uint16_t g_pendingSp0CopyMask = 0;
 void beginChannelSampleReload(unsigned int ch) {
   if (ch >= maxFiles) return;
   extern void cancelKitSaveForSampleChange(unsigned ch);
   extern void samplePolyStopAll(int ch);
   extern bool samplePolyAnyPlaying(int ch);
   cancelKitSaveForSampleChange(ch);
+  // A pending copy refers to the old PCM, never its replacement.
+  g_pendingSp0CopyMask &= (uint16_t)~(1u << ch);
   bool fade = false;
   {
     toern_audio::StateGuard guard;
@@ -949,30 +952,13 @@ FLASHMEM void loadSample(unsigned int packID, unsigned int sampleID) {
 
   char OUTPUTf[64];
   
-  // Check if we're loading from samplepack 0 (check if file exists first)
-  snprintf(OUTPUTf, sizeof(OUTPUTf), "kits/0/%d.wav", sampleID);
-  if (!SD.exists(OUTPUTf)) snprintf(OUTPUTf, sizeof(OUTPUTf), "0/%d.wav", sampleID);
-  bool loadingFromSp0 = (packID == 0 && SD.exists(OUTPUTf));
-  // If we are loading from a regular samplepack, this voice is no longer "SP0 custom".
-  // (SP0 custom should only be true when we use 0/<voice>.wav)
-  if (packID != 0 && sampleID < maxFiles) {
-    SMP.sp0Active[sampleID] = false;
-  } else if (loadingFromSp0 && sampleID < maxFiles) {
-    SMP.sp0Active[sampleID] = true;
-  }
-  
-  if (loadingFromSp0) {
-    // Loading from samplepack 0 - path is already correct
-  } else if (packID == 0) {
-    // No numeric fallback: if samplepack 0 doesn't have this voice file, treat as missing.
-    OUTPUTf[0] = '\0';
-  } else {
-    // Loading from regular samplepack
-    snprintf(OUTPUTf, sizeof(OUTPUTf), "kits/%d/%d.wav", packID, sampleID);
-    if (!SD.exists(OUTPUTf)) snprintf(OUTPUTf, sizeof(OUTPUTf), "%d/%d.wav", packID, sampleID);
-  }
-
-  if (!OUTPUTf[0] || !SD.exists(OUTPUTf)) {
+  // Probe only the requested kit. Avoid a separate SP0 directory lookup
+  // and a second existence check for every voice in a regular kit.
+  snprintf(OUTPUTf, sizeof(OUTPUTf), "kits/%d/%d.wav", packID, sampleID);
+  if (!SD.exists(OUTPUTf)) snprintf(OUTPUTf, sizeof(OUTPUTf), "%d/%d.wav", packID, sampleID);
+  if (packID != 0) SMP.sp0Active[sampleID] = false;
+  File loadSample = SD.open(OUTPUTf);
+  if (!loadSample && !SD.exists(OUTPUTf)) {
     loadEmptySampleToChannel(sampleID);
     return;
   }
@@ -981,13 +967,13 @@ FLASHMEM void loadSample(unsigned int packID, unsigned int sampleID) {
 
   
 
-  File loadSample = SD.open(OUTPUTf);
   if (!loadSample) {
     if(storageTransferIs(true,false))storageTransferFailure();
     loadEmptySampleToChannel(sampleID);
     sdIoYield();
     return;
   }
+  if (packID == 0) SMP.sp0Active[sampleID] = true;
   char kitOrigin[toern_kit_io::sourcePathBytes]={};
   toern_kit_io::readSourcePath(loadSample,kitOrigin);
 
@@ -1072,7 +1058,7 @@ FLASHMEM void loadSample(unsigned int packID, unsigned int sampleID) {
       SMP.samplePathRel[sampleID][127]=0;
       setVoiceLoadedPathRel((int)sampleID,kitOrigin);
       voiceSourceFromKit[sampleID]=true;
-    } else if (loadingFromSp0) {
+    } else if (packID == 0) {
       setVoiceLoadedPathRel((int)sampleID, SMP.samplePathRel[sampleID]);
     } else {
       if (sampleID < maxFiles) SMP.samplePathRel[sampleID][0] = '\0';
@@ -1592,7 +1578,6 @@ FLASHMEM void showWave() {
   yield(); // Yield at end of function to maintain responsiveness
 }
 
-static uint16_t g_pendingSp0CopyMask = 0;
 static bool g_pendingSampleLoadAutosave = false;
 
 static bool sampleLoadProgressAllowed() {
@@ -1634,9 +1619,11 @@ FLASHMEM void servicePendingSamplePersist() {
         g_pendingSp0CopyMask &= (uint16_t)~(1u << ch);
         copySampleToSamplepack0(ch, false);
         saveSp0StateToEEPROM();
+        break;  // Service controls between deferred voice copies.
       }
     }
     sdIoEndAudioSafe();
+    return;  // Run the pending autosave on a separate pass.
   }
   if (g_pendingSampleLoadAutosave) {
     g_pendingSampleLoadAutosave = false;
