@@ -7,9 +7,9 @@ It compiles actual HEX files; there is no simulated progress or substitute image
 
 - **Default v3.05**: exact `platformio/` source from commit
   `782d78106e845061f468d0ef859ed731369d4dae`; original integrated functionality.
-- **Beta v3.11d**: current `codex/framework-standalone-apps` working-tree snapshot
-  recorded against commit `c3ed1a51ca5727acafbf89c329a9373136ac5e0f`, with the
-  published sketch version set to `v3.11d`. Its SHA-256 identifies the exact source.
+- **Beta v3.12**: current `codex/framework-standalone-apps` release snapshot
+  recorded against commit `bd0754e1fdc0d6be35fa50e48d93c561d6daf626`, with the
+  published sketch version set to `v3.12`. Its SHA-256 identifies the exact source.
 - Normal uses capacitive pads; Modular / MODULR sets `TOERN_EXT_TOUCH=1`.
 - Beta allows any subset of the available apps. FIRE remains disabled.
 - Flags: USB-HOST, MCP (`TOERN_REMOTE_CONTROL`), reverb quality 0/1/2, audio blocks

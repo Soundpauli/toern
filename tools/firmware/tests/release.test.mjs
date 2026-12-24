@@ -9,10 +9,10 @@ test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
   const releases = JSON.parse(read('../public/firmware-releases.json'));
   assert.equal(releases.channels.default.commit, '782d78106e845061f468d0ef859ed731369d4dae');
   assert.equal(releases.channels.default.version, 'v3.05');
-  assert.equal(releases.channels.beta.version, 'v3.11d');
-  assert.equal(releases.channels.beta.commit, 'c3ed1a51ca5727acafbf89c329a9373136ac5e0f');
+  assert.equal(releases.channels.beta.version, 'v3.12');
+  assert.equal(releases.channels.beta.commit, 'bd0754e1fdc0d6be35fa50e48d93c561d6daf626');
   assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
-  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER','SCRIBE']);
+  assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER']);
   for (const hardware of ['normal','modular']) {
     assert.deepEqual(defaultConfig('beta',hardware).apps,releases.defaultApps);
     assert.deepEqual(defaultConfig('default',hardware).apps,[]);
