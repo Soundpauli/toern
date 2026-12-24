@@ -1,0 +1,92 @@
+body.tool-page { line-height: 1.55; background: #ebebeb; color: #1a1a1c; }
+.tool-content { width: min(980px, 100%); margin: 0 auto; }
+.debug-card {
+  margin: 1.1rem 0;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid rgba(0, 0, 0, .16);
+  border-radius: 12px;
+  background: #fff;
+  color: #1a1a1c;
+}
+.debug-card h2, .debug-card h3 { margin: 0 0 .6rem; color: #1a1a1c; }
+.debug-card h2 { font-size: 1.15rem; }
+.debug-card p, .debug-card li, .status { color: #1a1a1c; }
+.choice-row, .button-row, .answer-row { display: flex; flex-wrap: wrap; gap: .7rem; margin: .8rem 0; }
+button, .choice {
+  font: inherit;
+  border: 1px solid #8d8d93;
+  background: #f4f4f2;
+  color: #1a1a1c;
+  border-radius: 999px;
+  padding: .55rem 1rem;
+  cursor: pointer;
+}
+button.primary, .choice[aria-pressed="true"] {
+  background: #c62828;
+  border-color: #c62828;
+  color: #fff;
+}
+button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background: #e4e4e1;
+  border-color: #b7b7b2;
+  color: #4a4a50;
+}
+button.primary:disabled {
+  background: #e7b4b1;
+  border-color: #e7b4b1;
+  color: #5c2422;
+}
+.status { min-height: 1.4em; }
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ok { color: #1f7a3a; }
+.bad { color: #b42318; }
+.hidden { display: none; }
+progress { width: 100%; }
+.step-progress { margin: .2rem 0 0; color: #3a3a40; }
+.earlier { margin-top: 1rem; }
+.earlier summary { cursor: pointer; }
+@media (max-width: 720px) { .summary { grid-template-columns: 1fr; } }
+
+/* The live panel stays in hardware order, even when the numbers change. */
+.tool-shell { padding-top: 1rem; }
+.dashboard { --green: #09674f; --line: #deded9; padding: clamp(.8rem, 2vw, 1.5rem); }
+.dashboard header { display: flex; flex-wrap: wrap; gap: .4rem 1rem; justify-content: space-between; align-items: center; }
+.dashboard h2, .dashboard h3 { margin: 0; font-size: 1.35rem; letter-spacing: -.035em; }
+.dashboard header span { font: .78rem var(--font-tech); color: var(--green); }
+.dashboard p { font-size: .86rem; color: #51515a; margin: .4rem 0 .85rem; }
+.dashboard [hidden] { display: none; }
+.bank, #clockGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0; }
+.pads { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.reading { position: relative; padding: .5rem .75rem; background: #f4f4f2; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.reading span, .reading small { display: block; color: #505059; font-size: .76rem; line-height: 1.35; }
+.reading span { font-weight: 600; letter-spacing: .02em; }
+.reading strong { display: block; font: 1.1rem/1.55 var(--font-tech); letter-spacing: -.04em; }
+.reading[data-status=off] { background: transparent; border-style: dashed; color: #696970; }
+.reading[data-status=seen] { background: #e5f6ed; border-color: #a4d8c3; color: #06523e; }
+.reading[data-status=held] { background: #b52526; border-color: #b52526; color: white; }
+.reading[data-status=held] :is(span,small) { color: white; }
+.reading[data-status=warn], #stallDetail.warn { color: #873008; background: #fff0da; border-color: #efc183; }
+.switch::before, .dial::before, .signal::before { content: ''; position: absolute; right: .7rem; top: .65rem; width: .52rem; height: .52rem; border-radius: 50%; background: #babbb9; }
+[data-status=seen]::before { background: #0a8662; }
+[data-status=held]::before { background: white; }
+.slider::after { content: ''; display: block; height: 7px; margin-top: .5rem; border-radius: 4px; background: linear-gradient(to right,#09674f var(--pos,0%),#c8ccca var(--pos,0%)); }
+#timing { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#clockGrid { background: #1d2329; color: white; padding: .65rem; border-radius: 12px; }
+#clockGrid .signal { background: transparent; border: 0; color: white; padding: .3rem .5rem; }
+#clockGrid span { color: #fff; }
+#clockGrid small { color: #c7d0d9; }
+#clockGrid [data-status=seen] strong { color: #80f0c6; }
+#clockGrid [data-status=seen]::before { background: #80f0c6; }
+.dashboard .key { font-size: .77rem; }
+#stallDetail { padding: .45rem .7rem; font-size: .86rem; color: var(--green); background: #e5f6ed; border-radius: 8px; }
+.dashboard .button-row { justify-content: space-between; margin: 1rem 0 0; }
+@media (max-width: 720px) {
+  .tool-shell { padding: .5rem; }
+  .bank, #clockGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; }
+  .pads { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .reading { padding: .45rem; }
+  .reading strong { font-size: .97rem; }
+  .switch::before, .dial::before { right: .4rem; top: .6rem; }
+}

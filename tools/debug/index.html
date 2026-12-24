@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TŒRN | Field Debug</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="tool-theme.css?v=312a"/>
+  <link rel="stylesheet" href="debug.css?v=312a"/>
+</head>
+<body class="tool-page">
+  <nav class="tool-nav">
+    <div class="tool-nav-brand">
+      <a href="https://toern.live/" class="tool-nav-logo">TŒRN</a>
+      <span class="tool-nav-label">// FIELD DEBUG</span>
+    </div>
+  </nav>
+  <main class="tool-shell">
+    <div class="tool-content">
+      <p class="step-progress" id="stepProgress">Step 1 of 5</p>
+
+      <section class="debug-card" data-step="1">
+        <h2>1. Choose the panel</h2>
+        <p>Pick the unit in front of you. The wrong firmware uses the wrong buttons and I2C speed.</p>
+        <div class="choice-row">
+          <button class="choice" data-panel="capacitive" type="button">Capacitive pads</button>
+          <button class="choice" data-panel="modulr" type="button">Modulr / external panel</button>
+        </div>
+        <p id="panelHelp">Capacitive pads are Touch 1–5 on the instrument itself. Modulr uses grounded buttons A–D and four faders on the external panel.</p>
+        <div class="button-row">
+          <button class="primary" id="nextFromPanel" type="button" disabled>Next</button>
+        </div>
+      </section>
+
+      <section class="debug-card hidden" data-step="2">
+        <h2>2. Flash the debug firmware</h2>
+        <p>Connect the USB cable, then press Flash. The page restarts a running TŒRN into programming mode. If the browser then asks, choose Teensy and press Flash again. Keep the cable plugged in until the instrument restarts.</p>
+        <p id="flashHelp">If the red programming light is already on, press Flash and choose the Teensy bootloader. If this debug image is already running, you can continue without flashing again.</p>
+        <div class="button-row">
+          <button class="primary" id="flashDebugBtn" type="button" disabled>Flash debug firmware</button>
+          <button id="backToPanel" type="button">Back</button>
+          <button class="primary" id="nextFromFlash" type="button">Next</button>
+        </div>
+        <p class="status" id="flashStatus">Choose the panel, then flash.</p>
+        <progress id="flashProgress" max="1" hidden></progress>
+      </section>
+
+      <section class="debug-card hidden" data-step="3">
+        <h2>3. Connect</h2>
+        <p>After the restart, press Connect. The page checks that the running firmware matches the panel you chose, then starts live readings.</p>
+        <div class="button-row">
+          <button class="primary" id="connectBtn" type="button">Connect</button>
+          <button id="disconnectBtn" type="button" disabled>Disconnect</button>
+          <button id="backToFlash" type="button">Back</button>
+        </div>
+        <p class="status" id="connectStatus">Choose the panel, flash, then connect.</p>
+      </section>
+
+      <section class="debug-card hidden dashboard" data-step="4">
+        <header><h2>4. Live controls &amp; timing</h2><span id="liveMeta">Waiting for readings</span></header>
+        <p>Tap each pad, press and turn each knob, then move the faders. Green means seen, red means held.</p>
+        <div id="controls">
+          <div class="bank pads" id="touchBoard"></div>
+          <div class="bank" id="knobBoard"></div>
+          <div class="bank" id="encoderBoard"></div>
+          <div class="bank" id="faderBoard"></div>
+        </div>
+        <div id="timing">
+          <header><h3>Clock &amp; timing</h3><span id="clockMeta"></span></header>
+          <p>Start playback with the clock connected. Short-press knob 3 to pause with FN released.</p>
+          <div id="clockGrid"></div>
+          <p class="key">Interval = time between pulses. Age = time since the last pulse. Unused ports can stay idle.</p>
+          <div class="bank" id="healthGrid"></div>
+          <div id="stallDetail"></div>
+        </div>
+        <div class="button-row">
+          <button id="backToConnect" type="button">Back</button>
+          <button class="primary" id="nextFromLive" type="button">Review &amp; save →</button>
+        </div>
+      </section>
+
+      <section class="debug-card hidden" data-step="5">
+        <h2>5. Save the package</h2>
+        <p>The page records which controls moved and the timing counters. Save uploads the package. You can also download a copy.</p>
+        <div class="summary">
+          <div><h3 class="ok">Working</h3><ul id="workingList"></ul></div>
+          <div><h3 class="bad">Needs checking</h3><ul id="failingList"></ul></div>
+        </div>
+        <div class="button-row">
+          <button class="primary" id="saveBtn" type="button" disabled>Save online</button>
+          <button id="downloadBtn" type="button" disabled>Download package</button>
+          <button id="backToLive" type="button">Back</button>
+        </div>
+        <p id="receipt"></p>
+        <details class="earlier">
+          <summary>Optional earlier firmware</summary>
+          <p>Only if asked: flash the matching earlier image, connect again, and watch the same controls. Then restore current firmware from <a href="https://firmware.toern.live/">firmware.toern.live</a>.</p>
+          <div class="button-row">
+            <button id="flashBeforeBtn" type="button" disabled>Flash earlier firmware</button>
+          </div>
+        </details>
+      </section>
+
+      <p class="status" id="status">Choose the panel to begin.</p>
+    </div>
+  </main>
+  <script type="module" src="debug.js?v=312a"></script>
+</body>
+</html>
