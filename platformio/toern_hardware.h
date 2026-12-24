@@ -8,6 +8,12 @@
 #ifndef TOERN_EXT_TOUCH
 #define TOERN_EXT_TOUCH 0
 #endif
+#ifndef TOERN_FIELD_DEBUG
+#define TOERN_FIELD_DEBUG 0
+#endif
+#ifndef TOERN_BUILD_COMMIT
+#define TOERN_BUILD_COMMIT "local"
+#endif
 static constexpr bool exttouch = TOERN_EXT_TOUCH != 0;
 
 // Keep faders functional; independently suppress their NeoPixel traffic.

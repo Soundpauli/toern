@@ -1,3 +1,5 @@
+#include "src/toern_field_debug.h"
+
 // Shared state survives screen changes; a held pad never becomes a fresh touch.
 static uint8_t appCapturedTouchHolds = 0;
 bool readDebouncedTouchRaw(int index) {
@@ -30,6 +32,9 @@ bool readDebouncedTouchRaw(int index) {
   const uint8_t bit = 1u << index;
   if (held && toernAppClaimsTouch(index)) appCapturedTouchHolds |= bit;
   if (!held) appCapturedTouchHolds &= ~bit;
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteTouch((uint8_t)index, held);
+#endif
   return held;
 }
 

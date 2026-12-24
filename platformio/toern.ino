@@ -17,8 +17,17 @@
 #include "src/toern_analog_sync.h"
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
+#include "src/toern_field_debug.h"
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
+#include "src/toern_loop_timing.h"
+static ToernLoopTiming loopTiming;
+#endif
 
+#if TOERN_FIELD_DEBUG
+#define VERSION "v3.12-dbg"
+#else
 #define VERSION "v3.12"
+#endif
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -1144,6 +1153,7 @@ static void refreshSamplerChannel(uint8_t channel);
 static void updateFnState();
 static uint8_t fnButtonEvent(int index, uint8_t physicalState);
 static bool fnHeld = false;
+bool toernFnHeld() { return fnHeld; }
 // File subpatterns are separate from the existing page/mute SUBPATTERN mode.
 bool subpatternsEnabled = false;
 static unsigned subpatternFile = 0;
@@ -1760,6 +1770,12 @@ public:
 static NeoSliderSeesaw neoSliderSS[NEOSLIDER_COUNT];
 static bool neoSliderPresent[NEOSLIDER_COUNT];
 static bool neoSliderAnyPresent = false;
+bool toernNeoSliderAnyPresent() { return neoSliderAnyPresent; }
+uint8_t toernNeoSliderPresentMask() {
+  uint8_t mask = 0;
+  for (unsigned i = 0; i < NEOSLIDER_COUNT; ++i) if (neoSliderPresent[i]) mask |= (uint8_t)(1u << i);
+  return mask;
+}
 static int neoSliderLastVol[NEOSLIDER_COUNT];
 static bool neoSliderMuteLatched[NEOSLIDER_COUNT];
 static bool neoSliderInMuteDz[NEOSLIDER_COUNT];
@@ -2242,6 +2258,10 @@ FLASHMEM void setVelocity() {
 }
 
 void staticButtonPushed(i2cEncoderLibV2 *obj) {
+#if TOERN_FIELD_DEBUG
+  // Capture the edge even when release is processed in the same poll.
+  fieldDebugNoteEncoder(currentEncoderIndex, fieldDebug.encoderTurn[currentEncoderIndex], true);
+#endif
   appPanelPhysicalButton(currentEncoderIndex, true);
 }
 
@@ -2334,8 +2354,14 @@ void handle_button_state(i2cEncoderLibV2 *obj, int encoderIndex) {
 
     if (pressDuration[encoderIndex] <= longPressDuration[encoderIndex]) {
       buttons[encoderIndex] = 1;  // Event: Short release occurred
+#if TOERN_FIELD_DEBUG
+      if (encoderIndex == 2) fieldDebugNoteEnc3Release(pressDuration[encoderIndex], false);
+#endif
     } else {
       buttons[encoderIndex] = 9;  // Event: Long release occurred
+#if TOERN_FIELD_DEBUG
+      if (encoderIndex == 2) fieldDebugNoteEnc3Release(pressDuration[encoderIndex], true);
+#endif
     }
     buttonState[encoderIndex] = IDLE;  // Transition back to IDLE
     isPressed[encoderIndex] = false;   // Button is now physically up
@@ -2347,6 +2373,9 @@ void handle_button_state(i2cEncoderLibV2 *obj, int encoderIndex) {
       if (pressDuration[encoderIndex] >= longPressDuration[encoderIndex]) {
         buttons[encoderIndex] = 2;                 // Event: Long press threshold reached (still held)
         buttonState[encoderIndex] = LONG_PRESSED;  // Change state
+#if TOERN_FIELD_DEBUG
+        if (encoderIndex == 2) fieldDebugNoteEnc3Long();
+#endif
       } else {
         // Still pressed, but not yet long. No "1" or "9" event.
         // `buttons[encoderIndex]` should be 0 if no other event is active.
@@ -3441,7 +3470,13 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       return;
     }
     SMP_LOAD_SETTINGS = currentMode->pos[2] == 0;
+#if TOERN_FIELD_DEBUG
+    loopTiming.mark(ToernLoopTiming::PatternLoad, micros());
+#endif
     loadPattern(false, currentMode->pos[3] - 1u);
+#if TOERN_FIELD_DEBUG
+    loopTiming.mark(ToernLoopTiming::Buttons, micros());
+#endif
     preventPaintUnpaint = true;                                                                     // Prevent paint/unpaint after load
     return;                                                                                         // Prevent other button actions from being processed
   } else if ((currentMode == &loadSavePreset) && match_buttons(currentButtonStates, 0, 0, 0, 1)) {  // "0001" exit
@@ -3468,7 +3503,13 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     return;                                                                                         // Prevent other button actions from being processed
   } else if ((currentMode == &set_SamplePack) && match_buttons(currentButtonStates, 1, 0, 0, 0)) {  // "1000"
     // User-initiated samplepack load: overwrite any SP0 custom samples
+#if TOERN_FIELD_DEBUG
+    loopTiming.mark(ToernLoopTiming::KitLoad, micros());
+#endif
     loadSamplePack(SMP.pack, false, false);
+#if TOERN_FIELD_DEBUG
+    loopTiming.mark(ToernLoopTiming::Buttons, micros());
+#endif
     return;                                                                                         // Prevent other button actions from being processed
   } else if ((currentMode == &set_SamplePack) && match_buttons(currentButtonStates, 0, 0, 0, 1)) {  // "0001"
     switchMode(&draw);
@@ -4782,8 +4823,14 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
   if (!isNeoSliderEnabled(i) || !neoSliderPresent[i]) return;
   uint16_t raw = 0;
   if (!neoSliderSS[i].analogReadFast(SS_NEOSLIDER_ADC_CH, raw)) {
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteFader((uint8_t)i, false, 0, millis());
+#endif
     return;  // keep last; never treat fail as 0 (invert would look like 100%)
   }
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteFader((uint8_t)i, true, raw, millis());
+#endif
   uint16_t slideVal = (uint16_t)(FADER_ADC_MAX - raw);
   if (slideVal > FADER_ADC_MAX) slideVal = FADER_ADC_MAX;
 
@@ -4822,6 +4869,9 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
       vol = neoSliderLastVol[i];
     }
   }
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteFaderVol((uint8_t)i, vol);
+#endif
 
   const bool rawMoved = first || (rawDelta >= (int)FADER_RAW_HYST);
   if (rawMoved) neoSliderActiveUntil[i] = 0;
@@ -4842,6 +4892,9 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
     // Parked at bottom, no Launchpad takeover yet: stay muted at zero.
     neoSliderVelScale[i] = 0.0f;
     neoSliderLastVol[i] = 0;
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteFaderVol((uint8_t)i, 0);
+#endif
     neoSliderLedVolWanted[i] = 0;
     const bool editMute=!SMP_PATTERN_MODE||(!first&&(rawMoved||muteDzChanged));
     if (editMute&&!getMuteStateForUI(ch)) {
@@ -4880,6 +4933,9 @@ static void processOneNeoSlider(int i, uint16_t *lastRaw) {
   neoSliderLedVolWanted[i] = vol;
   if (vol == neoSliderLastVol[i]) return;
   neoSliderLastVol[i] = vol;
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteFaderVol((uint8_t)i, vol);
+#endif
   g_faderMovedAgo = 0;
 
   // Each fader owns its matrix feedback; simultaneous moves never overwrite it.
@@ -5623,6 +5679,9 @@ bool getBatteryWarningActive() {
 
 // UI encoder polling follows the existing menu FLASHMEM placement.
 FLASHMEM void checkEncoders() {
+#if TOERN_FIELD_DEBUG
+  const uint32_t encoderPollStarted = micros();
+#endif
   // Track mode changes globally for this function to detect re-entry into Draw/Single modes
   static Mode *lastSeenMode = nullptr;
   bool modeChangedGlobal = (currentMode != lastSeenMode);
@@ -5650,6 +5709,9 @@ FLASHMEM void checkEncoders() {
   for (int i = 0; i < NUM_ENCODERS; i++) {
     if(!toernI2cReady()){
       handle_button_state(&Encoder[i],i);
+#if TOERN_FIELD_DEBUG
+      fieldDebugNoteEncoder((uint8_t)i, fieldDebug.encoderTurn[i], isPressed[i]);
+#endif
       continue;
     }
     const uint32_t ioErrors=toernI2cErrors();
@@ -5658,6 +5720,9 @@ FLASHMEM void checkEncoders() {
     int rawValue = Encoder[i].readCounterInt();
     if(ioErrors!=toernI2cErrors()||ioSkipped!=toernI2cSkipped()||!toernI2cReady()){
       handle_button_state(&Encoder[i],i);
+#if TOERN_FIELD_DEBUG
+      fieldDebugNoteEncoder((uint8_t)i, rawValue, isPressed[i]);
+#endif
       continue;
     }
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
@@ -5777,6 +5842,9 @@ FLASHMEM void checkEncoders() {
     }
 
     handle_button_state(&Encoder[i], i);  // This updates buttons[i] based on new physical state
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteEncoder((uint8_t)i, rawValue, isPressed[i]);
+#endif
   }
   // Rewind encoder 2 before the slot swap, then again after SD work, so a
   // detent that landed as FN released cannot become a page or volume change.
@@ -6517,6 +6585,9 @@ FLASHMEM void checkEncoders() {
     }
     if (muteModeActive) filtercheck();
   }
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteEncoderPollUs(micros() - encoderPollStarted);
+#endif
 }
 
 void filtercheck() {
@@ -7869,9 +7940,7 @@ void checkSerialColors() {
   }
 }
 
-#if TOERN_REMOTE_CONTROL
-#include "src/toern_loop_timing.h"
-static ToernLoopTiming loopTiming;
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
 struct LoopTimingScope {
   LoopTimingScope(){loopTiming.begin(micros());}
   ~LoopTimingScope(){loopTiming.end(micros());}
@@ -7886,8 +7955,10 @@ FLASHMEM void loop() {
   if(!fastRecordActive&&!isRecording)toernI2cService();
   toernAppServiceInput();
   if (toernAppServiceExclusiveLoop()) return;
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   LoopTimingScope timingScope;
+#endif
+#if TOERN_REMOTE_CONTROL
   remoteService();
 #endif
   checkSerialColors();
@@ -7904,7 +7975,7 @@ FLASHMEM void loop() {
   // so its normal Touch 1 exit is also reachable from MCP.
   if (serviceDemoAnimation()) { checkMidi(); yield(); return; }
 
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Background,micros());
 #endif
   checkMidi();  // Process MIDI early in loop for lower latency
@@ -7916,8 +7987,17 @@ FLASHMEM void loop() {
   serviceMidiArp();
   // Debounced SD backup of EEPROM settings (settings.txt)
   extern void serviceSettingsBackup();
+#if TOERN_FIELD_DEBUG
+  loopTiming.mark(ToernLoopTiming::Settings, micros());
+#endif
   serviceSettingsBackup();
+#if TOERN_FIELD_DEBUG
+  loopTiming.mark(ToernLoopTiming::SamplePersist, micros());
+#endif
   servicePendingSamplePersist();
+#if TOERN_FIELD_DEBUG
+  loopTiming.mark(ToernLoopTiming::Background, micros());
+#endif
 
   yield();  // Yield early to maintain responsiveness during file operations
 
@@ -7986,7 +8066,13 @@ FLASHMEM void loop() {
     } else if (sdIoAudioSettled() || pauseSdWaitMs > 2500) {
       pendingPauseAutoSave = false;
       extern void autoSaveWithFeedback();
+#if TOERN_FIELD_DEBUG
+      loopTiming.mark(ToernLoopTiming::PauseSave, micros());
+#endif
       autoSaveWithFeedback();
+#if TOERN_FIELD_DEBUG
+      loopTiming.mark(ToernLoopTiming::Background, micros());
+#endif
     }
   }
 
@@ -8055,7 +8141,7 @@ FLASHMEM void loop() {
     return;
   }
 
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Render,micros());
 #endif
   // FLOW mode: SAME playback behavior as normal play.
@@ -8214,7 +8300,7 @@ FLASHMEM void loop() {
   if (!fastRecordActive && getLedStripEnabled()) {
     updateLedStrip();
   }
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Storage,micros());
 #endif
   serviceSubpatterns();
@@ -8235,11 +8321,11 @@ if (SMP.filter_settings[8][ACTIVE]>0){
 
   if (previewIsPlaying && !playSdWav1.isPlaying()) previewIsPlaying = false;
 
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Inputs,micros());
 #endif
   checkEncoders();
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Faders,micros());
 #endif
   if (!fastRecordActive && exttouch) {
@@ -8256,11 +8342,11 @@ if (SMP.filter_settings[8][ACTIVE]>0){
       && currentMode != &patternConfirmMode) {
     drawCursor();
   }
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Buttons,micros());
 #endif
   checkButtons();
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Touch,micros());
 #endif
   checkTouchInputs();
@@ -8275,7 +8361,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     return;
   }
 
-#if TOERN_REMOTE_CONTROL
+#if TOERN_REMOTE_CONTROL || TOERN_FIELD_DEBUG
   loopTiming.mark(ToernLoopTiming::Other,micros());
 #endif
   checkPendingSampleNotes();
@@ -9071,6 +9157,9 @@ void play(bool fromStart) {
 }
 
 void pause(bool skipSave) {
+#if TOERN_FIELD_DEBUG
+  fieldDebugNotePause();
+#endif
 #if TOERN_APP_LOOPER
   if (looperTransportStop()) skipSave = true;
 #endif

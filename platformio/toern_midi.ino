@@ -1,3 +1,5 @@
+#include "src/toern_field_debug.h"
+
 // External variables
 extern float detune[13]; // Global detune array for channels 1-12
 extern float channelOctave[9]; // Global octave array for channels 1-8
@@ -299,6 +301,9 @@ static void pulseClockEmit() {
   pulseClockEndUs = micros() + us;
   pulseClockPinActive = true;
   if (schedulePulseOutputEnd()) digitalWriteFast(PULSE_CLOCK_PIN, pulseActiveLevel());
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteAnalogOut(micros());
+#endif
 }
 
 static void pulseClockApplyIdle() {
@@ -341,6 +346,9 @@ static void analogSchedulePulse(uint32_t now) {
   if(!isNowPlaying&&!pendingStartOnBar)return;
   const bool wasEmpty=analogSyncQueue.empty();
   if(!analogSyncQueue.push(now,analogClockPeriodUs,effectiveTransportRecvDelayMs()*1000u)){
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAnalogQueueDrop();
+#endif
     return;
   }
   if(wasEmpty&&int32_t(now-analogSyncQueue.front().due)>=0){
@@ -485,6 +493,9 @@ void pulseClockOnTransportStart();
 static void analogPlayWholeStep() {
   extern void playNote();
   extern void playFillNote();
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteAnalogStep();
+#endif
   playNote();
   for (uint8_t k = 0; k < 4u; k++) playFillNote();
 }
@@ -572,6 +583,9 @@ static void analogDirectPulse() {
   const bool lastPulse = (uint8_t)(i + 1u) >= pulsesPerStep;
   if (i == 0) {
     analogFillSubs = 0;
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAnalogStep();
+#endif
     playNote();
   }
   // Four fill sub-ticks per step, placed on the nearest pulse; below 16 PPQN
@@ -584,8 +598,14 @@ static void analogDirectPulse() {
   analogStepPulse = lastPulse ? 0 : (uint8_t)(i + 1u);
 }
 
+uint32_t getAnalogClockPeriodUs() { return analogClockPeriodUs; }
+
 FASTRUN static inline void analogClockCountRise(uint32_t now) {
   if (analogClockLastUs && (uint32_t)(now - analogClockLastUs) < analogInHoldUs) return;
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteAnalogPulse(false);
+  fieldDebugNoteAnalogIn(now);
+#endif
   analogClockPeriodUs = analogClockLastUs ? now - analogClockLastUs : 0u;
   analogClockLastUs = now ? now : 1u;  // zero means no pulse yet
   midiClockTickCounter++;
@@ -604,17 +624,29 @@ FASTRUN static inline void analogClockCountRise(uint32_t now) {
 FASTRUN static void analogClockIsr() {
   if (toernAppIsExclusive()) return;
   const uint32_t now = micros();
+#if TOERN_FIELD_DEBUG
+  const uint32_t isrStarted = now;
+#endif
   const bool level = analogClockInputActive();
   if (level) {
     if (analogClockHigh) {
       // Missed the falling edge: this CHANGE is a new pulse if hold-off has passed.
       if (analogClockLastUs && (uint32_t)(now - analogClockLastUs) >= analogInHoldUs) {
+#if TOERN_FIELD_DEBUG
+        ++fieldDebug.analogMissedEdges;
+#endif
         analogClockCountRise(now);
       }
+#if TOERN_FIELD_DEBUG
+      fieldDebugNoteAnalogIsrUs(micros() - isrStarted);
+#endif
       return;
     }
     analogClockHigh = true;
     if ((uint32_t)(now - analogClockFallUs) < ANALOG_CLOCK_REARM_US) {
+#if TOERN_FIELD_DEBUG
+      fieldDebugNoteAnalogIsrUs(micros() - isrStarted);
+#endif
       return;
     }
     analogClockCountRise(now);
@@ -625,6 +657,9 @@ FASTRUN static void analogClockIsr() {
     analogClockCountRise(now);
     analogClockFallUs = now;
   }
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteAnalogIsrUs(micros() - isrStarted);
+#endif
 }
 
 static void analogClockSyncListen() {
@@ -810,6 +845,9 @@ FASTRUN void midiClockTick() {
 
   // Send 0xF8 FIRST with minimum possible latency from the hardware timer edge.
   if (MIDI_CLOCK_SEND) {
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteMidiClockOut(micros());
+#endif
 #ifdef IMXRT_GPT2
     if (GPT2_OCR1 > 8000u && toern_midi::startHardwareClockPulse()) {
       GPT2_OCR2 = 3072u;  // 128.000 us exact (Start + 3 zero bits of 0xF8)
@@ -1178,6 +1216,10 @@ void myClock(unsigned long now_captured) { // Renamed 'now' for clarity
   // Do NOT call this for Note messages, Active Sensing (0xFE), or any other message type!
   // Estimate timing from receive timestamps; keep audio on the PIT timers.
   
+#if TOERN_FIELD_DEBUG
+  // Count received F8s even when PPQN or the internal clock drives playback.
+  fieldDebugNoteMidiClockIn((uint32_t)now_captured);
+#endif
   extern int clockMode;
   if (clockMode == 1) { // Follow only in EXT, including NOTE-only output mode.
     return;

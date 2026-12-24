@@ -79,6 +79,7 @@ int main(){
  assert(Serial.output.find("\"starts_received\":4")!=std::string::npos);
  assert(Serial.output.find("\"continues_received\":5")!=std::string::npos);
  assert(Serial.output.find("\"first_step_us\":1020")!=std::string::npos);
+ request("PERF");error("PERF");assert(isNowPlaying&&EEPROM.writes==0&&!applied&&!reloaded);
  isNowPlaying=false;
  request("GET");assert(Serial.output.find("\"protocol\":1")!=std::string::npos&&EEPROM.writes==0);
  uint8_t desired[60];memcpy(desired,validBlock,60);desired[27]=0;desired[21]=7;

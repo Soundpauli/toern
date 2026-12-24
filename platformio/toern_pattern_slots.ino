@@ -1278,6 +1278,7 @@ FLASHMEM int looperSavePattern(unsigned slot, bool start) {
 // Teensy RAM2 is not initialized at startup. Construct File handles and state
 // explicitly, including after a warm reset with stale RAM.
 #include <new>
+#include "src/toern_field_debug.h"
 alignas(SubpatternWriter) static DMAMEM uint8_t playbackWriterStorage[sizeof(SubpatternWriter)];
 static SubpatternWriter &playbackWriter = *new (playbackWriterStorage) SubpatternWriter();
 static DMAMEM Note playbackSnapshot[MAX_STEPS+1][maxY+1];
@@ -1293,15 +1294,31 @@ static void cancelPlaybackAutosave() {
 }
 
 FLASHMEM static void servicePlaybackAutosave() {
+#if TOERN_FIELD_DEBUG
+  const uint32_t autosaveStarted = micros();
+#endif
   extern bool sdSerialServerClientConnected();
   extern bool kitSavePending();
-  if (fastRecordActive || isRecording || pendingStartFastRecord) return;
+  if (fastRecordActive || isRecording || pendingStartFastRecord) {
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAutosave(micros() - autosaveStarted, playbackWriter.busy());
+#endif
+    return;
+  }
   const uint32_t now = millis();
-  if (!playbackWriter.busy() && now - playbackCheckMs < 30000u) return;
+  if (!playbackWriter.busy() && now - playbackCheckMs < 30000u) {
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAutosave(micros() - autosaveStarted, false);
+#endif
+    return;
+  }
   if (!isNowPlaying || (currentMode != &draw && currentMode != &singleMode)
       || appPerformanceActive() || !appPatternStorageReady() || kitSavePending()
       || playSdWav1.isPlaying() || sdSerialServerClientConnected()) {
     if (playbackWriter.busy()) cancelPlaybackAutosave();
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAutosave(micros() - autosaveStarted, playbackWriter.busy());
+#endif
     return;
   }
   if (playbackWriter.busy()) {
@@ -1310,6 +1327,9 @@ FLASHMEM static void servicePlaybackAutosave() {
       playbackSnapshotSaved = result == SubpatternIoResult::Valid;
       playbackCheckMs = millis();
     }
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAutosave(micros() - autosaveStarted, playbackWriter.busy());
+#endif
     return;
   }
 
@@ -1320,7 +1340,12 @@ FLASHMEM static void servicePlaybackAutosave() {
   subpatternCaptureSettings(settings, file);
   if (playbackSnapshotSaved && slot == playbackSlot && playbackDeleted == deletedSubpatternSlots
       && playbackWriter.matchesSettings(settings)
-      && !memcmp(note, playbackSnapshot, sizeof(playbackSnapshot))) return;
+      && !memcmp(note, playbackSnapshot, sizeof(playbackSnapshot))) {
+#if TOERN_FIELD_DEBUG
+    fieldDebugNoteAutosave(micros() - autosaveStarted, playbackWriter.busy());
+#endif
+    return;
+  }
 
   // Switching is disarmed above. Copy only RAM here, never mask audio during SD I/O.
   playbackSnapshotSaved = false;
@@ -1329,4 +1354,7 @@ FLASHMEM static void servicePlaybackAutosave() {
   memcpy(playbackSnapshot, note, sizeof(playbackSnapshot));
   playbackWriter.begin(AUTOSAVE_PATH, playbackSnapshot, settings,
                        playbackSlot, playbackDeleted, FILE_WRITE_BEGIN);
+#if TOERN_FIELD_DEBUG
+  fieldDebugNoteAutosave(micros() - autosaveStarted, playbackWriter.busy());
+#endif
 }

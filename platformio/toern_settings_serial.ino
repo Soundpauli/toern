@@ -17,6 +17,16 @@ FLASHMEM void handleSettingsConfigCommand(char *args) {
     Serial.println("");
     return;
   }
+  if (!strcmp(args, "PERF")) {
+    // Field debug snapshot. Does not mark the SD host present and does not stop play.
+#if TOERN_FIELD_DEBUG
+    extern void printFieldPerf();
+    printFieldPerf();
+#else
+    settingsConfigError("PERF");
+#endif
+    return;
+  }
   if (!strcmp(args, "STOP")) {
     if (isRecording || fastRecordActive) { settingsConfigError("RECORDING"); return; }
     pause(true);
