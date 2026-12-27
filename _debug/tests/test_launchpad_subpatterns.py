@@ -15,7 +15,7 @@ a=lp.index('static bool lpHandleCopyModifier(');b=lp.index('\nstatic void lpHand
 modifier=lp[a:b]
 a=lp.index('static void lpHandlePad(');b=lp.index('  if (lpSessionOn)',a)
 input_handler=lp[a:b]+'}\n'
-a=main.index('static inline int encoderPageMax()');b=main.index('\nstatic inline void clampGridCursor',a)
+a=main.index('static inline int encoderPageMax()');b=main.index('\n}',a)+2
 page_limits=main[a:b]
 a=lp.index('  auto drain = []');b=lp.index('  drain(lpMidiA);',a)
 dispatcher=lp[a:b]

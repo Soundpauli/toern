@@ -255,7 +255,7 @@ perf.start();frame(1);now=6001;frame(now);perf.jump("empty");perf.setDevice(1);
 perf.selectVoice(1);
 const stoppedGrid=perf.exportPatternCells().map(n=>n.channel);
 perf.touch(4,true);perf.touch(4,true);perf.touch(4,false);
-assert.equal(perf.exportPatternCells().filter((n,i)=>n.channel!==stoppedGrid[i]).length,1);
+assert.deepEqual(perf.exportPatternCells().map(n=>n.channel),stoppedGrid);
 assert.equal(audioCalls.filter(c=>c[0]==="trigger").length,1);
 perf.touch(4,true);perf.touch(4,false);
 assert.deepEqual(perf.exportPatternCells().map(n=>n.channel),stoppedGrid);
@@ -264,6 +264,8 @@ perf.togglePlay();
 function requestFill(ch){perf.selectVoice(ch);perf.touch(5,true);perf.touch(4,true);perf.touch(4,false);perf.touch(5,false);}
 perf.jump("single");
 const beforeFillGrid=JSON.stringify(perf.exportPatternCells());
+perf.touch(4,true);perf.touch(4,false);
+assert.equal(JSON.stringify(perf.exportPatternCells()),beforeFillGrid,"T4 auditions without recording during SINGLE playback");
 perf.touch(4,true);perf.touch(5,true);perf.touch(4,false);perf.touch(5,false);
 assert.equal(JSON.stringify(perf.exportPatternCells()),beforeFillGrid,"T4-first chord must not write a SINGLE audition note");
 perf.jump("draw");requestFill(1);requestFill(2);

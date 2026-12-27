@@ -12,7 +12,8 @@ ops=(root/'toern_fileoperations.ino').read_text()
 slots=(root/'toern_pattern_slots.ino').read_text()
 loader=ops[ops.index('FLASHMEM void loadPattern'):ops.index('FLASHMEM void autoLoad')]
 confirm_buttons=main[main.index('  if (currentMode == &patternConfirmMode) {',main.index('FLASHMEM void checkMode')):main.index('  //checkFastRec();')]
-fn_delete=main[main.index('  if (currentMode == &loadSaveTrack && currentMode->pos[3] > 1 && fnEvents[1] == 4)'):main.index('  // FN + encoder 2 long')]
+fn_delete_start=main.index('  if (currentMode == &loadSaveTrack && currentMode->pos[3] > 1 && fnEvents[1] == 4)')
+fn_delete=main[fn_delete_start:main.index('\n  }',fn_delete_start)+4]
 renderer=main[main.index('FLASHMEM void showLoadSave()'):main.index('FLASHMEM void showPresetLoadSave() {')]
 sample=main[main.index('struct Sample {'):main.index('// Declare the device struct')]
 device=main[main.index('struct Device {'):main.index('// Global variables struct')]
@@ -66,7 +67,7 @@ bool isNowPlaying=false,voiceMode=false,songModeActive=false,preventPaintUnpaint
 unsigned lastPage=1,beat=1,beatForUI=1,loopCount=1,pendingPage=0;
 uint8_t voicePageLen[16]={},voiceModePages=1;
 uint16_t voicePageMask[16]={},voiceRowMask[16]={},voiceLoopCount[16]={};
-bool hasNotes[maxPages+1]={};int loopLength=0,editpage=1,ctrlMode=0;
+bool hasNotes[maxPages+1]={};int loopLength=0,editpage=1;
 unsigned long now=100;unsigned long millis(){return now;}
 void (*beforeStateGuard)()=nullptr;
 namespace toern_audio {struct StateGuard {StateGuard(){if(beforeStateGuard){auto hook=beforeStateGuard;beforeStateGuard=nullptr;hook();}}};}
@@ -649,7 +650,13 @@ int main(){
 }
 '''
 
-page_encoders = main[main.index('int ctrlPageEncoder() {'):].split('}',1)[0] + '}\n'
+page_encoders = """
+struct PageTurnBinding { int page; };
+PageTurnBinding gridTurnsForMode() { return {2}; }
+bool ctrlPageActive() { return gridTurnsForMode().page >= 0; }
+bool gridGainOwnsPage(PageTurnBinding) { return false; }
+"""
+page_encoders += main[main.index('int ctrlPageEncoder() {'):].split('}',1)[0] + '}\n'
 page_encoders += main[main.index('void syncCtrlPageEncoder(unsigned page) {'):main.index('\n}',main.index('void syncCtrlPageEncoderMax() {'))+2]
 harness = harness.replace('PAGE_ENCODERS',page_encoders)
 harness = harness.replace('PAGE_MIX_ACTIVE',main[main.index('static inline bool pageMixActive() {'):main.index('static bool pageVolumesActive() {')])

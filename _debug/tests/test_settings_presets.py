@@ -72,7 +72,7 @@ void render(){switch(setting){RENDER}}
 int main(){
  EEPROM.data[43+13]=4;EEPROM.data[42]=EEPROM_MAGIC;
  uint8_t on=1;stored.apps.put("4DEM",1,&on,1);
- live.pack=7;live.drive=3;stored.pack=12;stored.drive=6;stored.menu[13]=1;stored.light[2]=5;
+ live.pack=7;live.drive=3;stored.pack=12;stored.drive=6;stored.menu[13]=1;stored.menu[14]=0;stored.light[2]=5;
  tick();assert(Encoder[0].lo==1&&Encoder[0].hi==99&&Encoder[1].hi==3&&Encoder[2].hi==0);
  currentMode->pos[0]=99;currentMode->pos[1]=1;tick();assert(setsSlot==99&&setsAction==1);
  for(int width:{16,32}){maxX=width;for(unsigned a=0;a<4;++a){setsAction=a;
@@ -92,6 +92,7 @@ int main(){
  readOk=true;saveOk=false;requestSettingsPresetAction();serviceSettingsPresetAction();assert(!strcmp(setsStatus,"ERR")&&EEPROM.writes.empty());
  saveOk=true;saves.clear();requestSettingsPresetAction();serviceSettingsPresetAction();
  assert(!strcmp(setsStatus,"DONE")&&loaded==1&&EEPROM.data[43+13]==4&&EEPROM.data[104]==6);
+ assert(EEPROM.data[EEPROM_DATA_START+14]==stored.menu[14]);
  assert(EEPROM.data[111]==5&&samplePackID==12&&GLOB.vol==stored.menu[17]&&currentMode==&menu&&inEtcSubmenu);
  toern_app_preferences::Store restoredApps;assert(toern_app_preferences::read(EEPROM,restoredApps)&&restoredApps.get("4DEM",1,1)[0]==1);
  assert(saves[0]=="settings-before-load.txt"&&saves[1]=="settings.txt");

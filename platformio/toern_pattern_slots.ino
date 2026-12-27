@@ -415,7 +415,8 @@ FLASHMEM static void applyCommittedSubpatternUi() {
   showPageSelectionOverlay();
   if(currentMode==&draw||currentMode==&singleMode){
     currentMode->pos[3]=GLOB.x;Encoder[3].writeCounter((int32_t)GLOB.x);
-    if(ctrlMode!=1){syncCtrlPageEncoderMax();syncCtrlPageEncoder(GLOB.edit);}
+    syncCtrlPageEncoderMax();
+    syncCtrlPageEncoder(GLOB.edit);
     applyDrawSingleYEncoderLimits();
   }
 }

@@ -41,17 +41,18 @@
                   <tr><th>Long</th><td>Erase while moving</td><td data-hb-copy="sequencing.011">Latches erase: keep holding and turn to wipe a trail. Held together with encoder&nbsp;4 long, clears the whole page across <strong>all voices</strong>.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>Page <em>or</em> per-row vol</td><td data-hb-copy="sequencing.013">Determined by <a href="prefs.html#ctrl">PREFS → CONTROL</a>: PAGE flips pattern pages, VOLUME rides volume for the current row, V+PAGE rides volume here and moves pages to encoder 3.</td></tr>
+                  <tr><th>Turn</th><td>Voice volume</td><td data-hb-copy="sequencing.013">Adjusts the focused voice. On DRAW row 1 it adjusts input gain with monitoring active.</td></tr>
                   <tr><th>Short</th><td>Mute lane</td><td data-hb-copy="sequencing.015">Toggles the current voice between sounding and silent. Overlay detail: <a href="advanced-sequencing.html#mutes">Advanced → Mutes</a>.</td></tr>
-                  <tr><th>Long</th><td>Mute / solo overlay</td><td data-hb-copy="sequencing.017">Hold to solo the current voice; enc&nbsp;3 = fast filter, enc&nbsp;4 = random sample. Release to return. See <a href="advanced-sequencing.html#mutes">Advanced → Mutes</a>.</td></tr>
+                  <tr><th>Long</th><td>Mute / solo overlay</td><td data-hb-copy="sequencing.017">Hold to solo the current voice; FN + enc&nbsp;4 turn = fast filter, enc&nbsp;4 turn = random sample. Release to return. See <a href="advanced-sequencing.html#mutes">Advanced → Mutes</a>.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>Fast filter <em>or</em> page</td><td data-hb-copy="sequencing.019">PAGE and VOLUME twist the parameter chosen as default on the current channel's <a href="sound.html#filter">filter page</a>. V+PAGE uses this encoder to change pages and leaves the stored fast filter inactive.</td></tr>
+                  <tr><th>Turn</th><td>Edit page</td><td>FN + turn browses pages while the A–H subpattern selector is open.</td></tr>
                   <tr><th>Short</th><td>Play / pause</td><td data-hb-copy="sequencing.021">Transport toggle for the sequencer.</td></tr>
                   <tr><th>Long</th><td>Open filters</td><td data-hb-copy="sequencing.023">Jumps into the filter editor for the focused voice (FX-capable channels).</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody>
                   <tr><th>Turn</th><td>Move column (time)</td><td data-hb-copy="sequencing.025">Slides the cursor across steps 1…<span data-hb-steps="">32</span>.</td></tr>
+                  <tr><th>FN + turn</th><td>Fast filter</td><td data-hb-copy="sequencing.019">Adjust the current voice’s <a href="sound.html#fast-filter">fast filter</a>.</td></tr>
                   <tr><th>Short</th><td>Place note</td><td data-hb-copy="sequencing.027">Writes a note at the cursor if the cell is empty.</td></tr>
                   <tr><th>Long</th><td>Paint trail <em>or</em> <a href="note-detail.html">note detail</a></td><td data-hb-copy="sequencing.029">On an empty cell: latch paint and turn to draw a trail. On an existing note: open the per-step editor.</td></tr>
                 </tbody></table></div>
@@ -93,8 +94,8 @@
                 <tr><td><strong>Set a trigger</strong></td><td data-hb-copy="sequencing.042">Enc&nbsp;4 short (or hold + turn to paint a trail)</td><td data-hb-copy="sequencing.043">Enc&nbsp;4 short on an empty cell (or hold + turn to paint)</td></tr>
                 <tr><td><strong>Remove a trigger</strong></td><td data-hb-copy="sequencing.045">Enc&nbsp;1 short (or hold + turn to wipe)</td><td data-hb-copy="sequencing.046">Enc&nbsp;4 short on a lit cell (or hold + turn to erase)</td></tr>
                 <tr><td><strong>Choose the voice</strong></td><td data-hb-copy="sequencing.048">Enc&nbsp;1 turn</td><td data-hb-copy="sequencing.049">Enc&nbsp;1 turn (same)</td></tr>
-                <tr><td><strong>Enc&nbsp;1 press</strong></td><td data-hb-copy="sequencing.051">Erase</td><td data-hb-copy="sequencing.052">Temporary full mute (performance break) — see below</td></tr>
-                <tr><td><strong>Best for</strong></td><td data-hb-copy="sequencing.054">Careful editing: one hand owns the row, one owns time</td><td data-hb-copy="sequencing.055">Live one-hand drawing and quick breaks</td></tr>
+                <tr><td><strong>Enc&nbsp;1 press</strong></td><td data-hb-copy="sequencing.051">Erase</td><td data-hb-copy="sequencing.052">Cancel an armed copy</td></tr>
+                <tr><td><strong>Best for</strong></td><td data-hb-copy="sequencing.054">Careful editing: one hand owns the row, one owns time</td><td data-hb-copy="sequencing.055">Live one-hand drawing</td></tr>
               </tbody>
             </table>
             <div class="hb-tip" data-hb-copy="sequencing.056">Flip the mode anytime under <a href="prefs.html#draw">PREFS → DRAW</a>. Your pattern stays put — only the gestures change.</div>
@@ -133,18 +134,18 @@
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="unpaint" width="640" height="320" role="img" aria-label="R mode"></canvas>
               </div>
-              <p class="viz-caption--below" data-hb-copy="sequencing.074">R mode: one hand on enc&nbsp;4 for set/remove; enc&nbsp;1 is free for breaks.</p>
+              <p class="viz-caption--below" data-hb-copy="sequencing.074">R mode: one hand on enc&nbsp;4 to set or remove steps.</p>
             </article>
 
-            <h3 class="hb-subsection-heading" data-hb-copy="sequencing.075">R mode bonus — temporary full mute</h3>
-            <p data-hb-copy="sequencing.076">Because erase moved off encoder&nbsp;1, that encoder’s press becomes a <strong>performance mute</strong>: everything goes silent so you can drop a break. How you leave the mute decides what comes back:</p>
+            <h3 class="hb-subsection-heading" id="full-mute" data-hb-copy="sequencing.075">Temporary full mute</h3>
+            <p data-hb-copy="sequencing.076">In DRAW or SINGLE, hold FN and tap encoder&nbsp;1 to mute all voices. The shortcut works with both DRAW settings and on the page row. While the dark blue border is visible, the encoders offer these controls.</p>
             <ul>
-              <li data-hb-copy="sequencing.077"><strong>Encoder&nbsp;1</strong> again — restore the mutes you had before</li>
+              <li data-hb-copy="sequencing.077"><strong>FN + encoder&nbsp;1</strong> again to restore the previous mutes and close the overlay</li>
               <li data-hb-copy="sequencing.078"><strong>Encoder&nbsp;2</strong> — only channels 1 and 2 unmuted</li>
               <li data-hb-copy="sequencing.079"><strong>Encoder&nbsp;3</strong> — apply the custom set from <a href="prefs.html#mute">PREFS → MUTE</a></li>
               <li data-hb-copy="sequencing.080"><strong>Encoder&nbsp;4</strong> — unmute everything</li>
             </ul>
-            <p data-hb-copy="sequencing.081"><a href="prefs.html#mute">PREFS → MUTE</a> is that custom “come back to these lanes” mask — not a gate on which rows you can paint. Build a “kick + snare only” return if you want breaks that land on just those voices.</p>
+            <p data-hb-copy="sequencing.081"><a href="prefs.html#mute">PREFS → MUTE</a> is that custom “come back to these lanes” mask — not a gate on which rows you can paint. Tap a group button again to return to full mute.</p>
             <div class="hb-tip" data-hb-copy="sequencing.082">Need to wipe a whole page? On the <a href="pages-more.html#page-row">page row</a>, <strong>unpaint</strong> that page’s strip LED with encoder&nbsp;1 (L+R) — see <a href="pages-more.html#delete-page">Pages+More → Delete a page</a>. Or use the enc&nbsp;1 + enc&nbsp;4 long chord / single-mode clear on the current edit page.</div>
           </section>
 

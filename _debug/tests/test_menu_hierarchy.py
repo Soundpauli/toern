@@ -55,6 +55,7 @@ unsigned pixels=0;
 void light(int x,int y,CRGB){assert(x>=1&&x<=(int)maxX&&y>=1&&y<=(int)maxY);++pixels;}
 ICONS
 int main(){
+ for(const auto &page:lookPages)assert(std::string(page.name)!="CONTROL");
  currentLookPage=LOOK_PAGES_COUNT-1;inLookSubmenu=true;
  assert(std::string(lookPages[currentLookPage].name)=="ADVANCED"&&getCurrentMenuMainSetting()==62);
  openGroup(62);assert(!inLookSubmenu&&inEtcSubmenu&&currentEtcPage==0);

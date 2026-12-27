@@ -32,7 +32,7 @@ test('every option and pairwise preference combination forms a firmware-valid EE
       assert.equal(b.length, 60); assert.equal(b[13], 4);
       assert.equal(b[27], a.speaker === 'yes' ? 1 : 0);
       assert.equal(b[11], a.controls === 'full' ? 2 : 1);
-      assert.equal(b[14], a.ctrl === 'page' ? 0 : 1);
+      assert.equal(b[14], current[14]);
       assert.equal(b[18], a.subpatterns === 'on' ? 1 : 0);
       assert.equal(b[3], {off:255,on:1,song:2,next:3}[a.pageMode]);
       assert.equal(b[8], a.flow === 'on' ? 1 : 255);
@@ -63,12 +63,17 @@ test('every option and pairwise preference combination forms a firmware-valid EE
   assert.throws(() => makeSettings(DEFAULT_ANSWERS, new Uint8Array(59)));
   assert.equal(crc32(new TextEncoder().encode('123456789')), 'CBF43926');
 });
-test('CTRL and subpatterns remain independent of Easy/Full; brightness is standard',()=>{
-  for(const controls of ['easy','full'])for(const ctrl of ['vol','page'])for(const subpatterns of ['off','on']){
-    const b=makeSettings({...DEFAULT_ANSWERS,controls,ctrl,subpatterns,brightness:'bright'},current);
-    assert.equal(b[11],controls==='full'?2:1);assert.equal(b[14],ctrl==='page'?0:1);assert.equal(b[18],subpatterns==='on'?1:0);assert.equal(b[26],64);
+test('hidden CONTROL is preserved, subpatterns remain independent, and brightness is standard',()=>{
+  for(const controls of ['easy','full'])for(const subpatterns of ['off','on']){
+    const b=makeSettings({...DEFAULT_ANSWERS,controls,subpatterns,brightness:'bright'},current);
+    assert.equal(b[11],controls==='full'?2:1);assert.equal(b[14],current[14]);assert.equal(b[18],subpatterns==='on'?1:0);assert.equal(b[26],64);
   }
-  assert(!QUESTIONS.some(q=>q.id==='brightness'));
+  assert(!QUESTIONS.some(q=>q.id==='brightness'||q.id==='ctrl'));
+  const saved=current.slice();
+  for(const value of [0,1,2,255]){
+    saved[14]=value;
+    assert.equal(makeSettings(DEFAULT_ANSWERS,saved)[14],value<=2?value:2);
+  }
   for(const sync of ['solo','lead','midi','pulse'])for(const transportSend of ['yes','no']){
     const a={...DEFAULT_ANSWERS,sync,transportSend},b=makeSettings(a,current);
     assert.equal(visibleQuestions(a).some(q=>q.id==='transportSend'),sync==='lead');
@@ -81,7 +86,7 @@ test('CTRL and subpatterns remain independent of Easy/Full; brightness is standa
 });
 test('existing wizard drafts retain choices when new questions are added',()=>{
   const old={speaker:'no',controls:'full',input:'line',sync:'lead',pulse:'32',keys:'yes',preview:'press',brightness:'bright'};
-  const a=migrateAnswers(old);assert.equal(a.ctrl,'page');assert.equal(a.subpatterns,'on');assert.equal(a.speaker,'no');assert.equal(a.screensaver,'1');assert(!Object.hasOwn(a,'brightness'));assert.equal(makeSettings(a,current)[26],64);
+  const a=migrateAnswers(old);assert(!Object.hasOwn(a,'ctrl'));assert.equal(a.subpatterns,'on');assert.equal(a.speaker,'no');assert.equal(a.screensaver,'1');assert(!Object.hasOwn(a,'brightness'));assert.equal(makeSettings(a,current)[26],64);
   const custom=migrateAnswers({...a,ctrl:'vol',subpatterns:'off'});assert.equal(custom.ctrl,'vol');assert.equal(custom.subpatterns,'off');
 });
 function fakeSerial({ unsupported = false, corrupt = false, backup = true, busy = 0 } = {}) {

@@ -100,7 +100,7 @@ On sample channels, filter UI page 1 includes **TIME** (`ARR_STRETCH`): independ
 
 ## Fast filter encoder
 
-During play, encoder #3 can adjust a per-channel “default fast filter” target (`defaultFastFilter`, `setDefaultFastFilterValue`) without entering full filter mode — useful when tracing runtime parameter paths. CONTROL=V+PAGE leaves that stored assignment inactive and uses encoder #3 for pages instead.
+During play, FN + encoder #4 turn can adjust a per-channel “default fast filter” target (`defaultFastFilter`, `setDefaultFastFilterValue`) without entering full filter mode — useful when tracing runtime parameter paths.
 
 ## Filter value placement
 

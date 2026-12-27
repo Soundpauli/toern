@@ -8,11 +8,12 @@ def function(signature):
     while depth:
         depth+=(src[end]=='{')-(src[end]=='}');end+=1
     return src[start:end]
-parts='\n'.join(function(s) for s in ['int ctrlPageEncoder() {','void syncCtrlPageEncoder(unsigned page) {','static inline bool pageMixActive() {','bool getMuteState(int channel) {','FLASHMEM bool getMuteStateForUI(int channel) {','FLASHMEM void setMuteState(int channel, bool muted) {','void appControllerSetMuted(unsigned ch, bool muted) {','void appControllerSetEditPage(unsigned page) {','void appControllerToggleMuteAll() {'])
+parts='\n'.join(function(s) for s in ['static const toern_grid::TurnBindings &gridTurnsForMode()', 'static bool ctrlPageActive() {', 'static bool gridGainOwnsPage(', 'int ctrlPageEncoder() {','void syncCtrlPageEncoder(unsigned page) {','static inline bool pageMixActive() {','bool getMuteState(int channel) {','FLASHMEM bool getMuteStateForUI(int channel) {','FLASHMEM void setMuteState(int channel, bool muted) {','void appControllerSetMuted(unsigned ch, bool muted) {','void appControllerSetEditPage(unsigned page) {','void appControllerToggleMuteAll() {'])
 code=r'''
 #include <cassert>
 #include <algorithm>
 #include <cstdint>
+#include "src/toern_grid_defaults.h"
 #define FLASHMEM
 namespace toern_audio {struct StateGuard {}; }
 bool controllerMuteAllLatched=false;
@@ -25,10 +26,11 @@ using std::max;
 template<class T>T constrain(T v,T a,T b){return std::clamp(v,a,b);}
 constexpr int maxY=16,maxPages=16,DEFAULT_CHANNEL_VOLUME=10;
 bool childLockEnabled=false,patternGlobalMix=false,SMP_PATTERN_MODE=true,isNowPlaying=false,voiceMode=false,songModeActive=false;
-int patternMode=1,editpage=1,ctrlMode=0;unsigned maxX=32,beat=1,beatForUI=1,pendingPage=0;
-struct {unsigned edit=1,page=1,x=1,currentChannel=1;} GLOB;
+int patternMode=1,editpage=1,recMode=1,inputMonitoringState=0;unsigned maxX=32,beat=1,beatForUI=1,pendingPage=0;
+struct {unsigned edit=1,page=1,x=1,y=2,currentChannel=1;} GLOB;
 struct Mode {unsigned pos[4]={};} draw,singleMode;Mode *currentMode=&draw;
-struct {void writeCounter(int){}void writeMax(int){}} Encoder[4];
+struct {int counter=0;void writeCounter(int value){counter=value;}void writeMax(int){}} Encoder[4];
+namespace toern_grid { const Config &activeConfig() { return defaults; } }
 bool globalMutes[16]={},pageMutes[16][16]={};
 struct {unsigned channelVol[16]={};unsigned mute[16]={};bool globalMutes[16]={},pageMutes[16][16]={};} SMP;
 uint8_t lastChannelVolBeforeMute[16]={},voiceEditPage[16]={};
@@ -49,7 +51,9 @@ int main(){
  appControllerSetMuted(1,true);
  assert(pageMutes[0][1]&&neoSliderLastVol[0]==7&&neoSliderVelScale[0]==7.0f/16&&SMP.channelVol[1]==7);
  assert(ampWrites==0&&gainWrites==0);
+ Encoder[1].counter=7;
  appControllerSetEditPage(4);
+ assert(Encoder[2].counter==4&&Encoder[1].counter==7);
  assert(pageMutes[0][1]&&!pageMutes[3][1]); // old page must not be overwritten
  assert(!getMuteState(1)&&neoSliderVelScale[0]==7.0f/16);
  appControllerSetMuted(1,true);appControllerSetEditPage(1);
@@ -89,7 +93,7 @@ int main(){
 '''.replace('PARTS',parts)
 with tempfile.TemporaryDirectory(prefix='toern-lp-pmod-') as tmp:
     cpp=Path(tmp)/'test.cpp';exe=Path(tmp)/'test';cpp.write_text(code)
-    cmd=['c++','-std=c++17','-fsanitize=address,undefined']
+    cmd=['c++','-std=c++17','-fsanitize=address,undefined','-I',str(root)]
     if sys.platform=='darwin':cmd+=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1']
     subprocess.run(cmd+[str(cpp),'-o',str(exe)],check=True);subprocess.run([str(exe)],check=True)
 print('PASS: PMOD/NEXT page mutes preserve live fader gain, outgoing maps, and no-fader levels.')

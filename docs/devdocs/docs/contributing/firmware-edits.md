@@ -45,7 +45,7 @@ Offsets 32–33 and 34–35 are `uint16` values (`EEPROM.put`). Offset 33 is als
 | 11 | simpleNotesView |
 | 12 | loopLength |
 | 13 | ledMode |
-| 14 | ctrlMode (0=PAGE, 1=VOLUME, 2=V+PAGE) |
+| 14 | Stored CONTROL preference (0=PAGE, 1=VOLUME, 2=P+VOL); reserved in EEPROM and settings files |
 | 15 | lineOutLevelSetting |
 | 16 | lineInLevel |
 | 17 | headphone volume (`GLOB.vol`) |

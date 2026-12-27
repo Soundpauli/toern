@@ -976,10 +976,6 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
       playSubFrame(m, 5, "V-MODE", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
     },
-    lk_ctrl(m) {
-      playSubFrame(m, 6, "CONTROL", "", "G");
-      drawText(m, "PAGE", 2, 3, 0, 255, 0);
-    },
     lk_leds(m) {
       playSubFrame(m, 7, "LEDS", "", "Y");
       drawText(m, "64", 2, 3, 255, 220, 0);

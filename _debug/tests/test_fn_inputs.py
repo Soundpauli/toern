@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 root=(Path(__file__).resolve().parents[2] / 'platformio')
 source=(root/'toern_fn.ino').read_text()
+main=(root/'toern.ino').read_text()
+source=main[main.index('static int gridFnFastFilterEncoder('):main.index('static bool fnEncoder2Held();')]+source
 harness=r'''
 #define assert(x) do {if(!(x)) __builtin_trap();}while(false)
 using uint8_t=unsigned char;using int8_t=signed char;using int32_t=int;
@@ -25,6 +27,11 @@ int touched=0,activity=0,calls=0,lastDir=0;
 bool fastRecordActive=false,isRecording=false,muteModeActive=false,fnHeld=false,subpatternSelector=false,subpatternsEnabled=true;
 bool subpatternReady=false;
 void subpatternCancelPreview(){}
+namespace toern_grid { struct TurnBindings { int fastFilter; }; }
+toern_grid::TurnBindings turns{3};
+const toern_grid::TurnBindings &gridTurnsForMode() { return turns; }
+int filterDelta=0, subpatternPageCalls=0;
+bool turnFastFilter(int delta) { filterDelta+=delta; return true; }
 bool fnButtonHeld[NUM_ENCODERS]={};
 unsigned int loadedSampleLen[16]={0,256,256};
 unsigned long clockMs=100,sampleGateOverlayUntil=0;
@@ -36,7 +43,7 @@ bool pollTouchFillChord(){return false;}
 bool sampleGateEnabled(int){return false;}
 void setSampleGate(int,bool){}void showFilterPages(int){}
 bool subpatternTurn(int){slotCalls++;return true;}
-bool subpatternPageTurn(int){return true;}
+bool subpatternPageTurn(int){subpatternPageCalls++;return true;}
 bool subpatternFnRelease(){releases++;return false;}
 int fastTouchRead(int){return touched;}
 bool readDebouncedTouch(int){return touched>touchThreshold;}
@@ -106,6 +113,37 @@ int main(){
  assert(leaked==5&&Encoder[1].counter==5);
  assert(!finishFnSubpatternRelease(true)&&Encoder[1].counter==5);
  leaked=8;assert(!handleFnEncoder(1,leaked,true)&&leaked==8);
+ // FN + E4 moves the filter, leaving the cursor alone even at a limit.
+ currentMode=&draw;touched=100;updateFnState();
+ Encoder[3].status=0;value=9;filterDelta=0;
+ assert(handleFnEncoder(3,value,true)&&value==7&&draw.pos[3]==7&&filterDelta==2);
+ Encoder[3].status=i2cEncoderLibV2::RMAX;value=7;
+ assert(handleFnEncoder(3,value,true)&&filterDelta==3);
+ Encoder[2].status=i2cEncoderLibV2::RINC;value=7;
+ assert(handleFnEncoder(2,value,true)&&value==6&&subpatternPageCalls==0&&filterDelta==3);
+ subpatternSelector=true;value=7;
+ assert(handleFnEncoder(2,value,true)&&subpatternPageCalls==1&&filterDelta==3);
+ Encoder[3].status=0;value=8;
+ assert(handleFnEncoder(3,value,true)&&value==7&&filterDelta==4);
+ subpatternSelector=false;
+ touched=0;updateFnState();value=5;
+ assert(handleFnEncoder(3,value,true)&&value==7&&filterDelta==4);
+ finishFnSubpatternRelease(true);
+ value=8;assert(!handleFnEncoder(3,value,true)&&value==8&&filterDelta==4);
+ // SINGLE latches release as well, even with no subpattern work pending.
+ currentMode=&singleMode;singleMode.pos[3]=6;touched=100;updateFnState();
+ value=5;
+ assert(handleFnEncoder(3,value,true)&&value==6&&filterDelta==3);
+ touched=0;updateFnState();value=5;
+ assert(handleFnEncoder(3,value,true)&&value==6&&filterDelta==3&&!fnReleaseWork);
+ finishFnSubpatternRelease(true);
+ // The solo overlay shares E4 with the plain random-sample turn.
+ currentMode=&subpatternMode;muteModeActive=true;touched=100;updateFnState();
+ value=-1;
+ assert(handleFnEncoder(3,value,true)&&value==0&&filterDelta==2);
+ touched=0;updateFnState();value=1;
+ assert(handleFnEncoder(3,value,true)&&value==0&&filterDelta==2);
+ finishFnSubpatternRelease(true);muteModeActive=false;
  // Holding FN in SMP must not swap Seek End with the unused physical counter.
  currentMode=&set_Wav;fnHeld=true;
  const int physicalValues[4]={10,80,0,3};

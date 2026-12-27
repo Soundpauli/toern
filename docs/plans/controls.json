@@ -1,0 +1,400 @@
+{
+  "format": "toern-controls",
+  "format_version": 3,
+  "status": "draft",
+  "stock_source": {
+    "version": "v3.12",
+    "commit": "df88e69a"
+  },
+  "scope": {
+    "modes": ["DRAW", "SINGLE"]
+  },
+  "panel_profiles": {
+    "capacitive": {
+      "T1": "T1",
+      "T2": "T2",
+      "T3": "T3",
+      "T4": "T4",
+      "T5": "T5"
+    },
+    "external": {
+      "A": "T1",
+      "B": "T2",
+      "C": "T3",
+      "D": "T5"
+    }
+  },
+  "recognition": {
+    "encoder_order": ["E1", "E2", "E3", "E4"],
+    "physical_digits": {
+      "0": "no_event",
+      "1": "short_release",
+      "2": "long_hold",
+      "9": "long_release"
+    },
+    "fn_digits": {
+      "1": "4",
+      "2": "3",
+      "9": "8"
+    },
+    "encoder_long_ms": [200, 200, 200, 200],
+    "encoder_stuck_recovery_ms": 10000,
+    "touch_down_debounce_ms": 10,
+    "touch_up_debounce_ms": 30,
+    "touch_1_2_edge_debounce_ms": 30,
+    "touch_1_mode_grace_ms": 140,
+    "touch_1_2_chord_cooldown_ms": 350,
+    "child_menu_sequence_ms": 2000,
+    "fn_logical_input": "T5",
+    "fn_latch_encoder_modifier": true,
+    "external_D_requires_initial_release": true
+  },
+  "dispatch": {
+    "outside_scope": "stock_firmware",
+    "app_owned_input": "stock_firmware",
+    "phases": ["fill", "fast_record", "fn", "snapshot", "touch", "down_edge", "continuous"],
+    "unmatched_rule": "continue",
+    "unmatched_grid_gesture": "no_action",
+    "unmatched_fn_encoder_input": "consume",
+    "consume_scope": "recognized_input",
+    "fn_disabled_when": ["app.exclusive", "app.owns_touch", "fill.consuming"],
+    "conditions_use": "state_at_event_recognition",
+    "turn_input": ["control", "delta", "held"],
+    "rule_action_count": 1
+  },
+  "context_sets": {
+    "GRID": ["DRAW", "SINGLE"]
+  },
+  "snapshots": {
+    "0000": [],
+    "0001": [
+      {"action": "toggle_mute_overlay_view", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child"], "target": "full_mute.unmute_all"},
+      {"action": "reset_paint_edge_state", "mode": "$GRID", "consume": false, "target": "grid.paint_edge_state"},
+      {"action": "copy_page", "mode": "DRAW", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, {"field": "grid.row", "eq": 16}, "!copy.armed"], "target": {"voices": "all", "page": "edit"}},
+      {"action": "paste_page", "mode": "DRAW", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, {"field": "grid.row", "eq": 16}, "copy.armed"], "target": {"voices": "all", "page": "edit"}},
+      {"action": "copy_page", "mode": "SINGLE", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, {"field": "grid.row", "eq": 16}, "!copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+      {"action": "paste_page", "mode": "SINGLE", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, {"field": "grid.row", "eq": 16}, "copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+      {"action": "cycle_image_cell_voice", "mode": "$GRID", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, "image.active", "!row.page", "grid.cell_has_note"], "target": {"step": "cursor", "row": "cursor"}},
+      {"action": "paint_image_cell", "mode": "$GRID", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, "image.active", "!row.page", "!grid.cell_has_note"], "target": {"step": "cursor", "row": "cursor", "voice": "image.brush"}},
+      {"action": "paint_note", "mode": "$GRID", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, "!image.active", "!row.page", "!grid.cell_blocks_paint"], "target": {"step": "cursor", "row": "cursor", "voice": "focused"}},
+      {"action": "erase_note", "mode": "$GRID", "when": ["paint.allowed", {"any": ["draw_style.right", "image.active"]}, "!image.active", "!row.page", "grid.cell_blocks_paint"], "target": {"step": "cursor", "row": "cursor"}}
+    ],
+    "0002": [
+      {"action": "open_note_detail", "mode": "$GRID", "when": ["previous_snapshot.idle", "detail.e4_eligible", "draw_style.left_and_right", "!child", "!image.active", "!performance.viewing"], "target": {"step": "cursor", "row": "cursor", "opening_control": "input.source_control"}},
+      {"action": "arm_paint_drag", "mode": "$GRID", "when": ["previous_snapshot.idle", {"any": ["draw_style.left_and_right", "image.active", "!grid.cell_blocks_paint"]}], "target": "grid.cursor"},
+      {"action": "arm_erase_drag", "mode": "$GRID", "when": ["previous_snapshot.idle", "draw_style.right", "!image.active", "grid.cell_blocks_paint"], "target": "grid.cursor"}
+    ],
+    "0010": [
+      {"action": "toggle_mute_overlay_view", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child"], "target": "full_mute.custom"},
+      {"action": "start_transport", "mode": "$GRID", "consume": false, "target": "sequencer", "when": ["!transport.playing"], "args": {"from_start": true}},
+      {"action": "pause_transport", "mode": "$GRID", "consume": false, "target": "sequencer", "when": ["transport.playing", {"field": "transport.ms_since_start", "gt": 200}]}
+    ],
+    "0011": [],
+    "0012": [],
+    "0020": [
+      {"action": "open_filter", "mode": "$GRID", "when": ["!child", "previous_snapshot.idle", "voice.filter_capable"], "target": {"voice": "focused"}}
+    ],
+    "0021": [],
+    "0022": [],
+    "0100": [
+      {"action": "toggle_mute_overlay_view", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child"], "target": "full_mute.ch12"},
+      {"action": "open_mode", "mode": "SINGLE", "when": ["row.page"], "target": {"mode": "NOTE_SHIFT"}},
+      {"action": "cycle_value", "mode": "DRAW", "when": ["!child", {"field": "grid.row", "eq": 1}, {"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}], "target": "input.monitor", "args": {"values": ["OFF", "ON", "ALL"]}},
+      {"action": "mute_voice", "mode": "$GRID", "when": ["!child", "mute.page_scope", "!voice.focused_muted"], "target": {"voice": "focused", "scope": "edit_page"}},
+      {"action": "unmute_voice", "mode": "$GRID", "when": ["!child", "mute.page_scope", "voice.focused_muted"], "target": {"voice": "focused", "scope": "edit_page"}, "consume": false},
+      {"action": "restore_voice_volume", "mode": "$GRID", "when": ["!child", "mute.page_scope", "voice.focused_muted", {"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"any": ["!pattern.sound_settings_active", {"field": "voice.focused_volume", "eq": 0}]}], "target": {"voice": "focused", "scope": "edit_page"}, "args": {"source": "last_nonzero_or_default"}},
+      {"action": "mute_voice", "mode": "$GRID", "when": ["!child", "!mute.page_scope", "!voice.focused_muted"], "target": {"voice": "focused", "scope": "global"}},
+      {"action": "unmute_voice", "mode": "$GRID", "when": ["!child", "!mute.page_scope", "voice.focused_muted"], "target": {"voice": "focused", "scope": "global"}, "consume": false},
+      {"action": "restore_voice_volume", "mode": "$GRID", "when": ["!child", "!mute.page_scope", "voice.focused_muted", {"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"any": ["!pattern.sound_settings_active", {"field": "voice.focused_volume", "eq": 0}]}], "target": {"voice": "focused", "scope": "global"}, "args": {"source": "last_nonzero_or_default"}}
+    ],
+    "0101": [],
+    "0102": [],
+    "0110": [],
+    "0111": [],
+    "0112": [],
+    "0120": [],
+    "0121": [],
+    "0122": [],
+    "0200": [
+      {"action": "open_mute_overlay", "mode": "$GRID", "when": ["!child", "!row.page", "previous_snapshot.idle", "!mute_overlay.active"], "target": {"voice": "focused"}}
+    ],
+    "0201": [],
+    "0202": [],
+    "0210": [],
+    "0211": [],
+    "0212": [],
+    "0220": [
+      {"action": "open_mode", "mode": "$GRID", "target": {"mode": "BPM"}}
+    ],
+    "0221": [],
+    "0222": [],
+    "1000": [
+      {"action": "restore_mute_snapshot", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child", "!full_mute.suppressed"], "target": "full_mute.saved"},
+      {"action": "consume", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child", "full_mute.suppressed"], "target": "input.event"},
+      {"action": "cancel_page_copy", "mode": "$GRID", "when": ["copy.armed"], "target": "page_copy.buffer"},
+      {"action": "enter_full_mute", "mode": "$GRID", "when": ["draw_style.right", "row.below_page", "!child", "!full_mute.suppressed", "!full_mute.active"], "target": "full_mute"}
+    ],
+    "1001": [],
+    "1002": [],
+    "1010": [],
+    "1011": [],
+    "1012": [],
+    "1020": [],
+    "1021": [],
+    "1022": [],
+    "1100": [],
+    "1101": [],
+    "1102": [],
+    "1110": [],
+    "1111": [],
+    "1112": [],
+    "1120": [],
+    "1121": [],
+    "1122": [],
+    "1200": [],
+    "1201": [],
+    "1202": [],
+    "1210": [],
+    "1211": [],
+    "1212": [],
+    "1220": [],
+    "1221": [],
+    "1222": [],
+    "2000": [
+      {"action": "defer_mute_toggle", "mode": "$GRID", "when": ["draw_style.right", "row.below_page", "!child", "detail.e1_press_targets_note"], "target": "full_mute", "args": {"ms": 800}},
+      {"action": "consume", "mode": "$GRID", "when": ["draw_style.right", "row.below_page", "!child", "full_mute.suppressed"], "target": "input.event"},
+      {"action": "restore_mute_snapshot", "mode": "$GRID", "when": ["full_mute.active", "draw_style.right", "row.below_page", "!child"], "target": "full_mute.saved"},
+      {"action": "enter_full_mute", "mode": "$GRID", "when": ["draw_style.right", "row.below_page", "!child", "!full_mute.active"], "target": "full_mute"},
+      {"action": "clear_page", "mode": "DRAW", "when": ["row.page"], "target": {"voices": "all", "page": "edit"}, "consume": false},
+      {"action": "clear_page", "mode": "SINGLE", "when": ["row.page"], "target": {"voice": "focused", "page": "edit"}, "consume": false},
+      {"action": "cancel_page_copy", "mode": "$GRID", "when": ["row.page"], "target": "page_copy.buffer"},
+      {"action": "erase_note", "mode": "$GRID", "when": ["draw_style.left_and_right", "!row.page"], "target": {"step": "cursor", "row": "cursor"}, "consume": false},
+      {"action": "arm_erase_drag", "mode": "$GRID", "when": ["draw_style.left_and_right", "!row.page"], "target": "grid.cursor", "consume": false},
+      {"action": "cancel_page_copy", "mode": "$GRID", "when": ["draw_style.left_and_right", "!row.page"], "target": "page_copy.buffer"}
+    ],
+    "2001": [],
+    "2002": [
+      {"action": "clear_page", "mode": "DRAW", "target": {"voices": "all", "page": "edit"}},
+      {"action": "clear_page", "mode": "SINGLE", "target": {"voice": "focused", "page": "edit"}}
+    ],
+    "2010": [],
+    "2011": [],
+    "2012": [],
+    "2020": [],
+    "2021": [],
+    "2022": [],
+    "2100": [],
+    "2101": [],
+    "2102": [],
+    "2110": [],
+    "2111": [],
+    "2112": [],
+    "2120": [],
+    "2121": [],
+    "2122": [],
+    "2200": [],
+    "2201": [],
+    "2202": [],
+    "2210": [],
+    "2211": [],
+    "2212": [],
+    "2220": [],
+    "2221": [],
+    "2222": []
+  },
+  "snapshot_notes": {
+    "0022": "legacy empty load branch",
+    "1100": "legacy empty copy branch"
+  },
+  "release_snapshots": {
+    "0009": [
+      {"action": "end_cursor_drag", "mode": "$GRID", "target": "grid.drag"}
+    ],
+    "0900": [
+      {"action": "restore_mute_snapshot", "mode": "$GRID", "when": ["!previous_snapshot.idle", "mute_overlay.temporary_mute"], "target": "mute_overlay.saved", "consume": false},
+      {"action": "refresh_encoder_indicators", "mode": "$GRID", "when": ["!previous_snapshot.idle"], "target": "grid.encoders"}
+    ],
+    "0909": [
+      {"action": "end_cursor_drag", "mode": "$GRID", "when": ["!previous_snapshot.idle"], "target": "grid.drag"}
+    ],
+    "9000": [
+      {"action": "end_cursor_drag", "mode": "$GRID", "target": "grid.drag"}
+    ]
+  },
+  "events": [
+    {"phase": "fill", "input": {"type": "chord", "controls": ["T4", "T5"], "edge": "engaged"}, "action": "queue_voice_fill", "when": ["panel.capacitive", "transport.playing", "!capture.active", "!app.owns_touch"], "target": {"voice": "focused"}, "args": {"consume_until_all_up": true}, "mode": "$GRID"},
+    {"phase": "fill", "input": {"type": "chord", "controls": ["T3", "T5"], "edge": "engaged"}, "action": "queue_voice_fill", "when": ["panel.external", "transport.playing", "!capture.active", "!app.owns_touch"], "target": {"voice": "focused"}, "args": {"consume_until_all_up": true}, "mode": "$GRID"},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "down"}, "action": "write_live_note", "mode": "$GRID", "when": ["transport.playing", "rec.clear_click", "!capture.fast_active", "grid.live_record_row_eligible"], "target": {"voice": "focused", "step": "playhead", "pitch": "cursor"}},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "down"}, "action": "consume", "mode": "$GRID", "when": ["transport.playing", "rec.clear_click", "!capture.fast_active"], "target": "input.event"},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "down"}, "action": "pause_transport", "mode": "$GRID", "when": ["transport.playing", "row.transport"], "target": "sequencer"},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "down"}, "action": "start_fast_recording", "mode": "$GRID", "when": ["rec.trigger_inst", "fast_record.can_start"], "target": {"voice": "focused", "input": "selected"}},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "up"}, "action": "stop_fast_recording", "mode": "$GRID", "when": ["rec.trigger_inst", "capture.fast_active"], "target": {"voice": "capture.owner"}},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "down"}, "action": "arm_record_countdown", "mode": "$GRID", "when": ["rec.trigger_sens", "fast_record.can_start"], "target": "fast_recorder", "args": {"ms": 3000}},
+    {"phase": "fast_record", "input": {"type": "held_for", "controls": ["T3"], "ms": 3000}, "action": "start_fast_recording", "mode": "$GRID", "when": ["rec.trigger_sens", "fast_record.can_start"], "target": {"voice": "focused", "input": "selected"}},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "up"}, "action": "stop_fast_recording", "mode": "$GRID", "when": ["rec.trigger_sens", "capture.fast_active"], "target": {"voice": "capture.owner"}},
+    {"phase": "fast_record", "input": {"type": "edge", "control": "T3", "edge": "up"}, "action": "cancel_record_countdown", "mode": "$GRID", "when": ["rec.trigger_sens", "!capture.fast_active", "rec.countdown_active"], "target": "fast_recorder"},
+    {"phase": "fast_record", "input": {"type": "held_for", "controls": ["T3"], "ms": 300}, "action": "queue_record_count_in", "mode": "$GRID", "when": ["rec.trigger_on1", "transport.playing", "fast_record.can_start"], "target": {"voice": "focused", "boundary": "next_bar"}},
+    {"phase": "fast_record", "input": {"type": "contact_edge", "control": "REC_GPIO2", "edge": "grounded"}, "action": "start_fast_recording", "mode": "$GRID", "when": ["rec.minus_contact", "fast_record.can_start"], "target": {"voice": "focused", "input": "selected"}},
+    {"phase": "fast_record", "input": {"type": "contact_edge", "control": "REC_GPIO2", "edge": "open"}, "action": "stop_fast_recording", "mode": "$GRID", "when": ["rec.minus_contact", "capture.fast_active"], "target": {"voice": "capture.owner"}},
+    {"phase": "fast_record", "input": {"type": "contact_edge", "control": "REC_GPIO2", "edge": "open"}, "action": "start_fast_recording", "mode": "$GRID", "when": ["rec.plus_contact", "fast_record.can_start"], "target": {"voice": "focused", "input": "selected"}},
+    {"phase": "fast_record", "input": {"type": "contact_edge", "control": "REC_GPIO2", "edge": "grounded"}, "action": "stop_fast_recording", "mode": "$GRID", "when": ["rec.plus_contact", "capture.fast_active"], "target": {"voice": "capture.owner"}},
+    {"phase": "fn", "input": {"type": "fn_digit", "encoder": "E2", "digit": "3"}, "action": "generate_companion_parts", "mode": "DRAW", "target": {"voices": "all", "page": "edit"}, "consume": false},
+    {"phase": "fn", "input": {"type": "fn_digit", "encoder": "E2", "digit": "3"}, "action": "regenerate_voice_part", "mode": "SINGLE", "target": {"voice": "focused", "page": "edit"}, "consume": false},
+    {"phase": "fn", "input": {"type": "fn_digit", "encoder": "E2", "digit": "3"}, "action": "cancel_page_copy", "mode": "$GRID", "target": "page_copy.buffer"},
+    {"phase": "fn", "input": {"type": "fn_digit", "encoder": "E2", "digit": "4"}, "action": "undo_page_generation", "mode": "$GRID", "target": {"page": "edit"}},
+    {"phase": "fn", "input": {"type": "turn", "control": "E2", "fn": true}, "action": "select_subpattern_bank", "mode": "DRAW", "when": ["subpatterns.enabled"], "target": "subpattern.preview_bank"},
+    {"phase": "fn", "input": {"type": "turn", "control": "E3", "fn": true}, "action": "select_subpattern_page", "mode": "DRAW", "when": ["subpatterns.selecting"], "target": "subpattern.preview_page"},
+    {"phase": "fn", "input": {"type": "turn", "control": "E1", "fn": true}, "action": "set_sample_direction", "when": ["voice.loaded_sample", "!capture.active", {"field": "input.delta", "lt": 0}], "target": {"voice": "focused"}, "args": {"direction": "reverse"}, "mode": "$GRID"},
+    {"phase": "fn", "input": {"type": "turn", "control": "E1", "fn": true}, "action": "set_sample_direction", "when": ["voice.loaded_sample", "!capture.active", {"field": "input.delta", "gt": 0}], "target": {"voice": "focused"}, "args": {"direction": "forward"}, "mode": "$GRID"},
+    {"phase": "fn", "input": {"type": "fn_release", "control": "T5"}, "action": "apply_subpattern_selection", "mode": "DRAW", "when": ["subpatterns.selecting"], "consume": false, "target": "subpattern.preview_selection"},
+    {"phase": "touch", "input": {"type": "sequence", "controls": ["T2", "T1"], "ms": 2000}, "action": "open_mode", "mode": "$GRID", "when": ["child"], "target": {"mode": "MENU"}},
+    {"phase": "touch", "input": {"type": "chord", "controls": ["T1", "T2"], "first": "T2"}, "action": "open_filter", "mode": "$GRID", "when": ["voice.filter_capable"], "target": {"voice": "focused"}},
+    {"phase": "touch", "input": {"type": "chord", "controls": ["T1", "T2"], "first": "T1_or_unset"}, "action": "open_sample_browser", "mode": "$GRID", "when": [{"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8]}], "target": {"voice": "focused"}},
+    {"phase": "touch", "input": {"type": "chord", "controls": ["T1", "T2"], "first": "T1_or_unset"}, "action": "open_voice_preset_browser", "mode": "$GRID", "when": [{"field": "voice.focused", "in": [11, 13, 14]}], "target": {"voice": "focused"}},
+    {"phase": "touch", "input": {"type": "chord", "controls": ["T1", "T2"]}, "action": "consume", "target": {"controls": ["T1", "T2"]}, "mode": "$GRID"},
+    {"phase": "touch", "input": {"type": "edge", "control": "T1", "edge": "down"}, "action": "start_transport", "mode": "DRAW", "when": ["row.transport"], "target": "sequencer", "args": {"from_start": true, "retrigger_guard_ms": 100}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T1", "edge": "down"}, "action": "cycle_value", "mode": "DRAW", "when": ["image.active"], "target": "image.brush"},
+    {"phase": "touch", "input": {"type": "deferred_edge", "control": "T1", "ms": 140, "cancel_on": ["T2.down", "T1+T2"], "resolve_on": ["up", "timeout"]}, "action": "open_mode", "mode": "DRAW", "target": {"mode": "SINGLE"}, "when": ["voice.single_eligible", "!row.transport", "!image.active"]},
+    {"phase": "touch", "input": {"type": "deferred_edge", "control": "T1", "ms": 140, "cancel_on": ["T2.down", "T1+T2"], "resolve_on": ["up", "timeout"]}, "action": "open_mode", "mode": "SINGLE", "target": {"mode": "DRAW"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T1", "edge": "down"}, "action": "consume", "mode": "$GRID", "target": "input.event"},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "copy_page", "mode": "DRAW", "when": ["fn.held", "!copy.armed"], "target": {"voices": "all", "page": "edit"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "paste_page", "mode": "DRAW", "when": ["fn.held", "copy.armed"], "target": {"voices": "all", "page": "edit"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "copy_page", "mode": "SINGLE", "when": ["fn.held", "!copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "paste_page", "mode": "SINGLE", "when": ["fn.held", "copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "prime_child_menu_sequence", "mode": "$GRID", "when": ["child"], "target": "child.menu_latch", "consume": false},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "cycle_value", "mode": "DRAW", "when": ["child", "image.active"], "target": "image.brush"},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "open_mode", "mode": "DRAW", "when": ["child", "!image.active", "voice.single_eligible"], "target": {"mode": "SINGLE"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "open_mode", "mode": "SINGLE", "when": ["child"], "target": {"mode": "DRAW"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "consume", "mode": "$GRID", "when": ["child"], "target": "input.event"},
+    {"phase": "touch", "input": {"type": "edge", "control": "T2", "edge": "down"}, "action": "open_mode", "mode": "$GRID", "target": {"mode": "MENU"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "erase_note", "mode": "DRAW", "when": ["!transport.playing", "!fn.held", "paint.touch_allowed", "grid.cell_blocks_paint"], "target": {"step": "cursor", "row": "cursor"}, "consume": false},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "paint_note", "mode": "DRAW", "when": ["!transport.playing", "!fn.held", "paint.touch_allowed", "!grid.cell_blocks_paint"], "target": {"step": "cursor", "row": "cursor", "voice": "focused"}, "consume": false},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "audition_voice", "mode": "DRAW", "target": {"voice": "focused", "pitch": "base"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "audition_voice", "mode": "SINGLE", "when": ["!transport.playing", {"field": "grid.row", "in": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}], "target": {"voice": "focused", "pitch": "cursor"}},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "audition_voice", "mode": "SINGLE", "when": [{"any": ["transport.playing", {"field": "grid.row", "eq": 16}]}], "target": {"voice": "focused", "pitch": "base"}, "consume": false},
+    {"phase": "touch", "input": {"type": "edge", "control": "T4", "edge": "down"}, "action": "write_live_note", "mode": "SINGLE", "when": ["transport.playing", "grid.live_record_row_eligible"], "target": {"voice": "focused", "step": "playhead", "pitch": "base"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E1", "edge": "down"}, "action": "erase_note", "mode": "$GRID", "when": ["draw_style.left_and_right", "!row.page", "paint.allowed"], "target": {"step": "cursor", "row": "cursor"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E4", "edge": "down"}, "action": "copy_page", "mode": "DRAW", "when": ["draw_style.left_and_right", "!image.active", "paint.down_eligible", {"field": "grid.row", "eq": 16}, "!copy.armed"], "target": {"voices": "all", "page": "edit"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E4", "edge": "down"}, "action": "paste_page", "mode": "DRAW", "when": ["draw_style.left_and_right", "!image.active", "paint.down_eligible", {"field": "grid.row", "eq": 16}, "copy.armed"], "target": {"voices": "all", "page": "edit"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E4", "edge": "down"}, "action": "copy_page", "mode": "SINGLE", "when": ["draw_style.left_and_right", "!image.active", "paint.down_eligible", {"field": "grid.row", "eq": 16}, "!copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E4", "edge": "down"}, "action": "paste_page", "mode": "SINGLE", "when": ["draw_style.left_and_right", "!image.active", "paint.down_eligible", {"field": "grid.row", "eq": 16}, "copy.armed"], "target": {"voice": "focused", "page": "edit"}},
+    {"phase": "down_edge", "input": {"type": "edge", "control": "E4", "edge": "down"}, "action": "paint_note", "mode": "$GRID", "when": ["draw_style.left_and_right", "!image.active", "paint.down_eligible", "!row.page"], "target": {"step": "cursor", "row": "cursor", "voice": "focused"}},
+    {"phase": "continuous", "input": {"type": "cursor_move"}, "action": "paint_image_cell", "mode": "$GRID", "when": ["drag.active", "paint.allowed", "drag.paint", "image.active"], "target": {"step": "cursor", "row": "cursor", "voice": "image.drag_brush"}},
+    {"phase": "continuous", "input": {"type": "cursor_move"}, "action": "paint_note", "mode": "$GRID", "when": ["drag.active", "paint.allowed", "drag.paint", "!image.active"], "target": {"step": "cursor", "row": "cursor", "voice": "focused"}},
+    {"phase": "continuous", "input": {"type": "cursor_move"}, "action": "erase_note", "mode": "$GRID", "when": ["drag.active", "paint.allowed", "drag.erase"], "target": {"step": "cursor", "row": "cursor"}},
+    {"phase": "continuous", "input": {"type": "long_held", "control": "E1"}, "action": "open_note_detail", "mode": "$GRID", "when": ["detail.e1_eligible", "draw_style.right", "!child", "!image.active", "!performance.viewing"], "target": {"step": "cursor", "row": "cursor", "opening_control": "input.source_control"}}
+  ],
+  "turns": {
+    "DRAW": [
+      {"input": {"type": "turn", "control": "E1"}, "action": "move_grid_cursor", "target": {"axis": "row"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME", "V+PAGE"]}], "consume": false},
+      {"input": {"type": "turn", "control": "E1"}, "action": "select_voice", "target": {"voice": "grid.cursor_row_voice"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME", "V+PAGE"]}]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "agen.motif_edit_page"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "performance.active"]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "voice.edit_page", "voice": "focused"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "pattern.edit_page"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "!voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E3"}, "action": "adjust_filter_parameter", "target": {"voice": "focused", "parameter": "assigned_fast_filter"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME"]}, "voice.fast_filter_assigned"]},
+      {"input": {"type": "turn", "control": "E4"}, "action": "move_grid_cursor", "target": {"axis": "step"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME", "V+PAGE"]}]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "performance"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", {"field": "grid.row", "ne": 1}, "performance.active"], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "edit_page", "page": "edit"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", {"field": "grid.row", "ne": 1}, "!performance.active", "pattern.sound_settings_active", "pattern.mix_page_scope", "!child"], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "global"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", {"field": "grid.row", "ne": 1}, "!performance.active", {"any": ["!pattern.sound_settings_active", "!pattern.mix_page_scope", "child"]}], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_input_gain", "target": {"input": "mic"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "grid.row", "eq": 1}, {"field": "input.monitor", "in": ["ON", "ALL"]}, {"field": "input.selected", "eq": "mic"}, "!fn.encoder_2_latched"], "args": {"min": 0, "max": 63}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_input_gain", "target": {"input": "line"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "grid.row", "eq": 1}, {"field": "input.monitor", "in": ["ON", "ALL"]}, {"field": "input.selected", "eq": "line"}, "!fn.encoder_2_latched"], "args": {"min": 0, "max": 15}},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "agen.motif_edit_page"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "performance.active"]},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "voice.edit_page", "voice": "focused"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "pattern.edit_page"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "!voice_loop.active"]}
+    ],
+    "SINGLE": [
+      {"input": {"type": "turn", "control": "E1"}, "action": "move_grid_cursor", "target": {"axis": "pitch"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME", "V+PAGE"]}]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "agen.motif_edit_page"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "performance.active"]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "voice.edit_page", "voice": "focused"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "select_edit_page", "target": {"page": "pattern.edit_page"}, "when": [{"field": "control.layout", "eq": "PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "!voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E4"}, "action": "move_grid_cursor", "target": {"axis": "step"}, "when": [{"field": "control.layout", "in": ["PAGE", "VOLUME", "V+PAGE"]}]},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "performance"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", "performance.active"], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "edit_page", "page": "edit"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", "!performance.active", "pattern.sound_settings_active", "pattern.mix_page_scope", "!child"], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E2"}, "action": "adjust_voice_volume", "target": {"voice": "focused", "scope": "global"}, "when": [{"field": "control.layout", "in": ["VOLUME", "V+PAGE"]}, {"field": "voice.focused", "in": [1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14]}, {"field": "grid.row", "ne": 16}, "!fn.encoder_2_latched", "!performance.active", {"any": ["!pattern.sound_settings_active", "!pattern.mix_page_scope", "child"]}], "args": {"min": 0, "max": 16}},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "agen.motif_edit_page"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "performance.active"]},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "voice.edit_page", "voice": "focused"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "voice_loop.active"]},
+      {"input": {"type": "turn", "control": "E3"}, "action": "select_edit_page", "target": {"page": "pattern.edit_page"}, "when": [{"field": "control.layout", "eq": "V+PAGE"}, "!performance.active", "!child", "!fn.encoder_2_latched", "!song.active", "!voice_loop.active"]}
+    ]
+  },
+  "presentation": {
+    "scope": "grid_only",
+    "off_grid": "stock_firmware",
+    "encoder_location": "resolved_binding",
+    "fallback_without_encoder": "matrix_only",
+    "refresh_on": ["mode_change", "binding_change", "row_or_voice_change", "modifier_change", "overlay_end"],
+    "ring_priority": ["full_mute", "copy_armed", "fn", "page_row_tools", "active_turn", "transport", "idle"],
+    "profiles": {
+      "voice_volume": {
+        "actions": ["adjust_voice_volume"],
+        "ring": "volume_level_color_saturated",
+        "matrix_overlay": "stock_voice_volume_meter",
+        "overlay_anchor": "source_encoder",
+        "duration_ms": 600
+      },
+      "input_gain": {
+        "actions": ["adjust_input_gain"],
+        "ring_by_target": {
+          "mic": "stock_mic_red",
+          "line": "stock_line_blue"
+        },
+        "matrix_overlay": "stock_input_gain_meter",
+        "overlay_anchor": "source_encoder",
+        "duration_ms": 600
+      },
+      "page": {
+        "actions": ["select_edit_page"],
+        "ring": "stock_page_idle",
+        "matrix_overlay": "stock_bank_and_page_number",
+        "overlay_anchor": "right_edge",
+        "duration_ms": 800
+      },
+      "fast_filter": {
+        "actions": ["adjust_filter_parameter"],
+        "ring": "stock_grid_fast_filter",
+        "matrix_overlay": "stock_fast_filter_value",
+        "matrix_color": "assigned_parameter"
+      },
+      "direction": {
+        "actions": ["set_sample_direction"],
+        "matrix_overlay": "stock_sample_direction_arrow",
+        "duration_ms": 350
+      },
+      "transport": {
+        "actions": ["start_transport", "pause_transport"],
+        "ring": "stock_red_beat_pulse",
+        "indicator_anchor": "encoder_transport_binding"
+      },
+      "fn": {
+        "actions": ["generate_companion_parts", "regenerate_voice_part", "undo_page_generation", "select_subpattern_bank", "select_subpattern_page"],
+        "ring": "stock_fn_magenta",
+        "matrix_indicator": "stock_fn_hint",
+        "indicator_anchor": "eligible_fn_binding"
+      },
+      "copy_armed": {
+        "actions": ["cancel_page_copy", "paste_page"],
+        "ring_by_action": {
+          "cancel_page_copy": "stock_blue",
+          "paste_page": "stock_green"
+        },
+        "matrix_indicator": "stock_copy_tools",
+        "indicator_anchor": "eligible_binding"
+      },
+      "page_row_tools": {
+        "actions": ["clear_page", "copy_page", "open_mode"],
+        "matrix_indicator": "stock_page_row_tools",
+        "indicator_anchor": "eligible_binding",
+        "open_mode_target": "NOTE_SHIFT"
+      },
+      "full_mute": {
+        "actions": ["restore_mute_snapshot", "toggle_mute_overlay_view"],
+        "matrix_indicator": "stock_full_mute_tools",
+        "ring": "stock_full_mute_action_color",
+        "indicator_anchor": "eligible_binding"
+      },
+      "grid_state": {
+        "signals": ["voice_palette", "cursor", "playhead", "note_colors", "matrix_brightness", "fill_status", "recording_status"],
+        "source": "stock_state_renderer"
+      }
+    }
+  }
+}

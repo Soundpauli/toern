@@ -48,9 +48,9 @@ static void updateFnState() {
   }
   if (tapHandled) { fnReleaseLatch = false; fnReleaseWork = false; }
   if (fillChord) { subpatternSelector = false; subpatternReady = false; subpatternCancelPreview(); }
-  if (wasHeld && !fnHeld && currentMode == &draw && !tapHandled) {
+  if (wasHeld && !fnHeld && !tapHandled && (inGrid || (currentMode == &subpatternMode && muteModeActive))) {
     fnReleaseLatch = true;
-    fnReleaseWork = true;
+    fnReleaseWork = currentMode == &draw;
   } else if (toernAppOwnsTouchPads() || currentMode == &recordMode) {
     fnReleaseLatch = false;
     fnReleaseWork = false;
@@ -62,6 +62,12 @@ static bool fnEncoder2Held() {
   return fnHeld || fnReleaseLatch || subpatternSelector;
 }
 
+static int fnFastFilterEncoder() {
+  if (currentMode == &draw || currentMode == &singleMode) return gridFnFastFilterEncoder(gridTurnsForMode());
+  if (currentMode == &subpatternMode && muteModeActive) return 3;
+  return -1;
+}
+
 static bool finishFnSubpatternRelease(bool allowWrite) {
   bool switched = false;
   if (fnReleaseLatch && allowWrite && currentMode) {
@@ -70,6 +76,9 @@ static bool finishFnSubpatternRelease(bool allowWrite) {
   }
   if (fnReleaseWork) {
     switched = subpatternFnRelease();
+    if (fnReleaseLatch && allowWrite && fnFastFilterEncoder() == 3) {
+      Encoder[3].writeCounter((int32_t)fnEncoderPosition(3));
+    }
     fnReleaseWork = false;
   }
   if (fnReleaseLatch && allowWrite && currentMode) {
@@ -104,6 +113,7 @@ static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (event.encoder == 1 && currentMode == &draw && subpatternsEnabled)
     return subpatternTurn(event.delta);
   if (event.encoder == 2 && currentMode == &draw && subpatternSelector) return subpatternPageTurn(event.delta);
+  if (event.encoder == fnFastFilterEncoder()) return turnFastFilter(event.delta);
   if (event.encoder != 0) return false;
   const uint8_t channel = GLOB.currentChannel;
   if (fastRecordActive || isRecording || channel < 1 || channel > 8 || loadedSampleLen[channel] <= 1) return false;
@@ -133,8 +143,8 @@ static bool handleFnEncoder(int index, int &rawValue, bool allowWrite) {
       }
       const EncoderTurnEvent event = {index, delta, true};
       dispatchFnTurn(event);
-    } else if ((index == 1 || (index == 2 && subpatternSelector)) && delta != 0) {
-      // Do not rewind a real counter change without also moving the subpattern / page.
+    } else if ((index == 1 || index == fnFastFilterEncoder() || (index == 2 && subpatternSelector)) && delta != 0) {
+      // Keep real turns even when the status bit was missed.
       const EncoderTurnEvent event = {index, delta, true};
       dispatchFnTurn(event);
     }

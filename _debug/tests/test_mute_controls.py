@@ -14,7 +14,7 @@ def case(section,number):
   depth+=(menu[e]=='{')-(menu[e]=='}');e+=1
  return menu[b:e-1]
 loader=menu[menu.index('  // Byte 21:'):menu.index('  // Load stereoChannel',menu.index('  // Byte 21:'))]
-parts='\n'.join(function(main,signature) for signature in ['static inline bool pageMixActive() {','bool getMuteState(int channel) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
+parts='\n'.join(function(main,signature) for signature in ['static inline bool pageMixActive() {','bool getMuteState(int channel) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','FLASHMEM void fullMuteEnter() {','FLASHMEM void fullMuteExitRestore() {','FLASHMEM void fullMuteToggleView(FullMuteView target) {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
 parts+='\n'+function(menu,'static void saveDrawPreferences()')
 parts+='\n'+function(menu,'static inline int userChToInternalDrawR(')+'\n'+function(menu,'static inline int internalToUserChDrawR(')+'\n'+function(menu,'void toggleSelectedMuteMaskChannel(){')
 code=r'''
@@ -22,6 +22,7 @@ code=r'''
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #define FLASHMEM
 namespace toern_audio {struct StateGuard {}; }
@@ -60,6 +61,8 @@ bool appPerformanceActive(){return false;}bool appPerformanceMuted(int){return f
 bool isChildVoiceMuted(int){return false;}bool isChildVoiceDisabled(int){return false;}
 void unmuteAllChannels(){}
 enum class FullMuteView {AllMuted,Ch12,Custom,UnmuteAll};FullMuteView fullMuteView=FullMuteView::AllMuted;
+bool fullMuteActive,fullMuteSavedGlobal[maxY],fullMuteSavedPages[maxPages][maxY];
+bool restoredMuteWithFaderPriority(int,bool saved){return saved;}
 struct Note {int channel=0,velocity=100;uint8_t midiPitch=255;};Note note[2][17];
 void onNoteTriggered(int){}bool shouldSkipVoiceTriggerForSyncPreview(int){return false;}
 void triggerSetWavSyncPreview(uint8_t){}bool isChannelSampleReloadBusy(unsigned){return false;}
@@ -118,6 +121,21 @@ int main(){
   fullMuteView=FullMuteView::Custom;drawRFullMuteCustomUnmuteMask=2;fullMuteApplyView();
   assert(!getMuteState(1)&&getMuteState(8));
  }
+ globalMutes[1]=false;globalMutes[8]=true;
+ pageMutes[0][1]=true;pageMutes[1][1]=false;
+ fullMuteEnter();
+ assert(fullMuteActive&&getMuteState(1)&&getMuteState(8));
+ fullMuteToggleView(FullMuteView::UnmuteAll);
+ assert(fullMuteActive&&!getMuteState(1)&&!getMuteState(8));
+ fullMuteToggleView(FullMuteView::UnmuteAll);
+ assert(fullMuteActive&&getMuteState(1)&&getMuteState(8));
+ fullMuteExitRestore();
+ assert(!fullMuteActive&&!getMuteState(1)&&getMuteState(8));
+ assert(pageMutes[0][1]&&!pageMutes[1][1]);
+ childLockEnabled=true;
+ fullMuteEnter();
+ assert(!fullMuteActive);
+
 }
 '''.replace('PARTS',parts).replace('LOADER',loader).replace('CONTROLS',case('FLASHMEM bool handleAdditionalFeatureControls(',47)).replace('RENDER',case('FLASHMEM void drawMainSettingStatus(',47)).replace('TIMING_CONTROL',case('FLASHMEM bool handleAdditionalFeatureControls(',74)).replace('TIME_SCREEN',case('FLASHMEM void drawMainSettingStatus(',74))
 with tempfile.TemporaryDirectory() as tmp:

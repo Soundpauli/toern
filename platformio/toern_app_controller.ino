@@ -218,7 +218,7 @@ void appControllerNudgeCursor(int dx, int dy) {
     if (page >= 1 && page != editpage) {
       editpage = page;
       GLOB.edit = (unsigned int)page;
-      if (ctrlMode != 1) syncCtrlPageEncoder((unsigned)page);
+      syncCtrlPageEncoder((unsigned)page);
     }
   }
 }
@@ -265,7 +265,8 @@ void appControllerSetEditPage(unsigned page) {
     }
     pendingPage = 0;
   }
-  if ((currentMode == &draw || currentMode == &singleMode) && ctrlMode != 1) {
+  if ((currentMode == &draw || currentMode == &singleMode) && ctrlPageEncoder() >= 0
+      && !gridGainOwnsPage(gridTurnsForMode())) {
     int encMax = max(encoderPageMax(), p);
     Encoder[ctrlPageEncoder()].writeMax((int32_t)encMax);
     syncCtrlPageEncoder((unsigned)p);
@@ -333,7 +334,7 @@ void appControllerToggleNoteAt(unsigned step, unsigned row) {
     if (page >= 1 && page != editpage) {
       editpage = page;
       GLOB.edit = (unsigned int)page;
-      if (ctrlMode != 1) syncCtrlPageEncoder((unsigned)page);
+      syncCtrlPageEncoder((unsigned)page);
     }
   }
   if (currentMode == &draw) {

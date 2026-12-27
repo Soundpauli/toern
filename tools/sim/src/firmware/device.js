@@ -114,7 +114,6 @@ export function createDevice(matrix, statusEl, rings) {
   const fills = createFillScheduler();
   const padDown = Array(6).fill(false);
   let fillChordConsumed = false,agenViewTap=false;
-  let pendingAudition = null;
   const wavOf = Array.from({ length: 16 }, (_, ch) => (ch >= 1 && ch <= 8 ? ch - 1 : 0));
   const seekOf = Array(16).fill(0);
   const endOf = Array(16).fill(100);
@@ -1002,7 +1001,7 @@ export function createDevice(matrix, statusEl, rings) {
     if (ctx.state === "suspended") ctx.resume();
     applyMix();
     s.playing = !s.playing;
-    fills.reset(); fired.length = 0; pendingAudition = null;
+    fills.reset(); fired.length = 0;
     midiArp.reset();
     if(s.playing||!s.muteNext)engine.releaseAll();
     else engine.finishHeldVoices();
@@ -2623,15 +2622,6 @@ export function createDevice(matrix, statusEl, rings) {
     if (!SOUND_CH.has(ch) || s.mode === "rec") return;
     engine.ensure(); applyFilt(ch);
     engine.trigger(ch, 100, engine.now(), wavOpts(ch), row);
-    if (s.mode === "single" && s.playing) {
-      pendingAudition = { ch, step: s.beat, at: performance.now() + 40 };
-    }
-  }
-  function commitAuditionNote() {
-    if (!pendingAudition) return;
-    const { ch, step } = pendingAudition;
-    pendingAudition = null;
-    placeLiveGridNote(step, baseRow(ch), ch, 100, 255);
   }
   function handleTouch(id, down) {
     if (id < 1 || id > 5) return;
@@ -2667,7 +2657,7 @@ export function createDevice(matrix, statusEl, rings) {
     const eligible = s.playing && s.mode !== "rec" && !s.fastRecActive;
     if (eligible && padDown[4] && padDown[5] && !fillChordConsumed) {
       s.bankSelection=null;
-      agenViewTap=false;fillChordConsumed = true; pendingAudition = null;
+      agenViewTap=false;fillChordConsumed = true;
       s.sensCountActive = false;
       const ch = s.GLOB.currentChannel;
       if (SOUND_CH.has(ch) && !(s.childLock && ch >= 9 && ch <= 14)) {
@@ -2681,17 +2671,9 @@ export function createDevice(matrix, statusEl, rings) {
       if (down) noteActivity();
       if (id === 4 && down && !fillChordConsumed && s.mode !== "rec") {
         const ch = s.GLOB.currentChannel;
-        const row = s.mode === "single" && !s.playing ? s.GLOB.y : baseRow(ch);
-        if (s.mode === "draw" && !s.playing && !s.fnHeld && !(s.childLock && ch >= 9)) {
-          const {x, y} = s.GLOB;
-          if (y >= 2 && y <= 15 && (s.imageMode || PAINT_ROWS.has(y))) {
-            if (note[x][y].channel && !isShadowed(x, y, ch)) eraseCell(x, y);
-            else paintCell(x, y);
-          }
-        }
+        const row = s.mode === "single" && s.GLOB.y >= 1 && s.GLOB.y <= 15 ? s.GLOB.y : baseRow(ch);
         playPadAudition(ch, row);
       }
-      if (id === 4 && !down) commitAuditionNote();
       if (id === 5 && s.fnHeld) for (const h of Object.values(hold)) if (h && !h.fired) h.fn = true;
       return;
     }
@@ -3083,7 +3065,6 @@ export function createDevice(matrix, statusEl, rings) {
     syncMuteAudio();
     if (s.agen.active && now-agenVolumeAt >= 30) { agenVolumeAt=now; liveMix(); }
     if (s.playing && appliedBpm !== s.bpm) applyMix();
-    if (pendingAudition && now >= pendingAudition.at) commitAuditionNote();
     if (!s.bootAt) s.bootAt = now;
     if (["apps","looper","touchy"].includes(s.mode)) {
       for (let i=0;i<4;i++) if (hold[i] && !hold[i].turned && !hold[i].fired && now - hold[i].at >= LONG_MS) {

@@ -298,20 +298,6 @@ void drawFilterCheck(int mappedValue, FilterType fx, CRGB color) {
   drawText(buffer, textStartX, 8, color);
 }
 
-void drawPlayButton() {
-  unsigned int timer = (beatForUI - 1) % maxX + 1;
-  if (currentMode == &draw || currentMode == &singleMode) {
-    if (isNowPlaying) {
-      // Flash red on every 4th beat (works for any display width)
-      if (timer % 4 == 1) {
-        Encoder[2].writeRGBCode(0xFF0000);
-      } else {
-        Encoder[2].writeRGBCode(0x550000);
-      }
-    }
-  }
-}
-
 // Ensure patterns/ + kits/ exist. Full root→folder moves run later with IRQs
 // on — drawNoSD sits inside AudioNoInterrupts() and must stay tiny.
 FLASHMEM static void migrateSdLibraryFolders() {
@@ -693,35 +679,41 @@ FLASHMEM static void drawFullMuteVerticalLabel(const char *text, int encoderNum,
   }
 }
 
-FLASHMEM void drawFullMuteIndicators() {
-  // Matrix: large W / Y / G / N on encoders 1-4. Encoder RGB via change cache only.
-  drawIndicator('L', 'W', 1, false, false);
-  drawIndicator('L', 'Y', 2, false, false);
-  drawIndicator('L', 'G', 3, false, false);
-  drawIndicator('L', 'N', 4, false, false);
+static uint32_t gridEncoderRgb[NUM_ENCODERS];
+static bool gridEncoderRgbValid = false;
 
-  // Vertical labels above indicators (enc1 restore / enc2 ch1+2 / enc3 custom / enc4 unmute-all).
-  drawFullMuteVerticalLabel("-", 1, 'W');
-  drawFullMuteVerticalLabel("21", 2, 'Y');
-  drawFullMuteVerticalLabel("U", 3, 'G');
-  drawFullMuteVerticalLabel("F", 4, 'N');
+void invalidateGridEncoderFeedback() {
+  gridEncoderRgbValid = false;
+}
 
-  static uint32_t lastFullMuteEncoderRGB[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
-  auto setEncoderRGBIfChanged = [&lastFullMuteEncoderRGB](uint8_t i, uint32_t rgb) {
-    if (i < 4 && lastFullMuteEncoderRGB[i] != rgb) {
-      lastFullMuteEncoderRGB[i] = rgb;
-      Encoder[i].writeRGBCode(rgb);
+FLASHMEM static void writeGridEncoderFeedback(const uint32_t colors[NUM_ENCODERS]) {
+  if (!encoderI2cWritesAllowed() || !toernI2cReady()) return;
+  const uint32_t errors = toernI2cErrors();
+  const uint32_t skipped = toernI2cSkipped();
+  for (int i = 0; i < NUM_ENCODERS; ++i) {
+    if (!gridEncoderRgbValid || gridEncoderRgb[i] != colors[i]) {
+      Encoder[i].writeRGBCode(colors[i]);
+      gridEncoderRgb[i] = colors[i];
     }
-  };
+  }
+  gridEncoderRgbValid = errors == toernI2cErrors() && skipped == toernI2cSkipped();
+}
 
-  CRGB w = getIndicatorColor('W');
-  CRGB y = getIndicatorColor('Y');
-  CRGB g = getIndicatorColor('G');
-  CRGB n = getIndicatorColor('N');
-  setEncoderRGBIfChanged(0, (uint32_t)w.r << 16 | (uint32_t)w.g << 8 | w.b);
-  setEncoderRGBIfChanged(1, (uint32_t)y.r << 16 | (uint32_t)y.g << 8 | y.b);
-  setEncoderRGBIfChanged(2, (uint32_t)g.r << 16 | (uint32_t)g.g << 8 | g.b);
-  setEncoderRGBIfChanged(3, (uint32_t)n.r << 16 | (uint32_t)n.g << 8 | n.b);
+FLASHMEM void drawFullMuteIndicators() {
+  const auto &buttons = toern_grid::stockButtons;
+  const int toggle = toern_grid::feedbackButtons(toern_grid::activeConfig(),
+                                                  currentMode == &singleMode, GLOB.y, true).fnFullMute;
+  uint32_t colors[NUM_ENCODERS]{};
+  const auto hint = [&](int encoder, char color, const char *label) {
+    drawIndicator('L', color, encoder + 1, false, false);
+    drawFullMuteVerticalLabel(label, encoder + 1, color);
+    colors[encoder] = CRGBToUint32(getIndicatorColor(color));
+  };
+  hint(buttons.fullMuteCh12, 'Y', "21");
+  hint(buttons.fullMuteCustom, 'G', "U");
+  hint(buttons.fullMuteUnmuteAll, 'N', "F");
+  if (toggle >= 0 && (fnHeld || colors[toggle] == 0)) hint(toggle, 'W', "FN");
+  writeGridEncoderFeedback(colors);
 }
 
 FLASHMEM void drawBatteryWarning() {
@@ -754,106 +746,82 @@ FLASHMEM void drawBatteryWarning() {
   
 }
 
-FLASHMEM void drawStatus() {
-  // Cache encoder RGB and only write when changed to avoid heavy I2C redraws (esp. encoder 1 in single mode)
-  static uint32_t lastEncoderRGB[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
-  static Mode* lastDrawStatusMode = nullptr;
-  if (lastDrawStatusMode != currentMode) {
-    lastDrawStatusMode = currentMode;
-    for (int i = 0; i < 4; i++) lastEncoderRGB[i] = 0xFFFFFFFF;
-  }
-  auto setEncoderRGBIfChanged = [&lastEncoderRGB](uint8_t i, uint32_t rgb) {
-    if (i < 4 && lastEncoderRGB[i] != rgb) {
-      lastEncoderRGB[i] = rgb;
-      Encoder[i].writeRGBCode(rgb);
-    }
+FLASHMEM static void drawGridControlFeedback(const toern_grid::TurnBindings &turns,
+                                             const toern_grid::ButtonBindings &buttons) {
+  if (fullMuteIsActive() || muteModeActive) return;
+  const auto voiceColor = CRGBToUint32(col[GLOB.currentChannel]);
+
+  uint32_t colors[NUM_ENCODERS]{};
+  const auto ring = [&](int encoder, uint32_t color) {
+    if (encoder >= 0 && encoder < NUM_ENCODERS) colors[encoder] = color;
+  };
+  const bool transportLit = externalOneBlinkActive || isNowPlaying;
+  const auto turnRing = [&](int encoder, uint32_t color, bool meterVisible) {
+    if (encoder != buttons.transport || !transportLit || meterVisible) ring(encoder, color);
+  };
+  const auto hint = [&](int encoder, char color) {
+    if (encoder < 0 || encoder >= NUM_ENCODERS) return;
+    drawIndicator('M', color, encoder + 1, false, false);
+    ring(encoder, CRGBToUint32(getIndicatorColor(color)));
   };
 
-  // fullMute owns encoder RGB via drawFullMuteIndicators(); invalidate so exit restores next frame.
-  extern bool fullMuteIsActive();
-  if (fullMuteIsActive() && (currentMode == &draw || currentMode == &singleMode)) {
-    for (int i = 0; i < 4; i++) lastEncoderRGB[i] = 0xFFFFFFFF;
-    return;
-  }
-
-  // If copy is active, show specific indicators
   if (GLOB.activeCopy) {
-
-  
-    // Clear y=16 completely
-    for (unsigned int s = 1; s <= maxX; s++) {
-      light(s, 16, CRGB(0, 0, 0));
+    for (unsigned int x = 1; x <= maxX; ++x) light(x, 16, CRGB::Black);
+    hint(buttons.cancelCopy, 'X');
+    if (canEditPageClipboard()) {
+      hint(buttons.copyOrPaste, 'G');
+      hint(buttons.pastePage, 'G');
+      hint(buttons.copyPage, 'Y');
     }
-    
-    // Copy armed: M[X] cancel / - / - / M[G] paste
-    drawIndicator('M', 'X', 1, false, false);  // Encoder 1: Medium Blue = cancel
-    // Encoder 2: empty (no indicator)
-    // Encoder 3: empty (no indicator)
-    drawIndicator('M', 'G', 4, false, false);  // Encoder 4: Medium Green = paste
-    
-    // Set encoder colors to match active copy indicators
-    CRGB blueColor = getIndicatorColor('X'); // Blue
-    CRGB greenColor = getIndicatorColor('G'); // Green
-    
-    setEncoderRGBIfChanged(0, blueColor.r << 16 | blueColor.g << 8 | blueColor.b);
-    setEncoderRGBIfChanged(1, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(2, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(3, greenColor.r << 16 | greenColor.g << 8 | greenColor.b);
-    
-    return; // Exit early to prevent any other indicators
-  }
+  } else {
+    ring(0, drawMode == 0 ? voiceColor : 0);
+    ring(3, voiceColor);
+    ring(turns.page, currentMode->knobcolor[1]);
 
-  // Add draw mode indicators when y=16
-  if (currentMode == &draw && GLOB.y == 16) {
-    // New indicator system: draw(+y=16): M[R] | | | M[Y]
-    drawIndicator('M', 'R', 1, false, false);  // Encoder 1: Medium Red
-    // Encoder 2: empty (no indicator)
-    // Encoder 3: empty (no indicator)
-    drawIndicator('M', 'Y', 4, false, false);  // Encoder 4: Medium Yellow
-    
-    // Set encoder colors to match draw mode indicators
-    CRGB redColor = getIndicatorColor('R'); // Red
-    CRGB yellowColor = getIndicatorColor('Y'); // Yellow
-    
-    setEncoderRGBIfChanged(0, redColor.r << 16 | redColor.g << 8 | redColor.b);
-    if (!fnHeld) setEncoderRGBIfChanged(1, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(2, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(3, yellowColor.r << 16 | yellowColor.g << 8 | yellowColor.b);
-  }
-  
-  // Add single mode indicators when y=16
-  if (GLOB.singleMode && GLOB.y == 16) {
-    // New indicator system: singlemode(y=16): M[R] | M[W] | | M[Y]
-    drawIndicator('M', 'R', 1, false, false);  // Encoder 1: Medium Red
-    drawIndicator('M', 'W', 2, false, false);  // Encoder 2: Medium White
-    // Encoder 3: empty (no indicator)
-    drawIndicator('M', 'Y', 4, false, false);  // Encoder 4: Medium Yellow
-    
-    // Set encoder colors to match single mode indicators
-    CRGB redColor = getIndicatorColor('R'); // Red
-    CRGB whiteColor = getIndicatorColor('W'); // White
-    CRGB yellowColor = getIndicatorColor('Y'); // Yellow
-    
-    setEncoderRGBIfChanged(0, redColor.r << 16 | redColor.g << 8 | redColor.b);
-    if (!fnHeld) setEncoderRGBIfChanged(1, whiteColor.r << 16 | whiteColor.g << 8 | whiteColor.b);
-    setEncoderRGBIfChanged(2, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(3, yellowColor.r << 16 | yellowColor.g << 8 | yellowColor.b);
-  } else if (GLOB.singleMode && GLOB.y != 16 && !fnHeld) {
-    // Reset encoder[1] to black when not at y=16 in single mode (only write when changed)
-    setEncoderRGBIfChanged(1, 0x000000); // Black (no indicator)
-  }
+    if (externalOneBlinkActive) {
+      ring(buttons.transport, 0xFFFFFF);
+    } else if (isNowPlaying) {
+      const auto step = (beatForUI - 1) % maxX + 1;
+      ring(buttons.transport, step % 4 == 1 ? 0xFF0000 : 0x550000);
+    }
 
-  // FN + encoder 2 generates (and selects A–E when SUBP is ON). Show it while FN is held.
-  static bool fnEnc2Lit = false;
-  if ((currentMode == &draw || currentMode == &singleMode) && fnHeld) {
-    drawIndicator('M', 'M', 2, false, false);
-    CRGB pink = getIndicatorColor('M');
-    setEncoderRGBIfChanged(1, (uint32_t)pink.r << 16 | (uint32_t)pink.g << 8 | pink.b);
-    fnEnc2Lit = true;
-  } else if (fnEnc2Lit) {
-    fnEnc2Lit = false;
-    const bool pageRow = (currentMode == &draw || GLOB.singleMode) && GLOB.y == 16;
-    if (!pageRow) setEncoderRGBIfChanged(1, 0x000000);
+    if (GLOB.y == 16) {
+      for (auto &color : colors) color = 0;
+      hint(buttons.clearPage, 'R');
+    } else if (currentMode == &draw && GLOB.y == 1) {
+      if (inputMonitoringState != 0) {
+        const bool meterVisible = inputGainOverlayActive && millis() <= inputGainOverlayUntil;
+        turnRing(turns.inputGain(recMode == 1), recMode == 1 ? 0x370000 : 0x000037, meterVisible);
+      }
+    } else if (turns.volume >= 0 && isVolumeVoiceChannel(GLOB.currentChannel)) {
+      const int level = appPerformanceActive() ? (int)appPerformanceVolume(GLOB.currentChannel)
+                                               : editVoiceVolume(GLOB.currentChannel);
+      const bool meterVisible = ctrlVolumeOverlayActive && millis() <= ctrlVolumeOverlayUntil;
+      turnRing(turns.volume, toern_grid::volumeColor(level), meterVisible);
+    }
+
+    if (!isRecording) hint(buttons.noteShift, 'W');
+    if (canEditPageClipboard()) {
+      hint(buttons.copyOrPaste, 'Y');
+      hint(buttons.copyPage, 'Y');
+      if (canEditGridNote()) {
+        hint(buttons.setNote, 'C');
+        hint(buttons.deleteNote, 'R');
+        if (isNowPlaying && !imageMode) hint(buttons.recordLiveNote, 'Y');
+      }
+    }
+  }
+  hint(buttons.fnGenerate, 'M');
+  if (buttons.fnUndo != buttons.fnGenerate) hint(buttons.fnUndo, 'M');
+  if (!childLockEnabled) hint(buttons.fnFullMute, 'W');
+  if (fnHeld && !GLOB.activeCopy) ring(gridFnFastFilterEncoder(turns), currentMode->knobcolor[2]);
+  writeGridEncoderFeedback(colors);
+}
+
+FLASHMEM void drawStatus() {
+  if (currentMode == &draw || currentMode == &singleMode) {
+    const auto &config = toern_grid::activeConfig();
+    drawGridControlFeedback(gridTurnsForMode(), toern_grid::feedbackButtons(config, currentMode == &singleMode, GLOB.y, fnHeld));
   }
 
   if (currentMode == &noteShift) {
@@ -877,14 +845,13 @@ FLASHMEM void drawStatus() {
     drawIndicator('L', 'G', 1, true, false);   // Highlighted green for noteshift active
     drawIndicator('L', 'X', 4, true, false);   // Highlighted blue for noteshift active
     
-    // Set encoder colors to match noteshift indicators (highlighted)
-    CRGB greenColor = applyHighlight(getIndicatorColor('G'), true); // Highlighted Green
-    CRGB blueColor = applyHighlight(getIndicatorColor('X'), true); // Highlighted Blue
-    
-    setEncoderRGBIfChanged(0, greenColor.r << 16 | greenColor.g << 8 | greenColor.b);
-    setEncoderRGBIfChanged(1, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(2, 0x000000); // Black (no indicator)
-    setEncoderRGBIfChanged(3, blueColor.r << 16 | blueColor.g << 8 | blueColor.b);
+    if (!gridEncoderRgbValid) {
+      Encoder[0].writeRGBCode(CRGBToUint32(applyHighlight(getIndicatorColor('G'), true)));
+      Encoder[1].writeRGBCode(0);
+      Encoder[2].writeRGBCode(0);
+      Encoder[3].writeRGBCode(CRGBToUint32(applyHighlight(getIndicatorColor('X'), true)));
+      gridEncoderRgbValid = true;
+    }
   }
   
   // Update marquee animation for noteShift mode OR song mode
@@ -1122,9 +1089,9 @@ FLASHMEM void drawNeoSliderOverlay() {
   }
 }
 
-FLASHMEM void drawCtrlVolumeOverlay(int volume) {
+FLASHMEM void drawCtrlVolumeOverlay(int volume, int encoder) {
   int x1, x2, x3;
-  getIndicatorXPositions(2, x1, x2, x3);
+  getIndicatorXPositions(encoder + 1, x1, x2, x3);
   const int startX = x2;
   const int endX = x3;
   volume = constrain(volume, 0, 16);
@@ -1147,9 +1114,9 @@ FLASHMEM void drawCtrlVolumeOverlay(int volume) {
   }
 }
 
-FLASHMEM void drawInputGainOverlay(int gain, int maxGain) {
+FLASHMEM void drawInputGainOverlay(int gain, int maxGain, int encoder) {
   int x1, x2, x3;
-  getIndicatorXPositions(2, x1, x2, x3);
+  getIndicatorXPositions(encoder + 1, x1, x2, x3);
   const int startX = x2;
   const int endX = x3;
   gain = constrain(gain, 0, maxGain);

@@ -1,7 +1,7 @@
 // Menu page system - completely independent from maxPages
 #define MENU_PAGES_COUNT 11
 static constexpr int MENU_APPS_PAGE = 10;
-#define LOOK_PAGES_COUNT 9
+#define LOOK_PAGES_COUNT 8
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
 #define VOL_PAGES_COUNT 6
@@ -28,7 +28,6 @@ static inline uint8_t mixGainStoredFromEnc0(int pos) {
 
 // External variables
 extern Mode *currentMode;
-extern int ctrlMode;
 void refreshCtrlEncoderConfig();
 int ctrlPageEncoder();
 void syncCtrlPageEncoderMax();
@@ -78,7 +77,7 @@ static inline void drawMenuIndicator(char size, char code, int encoderNum,
 
 static inline void drawMenuValue(const char* label, int x, int y, CRGB color);
 
-// ADV>MUTES & DRAW-R mask: user CH1..CH16 ↔ internal mute index 0..15 (same as draw: CH1=y2→internal 1; CH16=y1→internal 0).
+// ADV>MUTES & Full Mute mask: user CH1..CH16 ↔ internal mute index 0..15 (same as draw: CH1=y2→internal 1; CH16=y1→internal 0).
 static inline int userChToInternalDrawR(int uch) {
   if (uch < 1) uch = 1;
   if (uch > 16) uch = 16;
@@ -115,7 +114,6 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
 // LOOK/PREFS submenu pages (PREFS menu uses LOOK submenu)
 MenuPage lookPages[LOOK_PAGES_COUNT] = {
   {"VIEW", 17, false, nullptr},
-  {"CONTROL", 25, false, nullptr},
   {"CURSOR", 32, false, nullptr},
   {"DRAW", 38, false, nullptr},
   {"MUTE", 74, false, nullptr},
@@ -703,6 +701,7 @@ FLASHMEM static bool readLegacySettingsSnapshot(const char *path, unsigned int &
     if (sp0Copy > 0) {
       memcpy(outSp0Block, payload + sizeof(unsigned int) + blkInFile, sp0Copy);
     }
+    if (blkCopy <= 14) outBlock[14] = 2;  // CONTROL default when absent
     // CLMP absent in short backups
     if (blkCopy <= 37) outBlock[37] = 1;
     // Short backups predate the SPKR polarity marker. Do not re-invert a saved byte 27.
@@ -1024,7 +1023,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       EEPROM.write(EEPROM_DATA_START + 11, 1);   // simpleNotesView default (1 = EASY)
       EEPROM.write(EEPROM_DATA_START + 12, 0);   // loopLength default (0 = OFF)
       EEPROM.write(EEPROM_DATA_START + 13, DEFAULT_LED_MODE); // 2B: 32x16 with rotated panel compensation
-      EEPROM.write(EEPROM_DATA_START + 14, 1);   // ctrlMode default (1 = VOL)
+      EEPROM.write(EEPROM_DATA_START + 14, 2);   // Stored CONTROL default (P+VOL)
       EEPROM.write(EEPROM_DATA_START + 15, 13);  // lineOutLevelSetting default (13 = loudest clean)
       EEPROM.write(EEPROM_AUDIO_TWEAK_ADDR, 0);  // preview/line-out scale already current
       EEPROM.write(EEPROM_DATA_START + 16, 8);   // lineInLevel default (8)
@@ -1241,12 +1240,6 @@ FLASHMEM void loadMenuFromEEPROM() {
   }
   ledModules = (ledMode == 1 || ledMode == 3) ? 1 : 2;
   ledModulesRotated = (ledMode >= 3);
-  
-  ctrlMode = (int8_t) EEPROM.read(EEPROM_DATA_START + 14);
-  if (ctrlMode < 0 || ctrlMode > 2) {
-    ctrlMode = 1;  // Default to VOL
-    saveSingleModeToEEPROM(14, ctrlMode);
-  }
   
   // Load lineInLevel from EEPROM (stored at EEPROM_DATA_START + 16)
   extern unsigned int lineInLevel;
@@ -1573,11 +1566,6 @@ FLASHMEM void loadMenuFromEEPROM() {
     saveSingleModeToEEPROM(13, DEFAULT_LED_MODE);
   }
 
-  if (ctrlMode < 0 || ctrlMode > 2) {
-    ctrlMode = 1;
-    saveSingleModeToEEPROM(14, ctrlMode);
-  }
-
   // Set global flags
   SMP_PATTERN_MODE       = (patternMode   == 1 || patternMode == 2 || patternMode == 3);  // ON, SONG, or NEXT mode
   SMP_FLOW_MODE          = (flowMode      == 1);
@@ -1887,7 +1875,7 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
   switch (kind) {
     case SUBMENU_LOOK: {
       const bool playValuePage = (mainSetting == 9 || mainSetting == 10 || mainSetting == 17 ||
-          mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 25 ||
+          mainSetting == 18 || mainSetting == 23 || mainSetting == 24 ||
           mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 74 ||
           mainSetting == 54 || mainSetting == 68 || mainSetting == 71);
       Encoder[0].writeRGBCode(0x000000);
@@ -2699,14 +2687,6 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
-    case 25: { // CTRL - encoder behaviour
-      drawMenuText("CONTROL", 2, 10, currentMenuParentTextColor());
-      drawMenuValue(ctrlMode == 0 ? "PAGE" : (ctrlMode == 2 ? "V+PAGE" : "VOLUME"), 2, 3, ctrlMode == 0 ? UI_GREEN : (ctrlMode == 2 ? UI_CYAN : UI_ORANGE));
-      // Enc3 edits PAGE/VOLUME/V+PAGE — green, orange, or cyan.
-      drawMenuIndicator('L', ctrlMode == 0 ? 'G' : (ctrlMode == 2 ? 'C' : 'O'), 3);
-      break;
-    }
-    
     case 26: // VOL - Submenu
       // VOL = volume
       {
@@ -3808,7 +3788,7 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         applyMutesAfterPMODSwitch();
         if (currentMode == &draw || currentMode == &singleMode) {
           if (SMP_PATTERN_MODE) { updateLastPage(); syncCtrlPageEncoderMax(); }
-          else if (ctrlMode != 1) { Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages); }
+          else if (ctrlPageEncoder() >= 0) { Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages); }
         }
         redrawMain(setting);
       }
@@ -3959,28 +3939,6 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
         lastLedMode = ledMode;
         FastLEDclear();
         menuRequestFullRedraw();
-        redrawMain(setting);
-      }
-      break;
-    }
-
-    case 25: { // CTRL - Encoder behaviour (PAGE/VOLUME/V+PAGE) via encoder 2 rotation
-      static int lastCtrlMode = -1;
-      if (menuFirstEnter) {
-        Encoder[2].writeCounter((int32_t)ctrlMode);
-        Encoder[2].writeMax((int32_t)2);
-        Encoder[2].writeMin((int32_t)0);
-        currentMode->pos[2] = ctrlMode;
-        lastCtrlMode = ctrlMode;
-        menuFirstEnter = false;
-      }
-      if (currentMode->pos[2] != lastCtrlMode) {
-        ctrlMode = constrain((int)currentMode->pos[2], 0, 2);
-        Encoder[2].writeCounter((int32_t)ctrlMode);
-        currentMode->pos[2] = ctrlMode;
-        lastCtrlMode = ctrlMode;
-        saveSingleModeToEEPROM(14, ctrlMode);
-        refreshCtrlEncoderConfig();
         redrawMain(setting);
       }
       break;
@@ -4673,9 +4631,8 @@ FLASHMEM void switchMenu(int menuPosition){
             // exposes every runtime-valid page for live cueing.
             updateLastPage();
             syncCtrlPageEncoderMax();
-          } else if (ctrlMode != 1) {
-            // Pattern mode is OFF - allow up to maxPages
-            Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages);
+          } else {
+            syncCtrlPageEncoderMax();
           }
         }
         break;
@@ -5015,14 +4972,6 @@ FLASHMEM void switchMenu(int menuPosition){
         subpatternsEnabled = !subpatternsEnabled;
         saveSingleModeToEEPROM(18, (int8_t)(subpatternsEnabled ? 1 : 0));
         drawMainSettingStatus(menuPosition);
-        break;
-      }
-
-      case 25: {
-        ctrlMode = (ctrlMode + 1) % 3;
-        drawMainSettingStatus(menuPosition);
-        refreshCtrlEncoderConfig();
-        saveSingleModeToEEPROM(14, ctrlMode);
         break;
       }
 

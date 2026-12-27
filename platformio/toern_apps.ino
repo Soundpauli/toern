@@ -620,7 +620,7 @@ void appClearPaint() { paintMode=unpaintMode=false; }
 void appSyncEditorCursor() {
   if(!appInPatternEditor())return;
   appSetEncoder(3,GLOB.x);
-  if(ctrlMode!=1)appSetEncoder(ctrlPageEncoder(),GLOB.edit);
+  syncCtrlPageEncoder(GLOB.edit);
 }
 void appRequestRedraw() { menuRequestFullRedraw(); }
 void appShowFailure() { showSaveFailureAnimation(false); }

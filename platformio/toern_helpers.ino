@@ -507,7 +507,7 @@ FLASHMEM void startNew() {
   EEPROM.write(EEPROM_DATA_START + 11, 1);    // simpleNotesView (EASY)
   EEPROM.write(EEPROM_DATA_START + 12, 0);    // loopLength (OFF)
   EEPROM.write(EEPROM_DATA_START + 13, preserveLedMode);  // ledMode: keep SETT>LEDS
-  EEPROM.write(EEPROM_DATA_START + 14, 1);    // ctrlMode (VOL)
+  EEPROM.write(EEPROM_DATA_START + 14, 2);    // Stored CONTROL default (P+VOL)
   EEPROM.write(EEPROM_DATA_START + 15, 13);   // lineOutLevelSetting (loudest clean)
   EEPROM.write(EEPROM_AUDIO_TWEAK_ADDR, 0);   // preview/line-out scale already current
   EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,0);
