@@ -219,7 +219,7 @@ static void sdSerCmdI2c() {
   extern uint32_t toernI2cErrors(),toernI2cSkipped(),toernI2cMaxUs(),toernI2cRecoveries();
   unsigned mask=0;for(unsigned i=0;i<NEOSLIDER_COUNT;++i)if(neoSliderPresent[i])mask|=1u<<i;
   sdSerReplyf("OK I2C exttouch=%u faders=%u fader_leds=%u fader_mask=%u hz=%u errors=%lu skipped=%lu max_us=%lu recoveries=%lu bus_flags=%08lX",
-    unsigned(exttouch),unsigned(neoSlidersEnabled),unsigned(neoSliderLedsEnabled),mask,exttouch?25000u:100000u,
+    unsigned(exttouch),unsigned(neoSlidersEnabled),unsigned(neoSliderLedsEnabled),mask,exttouch?50000u:100000u,
     (unsigned long)toernI2cErrors(),(unsigned long)toernI2cSkipped(),(unsigned long)toernI2cMaxUs(),
     (unsigned long)toernI2cRecoveries(),(unsigned long)IMXRT_LPI2C1.MSR);
 }
