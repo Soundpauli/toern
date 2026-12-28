@@ -138,8 +138,72 @@ FLASHMEM void appMixerToggleMute(unsigned ch) {
   setMuteState(ch, !muted);
 }
 
-FLASHMEM void appMixerTurnFastFilter(unsigned ch, int delta) {
-  if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) turnVoiceFastFilter(ch, delta);
+static void stepFilterPage(int delta);
+
+static bool mixerCanNavigate() {
+  return !toernAppPausesSequencer() && !fastRecordActive && !isRecording;
+}
+
+FLASHMEM bool appMixerTurnEncoder(unsigned encoder, int delta) {
+  if (encoder < 1 || encoder > 8 || !mixerCanNavigate()) return false;
+  if (currentMode == &filterMode || currentMode == &menu) {
+    if (encoder < 4) return false;
+    if (encoder == 4 && currentMode == &filterMode) {
+      stepFilterPage(delta);
+      return true;
+    }
+    appMixerQueueEncoderTurn(encoder == 4 ? 3 : encoder - 5, delta);
+    return true;
+  }
+  if (!isChildVoiceDisabled(encoder)) turnVoiceFastFilter(encoder, delta);
+  return false;
+}
+
+FLASHMEM bool appMixerMoveCursor(int dx, int dy) {
+  if (!mixerCanNavigate()) return false;
+  if (appControllerInDrawMode()) appControllerNudgeCursor(dx, dy);
+  else if (currentMode == &filterMode && dx) stepFilterPage(dx);
+  else if (currentMode == &menu && dy) appMixerQueueEncoderTurn(3, -dy);
+  else return false;
+  return true;
+}
+
+FLASHMEM void appMixerOpenVoiceFilter(unsigned ch) {
+  if (ch < 1 || ch > 8 || childLockEnabled || !mixerCanNavigate()) return;
+  if (currentMode == &filterMode && GLOB.currentChannel == ch) return;
+  const unsigned previousVoice = GLOB.currentChannel;
+  const unsigned previousRow = GLOB.y;
+  appOpenFilterScreen(ch);
+  if (currentMode != &filterMode) {
+    GLOB.currentChannel = previousVoice;
+    GLOB.y = previousRow;
+  }
+}
+
+FLASHMEM unsigned appMixerFilterVoice() {
+  return currentMode == &filterMode ? GLOB.currentChannel : 0;
+}
+
+FLASHMEM void appMixerOpenMenu() {
+  if (currentMode == &menu || childLockEnabled || !mixerCanNavigate()) return;
+  extern bool menuEnteredFromSingleMode;
+  menuEnteredFromSingleMode = currentMode == &singleMode;
+  switchMode(&menu);
+}
+
+FLASHMEM bool appMixerMenuOpen() { return currentMode == &menu; }
+
+FLASHMEM void appMixerBackToDraw() {
+  if (currentMode == &draw || !mixerCanNavigate()) return;
+  if (currentMode == &menu) exitActiveSubmenuToParentPage();
+  switchMode(&draw);
+}
+
+FLASHMEM void appMixerConfirmMenu() {
+  if (currentMode != &menu || !mixerCanNavigate()) return;
+  // A short E4 press goes through the stock menu's button dispatcher.
+  appInjectPanelButtons(1u << 3);
+  appInjectPanelButtons(0);
 }
 
 FLASHMEM void appMixerSetRecordHeld(bool held) {

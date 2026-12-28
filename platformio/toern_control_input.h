@@ -4,6 +4,8 @@
 void appInjectPanelButtons(uint8_t buttons);
 void appInjectPanelTouches(uint8_t touches); // Already-debounced held states
 void appInjectPanelTurn(int encoder,int delta);
+void appMixerQueueEncoderTurn(int encoder,int delta);
+void appMixerClearEncoderTurns();
 void appReleasePanelInput();
 uint8_t appPhysicalPanelButtons();
 void appRefreshAudioRouting();

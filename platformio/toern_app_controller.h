@@ -61,7 +61,14 @@ void appDrawControllerOverlay();
 // M-VAVE mixer inputs are independent of the selected grid voice.
 void appMixerSetVolume(unsigned ch, int volume);
 void appMixerToggleMute(unsigned ch);
-void appMixerTurnFastFilter(unsigned ch, int delta);
+bool appMixerTurnEncoder(unsigned encoder, int delta);
+bool appMixerMoveCursor(int dx, int dy);
+void appMixerOpenVoiceFilter(unsigned ch);
+unsigned appMixerFilterVoice();
+void appMixerOpenMenu();
+bool appMixerMenuOpen();
+void appMixerBackToDraw();
+void appMixerConfirmMenu();
 bool appMixerSoloExcludes(int ch);
 void appMixerSetSoloMask(uint8_t mask);
 void appMixerSetRecordHeld(bool held);

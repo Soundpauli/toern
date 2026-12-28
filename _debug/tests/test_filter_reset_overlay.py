@@ -24,7 +24,7 @@ def function(source, signature):
 draw = function(ui, 'FLASHMEM void drawFilterResetOverlay()')
 page = function(filters, 'void showFilterPages(uint8_t chan) {')
 start = main.index('    setNewFilters();', main.index('// Set stateMashine'))
-end = main.index('  } else if (currentMode->name == "BPM")', start)
+end = main.index('  } else if (currentMode == &bpmMode)', start)
 render = main[start:end]
 start = main.index('    setAllFilterPagesDefaultValues((int)GLOB.currentChannel);')
 end = main.index('\n  }', start)

@@ -50,10 +50,52 @@ void appReleasePanelInput(){
   appInjectPanelButtons(0);panelInjectedTouches=0;
   for(auto &turn:panelTurns)turn=0;
 }
+#if TOERN_APP_SMCMIX
+// Mixer turns belong to the screen (and filter page) they were received on.
+static int16_t mixerPanelTurns[4] = {};
+static const Mode *mixerTurnMode = nullptr;
+static uint8_t mixerTurnVoice = 0, mixerTurnPage = 0;
+
+static bool mixerTurnContextMatches() {
+  if (currentMode != mixerTurnMode) return false;
+  return currentMode != &filterMode ||
+      (GLOB.currentChannel == mixerTurnVoice && filterPage[mixerTurnVoice] == mixerTurnPage);
+}
+
+FLASHMEM void appMixerClearEncoderTurns() {
+  for (auto &turn : mixerPanelTurns) turn = 0;
+  mixerTurnMode = nullptr;
+}
+
+FLASHMEM void appMixerQueueEncoderTurn(int index, int delta) {
+  if (!mixerTurnContextMatches()) {
+    appMixerClearEncoderTurns();
+    mixerTurnMode = currentMode;
+    if (currentMode == &filterMode) {
+      mixerTurnVoice = GLOB.currentChannel;
+      mixerTurnPage = filterPage[mixerTurnVoice];
+    }
+  }
+  mixerPanelTurns[index] = constrain(int(mixerPanelTurns[index]) + delta, -4096, 4096);
+}
+#endif
+
+#if TOERN_APP_SMCMIX
+FLASHMEM
+#endif
 void appApplyPanelTurn(int index,int &raw,bool allowWrite,bool fnConsumed){
-  if(!allowWrite||!panelTurns[index])return;
-  const int delta=constrain(int(panelTurns[index]),-64,64);
-  panelTurns[index]-=delta;
+  if(!allowWrite)return;
+  const int panelDelta=constrain(int(panelTurns[index]),-64,64);
+  panelTurns[index]-=panelDelta;
+  int delta=panelDelta;
+#if TOERN_APP_SMCMIX
+  if (mixerPanelTurns[index]) {
+    const int mixerDelta = mixerTurnContextMatches() ? constrain(int(mixerPanelTurns[index]), -64, 64) : 0;
+    mixerPanelTurns[index] = mixerDelta ? mixerPanelTurns[index] - mixerDelta : 0;
+    delta += mixerDelta;
+  }
+#endif
+  if (!delta) return;
   if(fnConsumed){
     if(fnHeld){const EncoderTurnEvent event={index,delta,true};dispatchFnTurn(event);}
   }else{

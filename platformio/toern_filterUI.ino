@@ -540,6 +540,19 @@ void processAdjustments_new(uint8_t page) {
 
 }
 
+FLASHMEM static void stepFilterPage(int delta) {
+  const unsigned chan = GLOB.currentChannel;
+  if (chan >= NUM_CHANNELS || filterPageCount[chan] == 0) return;
+  const int count = filterPageCount[chan];
+  const uint8_t next = (filterPage[chan] + delta % count + count) % count;
+  if (next == filterPage[chan]) return;
+  filterPage[chan] = next;
+  filterDrawActive = false;
+  filterDrawEndTime = 0;
+  initSliders(next, chan);
+  updateFilterEncoderColors();
+}
+
 extern bool readTouch2Pressed(void);
 
 // Handle touch-triggered page switching and conditional update propagation
@@ -573,14 +586,7 @@ void setNewFilters() {
 
   bool pageChanged = (filterPage[chan] != lastFilterPage[chan]);
   if (currTouch && !lastTouch) {
-    // Use filterPageCount[chan] for wrapping (already guarded above: filterPageCount[chan] > 0)
-    filterPage[chan] = (filterPage[chan] + 1) % filterPageCount[chan];
-    filterDrawActive = false;
-    filterDrawEndTime=0;
-    initSliders(filterPage[chan], chan);
-    
-    // Update encoder colors for the new filter page and default fast filter
-    updateFilterEncoderColors();
+    stepFilterPage(1);
     pageChanged = true;
     lastFilterPage[chan] = filterPage[chan];
   }
