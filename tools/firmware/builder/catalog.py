@@ -6,6 +6,7 @@ APPS = [
     ('AGEN', 'AGENT', 'Temporary evolving arrangements'),
     ('TCHY', 'KITTY', 'Five-pad sample instrument'),
     ('LAUNCHPAD', 'NOVATION', 'Launchpad Mini MK3 USB-host controls'),
+    ('SMCMIX', 'SMCMIX', 'M-VAVE SMC-Mixer USB-host controls for voices 1–8'),
     ('REMOTE', 'REMOTE', 'Second TOERN as MAIN / CONTROLLER'),
     ('AUTO', 'AUTOGEN', 'Generate pattern pages'),
     ('BACK', 'MP3-PLAY', 'Stereo WAV file player'),
@@ -40,8 +41,9 @@ def normalize(raw):
     c['apps'] = sorted(set(c['apps']))
     if c['channel'] == 'default' and c['apps']:
         raise ValueError('App selection requires beta; default has its original integrated functions')
-    if 'LAUNCHPAD' in c['apps'] and not c['usbHost']:
-        raise ValueError('NOVATION requires USB-HOST')
+    for app, name in [('LAUNCHPAD', 'NOVATION'), ('SMCMIX', 'SMCMIX')]:
+        if app in c['apps'] and not c['usbHost']:
+            raise ValueError(name+' requires USB-HOST')
     if c['sliderLeds'] and (not c['sliders'] or c['hardware'] != 'modular'):
         raise ValueError('Slider LEDs require Modular hardware and sliders')
     return c

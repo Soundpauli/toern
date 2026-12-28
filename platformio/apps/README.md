@@ -20,6 +20,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [TUNE](tune/README.md) | Live mic pitch correction with a sequenced guide voice | `teensy41-app-tune` | `TOERN_APP_TUNE` |
 | [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` | `TOERN_APP_TCHY` |
 | [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` | `TOERN_APP_LAUNCHPAD` |
+| [SMCMIX](smcmix/README.md) | M-VAVE SMC-Mixer faders, mutes, solos, fast filters and transport over USB MIDI | `teensy41-app-smcmix` | `TOERN_APP_SMCMIX` |
 | [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |
 | [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` | `TOERN_APP_IMG` |
 | [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` | `TOERN_APP_PONG` |
@@ -38,7 +39,7 @@ app modules using the framework, not firmware for different hardware.
 ## App selection and other build options
 
 In the default `teensy41` firmware, AGENT, KITTY, NOVATION, REMOTE and LOOPER default
-to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG, DEMO-BTN, TUNE and SCRIBE default to `0`
+to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG, DEMO-BTN, TUNE, SCRIBE and SMCMIX default to `0`
 and remain available as opt-in apps through their flags or standalone profiles. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
 `=0` to omit its UI, registration and engine. This is separate from the app's
 runtime ON/OFF preference. `teensy41-base` explicitly sets all app flags to `0`.
@@ -70,7 +71,7 @@ These are optional framework features/settings, rather than additional APPS entr
 | Flag | Values / default full build | Purpose |
 | --- | --- | --- |
 | `TOERN_REMOTE_CONTROL` | `0` / `1`; default `0` | Computer/MCP serial remote, display capture and telemetry; separate from the REMOTE app. Use `teensy41-mcp` for its supported memory profile. |
-| `TOERN_USB_HOST` | `0` / `1`; automatic `1` when NOVATION or REMOTE is compiled | Shared USB-host hardware. `0` retains REMOTE CONTROLLER but disables MAIN host reception. |
+| `TOERN_USB_HOST` | `0` / `1`; automatic `1` when NOVATION, REMOTE or SMCMIX is compiled | Shared USB-host hardware. `0` retains REMOTE CONTROLLER but disables MAIN host reception. |
 | `TOERN_LAUNCHPAD_HOST` | Legacy `0` / `1`; default `1` | NOVATION backend selection, synchronized with `TOERN_APP_LAUNCHPAD`; no separate APPS entry. |
 | `TOERN_EXT_TOUCH` | `0` / `1`; default `0` | MODULR grounded-button/NeoSlider hardware panel; use `teensy41-modulr` for the supplied profile. |
 | `TOERN_TREEVERB_QUALITY` | `0` light, `1` balanced, `2` full; default `0` | Reverb quality and RAM1 cost; not a separate app. |

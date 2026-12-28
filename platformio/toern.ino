@@ -351,6 +351,13 @@ bool getMuteState(int channel);
 bool getMuteStateForUI(int channel);  // Get mute state for UI display (uses edit page)
 void setMuteState(int channel, bool muted);
 #include "toern_app_controller.h"
+
+static inline bool voiceMutedForPlayback(int ch) {
+#if TOERN_APP_SMCMIX
+  if (appMixerSoloExcludes(ch)) return true;
+#endif
+  return getMuteState(ch);
+}
 bool isChildVoiceDisabled(int channel);
 bool isChildVoiceMuted(int channel);
 void enforceChildModeRestrictions();
@@ -2111,25 +2118,25 @@ static void showFastFilterChange(int ch, int page, int slot, int value) {
   filterDrawEndTime = millis() + (isNowPlaying ? 1000 : 500);
 }
 
-static void applyFastFilterValue(FilterTarget dft, int value);
-static void applyFastFilterValue(FilterTarget dft, int value) {
-  setDefaultFastFilterValue(GLOB.currentChannel, dft.arr, dft.idx, value);
+static void applyFastFilterValue(int ch, FilterTarget dft, int value);
+static void applyFastFilterValue(int ch, FilterTarget dft, int value) {
+  setDefaultFastFilterValue(ch, dft.arr, dft.idx, value);
 
   switch (dft.arr) {
     case ARR_FILTER:
-      setFilters(dft.idx, GLOB.currentChannel, false);
+      setFilters(dft.idx, ch, false);
       break;
     case ARR_SYNTH:
-      if (GLOB.currentChannel == 11) {
+      if (ch == 11) {
         updateSynthVoice(11);
-      } else if ((GLOB.currentChannel == 13 || GLOB.currentChannel == 14) &&
+      } else if ((ch == 13 || ch == 14) &&
                  (dft.idx == CUTOFF || dft.idx == RESONANCE || dft.idx == FILTER)) {
         extern void applyMonoSynthCrf(int ch);
-        applyMonoSynthCrf(GLOB.currentChannel);
+        applyMonoSynthCrf(ch);
       }
       break;
     case ARR_PARAM:
-      setParams(dft.idx, GLOB.currentChannel);
+      setParams(dft.idx, ch);
       break;
     default:
       break;
@@ -2142,22 +2149,25 @@ static inline void applyExternalFastFilter(uint16_t value14) {
   if (dft.arr == ARR_NONE || (dft.arr == ARR_PARAM && dft.idx >= PARAM_COUNT)) return;
   const int mapped = constrain((int)mapf(value14, 0.0f, 16383.0f, 0.0f, maxfilterResolution),
                                0, (int)maxfilterResolution);
-  applyFastFilterValue(dft, mapped);
+  applyFastFilterValue(GLOB.currentChannel, dft, mapped);
 }
 
-static bool turnFastFilter(int delta) {
-  const int ch = GLOB.currentChannel;
+FLASHMEM static bool turnVoiceFastFilter(int ch, int delta) {
   if (ch < 0 || ch >= 15 || fastRecordActive || isRecording) return false;
   const FilterTarget dft = defaultFastFilter[ch];
   int page, slot;
-  if (!findSliderDefPageSlot(ch, dft.arr, dft.idx, page, slot)) return false;
+  if (dft.arr == ARR_NONE || !findSliderDefPageSlot(ch, dft.arr, dft.idx, page, slot)) return false;
   const int previous = getDefaultFastFilterValue(ch, dft.arr, dft.idx);
   const int value = constrain(previous + delta, 0, (int)maxfilterResolution);
   if (value != previous) {
-    applyFastFilterValue(dft, value);
+    applyFastFilterValue(ch, dft, value);
     showFastFilterChange(ch, page, slot, value);
   }
   return true;
+}
+
+static bool turnFastFilter(int delta) {
+  return turnVoiceFastFilter(GLOB.currentChannel, delta);
 }
 
 AudioSynthWaveform *synths[15][2];
@@ -2930,7 +2940,11 @@ FLASHMEM void checkFastRec() {
   }
 
   if (currentMode == &draw || currentMode == &singleMode) {
-    bool currentTouchState = readRecTouchHeld();
+    const bool panelRecHeld = readRecTouchHeld();
+    bool currentTouchState = panelRecHeld;
+#if TOERN_APP_SMCMIX
+    currentTouchState |= appMixerRecHeld();
+#endif
     touchState[2] = currentTouchState;
 
     // CLIC mode: touch3 adds a trigger at current beat for current voice (y), no notes deleted
@@ -2950,7 +2964,7 @@ FLASHMEM void checkFastRec() {
     }
 
     // If playing and y=1, touch3 pauses (rising edge only)
-    if (isNowPlaying && GLOB.y == 1 && currentTouchState && !lastTouchState[2]) {
+    if (isNowPlaying && GLOB.y == 1 && panelRecHeld && !lastTouchState[2]) {
       pause(false);
       return;
     }
@@ -4642,7 +4656,7 @@ FLASHMEM static void unmuteOnManualVolumeTurn(int ch, int level, bool manualTurn
   if (!appPerformanceActive()) SMP.mute[ch] = getMuteState(ch) ? 1u : 0u;
 }
 
-FLASHMEM static void editPatternVolume(int ch, int level) {
+FLASHMEM static void writePatternVolume(int ch, int level, bool followMute) {
   if (!isVolumeVoiceChannel(ch)) return;
   toern_audio::StateGuard guard;
   level = constrain(level, 0, 16);
@@ -4663,12 +4677,16 @@ FLASHMEM static void editPatternVolume(int ch, int level) {
       SMP.param_settings[ch][PAGE_VOLUME_SLOT + (first - 1) / 4] = packed;
     }
     if (page != playingVolumePage()) {
-      couplePatternVolumeMute(ch, level);  // NEXT: mute the cue without changing the playing mix.
+      if (followMute) couplePatternVolumeMute(ch, level);  // NEXT: mute the cue without changing the playing mix.
       return;
     }
   }
   applyPatternVolume(ch, level);
-  couplePatternVolumeMute(ch, level);
+  if (followMute) couplePatternVolumeMute(ch, level);
+}
+
+FLASHMEM static void editPatternVolume(int ch, int level) {
+  writePatternVolume(ch, level, true);
 }
 
 // Called before the first note of a page, or in the foreground when stopped.
@@ -7198,7 +7216,7 @@ void checkPendingSampleNotes() {
 
     if (isDue) {
       if (!isChildVoiceDisabled((int)ev.channel)
-          && !getMuteState((int)ev.channel)
+          && !voiceMutedForPlayback((int)ev.channel)
           && !isChannelSampleReloadBusy((unsigned int)ev.channel)) {
         if (shouldSkipVoiceTriggerForSyncPreview((int)ev.channel)) {
           triggerSetWavSyncPreview(ev.velocity);
@@ -9766,7 +9784,7 @@ static void triggerPendingFillDrops() {
 
 // AGEN requests the normal fill engine with a one-page duration; manual fills stay two pages.
 FLASHMEM bool appQueueFill(int ch){
-  if(!isNowPlaying||ch<2||ch>5||getMuteState(ch)||isChildVoiceDisabled(ch))return false;
+  if(!isNowPlaying||ch<2||ch>5||voiceMutedForPlayback(ch)||isChildVoiceDisabled(ch))return false;
   toern_audio::StateGuard guard;
   if(touchFills[ch].running||(touchFillPendingMask&(1u<<ch)))return false;
   touchFills[ch].pendingPages=1;touchFills[ch].autoOwned=true;
@@ -10007,7 +10025,7 @@ void playNote() {
         continue;  // Live preview already sounded this cell
       }
 
-      if (ch > 0 && !isChildVoiceDisabled(ch) && !getMuteState(ch)) {
+      if (ch > 0 && !isChildVoiceDisabled(ch) && !voiceMutedForPlayback(ch)) {
 
         // Check condition - skip if not the right loop iteration
         // Condition 21 (F/F) always plays (handled separately for fill)
@@ -10474,7 +10492,7 @@ void unpaint() {
 FLASHMEM static void triggerFillHit(int ch, int velocity, unsigned int row, uint8_t midiPitch) {
   if (ch <= 0) return;
   if (isChildVoiceDisabled(ch)) return;
-  if (getMuteState(ch)) return;
+  if (voiceMutedForPlayback(ch)) return;
 
   const int vel = (velocity == 0) ? defaultVelocity : velocity;
   Note fillCell = {};
@@ -10540,7 +10558,7 @@ static void advanceTouchFills() {
     const uint32_t elapsed = fillSubTick - touchFills[ch].startSubTick;
     // End the buildup here; the sequencer owns the exact drop downbeat.
     if (elapsed / 4u >= length) continue;
-    if (getMuteState(ch) || isChildVoiceDisabled(ch)) continue;
+    if (voiceMutedForPlayback(ch) || isChildVoiceDisabled(ch)) continue;
     if (fillHitDue(elapsed, length)) {
       triggerFillHit(ch, defaultVelocity, basePitchRowForChannel(ch), NOTE_MIDI_PITCH_NONE);
     }
@@ -10591,7 +10609,7 @@ void playFillNote() {
     }
   }
 
-  if (getMuteState(fillActiveChannel)) return;
+  if (voiceMutedForPlayback(fillActiveChannel)) return;
 
   // Fill length: 2 bars (was 4 — too long/dense for most patterns).
   const uint32_t fillLengthBeats = (uint32_t)(2U * (uint32_t)maxX);
@@ -10653,7 +10671,7 @@ void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
 
   // Normal triggers skip muted voices. Pong may force muted voices so the
   // ball can audition them without touching unmuted playback.
-  if (!allowMuted && getMuteState(channel)) return;
+  if (!allowMuted && voiceMutedForPlayback(channel)) return;
 
   // Trigger LED strip ripple only if channel is not muted (audible)
   onNoteTriggered(channel);

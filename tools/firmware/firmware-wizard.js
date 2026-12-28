@@ -2,6 +2,7 @@ import { savedApps, readAppZip } from './custom-apps.js';
 const API = '/api/firmware';
 const SESSION_KEY = 'toern-firmware-build-v1';
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { ...(text === undefined ? {} : {textContent:text}), ...props });
+const requiresUsbHost = app => app === 'LAUNCHPAD' || app === 'SMCMIX';
 export const defaultConfig = (channel = 'default', hardware = 'normal') => ({channel, hardware, apps:channel === 'beta' ? ['AGEN','TCHY','LAUNCHPAD','REMOTE','LOOPER'] : [], usbHost:channel === 'beta', mcp:false, reverb:0, audioBlocks:96, sliders:true, sliderLeds:false});
 export async function api(route, options) {
   const response = await fetch(API+route, options);
@@ -120,7 +121,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
   function check(label,key,help) {
     const wrap=el('label',undefined,{className:'firmware-check'});
     const box=el('input',undefined,{type:'checkbox',name:key,checked:draft[key]});
-    box.addEventListener('change',()=>{draft[key]=box.checked;if(!draft.usbHost)draft.apps=draft.apps.filter(a=>a!=='LAUNCHPAD');if(!draft.sliders)draft.sliderLeds=false;render();});
+    box.addEventListener('change',()=>{draft[key]=box.checked;if(!draft.usbHost)draft.apps=draft.apps.filter(a=>!requiresUsbHost(a));if(!draft.sliders)draft.sliderLeds=false;render();});
     wrap.append(box,el('span',label+(help?' — '+help:'')));content.append(wrap);
   }
   let availableApps = [];
@@ -171,14 +172,14 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
         const buttons=el('div',undefined,{className:'teensy-buttons firmware-presets'});
         for(const [label,apps]of [['Default apps',catalog.defaultApps],['No apps',[]]]) {
           const b=el('button',label,{type:'button',className:'teensy-btn secondary'});
-          b.addEventListener('click',()=>{draft.apps=[...apps];delete draft.customApps;if(apps.includes('LAUNCHPAD'))draft.usbHost=true;render();});buttons.append(b);
+          b.addEventListener('click',()=>{draft.apps=[...apps];delete draft.customApps;if(apps.some(requiresUsbHost))draft.usbHost=true;render();});buttons.append(b);
         }
         content.append(buttons);
         const apps = el('div', undefined, {className:'firmware-app-grid'});
         for(const app of catalog.apps) {
           const label=el('label',undefined,{className:'firmware-check firmware-app'});
           const box=el('input',undefined,{type:'checkbox',name:app.id,checked:draft.apps.includes(app.id)});
-          box.addEventListener('change',()=>{draft.apps=draft.apps.filter(a=>a!==app.id);if(box.checked)draft.apps.push(app.id);if(box.checked&&app.id==='LAUNCHPAD')draft.usbHost=true;render();});
+          box.addEventListener('change',()=>{draft.apps=draft.apps.filter(a=>a!==app.id);if(box.checked)draft.apps.push(app.id);if(box.checked&&requiresUsbHost(app.id))draft.usbHost=true;render();});
           const description = el('span');
           description.append(el('strong', app.name), el('small', app.description));
           label.append(box, description);
@@ -188,7 +189,7 @@ export function mountFirmwareWizard(root, {onInvalidate, onReady, onBusy}) {
         customAppFields();
       } else content.append(el('p','This release keeps the original built-in functions. Individual app selection is available in beta.'));
       content.append(el('h3','Features'));
-      check('USB-HOST','usbHost','NOVATION requires this; REMOTE uses it on MAIN');
+      check('USB-HOST','usbHost','Required by USB-host mixer apps. REMOTE uses it on MAIN.');
       check('Computer / MCP remote','mcp','serial control; uses additional RAM1');
       const selects = el('div', undefined, {className:'firmware-select-grid'});
       field(selects,'Reverb quality','reverb',[[0,'Light (recommended)'],[1,'Balanced'],[2,'Full (high RAM1 use)']]);

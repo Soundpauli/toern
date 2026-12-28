@@ -75,6 +75,13 @@ int main(){
   editPatternVolume(1,0);editPatternVolume(11,0);syncPatternVolumes();
   assert(SMP.channelVol[1]==7&&amp[11].value==.25f);
   assert(pageMutes[3][1]&&pageMutes[3][11]&&!pageMutes[0][1]&&!getMuteState(1)&&getMuteStateForUI(1));
+  writePatternVolume(1,9,false);
+  assert(editVoiceVolume(1)==9&&pageMutes[3][1]&&SMP.channelVol[1]==7);
+  writePatternVolume(1,0,false);
+  assert(editVoiceVolume(1)==0&&pageMutes[3][1]&&SMP.channelVol[1]==7);
+  writePatternVolume(2,0,false);
+  assert(editVoiceVolume(2)==0&&!pageMutes[3][2]);
+  writePatternVolume(2,12,false);
   GLOB.page=4;syncPatternVolumes();
   assert(amplitude[1]==0&&sampleChannelVolScale(1)==0&&amp[11].value==0);
   assert(getMuteState(1)&&getMuteStateForUI(1));

@@ -72,6 +72,7 @@ void triggerFillHit(int ch,int velocity,unsigned int row,uint8_t midiPitch){
 bool toernAppClaimsTouch(int){return false;}
 bool appPanelTouchHeld(int){return false;}
 '''+'bool toernAppIsExclusive(){return false;}\nbool toernAppOwnsTouchPads(){return currentMode==&touchyMode;}\n'+(root/'toern_touch_input.ino').read_text()+'\n'+function('bool readRecTouchHeld() {')+'\n'+'\n'.join(function(sig) for sig in [
+ 'static inline bool voiceMutedForPlayback(int ch) {',
  'static void resetTouchFills() {',
  'FLASHMEM bool appQueueFill(',
  'FLASHMEM void appCancelFills(',

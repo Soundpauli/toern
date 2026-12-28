@@ -1030,7 +1030,7 @@ void launchpadHostService() {
       }
     }
   };
-  drain(lpMidiA);
+  drain(lpMidi);
 
   if (lpConnectStep >= 10 && lpPaintTimer >= 35 && (lpPaintDirty || lpStateChanged())) {
     lpPaint();

@@ -8,6 +8,10 @@
 #define TOERN_APP_SCRIBE 0
 #endif
 
+#ifndef TOERN_APP_SMCMIX
+#define TOERN_APP_SMCMIX 0
+#endif
+
 #ifndef TOERN_APP_TUNE
 #define TOERN_APP_TUNE 0
 #endif
@@ -27,7 +31,7 @@
 // One host controller is shared by hardware apps. Device-side REMOTE also works
 // in builds that explicitly omit USB-host support.
 #ifndef TOERN_USB_HOST
-#define TOERN_USB_HOST (TOERN_APP_LAUNCHPAD || TOERN_APP_REMOTE)
+#define TOERN_USB_HOST (TOERN_APP_LAUNCHPAD || TOERN_APP_REMOTE || TOERN_APP_SMCMIX)
 #endif
 
 #ifndef TOERN_APP_FIRE

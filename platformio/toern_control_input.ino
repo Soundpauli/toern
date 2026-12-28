@@ -32,7 +32,16 @@ void appInjectPanelButtons(uint8_t mask){
   for(int i=0;i<4;++i)if((before^after)&(1u<<i))panelButtonEdge(i,after&(1u<<i));
 }
 void appInjectPanelTouches(uint8_t mask){panelInjectedTouches=mask&31;}
-bool appPanelTouchHeld(int pad){return pad>=0&&pad<5&&(panelInjectedTouches&(1u<<pad));}
+#if TOERN_APP_SMCMIX
+static bool mixerFnHeld = false;
+FLASHMEM void appMixerSetFnHeld(bool held) { mixerFnHeld = held; }
+#endif
+bool appPanelTouchHeld(int pad) {
+#if TOERN_APP_SMCMIX
+  if (pad == 4 && mixerFnHeld) return true;
+#endif
+  return pad >= 0 && pad < 5 && (panelInjectedTouches & (1u << pad));
+}
 void appInjectPanelTurn(int index,int delta){
   if(index<0||index>=4||delta<-512||delta>512)return;
   panelTurns[index]=constrain(int(panelTurns[index])+delta,-4096,4096);

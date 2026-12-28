@@ -93,6 +93,63 @@ void appControllerSetChannelVolume(unsigned ch, int vol) {
   }
   applyVoiceAmpGainFromVol((int)ch, vol);
 }
+#if TOERN_APP_SMCMIX
+static volatile uint8_t mixerSoloMask = 0;
+static volatile bool mixerRecHeld = false;
+
+static bool mixerSoloExcludes(uint8_t mask, int ch) {
+  return mask && ch > 0 && (ch > 8 || !(mask & (1u << (ch - 1))));
+}
+
+bool appMixerSoloExcludes(int ch) {
+  return mixerSoloExcludes(mixerSoloMask, ch);
+}
+
+FLASHMEM void appMixerSetSoloMask(uint8_t mask) {
+  const uint8_t previous = mixerSoloMask;
+  if (mask == previous) return;
+  mixerSoloMask = mask;
+  for (int ch = 1; ch < (int)maxY; ++ch) {
+    if (mixerSoloExcludes(mask, ch) && !mixerSoloExcludes(previous, ch))
+      stopMutedVoiceAudio(ch);
+  }
+}
+
+FLASHMEM void appMixerSetVolume(unsigned ch, int volume) {
+  if (ch < 1 || ch > 8 || isChildVoiceDisabled(ch) || appControllerSliderOwnsChannel(ch)) return;
+  if (isNeoSliderControlledChannel(ch)) {
+    const unsigned i = ch - 1;
+    neoSliderControllerOverride[i] = true;
+    neoSliderLastVol[i] = neoSliderLedVolWanted[i] = volume;
+    neoSliderVelScale[i] = 1.0f;  // The reader applies the mixer's volume once.
+    applyPatternVolume(ch, volume);
+  } else if (SMP_PATTERN_MODE && !appPerformanceActive()) {
+    if (editVoiceVolume(ch) != volume) writePatternVolume(ch, volume, false);
+  } else if (SMP.channelVol[ch] != (unsigned)volume) {
+    applyPatternVolume(ch, volume);
+  }
+}
+
+FLASHMEM void appMixerToggleMute(unsigned ch) {
+  if (ch < 1 || ch > 8 || childLockEnabled || appControllerMuteAllActive()) return;
+  const bool muted = getMuteStateForUI(ch);
+  if (muted && isNeoSliderControlledChannel(ch) && neoSliderInMuteDz[ch - 1])
+    neoSliderControllerOverride[ch - 1] = true;
+  setMuteState(ch, !muted);
+}
+
+FLASHMEM void appMixerTurnFastFilter(unsigned ch, int delta) {
+  if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) turnVoiceFastFilter(ch, delta);
+}
+
+FLASHMEM void appMixerSetRecordHeld(bool held) {
+  mixerRecHeld = held && appControllerInDrawMode();
+}
+
+bool appMixerRecHeld() { return mixerRecHeld; }
+FLASHMEM bool appMixerRecording() { return fastRecordActive || isRecording; }
+#endif
+
 bool appControllerGetMuted(unsigned ch) { return getMuteStateForUI((int)ch); }
 void appControllerSetMuted(unsigned ch, bool muted) {
   if (ch < 1 || ch > 8) {

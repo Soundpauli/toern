@@ -75,6 +75,15 @@
       "description": "One-shot multi-page song generator from your current base pages."
     },
     {
+      "id": "SMCM",
+      "label": "M-VAVE SMC-Mixer USB-Host Controller",
+      "kind": "background",
+      "flag": "TOERN_APP_SMCMIX",
+      "defaultEnabled": false,
+      "source": "platformio/apps/smcmix/app.cpp",
+      "description": "Eight voice faders, mutes, solos, fast filters and transport over USB MIDI."
+    },
+    {
       "id": "LPAD",
       "label": "Launchpad USB-Host Controller",
       "kind": "background",

@@ -57,3 +57,14 @@ void appControllerStateChanged();
 void appControllerPageCopied(uint8_t sourceSlot,unsigned sourcePage,uint8_t targetSlot,unsigned targetPage);
 bool appControllerKeysViewActive();
 void appDrawControllerOverlay();
+
+// M-VAVE mixer inputs are independent of the selected grid voice.
+void appMixerSetVolume(unsigned ch, int volume);
+void appMixerToggleMute(unsigned ch);
+void appMixerTurnFastFilter(unsigned ch, int delta);
+bool appMixerSoloExcludes(int ch);
+void appMixerSetSoloMask(uint8_t mask);
+void appMixerSetRecordHeld(bool held);
+bool appMixerRecHeld();
+bool appMixerRecording();
+void appMixerSetFnHeld(bool held);

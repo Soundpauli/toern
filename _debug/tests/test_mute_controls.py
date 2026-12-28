@@ -14,7 +14,7 @@ def case(section,number):
   depth+=(menu[e]=='{')-(menu[e]=='}');e+=1
  return menu[b:e-1]
 loader=menu[menu.index('  // Byte 21:'):menu.index('  // Load stereoChannel',menu.index('  // Byte 21:'))]
-parts='\n'.join(function(main,signature) for signature in ['static inline bool pageMixActive() {','bool getMuteState(int channel) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','FLASHMEM void fullMuteEnter() {','FLASHMEM void fullMuteExitRestore() {','FLASHMEM void fullMuteToggleView(FullMuteView target) {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
+parts='\n'.join(function(main,signature) for signature in ['static inline bool pageMixActive() {','bool getMuteState(int channel) {','static inline bool voiceMutedForPlayback(int ch) {','static void stopMutedVoiceAudio(int ch) {','FLASHMEM void setMuteState(int channel, bool muted) {','static void silenceAllVoicesForFullMute() {','static void syncMuteArraysToSmp() {','FLASHMEM void applyMutesAfterPMODSwitch() {','FLASHMEM void fullMuteApplyView() {','FLASHMEM void fullMuteEnter() {','FLASHMEM void fullMuteExitRestore() {','FLASHMEM void fullMuteToggleView(FullMuteView target) {','void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {'])
 parts+='\n'+function(menu,'static void saveDrawPreferences()')
 parts+='\n'+function(menu,'static inline int userChToInternalDrawR(')+'\n'+function(menu,'static inline int internalToUserChDrawR(')+'\n'+function(menu,'void toggleSelectedMuteMaskChannel(){')
 code=r'''
