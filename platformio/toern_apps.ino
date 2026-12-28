@@ -512,8 +512,8 @@ FLASHMEM void appStartFastRecord(int voice) {
 }
 
 FLASHMEM void appStopFastRecord() {
-  cancelFastArm();
   if (fastRecordActive) stopFastRecord();
+  else cancelFastArm();
   fastRecWaitRelease = false;
 }
 

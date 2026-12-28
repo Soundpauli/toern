@@ -59,11 +59,23 @@ bool fastRecordActive,isRecording,paintMode,freshPaint,unpaintMode,pressed[4],pr
 bool isNowPlaying=true,recordingBorderArmed,pendingStartFastRecord,on1QueueStarted;
 unsigned armedFastVoice=2,fastDropRemaining=7,stopped=0;
 constexpr int SMP_FAST_REC=5,FAST_DROP_BLOCKS=8;
-struct {
- bool active=false;int blocks=0;
- void begin(){active=true;clear();} void clear(){blocks=0;} void end(){active=false;}
- int available(){return blocks;}
-} queue1;
+#include <cstring>
+namespace toern_audio {struct StateGuard{};}
+constexpr int AUDIO_BLOCK_SAMPLES=32, FASTREC_MAX_SAMPLES=120;
+struct audio_block_t {int16_t data[32];} input;
+struct AudioRecordQueue {
+ int normal=0,freed=0;
+ virtual void update(){++normal;}
+ audio_block_t *receiveReadOnly(){return &input;}
+ void release(audio_block_t*){++freed;}
+ void clear(){} void end(){} void begin(){}
+ int available(){return 0;}
+};
+#include "src/toern_capture_queue.h"
+ToernCaptureQueue queue1;
+bool on1Published=false;
+int16_t *samplePolyData[9];
+unsigned samplePolyFrames[9],samplePolyChannels[9],loadedSampleLen[9],loadedSampleRate[9],channelDirection[9];
 bool toernAppPausesSequencer(){return false;}
 void cancelFastArm(){pendingStartFastRecord=false;}
 unsigned appRecordStep(unsigned s){return s;}
@@ -71,7 +83,7 @@ void updateLastPage(){}void presentRecordingBorder(){}
 void samplePolyStopAll(int ch){stopped=ch;}
 constexpr int LOW=0;void digitalWriteFast(int pin,int level){assert(pin==30&&level==LOW);}
 void applySpkrHardware(){}void setInputMonitorGain(int){}int recInputMonitorGain(){return 0;}
-''' + section(main,'static bool validFastVoice','static void cancelFastArm') + section(record,'void startFastRecord() {','// --------------------\nvoid flushAudioQueueToRAM') + '''
+''' + section(main,'static bool validFastVoice','static void cancelFastArm') + section(record,'static void publishOn1Take() {','// --------------------\nvoid flushAudioQueueToRAM') + '''
 void boundary(){
 ''' + section(main,'      // No display, SD or pattern edits here.', '\n    }\n  }') + r'''
 }
@@ -103,10 +115,17 @@ int main(){
     serviceWholeFilePreview(256);
     assert(!g_wholePreview.active&&!g_wholePreview.f&&!previewIsPlaying&&!sampleIsLoaded);
   }
-  boundary();assert(queue1.active&&pendingStartFastRecord);
-  queue1.blocks=4;startFastRecord();
+  boundary();assert(on1QueueStarted&&pendingStartFastRecord);
+  input.data[0]=321;queue1.update();
+  startFastRecord();
   assert(fastRecordActive&&fastRecordChannel==2&&stopped==2&&note[1][3].channel==2);
-  assert(queue1.blocks==4&&fastDropRemaining==0);
+  assert(queue1.captured()==32&&fastDropRemaining==0);
+  input.data[0]=123;queue1.update();queue1.update();queue1.update();
+  publishOn1Take();
+  assert(fastRecordActive&&on1Published&&!on1QueueStarted);
+  assert(samplePolyFrames[2]==120&&samplePolyChannels[2]==1&&samplePolyData[2]==sampled[2]);
+  assert(sampled[2][0]==321&&sampled[2][96]==123&&queue1.freed==4);
+  queue1.update();assert(queue1.normal==1);
   fastRecordActive=false;armedFastVoice=11;startFastRecord();assert(!fastRecordActive);
   for(int i=0;i<154;i++)assert(noteTx(true,60,99,1));
   assert(normTxBuf[510]==0x90&&normTxBuf[511]==60&&normTxBuf[0]==99);

@@ -315,33 +315,31 @@ FLASHMEM static void migrateSdLibraryFolders() {
 }
 
 
-FLASHMEM void drawNoSD() {
-  playSdWav1.stop();
-  if (drawNoSD_hasRun) return;  // Prevent running again
-  
-
-  cancelPlaybackAutosave();  // Close any live card handle before SD.begin().
-  bool noSDfound = false;
-
-  while (!SD.begin(INT_SD)) {
+FLASHMEM static bool drawNoSD() {
+  static bool retry = false;
+  static uint32_t failedAt;
+  if (drawNoSD_hasRun) return true;
+  if (retry && uint32_t(millis() - failedAt) < 1000u) return false;
+  if (playSdWav1.isPlaying()) stopSdPreviewForSdAccess();
+  cancelPlaybackAutosave();
+  if (!SD.begin(INT_SD)) {
+    retry = true;
+    failedAt = millis();
     FastLEDclear();
     drawText("SD?", 3, 8, UI_RED);
+    lastUpdate = millis() - RefreshTime - 1;
     FastLEDshow();
-    delay(1000);
-    noSDfound = true;
-    extern void noteUserActivity();
-    noteUserActivity();  // keep screensaver from covering SD? while waiting
+    noteUserActivity();
+    return false;
   }
-
-  if (noSDfound && SD.begin(INT_SD)) {
+  if (retry) {
     FastLEDclear();
-    extern void sampleBrowserInvalidate();
     sampleBrowserInvalidate();
+    retry = false;
   }
-
   migrateSdLibraryFolders();
-
-  drawNoSD_hasRun = true;  // Mark it as run
+  drawNoSD_hasRun = true;
+  return true;
 }
 
 FLASHMEM void drawBase() {
@@ -591,24 +589,32 @@ FLASHMEM void showSaveFailureAnimation(bool returnToDraw) {
 
 // General cancellation feedback: a blue neutral face, revealed then faded like save results.
 FLASHMEM void showCanceledAnimation(bool returnToDraw) {
-  const int cx = (int)((maxX + 1) / 2), cy = (int)((maxY + 1) / 2);
-  const uint32_t started = millis(), duration = 1000;
-  while (millis() - started < duration) {
-    const uint32_t elapsed = millis() - started;
-    const int reveal = min(7, (int)(elapsed / 50) + 1);
-    const uint8_t brightness = elapsed > 780
-      ? (uint8_t)map((long)elapsed, 780, (long)duration, 220, 20) : 220;
-    FastLEDclear();
-    for (int y = 3; y >= -3; --y) for (int x = -3; x <= 3; ++x) {
-      if (y < 4 - reveal) continue;
-      const bool outline = (abs(x) == 3 && abs(y) <= 2) || (abs(y) == 3 && abs(x) <= 2);
-      const bool eyes = y == 1 && abs(x) == 1;
-      const bool mouth = y == -1 && abs(x) <= 1;
-      if (outline || eyes || mouth) light(cx + x, cy + y, CRGB(0, 0, brightness));
-    }
-    FastLEDshow(); sdIoYield(); delay(16);
-  }
   if (returnToDraw) switchMode(&draw);
+  feedbackIsNew = false;
+  feedbackStarted = millis();
+  feedbackDuration = 1000;
+}
+
+// Render into the existing saved-frame overlay. Never drive the main loop here.
+FLASHMEM static void drawTransientFeedback() {
+  if (feedbackIsNew) {
+    FastLEDclear();
+    drawText("NEW", 6, 8, CRGB(0, 255, 255));
+    return;
+  }
+  const int cx = (int)((maxX + 1) / 2), cy = (int)((maxY + 1) / 2);
+  const uint32_t elapsed = millis() - feedbackStarted;
+  const int reveal = min(7, (int)(elapsed / 50) + 1);
+  const uint8_t brightness = elapsed > 780
+    ? (uint8_t)map((long)elapsed, 780, 1000L, 220, 20) : 220;
+  FastLEDclear();
+  for (int y = 3; y >= -3; --y) for (int x = -3; x <= 3; ++x) {
+    if (y < 4 - reveal) continue;
+    const bool outline = (abs(x) == 3 && abs(y) <= 2) || (abs(y) == 3 && abs(x) <= 2);
+    const bool eyes = y == 1 && abs(x) == 1;
+    const bool mouth = y == -1 && abs(x) <= 1;
+    if (outline || eyes || mouth) light(cx + x, cy + y, CRGB(0, 0, brightness));
+  }
 }
 
 FLASHMEM void drawRecordingBorder() {

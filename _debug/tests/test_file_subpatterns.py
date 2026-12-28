@@ -81,7 +81,7 @@ struct PixelCall {int x,y,color;uint32_t rgb;};std::vector<PixelCall> pixelCalls
 void light(int x,int y,CRGB c){pixelCalls.push_back({x,y,(int)c,(uint32_t(c.r)<<16)|(uint32_t(c.g)<<8)|c.b});}void showIconsAt(int,CRGB,int,int){}
 std::vector<int> indicatorCalls;void drawIndicator(char,char,int enc,bool,bool){indicatorCalls.push_back(enc);}int numberY=0;void drawNumber(unsigned,CRGB,int y){numberY=y;}
 struct TextCall {std::string text;int x,y,color;};std::vector<TextCall> textCalls;
-void FastLEDclear(){}void FastLEDshow(){}void drawNoSD(){}
+void FastLEDclear(){}void FastLEDshow(){}bool drawNoSD(){return true;}
 void drawText(const char *s,int x,int y,CRGB c){textCalls.push_back({s,x,y,(int)c});}
 char overlayBuf[16]={};int overlayColor=0;
 void drawCenteredOverlayLabel(const char *s,CRGB c){snprintf(overlayBuf,sizeof(overlayBuf),"%s",s);overlayColor=c;}

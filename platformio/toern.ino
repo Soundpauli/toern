@@ -580,6 +580,18 @@ uint8_t outputDriveDb = 0;             // VOL → DRV, 0–6 dB, default untouch
 bool pendingStartOnBar = false;  // "I hit Play, now wait for bar-1"
 
 bool drawNoSD_hasRun = false;
+static bool waitingForBootCard = false;
+static bool drawNoSD();
+static void finishSetupWithCard();
+static uint32_t feedbackStarted;
+static uint16_t feedbackDuration;
+static bool feedbackIsNew;
+static void drawTransientFeedback();
+static bool transientFeedbackVisible() {
+  if (uint32_t(millis() - feedbackStarted) >= feedbackDuration)
+    feedbackDuration = 0;
+  return feedbackDuration != 0;
+}
 
 // If a live MIDI/touch4 write lands on the upcoming sequencer step, skip that
 // one trigger so the immediate preview is the only attack. The cell is already
@@ -683,7 +695,7 @@ unsigned long patternChangeTime = 0;
 bool patternChangeActive = false;
 
 // Replaced String with hash for memory efficiency (~100-200 bytes saved)
-uint32_t oldPosHash = 0;
+uint64_t oldPosHash = 0;
 uint8_t oldButtons[NUM_ENCODERS] = { 0, 0, 0, 0 };  // Changed from int to uint8_t (4 bytes saved per element)
 
 unsigned long playStartTime = 0;  // To track when play(true) was last called
@@ -1655,15 +1667,18 @@ volatile bool pendingStopFastRecord = false;      // Flag to defer stopFastRecor
 volatile bool pendingStartFastRecord = false;
 static volatile uint8_t armedFastVoice = 0;
 static volatile bool on1QueueStarted = false;
+static volatile bool on1Published = false;
 static bool validFastVoice(unsigned ch) { return ch >= 1 && ch < maxFiles; }
 
+static void publishOn1Take();
 static void cancelFastArm() {
   toern_audio::StateGuard guard;
   countInPending = countInActive = countInComplete = false;
   countInBeat = 0;
   if (on1QueueStarted) {
-    queue1.end();
-    applySpkrHardware();
+    // The slot already contains new audio. Finalize it after foreground setup.
+    pendingStopFastRecord = true;
+    return;
   }
   on1QueueStarted = pendingStartFastRecord = false;
   armedFastVoice = 0;
@@ -1930,7 +1945,7 @@ DMAMEM FilterTarget defaultFastFilter[NUM_CHANNELS];  // one per channel
 arraysampler _samplers[9];
 AudioPlayArrayResmp *voices[9] = { &sound0, &sound1, &sound2, &sound3, &sound4, &sound5, &sound6, &sound7, &sound8 };
 // voices[ch] / envelopes[ch] remain slot 0; b/c layers for overlapping retriggers.
-AudioPlayArrayResmp *samplePolyVoices[9][SAMPLE_POLY] = {
+ReloadableVoice *samplePolyVoices[9][SAMPLE_POLY] = {
   { &sound0, nullptr, nullptr },
   { &sound1, &sound1b, &sound1c },
   { &sound2, &sound2b, &sound2c },
@@ -4795,8 +4810,8 @@ void triggerSamplerVoice(int ch, int pitch, int vel, bool retrigger, bool sendSi
   if (ch < 0 || ch > 8) return;
   if (isChannelSampleReloadBusy((unsigned int)ch)) return;
   // Don't re-arm a reader into the buffer currently being recorded.
-  if ((fastRecordActive && (uint8_t)ch == fastRecordChannel) ||
-      (on1QueueStarted && (uint8_t)ch == armedFastVoice)) return;
+  if (!on1Published && ((fastRecordActive && (uint8_t)ch == fastRecordChannel) ||
+      (on1QueueStarted && (uint8_t)ch == armedFastVoice))) return;
   const float noteN = (float)effectiveNoteVelocity(vel) / 127.0f;
   const float scale = isNeoSliderControlledChannel(ch) ? neoSliderVelScale[ch - 1] : 1.0f;
   const float amp = noteN * scale;
@@ -5111,7 +5126,11 @@ FLASHMEM void initEncoders() {
     Encoder[i].onButtonRelease = staticButtonReleased;
 
     Encoder[i].onMinMax = staticThresholds;
-    Encoder[i].autoconfigInterrupt();
+    // The shared active-low interrupt must include ordinary turns. No
+    // rotation callbacks are registered, so autoconfig would omit those bits.
+    Encoder[i].writeInterruptConfig(i2cEncoderLibV2::PUSHP | i2cEncoderLibV2::PUSHR |
+        i2cEncoderLibV2::RINC | i2cEncoderLibV2::RDEC |
+        i2cEncoderLibV2::RMIN | i2cEncoderLibV2::RMAX);
     //Encoder[i].writeRGBCode(0xFFFFFF);
     Encoder[i].writeFadeRGB(0);
     delay(exttouch ? 100 : 50);
@@ -5413,7 +5432,14 @@ FLASHMEM void setup() {
   // the one that still has a CrashReport, and the host has just opened USB audio.
   // A second power cycle has neither, so the same code used to continue.
   AudioNoInterrupts();
-  drawNoSD();
+  if (!drawNoSD()) {
+    waitingForBootCard = true;
+    return;
+  }
+  finishSetupWithCard();
+}
+
+FLASHMEM static void finishSetupWithCard() {
   toern_grid::loadConfigFromCard();
   {
     extern bool loadSampleManifest();
@@ -5728,6 +5754,9 @@ bool getBatteryWarningActive() {
 }
 
 // UI encoder polling follows the existing menu FLASHMEM placement.
+#if TOERN_REMOTE_CONTROL
+static bool remotePanelTurnPending();
+#endif
 FLASHMEM void checkEncoders() {
   // Track mode changes globally for this function to detect re-entry into Draw/Single modes
   static Mode *lastSeenMode = nullptr;
@@ -5735,7 +5764,7 @@ FLASHMEM void checkEncoders() {
   lastSeenMode = currentMode;
 
   // Calculate hash of encoder positions (replaces String for memory efficiency)
-  uint32_t posHash = 0;
+  uint64_t posHash = 0;
 
   static int32_t screensaverPrevEnc[NUM_ENCODERS];
   static bool screensaverEncBaselineDone = false;
@@ -5754,8 +5783,25 @@ FLASHMEM void checkEncoders() {
     }
   }
 
+  // INT is shared. Read all four on an edge, context change or injected turn.
+  // Keep the hold/release state machines running between safety scans.
+  static uint32_t lastScan = 0, lastRecovery = 0;
+  static bool previousFn = false;
+  const uint32_t nowMs = millis(), recovery = toernI2cRecoveries();
+  const bool scan = modeChangedGlobal || recovery != lastRecovery ||
+      previousFn != fnHeld || digitalRead(INT_PIN) == LOW ||
+      appPanelTurnPending() || uint32_t(nowMs - lastScan) >= 16u
+#if TOERN_REMOTE_CONTROL
+      || remotePanelTurnPending()
+#endif
+      ;
+  previousFn = fnHeld;
+  uint8_t freshStatus = 0;
+  if (scan) { lastScan = nowMs; lastRecovery = recovery; }
   for (int i = 0; i < NUM_ENCODERS; i++) {
-    if(!toernI2cReady()){
+    if (!scan || !toernI2cReady()) {
+      posHash = (posHash << 10) | (currentMode->pos[i] & 0x3FF);
+      if (buttons[i] != 1 && buttons[i] != 9) buttons[i] = 0;
       handle_button_state(&Encoder[i],i);
       continue;
     }
@@ -5764,9 +5810,11 @@ FLASHMEM void checkEncoders() {
     pollEncoderStatus(i);
     int rawValue = Encoder[i].readCounterInt();
     if(ioErrors!=toernI2cErrors()||ioSkipped!=toernI2cSkipped()||!toernI2cReady()){
+      posHash = (posHash << 10) | (currentMode->pos[i] & 0x3FF);
       handle_button_state(&Encoder[i],i);
       continue;
     }
+    freshStatus |= 1u << i;
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
 #if TOERN_REMOTE_CONTROL
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
@@ -6490,8 +6538,9 @@ FLASHMEM void checkEncoders() {
 
         int requestedVol = constrain((int)currentMode->pos[volumeEncoder], 0, 16);
         int actualVol = (appPerformanceActive()?(int)appPerformanceVolume(GLOB.currentChannel):editVoiceVolume(GLOB.currentChannel));
-        const bool manualVolumeTurn=Encoder[volumeEncoder].readStatus(i2cEncoderLibV2::RINC)||Encoder[volumeEncoder].readStatus(i2cEncoderLibV2::RDEC);
-        const bool manualVolumeGesture=manualVolumeTurn||Encoder[volumeEncoder].readStatus(i2cEncoderLibV2::RMAX)||Encoder[volumeEncoder].readStatus(i2cEncoderLibV2::RMIN);
+        const uint8_t status = (freshStatus & (1u << volumeEncoder)) ? Encoder[volumeEncoder].readStatus() : 0;
+        const bool manualVolumeTurn = status & (i2cEncoderLibV2::RINC | i2cEncoderLibV2::RDEC);
+        const bool manualVolumeGesture = manualVolumeTurn || (status & (i2cEncoderLibV2::RMAX | i2cEncoderLibV2::RMIN));
         bool automatedVolumeSync=false;
         if ((appPerformanceActive() || SMP_PATTERN_MODE) && !manualVolumeTurn &&
             actualVol != ctrlLastVolume && requestedVol == ctrlLastVolume) {
@@ -6538,7 +6587,7 @@ FLASHMEM void checkEncoders() {
         // At max volume while the user keeps turning up: the encoder counter is clamped at 16,
         // so no value change is detected and the overlay would confusingly time out mid-turn.
         // Detect the encoder's "reached maximum" event (RMAX) and keep the overlay shown FULL.
-        if (!protectedChannel && requestedVol >= 16 && Encoder[volumeEncoder].readStatus(i2cEncoderLibV2::RMAX)) {
+        if (!protectedChannel && requestedVol >= 16 && (status & i2cEncoderLibV2::RMAX)) {
           showCtrlVolumeChange(16);
         }
 
@@ -7293,7 +7342,8 @@ static void showCaptureMatrix() {
 static void showFastRecordProgress() {
   if (!fastRecordActive || !validFastVoice(fastRecordChannel) || pendingStopFastRecord || queue1.available() ||
       millis() - lastUpdate < 33) return;
-  const unsigned filled = fastRecWriteIndex[fastRecordChannel] * maxX / FASTREC_MAX_SAMPLES;
+  const size_t frames = on1QueueStarted ? queue1.captured() : fastRecWriteIndex[fastRecordChannel];
+  const unsigned filled = frames * maxX / FASTREC_MAX_SAMPLES;
   const unsigned step = beatForUI;
   const unsigned cursor = isNowPlaying && step ? (step - 1) % maxX + 1 : 0;
   if (cursor == recordingCursor && filled == recordingFill) return;
@@ -7872,6 +7922,13 @@ struct LoopTimingScope {
 
 // UI/I/O dispatch belongs in flash; keep RAM1 available for realtime audio.
 FLASHMEM void loop() {
+  if (waitingForBootCard) {
+    // The codec and transport are not initialized yet. Resume exactly once.
+    if (!drawNoSD()) return;
+    waitingForBootCard = false;
+    finishSetupWithCard();
+    return;
+  }
   if (!isNowPlaying) syncPatternVolumes();
   toernI2cRuntimeBegin();
   extern void toernI2cService();
@@ -7983,20 +8040,22 @@ FLASHMEM void loop() {
   }
 
   // Handle deferred stop recording (from timer interrupt)
-  if (pendingStopFastRecord) {
+  if (pendingStopFastRecord && fastRecordActive) {
     pendingStopFastRecord = false;
     stopFastRecord();
   }
 
-  // ON1 is already buffering. Finish setup and drain in the foreground.
+  // ON1 writes directly from the audio callback. Finish UI setup here.
   if (pendingStartFastRecord && !fastRecordActive) {
     recordingBorderArmed = true;
     startFastRecord();
   }
 
-  // Drain ADC queue as early/often as possible while capturing.
+  // Timed ON1 bypasses the queue. Other modes drain as often as possible.
   if (fastRecordActive) {
-    flushAudioQueueToRAM();
+    if (on1QueueStarted) {
+      if (queue1.captured() >= FASTREC_MAX_SAMPLES) pendingStopFastRecord = true;
+    } else flushAudioQueueToRAM();
 
     // FastTouchRead() takes noInterrupts() and was called on every pad every tick
     // via checkTouchInputs() — that drops AudioRecordQueue blocks (clicks/gaps).
@@ -9062,7 +9121,8 @@ void play(bool fromStart) {
 }
 
 void pause(bool skipSave) {
-  if (countInActive || countInPending || on1QueueStarted) cancelFastArm();
+  if (fastRecordActive && on1QueueStarted) pendingStopFastRecord = true;
+  else if (countInActive || countInPending || on1QueueStarted) cancelFastArm();
 #if TOERN_APP_LOOPER
   if (looperTransportStop()) skipSave = true;
 #endif
@@ -9992,7 +10052,10 @@ void playNote() {
       if (validFastVoice(armedFastVoice) && !isRecording && !fastRecordActive &&
           SMP_FAST_REC == toern_rec::On1 && !queue1.available()) {
         digitalWriteFast(30, LOW);  // Speaker off from the first captured block.
-        queue1.begin();
+        toern_audio::StateGuard guard;
+        samplePolyStopAll(armedFastVoice);
+        on1Published = false;
+        queue1.captureInto(reinterpret_cast<int16_t *>(sampled[armedFastVoice]), FASTREC_MAX_SAMPLES);
         on1QueueStarted = true;
         pendingStartFastRecord = true;
       } else {
@@ -10005,7 +10068,7 @@ void playNote() {
   // Auto-stop recording at loop end (ONLY for ON1 mode)
   // Recording should record from beat 1 until the loop end is reached
   // Stop AFTER loop end is recorded, BEFORE beat 1 (ONE) plays again
-  if (fastRecordActive && SMP_FAST_REC == toern_rec::On1 && recordingStartBeat > 0 && isNowPlaying) {
+  if (fastRecordActive && on1QueueStarted && recordingStartBeat > 0 && isNowPlaying) {
     unsigned int currentBeatInBar = ((beat - 1) % maxX) + 1;
 
     // Increment absolute beat counter (doesn't wrap, unlike beat in pattern mode)
@@ -10026,7 +10089,8 @@ void playNote() {
     // completes the last step, including when a single page repeats.
     if (SMP_PATTERN_MODE && !songModeActive) loopEndBeat = maxX;
     if (currentBeatInBar == 1 && recordingBeatCount >= loopEndBeat) {
-      queue1.end();  // Stop accepting blocks at the boundary, drain in loop().
+      // Publish before this same tick dispatches notes. File I/O stays in loop().
+      publishOn1Take();
       pendingStopFastRecord = true;
       recordingStartBeat = 0;        // Reset tracking
       recordingBeatCount = 0;        // Reset counter
@@ -10245,7 +10309,7 @@ void playNote() {
       beat = 1;
       GLOB.page = 1;
     }
-    if (fastRecordActive) stopFastRecord();
+    if (fastRecordActive) pendingStopFastRecord = true;
     enforceChildModeRestrictions();
     isNowPlaying = true;      // Should already be true if MIDI clock started it
     applyStereoChannelRouting();
@@ -11285,7 +11349,7 @@ FLASHMEM void setBPM() {
 
 FLASHMEM void showLoadSave() {
 
-  drawNoSD();
+  if (!drawNoSD()) return;
 
   // Encoder 3 UI: 0=NEW, 1=AUTOSAVE (autosave file 0), 2..1000 = pattern files 1..999
   unsigned int fileUi = currentMode->pos[3];
@@ -11468,7 +11532,7 @@ FLASHMEM void showLoadSave() {
 }
 
 FLASHMEM void showPresetLoadSave() {
-  drawNoSD();
+  if (!drawNoSD()) return;
 
   int ch = (int)GLOB.currentChannel;
   if (ch != 11 && ch != 13 && ch != 14) {
@@ -11543,7 +11607,7 @@ FLASHMEM void showPresetLoadSave() {
 }
 
 FLASHMEM void showSamplePack() {
-  drawNoSD();
+  if (!drawNoSD()) return;
   extern unsigned kitSaveFeedback();
   extern unsigned kitSaveProgress();
   if (unsigned feedback=kitSaveFeedback()) {
@@ -11644,7 +11708,7 @@ FLASHMEM void showSamplePack() {
 }
 
 FLASHMEM void loadSamplePack(unsigned int pack_id, bool intro, bool preserveSp0Custom) {  // Renamed pack to pack_id to avoid conflict
-  drawNoSD();
+  if (!drawNoSD()) return;
 
   // Validate pack_id - 0 means SP0/empty fallback, 1..999 are regular saved packs.
   if (pack_id > 999) {

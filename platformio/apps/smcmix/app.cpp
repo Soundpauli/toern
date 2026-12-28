@@ -12,6 +12,7 @@ namespace {
 bool enabled = false;  // Related M-VAVE controllers reuse the mixer's USB ID.
 bool entryHeld = true;
 bool connected = false;
+uint8_t drainPasses = 0;
 Mode mixerMode = {"SMCMIX", {0,0,0,0}, {0,0,0,0}, {0,0,0,0},
                   {0x00FF00,0x000000,0x000000,0x0000FF}};
 
@@ -55,6 +56,7 @@ FLASHMEM void sendLights(MIDIDeviceBase &port, uint32_t lights) {
 FLASHMEM void resetMixer() {
   if (MIDIDeviceBase *port = mixerPort()) sendLights(*port, 0);
   connected = false;
+  drainPasses = 0;
   refreshLights = true;
   soloMask = fnSources = 0;
   appMixerSetSoloMask(0);
@@ -132,13 +134,19 @@ FLASHMEM void service() {
   if (!enabled || !appUsbMidiHostService()) return;
   MIDIDeviceBase *port = mixerPort();
   if (!port) {
-    if (connected) resetMixer();
+    if (connected || drainPasses) resetMixer();
     return;
   }
   if (!connected) {
     // Drop input queued before enabling the app. A SysEx fragment can make read() return false.
-    for (unsigned budget = 0; budget < 512; ++budget) port->read();
+    // The host ring holds 400 packets. Spend at most one normal input
+    // budget per pass, and never wait indefinitely for an active mixer.
+    bool received = false;
+    for (unsigned i = 0; i < 16; ++i) received |= port->read();
+    if (received && ++drainPasses < 25) return;
     connected = true;
+    drainPasses = 0;
+    return;
   }
   for (unsigned budget = 0; budget < 16 && port->read(); ++budget) {
     if (handleEvent(smcmix::decode(port->getCable(), port->getType(), port->getChannel(),

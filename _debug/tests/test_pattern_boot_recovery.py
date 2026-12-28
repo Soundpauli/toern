@@ -78,7 +78,7 @@ double playNoteInterval=0;int clockMode=1,draw=0,UI_GREEN=0;
 struct CRGB{};
 void drawText(const char*,int,int,CRGB){}
 void drawText(const char*,int,int,int){}
-void drawNoSD(){}void stopSdPreviewIfPlaying(){}void sdIoYield(){}
+bool drawNoSD(){return true;}void stopSdPreviewIfPlaying(){}void sdIoYield(){}
 void storageTransferBegin(bool,bool){}void storageTransferProgress(unsigned){}
 void storageTransferFinish(bool,bool){}void storageTransferDismiss(){}bool storageTransferIs(bool,bool){return false;}
 void sdIoBeginAudioSafe(){}void sdIoEndAudioSafe(){}

@@ -199,10 +199,34 @@ void stopRecordingRAM(int fnr, int snr) {
 }
 
 // --------------------
+// Performance voices use samplePolyData directly. No allocation, filesystem
+// access or sampler-library registration is needed for the first retrigger.
+static void publishOn1Take() {
+  toern_audio::StateGuard guard;
+  if (!on1QueueStarted) return;
+  const unsigned ch = armedFastVoice;
+  const size_t frames = queue1.finishCapture();
+  on1QueueStarted = false;
+  if (!validFastVoice(ch) || ch != fastRecordChannel) return;
+  fastRecWriteIndex[ch] = frames;
+  samplePolyData[ch] = reinterpret_cast<int16_t *>(sampled[ch]);
+  samplePolyFrames[ch] = loadedSampleLen[ch] = frames;
+  samplePolyChannels[ch] = 1;
+  loadedSampleRate[ch] = 3;
+  channelDirection[ch] = 1;
+  on1Published = true;
+}
+
 void startFastRecord() {
   if (fastRecordActive) return;
   const int ch = armedFastVoice;
   if (!validFastVoice(ch) || isRecording) {
+    if (on1QueueStarted) {
+      toern_audio::StateGuard guard;
+      queue1.finishCapture();
+      on1QueueStarted = false;
+      applySpkrHardware();
+    }
     cancelFastArm();
     return;
   }
@@ -233,7 +257,7 @@ void startFastRecord() {
   
   // Immediately stop any playing sound on the recording channel
   extern void samplePolyStopAll(int ch);
-  if (ch >= 0 && ch <= 8) {
+  if (!aligned) {
     samplePolyStopAll(ch);  // stop all poly readers before we overwrite sampled[ch]
   }
   
@@ -248,7 +272,7 @@ void startFastRecord() {
 
   if (!aligned) queue1.begin();
   fastRecordActive = true;
-  on1QueueStarted = pendingStartFastRecord = false;
+  pendingStartFastRecord = false;
   applySpkrHardware();
 
   setInputMonitorGain(recInputMonitorGain());
@@ -299,6 +323,8 @@ void flushAudioQueueToRAM() {
 
 FLASHMEM void stopFastRecord() {
   if (!fastRecordActive) return;
+  if (on1QueueStarted) publishOn1Take();
+  pendingStopFastRecord = false;
   // CRITICAL: Disable audio input first to stop new data from entering queue
   setInputMonitorGain(0.0);
   
@@ -341,6 +367,8 @@ FLASHMEM void stopFastRecord() {
   
   // Now safe to stop recording
   fastRecordActive = false;
+  pendingStopFastRecord = false;
+  on1Published = false;
   applySpkrHardware();
   fastRecordChannel = 0;
   recordingBorderArmed = false;
@@ -397,6 +425,20 @@ FLASHMEM void stopFastRecord() {
   loadedSampleLen[ch] = idx;
   loadedSampleRate[ch] = 3;
 
+  // Register before persistence. Keep the already-triggered poly readers live.
+  // Performance triggers use the published slot directly, so library allocation
+  // can run with the audio IRQ enabled.
+  _samplers[ch].removeAllSamples();
+  _samplers[ch].addSample(36, dest, idx, 1);
+  {
+    toern_audio::StateGuard guard;
+    samplePolyData[ch] = dest;
+    samplePolyFrames[ch] = idx;
+    samplePolyChannels[ch] = 1;
+    channelDirection[ch] = 1;
+    applySampleEnvelopeParams(ch);
+  }
+
   // Also publish under samples/recs/ so SET_WAV (SMP) can browse/trim/edit the take,
   // matching stopRecordingRAM(). SP0 copy below keeps the live pack slot in sync.
   if (ch >= 1 && ch < maxFiles && idx >= 128) {
@@ -445,16 +487,6 @@ FLASHMEM void stopFastRecord() {
   // Auto-save recorded sample to samplepack 0 (deferred while sequencer is playing)
   copySampleToSamplepack0(ch);
   saveSp0StateToEEPROM();
-  
-  // Now load into sampler (do this after saves to minimize interruption)
-  samplerRemoveSamples(ch);
-  samplerAddSample(ch,
-    36,                            // MIDI note #
-    (int16_t*)sampled[ch],         // reinterpret bytes → int16_t
-    idx,                           // sample-count
-    rateFactor
-  );
-  channelDirection[ch] = 1;
   
   // give back your knob color + preview
  // Encoder[0].writeRGBCode(CRGBToUint32(col[ch]));

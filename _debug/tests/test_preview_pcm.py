@@ -71,7 +71,7 @@ void sdIoYield(){}size_t sdIoChunkSize(){return 22;}
 void beginChannelSampleReload(int ch){assert(!busy[ch]);busy[ch]=true;}
 void endChannelSampleReload(int ch){assert(busy[ch]);busy[ch]=false;}
 void sampleLoadUiThrottled(uint8_t,bool,uint8_t&){}
-void stopSdPreviewAndWait(){}void sampleBrowserRefreshList(int){}
+void stopSdPreviewNow(){}void sampleBrowserRefreshList(int){}
 int sampleBrowserEntryTypeAt(int){return 2;}
 bool encoderI2cWritesAllowed(){return false;}
 int streamed=0;

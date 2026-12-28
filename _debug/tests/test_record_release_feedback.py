@@ -26,12 +26,14 @@ using std::size_t;
 constexpr size_t AUDIO_BLOCK_SAMPLES=128,FASTREC_MAX_SAMPLES=512;
 bool fastRecordActive=true,isRecording=false,isNowPlaying=false;
 bool recordingBorderArmed=true,pendingStartFastRecord=false,fastRecWaitRelease=false,pendingStopFastRecord=false;
+bool on1QueueStarted=false,on1Published=false;void publishOn1Take(){assert(false);}
 uint8_t fastRecordChannel=1;
 constexpr int maxFiles=9;
 size_t fastRecWriteIndex[9]{};int16_t sampled[9][FASTREC_MAX_SAMPLES]{};
 unsigned fastDropRemaining=0;
 struct Queue {
  bool active=true;std::deque<std::array<int16_t,128>> blocks;
+ unsigned captured(){return 0;}
  unsigned available(){return blocks.size();}
  int16_t* readBuffer(){return blocks.front().data();}
  void freeBuffer(){blocks.pop_front();}

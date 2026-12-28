@@ -27,6 +27,7 @@
 #include <Arduino.h>
 #include <string.h>
 #include "play_sd_wav_preview.h"
+#include "toern_release.h"
 #include "spi_interrupt.h"
 
 // SET_WAV whole-file audition fills the matrix from the samples already read
@@ -152,6 +153,8 @@ void AudioPlaySdWavPreview::stop(void)
 		irq = true;
 	}
 	const bool active = state != STATE_STOP;
+  if (active) releaseFrom = lastOutput;
+  lastOutput = 0;
 	const bool fromRam = pcm != nullptr || pcmRing != nullptr;
 	pcm = nullptr;
 	pcmRing = nullptr;
@@ -197,7 +200,18 @@ void AudioPlaySdWavPreview::update(void)
 	bool monoAtEnd = false;
 
 	// only update if we're playing and not paused
-	if (state == STATE_STOP || state == STATE_PAUSED) return;
+	if (state == STATE_STOP || state == STATE_PAUSED) {
+    if (releaseFrom) {
+      audio_block_t *tail = allocate();
+      if (tail) {
+        renderReleaseBlock(tail->data, releaseFrom);
+        transmit(tail, 0);
+        release(tail);
+      }
+      releaseFrom = 0;
+    }
+    return;
+  }
 
 	// allocate the audio blocks to transmit
 	block_left = allocate();
@@ -214,7 +228,7 @@ void AudioPlaySdWavPreview::update(void)
 			block_left->data[i] = sample;
 		}
 		if (pcmPlayedOut) *pcmPlayedOut = pcmPlayedFrames;
-		transmit(block_left, 0);
+		sendLeft(block_left);
 		transmit(block_left, 1);
 		release(block_left);
 		block_left = NULL;
@@ -230,7 +244,7 @@ void AudioPlaySdWavPreview::update(void)
 		memset(block_left->data + bytes / 2, 0, sizeof(block_left->data) - bytes);
 		data_length -= bytes;
 		pcm += bytes / 2;
-		transmit(block_left, 0);
+		sendLeft(block_left);
 		transmit(block_left, 1);
 		release(block_left);
 		block_left = NULL;
@@ -299,7 +313,7 @@ cleanup:
 			for (uint32_t i=block_offset; i < AUDIO_BLOCK_SAMPLES; i++) {
 				block_left->data[i] = 0;
 			}
-			transmit(block_left, 0);
+			sendLeft(block_left);
 			if (monoAtEnd || (state < 8 && (state & 1) == 0)) {
 				transmit(block_left, 1);
 			}
@@ -502,7 +516,7 @@ start:
 			block_left->data[block_offset++] = (msb << 8) | lsb;
 			if (toernPreviewPeaksWanted()) toernPreviewPeakSample(block_left->data[block_offset - 1]);
 			if (block_offset >= AUDIO_BLOCK_SAMPLES) {
-				transmit(block_left, 0);
+				sendLeft(block_left);
 				transmit(block_left, 1);
 				release(block_left);
 				block_left = NULL;
@@ -559,7 +573,7 @@ start:
 				toernPreviewPeakSample(leftMag >= rightMag ? (int16_t)left : (int16_t)right);
 			}
 			if (block_offset >= AUDIO_BLOCK_SAMPLES) {
-				transmit(block_left, 0);
+				sendLeft(block_left);
 				release(block_left);
 				block_left = NULL;
 				transmit(block_right, 1);

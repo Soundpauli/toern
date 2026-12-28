@@ -16,6 +16,9 @@ for line in subprocess.check_output([str(nm),'-S',str(elf)],text=True).splitline
         try:symbols[fields[3]]=(int(fields[0],16),int(fields[1],16))
         except ValueError:pass
 source=(root/'audioinit.h').read_text()
+# This ELF is the default profile, without the optional SCRIBE / TUNE nodes.
+source=re.sub(r'^#if TOERN_APP_(?:SCRIBE|TUNE)\n(.*?)(?:^#else\n(.*?))?^#endif',
+              lambda match: match.group(2) or '', source, flags=re.M|re.S)
 mixers=re.findall(r'^(?:EXTMEM\s+)?AudioMixer4(?:Ramp|Limited)?\s+(\w+)',source,re.M)
 routes=re.findall(r'^(?:EXTMEM\s+)?AudioConnection\s+(\w+)',source,re.M)
 assert len(routes)+4>=269,'Audio graph inventory unexpectedly shrank'
@@ -61,7 +64,10 @@ assert agen_symbols['agenWork'][1]==4,'Only a workspace pointer should stay resi
 for name in ['agenNotes','agenContext','agenFoundation','agenHarmony','agenGroove','agenRegister']:
     assert name not in agen_symbols,('AGEN buffers must be allocated on entry',name)
 knowledge=[(name,location) for name,location in agen_symbols.items()
-    if name.startswith('toern_autogen_music::') and '::' in name and name.endswith(('::form','::lengths','::major','::naturalMinor','::harmonicSlots'))]
+    if name.startswith('toern_autogen_music::') and ')::' in name]
+assert {'form','bars','major','naturalMinor','harmonicSlots','compact'} <= {
+    name.rsplit('::',1)[-1] for name,_ in knowledge
+}
 assert len(knowledge)>=6,'AGEN theory/arrangement tables missing from compiled image'
 for name,(address,size) in knowledge:
     assert 0x60000000<=address<address+size<=0x70000000,('AGEN theory belongs in flash',name,hex(address))

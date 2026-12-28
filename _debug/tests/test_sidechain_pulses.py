@@ -80,7 +80,7 @@ SHARED
 TRIGGER
 POLARITY
 CONTROL
-bool on1QueueStarted=false;uint8_t armedFastVoice=2;
+bool on1Published=false,on1QueueStarted=false;uint8_t armedFastVoice=2;
 bool fastRecordActive=false,pendingPauseAudioCleanup=true;uint8_t fastRecordChannel=1;
 bool sliderControlled=false;
 int stereoChannel=0;uint32_t channelOutputRoutes=0xffffffffu;
@@ -150,7 +150,9 @@ int main(){
  reset();sliderControlled=true;neoSliderVelScale[0]=0;
  triggerSamplerVoice(1,60,100,true,true);assert(edges.empty());
  sliderControlled=false;fastRecordActive=true;
- triggerSamplerVoice(1,60,100,true,true);assert(edges.empty());fastRecordActive=false;
+ triggerSamplerVoice(1,60,100,true,true);assert(edges.empty());
+ on1Published=true;triggerSamplerVoice(1,60,100,true,true);assert(rises(28)==1);
+ on1Published=false;fastRecordActive=false;
  reset();isNowPlaying=false;sidechainOnVoice(1);assert(edges.empty());
  isNowPlaying=true;sidechainOnVoice(2);assert(edges.empty());sidechainOnVoice(1);
  assert(levels[28]==HIGH&&rises(28)==1&&IntervalTimer::used==4);

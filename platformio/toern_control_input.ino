@@ -80,6 +80,14 @@ FLASHMEM void appMixerQueueEncoderTurn(int index, int delta) {
 }
 #endif
 
+bool appPanelTurnPending() {
+  for (auto delta : panelTurns) if (delta) return true;
+#if TOERN_APP_SMCMIX
+  for (auto delta : mixerPanelTurns) if (delta) return true;
+#endif
+  return false;
+}
+
 #if TOERN_APP_SMCMIX
 FLASHMEM
 #endif

@@ -14,4 +14,5 @@ void appRefreshAudioRouting();
 void appPanelPhysicalButton(int encoder,bool down);
 bool appPanelTouchHeld(int pad);
 bool appPanelButtonHeld(int encoder);
+bool appPanelTurnPending();
 void appApplyPanelTurn(int encoder,int &raw,bool allowWrite,bool fnConsumed);

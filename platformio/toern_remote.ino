@@ -1,6 +1,7 @@
 #if TOERN_REMOTE_CONTROL
 // REMOTE v1: ASCII requests, prefixed JSON replies. All work stays in loop().
 static ToernRemoteInput remoteInput;
+static bool remotePanelTurnPending() { return remoteInput.pending(); }
 static bool remoteTurnFault = false;
 static uint32_t remoteInputRecoveries = 0;
 static DMAMEM CRGB remoteDisplayFrame[NUM_LEDS];

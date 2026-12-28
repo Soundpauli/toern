@@ -4,11 +4,15 @@ Status — firmware changes implemented for the ten audit findings. Hardware qua
 
 ## Firmware changes and remaining hardware checks
 
-- ON1 latches the sample slot at arm time. The queue opens and closes on sequencer boundaries. Verify the first and last audio blocks with a repeated transient and change to a synth during count-in.
+- ON1 latches the sample slot at arm time. The audio callback writes directly into that slot. At loop end the sequencer publishes the completed frames before triggering notes on the same downbeat. WAV persistence still runs in the foreground. Verify the first and last audio blocks with a repeated transient and change to a synth during count-in.
 - On SMCMIX alternate R1 and R2 with different filter pages and parameter values. Verify that only intentional turns change settings.
 - Exercise DIN clock at each J25 rate, with simultaneous sidechain pulses, Stop, Continue, transport offsets and saturation. Check physical edge intervals and the two TX rejection counters.
 - Compare loaded page transitions with unchanged pages. Measure worst-case audio update duration, missed blocks and panel service gaps.
 - Playback checkpoints default off. Save before powering down. Test preview truncation on a disposable card and verify fader recovery.
+
+- Check an interrupted sample swap while a voice is sounding. Only the last output value is retained for a one-block release. Exercise fast browsing and immediate retriggering.
+- Monitor encoder INT on pin 27. A low level, a mode change, FN change, bus recovery or synthetic turn requests a scan. A 16 ms fallback covers missed interrupts. Confirm long holds and FN release with all faders moving.
+- Check SMCMIX reconnects with a busy USB input. Connection cleanup reads up to 16 messages per loop pass.
 
 ## Release priorities
 
@@ -31,6 +35,6 @@ Target zero blocking delay() calls in project-owned firmware, including setup, a
 
 ### Other paths
 
-- Replace NEW feedback (toern_helpers.ino, 300 ms) and showCanceledAnimation (toern_ui.ino, one second with 16 ms waits) with timed overlays. Keep input, MIDI and playback serviced. Test dismissal and mode changes.
-- Replace the SD missing-card retry loop (toern_ui.ino) with scheduled retries. Verify absent card, reinsertion and transport responsiveness.
+- NEW (300 ms) and cancel (one second) use timed overlays. Keep input, MIDI and playback serviced. Test dismissal and mode changes.
+- SD retries run at most once per second. During startup, card-dependent initialization resumes on insertion. At runtime a failed action returns to the controls. Verify absent card, reinsertion and transport responsiveness.
 - Convert boot pad checks, panel initialization, hardware settling and reset feedback to staged operations. Test cold starts, held pads, missing peripherals and reset ordering. Review I²C recovery pulses and SD serial pacing separately.

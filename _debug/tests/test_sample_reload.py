@@ -31,7 +31,9 @@ struct Voice {
  bool hasRecentOutput(){return recent;}
  bool recent=true;
  void setAmplitude(float v){target=v;fadeStart=now;if(!playing)amp=v;}
- void stop(){assert(guardDepth>0);if(irq&&playing)assert(amp==0);playing=false;++stops;}
+ bool releasePending=false;
+ void prepareRelease(){assert(guardDepth>0);if(playing) releasePending=true;}
+ void stop(){assert(guardDepth>0);if(playing)assert(releasePending);playing=false;++stops;}
 } voice[9];
 Voice *voices[9]={};
 struct Env {
@@ -58,7 +60,7 @@ struct Fade {
 struct AudioPlaySdWavPreview {
  bool playing=true;int stops=0;
  bool isPlaying(){return playing;}
- void stop(){assert(!irq||now-sdPreviewFade.start>=8000);playing=false;++stops;}
+ void stop(){assert(now==sdPreviewFade.start);playing=false;++stops;}
 } playSdWav1;
 struct AudioEffectEnvelope {void noteOff(){}} envelope0;
 float playAmpForVoice(int){return .5f;}
@@ -97,7 +99,7 @@ int main(){
   beginChannelSampleReload(ch);
   assert(g_pendingSp0CopyMask == (0x1fe & ~(1u << ch)));
   assert(kitSaveCancellations==ch*2+1);
-  assert(now-start==8000&&channelSampleReloadBusy[ch]);
+  assert(now==start&&voice[ch].releasePending&&channelSampleReloadBusy[ch]);
   assert(voice[ch].stops==1&&!voice[ch].playing);
   assert(_samplers[ch].keys.empty()&&!samplePolyFrames[ch]&&samplePolyChannels[ch]==1&&_samplers[ch].ons==0);
   samplerNoteEvent(ch,60,127,true,true);assert(_samplers[ch].ons==0);
@@ -121,7 +123,7 @@ int main(){
  beginChannelSampleReload(1);assert(now==start);endChannelSampleReload(1);
  beginChannelSampleReload(99);endChannelSampleReload(99);
  irq=true;unsigned previewStart=now;stopSdPreviewIfPlaying();
- assert(now-previewStart==8000&&sdPreviewFade.outs==1&&playSdWav1.stops==1);
+ assert(now==previewStart&&sdPreviewFade.outs==1&&playSdWav1.stops==1);
  previewStart=now;stopSdPreviewIfPlaying();assert(now==previewStart);
 }
 '''
@@ -155,4 +157,4 @@ with tempfile.TemporaryDirectory() as directory:
     if sdk.exists():flags+=['-isystem',str(sdk)]
     subprocess.run(flags+[str(cpp),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
-print('PASS: reload fades before stop, blocks retriggers, clears every MIDI key and protects RAM preview writes')
+print('PASS: reload preserves a release tail without waiting, blocks retriggers, clears every MIDI key and protects RAM preview writes')

@@ -126,7 +126,7 @@ FLASHMEM void savePattern(bool autosave) {
     return;
   }
 
-  drawNoSD();
+  if (!drawNoSD()) return;
   // Keep Audio library fed for the whole SD burst — manual saves while playing
   // and pause-autosaves both starve the pool if chunks run too large.
   sdIoBeginAudioSafe();
@@ -472,7 +472,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   const unsigned requestedFile = autoload ? 0u : (targetFile <= 999 ? targetFile : loadedPatternFile());
   const uint8_t requestedSlot = (subpatternFile == requestedFile) ? subpatternSlot : 0;
   uint8_t identity[8] = {};
-  drawNoSD();
+  if (!drawNoSD()) return;
   stopSdPreviewIfPlaying();
   if(autoload)Serial.println("BOOT pattern preview stopped");
   // Menu load runs with I2S DMA + encoder/fader I2C already live. Byte-at-a-time

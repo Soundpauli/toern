@@ -56,7 +56,22 @@ public:
 	virtual void update(void);
 private:
 	File wavfile;
-	const int16_t *pcm = nullptr;
+	int16_t lastOutput = 0;
+  int16_t releaseFrom = 0;
+  void sendLeft(audio_block_t *block) {
+    // A replacement may start before the release block has run.
+    if (releaseFrom) {
+      for (int i = 0; i < AUDIO_BLOCK_SAMPLES; ++i) {
+        const int32_t mix = int32_t(releaseFrom) * (AUDIO_BLOCK_SAMPLES - 1 - i)
+                          + int32_t(block->data[i]) * (i + 1);
+        block->data[i] = mix / AUDIO_BLOCK_SAMPLES;
+      }
+      releaseFrom = 0;
+    }
+    lastOutput = block->data[AUDIO_BLOCK_SAMPLES - 1];
+    transmit(block, 0);
+  }
+  const int16_t *pcm = nullptr;
 	const int16_t *pcmRing = nullptr;
 	uint32_t pcmRingCapacity = 0;
 	volatile uint32_t *pcmWritten = nullptr;

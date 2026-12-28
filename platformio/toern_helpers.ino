@@ -234,7 +234,7 @@ FLASHMEM void FastLEDshow() {
       currentMode == &filterMode ||
       imageMode ||
       fullMuteIsActive());
-    // SD? wait loops already call noteUserActivity(), so idle timeout covers that case.
+    // SD retries call noteUserActivity(), so idle timeout covers that case.
     // Do not gate on drawNoSD_hasRun — switchMode() clears it, which permanently
     // blocked the screensaver after any mode change.
     const uint32_t eyesIdleMs = eyesScreensaverIdleMs();
@@ -256,7 +256,9 @@ FLASHMEM void FastLEDshow() {
     // Strip stays at full brightness (set in setup() and not modified)
     const bool showFn = !toernAppOwnsTouchPads() && fnDirection != 0
       && (int32_t)(fnDirectionUntil - millis()) > 0;
-    if (appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
+    if (recordingBorderArmed) feedbackDuration = 0;
+    const bool feedback = transientFeedbackVisible();
+    if (feedback || appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
       CRGB saved[NUM_LEDS];
       memcpy(saved, leds, sizeof(saved));
       appDrawPerformanceStatus();
@@ -265,6 +267,7 @@ FLASHMEM void FastLEDshow() {
       drawFillRequestOverlay();
       if (subpatternOverlayVisible()) drawSubpatternOverlay();
       if (storageTransferVisible()) drawStorageTransferOverlay();
+      if (feedback) drawTransientFeedback();
 #if TOERN_REMOTE_CONTROL
       remoteCaptureDisplay();
 #endif
@@ -673,8 +676,10 @@ FLASHMEM void startNew() {
   preventPaintUnpaint = false;
   
   // 12. SWITCH TO DRAW MODE
-  delay(300);  // Brief delay to show "NEW" message
   switchMode(&draw);
+  feedbackIsNew = true;
+  feedbackStarted = millis();
+  feedbackDuration = 300;
   applyDrawSingleYEncoderLimits();
   
   // 13. SYNC ENCODERS WITH CURRENT POSITION

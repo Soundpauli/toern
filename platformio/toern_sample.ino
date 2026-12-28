@@ -217,16 +217,9 @@ void stopSdPreviewIfPlaying() {
   extern AudioPlaySdWavPreview playSdWav1;
   extern AudioEffectEnvelope envelope0;
   if (playSdWav1.isPlaying()) {
-    // SD preview bypasses envelope0. Fade its own route before closing the
-    // reader, otherwise pressing LOAD cuts an arbitrary PCM sample to zero.
+    // stop() detaches PCM and the file synchronously. The audio callback
+    // renders the release without accessing either source.
     sdPreviewFade.fadeOut(3);
-    if (NVIC_IS_ENABLED(IRQ_SOFTWARE)) {
-      elapsedMicros waited;
-      while (waited < 8000) {
-        yield();
-        delayMicroseconds(100);
-      }
-    }
     playSdWav1.stop();
   }
   envelope0.noteOff();
@@ -234,29 +227,18 @@ void stopSdPreviewIfPlaying() {
 
 static void stopWholeFilePreview();
 
-static void stopSdPreviewAndWait() {
+static void stopSdPreviewNow() {
   g_previewPeakCapture = false;
   stopWholeFilePreview();
-  const bool needSettle = g_peakScan.active || playSdWav1.isPlaying();
   stopPeakScan();
   stopSdPreviewIfPlaying();
-  if (!needSettle) {
-    previewIsPlaying = false;
-    return;
-  }
-  elapsedMicros waited;
-  while (playSdWav1.isPlaying() && waited < 10000) {
-    yield();
-  }
-  // Give the audio ISR one block to drop its File before we SD.open again.
-  delayMicroseconds(3000);
   previewIsPlaying = false;
 }
 
 // Any main-loop SD walk (directory listing) must not run under the preview's ISR reads.
 void stopSdPreviewForSdAccess() {
   g_queuedSdPreview = false;
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
 }
 
 static bool g_previewPeakCaptureArm = false;
@@ -264,7 +246,7 @@ static bool g_previewPeakCaptureArm = false;
 static void startSdPreviewNow(const char *path) {
   if (!path || !path[0]) return;
   g_queuedSdPreview = false;
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
   updatePreviewVolume();
   previewIsPlaying = true;
   sampleIsLoaded = true;
@@ -564,31 +546,14 @@ void beginChannelSampleReload(unsigned int ch) {
   if (ch >= maxFiles) return;
   extern void cancelKitSaveForSampleChange(unsigned ch);
   extern void samplePolyStopAll(int ch);
-  extern bool samplePolyAnyPlaying(int ch);
   cancelKitSaveForSampleChange(ch);
   // A pending copy refers to the old PCM, never its replacement.
   g_pendingSp0CopyMask &= (uint16_t)~(1u << ch);
-  bool fade = false;
   {
     toern_audio::StateGuard guard;
     channelSampleReloadBusy[ch] = true;
-    if (samplePolyAnyPlaying((int)ch)) {
-      applyPlayAmplitude((int)ch, 0.0f);
-      fade = true;
-    }
-  }
-  // The reader ramps per audio block. Let it reach silence BEFORE stopping or
-  // rewriting PCM; keep audio/PIT interrupts enabled throughout the wait.
-  if (fade && NVIC_IS_ENABLED(IRQ_SOFTWARE)) {
-    elapsedMicros waited;
-    while (waited < 8000) {
-      yield();
-      delayMicroseconds(100);
-    }
-  }
-  // noteOff alone leaves a releasing player reading the buffer being rewritten.
-  {
-    toern_audio::StateGuard guard;
+    for (auto *voice : samplePolyVoices[ch])
+      if (voice) voice->prepareRelease();
     samplePolyStopAll((int)ch);
   }
   samplerRemoveSamples(ch);
@@ -761,7 +726,7 @@ static void servicePeakScan(uint32_t maxBytesThisCall) {
 void stopAllSetWavPreviewAudio() {
   g_queuedSdPreview = false;
   g_pendingSyncPreviewPlay = false;
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
   envelope0.noteOff();
   samplerRemoveSamples(0);
   previewIsPlaying = false;
@@ -850,7 +815,7 @@ static bool previewSelectionInCache() {
 FLASHMEM void previewSample(bool setMaxSampleLength, bool playAudio) {
   g_previewPlayImmediate = false;
 
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
 
   int ch = constrain((int)GLOB.currentChannel, 1, 8);
   if (g_browseListDirty) sampleBrowserRefreshList(ch);
@@ -956,7 +921,7 @@ static void loadEmptySampleToChannel(unsigned int sampleID) {
 #include "src/toern_kit_source.h"
 FLASHMEM void loadSample(unsigned int packID, unsigned int sampleID) {
   if (sampleID >= maxFiles) return;
-  drawNoSD();
+  if (!drawNoSD()) return;
   stopSdPreviewIfPlaying();
 
   char OUTPUTf[64];
@@ -1374,7 +1339,7 @@ FLASHMEM void showWave() {
       stopPeakScan();
       peakIndex = 0;
       peakScanSelection = -1;
-      stopSdPreviewAndWait();
+      stopSdPreviewNow();
       sampleIsLoaded = false;
       firstcheck = true;
       nofile = false;
@@ -1387,7 +1352,7 @@ FLASHMEM void showWave() {
     SMP.wav[ch].fileID = (unsigned int)fileIdx;
 
     yield();
-    stopSdPreviewAndWait();
+    stopSdPreviewNow();
     sampleIsLoaded = false;
     firstcheck = true;
     nofile = false;
@@ -1650,7 +1615,7 @@ FLASHMEM void copySampleToSamplepack0(unsigned int channel, bool showLoadProgres
     SMP.sp0Active[channel] = true;
     return;
   }
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
   
   // Ensure kits/0 directory exists
   if (!SD.exists("kits")) SD.mkdir("kits");
@@ -1736,7 +1701,7 @@ FLASHMEM void copySampleToSamplepack0(unsigned int channel, bool showLoadProgres
 void reversePreviewSample() {
   extern CachedSample previewCache;
   
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
   if (!previewCache.valid) {
     char path[160];
     uint8_t progress = 255;
@@ -1778,7 +1743,7 @@ FLASHMEM bool loadPreviewToChannel(unsigned int targetChannel, bool showLoadProg
     return false;
   }
 
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
 
   uint8_t loadProgLast = 255;
   const bool showProg = showLoadProgress && sampleLoadProgressAllowed();
@@ -1889,7 +1854,7 @@ void soloRandomLoadLastPreview() {
 
   // Stop SD preview BEFORE any further SD.open (eDMA bus fault if they overlap).
   g_queuedSdPreview = false;
-  stopSdPreviewAndWait();
+  stopSdPreviewNow();
   previewIsPlaying = false;
 
   soloRandomCommitPathToChannel(ch, OUTPUTf);

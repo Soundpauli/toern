@@ -5,6 +5,9 @@ root=(Path(__file__).resolve().parents[2] / 'platformio')
 source=(root/'toern_ui.ino').read_text()
 start=source.index('FLASHMEM void showCanceledAnimation(')
 source=source[start:source.index('FLASHMEM void drawRecordingBorder()',start)]
+sketch=(root/'toern.ino').read_text()
+a=sketch.index('static uint32_t feedbackStarted;')
+source=sketch[a:sketch.index('\n}',a)+2]+'\n'+source
 harness=r'''
 #include <algorithm>
 #include <cassert>
@@ -19,7 +22,7 @@ unsigned maxX=16,maxY=16,now=0,yields=0;
 struct Mode{} draw,other;Mode *currentMode=&other;
 std::map<std::pair<int,int>,CRGB> frame;
 std::vector<decltype(frame)> frames;
-unsigned millis(){return now;}void delay(unsigned t){now+=t;}
+unsigned millis(){return now;}void drawText(const char*,int,int,CRGB){}
 long map(long x,long a,long b,long c,long d){return c+(x-a)*(d-c)/(b-a);}
 void switchMode(Mode *m){currentMode=m;}
 void FastLEDclear(){frame.clear();}void FastLEDshow(){frames.push_back(frame);}
@@ -29,7 +32,11 @@ void light(int x,int y,CRGB c){assert(x>=1&&x<=(int)maxX&&y>=1&&y<=(int)maxY);fr
 int main(){
  for(unsigned width:{16u,32u}) {
   maxX=width;now=0;frames.clear();currentMode=&other;
-  showCanceledAnimation(true);assert(currentMode==&draw&&now>=1000&&frames.size()>50);
+  showCanceledAnimation(true);assert(currentMode==&draw&&now==0&&frames.empty());
+  for(;now<1000;now+=16){assert(transientFeedbackVisible());drawTransientFeedback();FastLEDshow();}
+  assert(!transientFeedbackVisible()&&yields==0);
+  feedbackStarted=0xfffffff0;feedbackDuration=300;feedbackIsNew=true;
+  now=283;assert(transientFeedbackVisible());now=284;assert(!transientFeedbackVisible());
   const int cx=(maxX+1)/2,cy=(maxY+1)/2;
   const auto &full=frames[30];
   for(int x=-1;x<=1;++x){auto p=full.at({cx+x,cy-1});assert(p.b==220&&p.r==0&&p.g==0);}
@@ -47,4 +54,4 @@ with tempfile.TemporaryDirectory(prefix='toern-cancel-') as tmp:
  if sys.platform=='darwin':flags+=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1']
  subprocess.run(flags+[str(p/'test.cpp'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)
-print('PASS: blue neutral cancellation face, reveal/fade, audio yields and DRAW return on 16/32 columns.')
+print('PASS: blue neutral cancellation face, reveal/fade, nonblocking overlay and DRAW return on 16/32 columns.')

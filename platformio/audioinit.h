@@ -8,6 +8,35 @@
 #endif
 #include "src/mixer_limited.h"
 #include "src/play_sd_wav_preview.h"
+#include "src/toern_release.h"
+
+class ReloadableVoice final : public AudioPlayArrayResmp {
+  bool releasePending = false;
+public:
+  void prepareRelease() {
+    if (isPlaying() && lastOutValid) releasePending = true;
+  }
+  void update() override {
+    if (!releasePending) { AudioPlayArrayResmp::update(); return; }
+    releasePending = false;
+    if (isPlaying()) {
+      // A replacement note arrived within this block. Crossfade the restart.
+      declickLeft = 64;
+      declickFrom[0] = lastOut[0];
+      declickFrom[1] = lastOut[1];
+      AudioPlayArrayResmp::update();
+      return;
+    }
+    for (unsigned ch = 0; ch < 2; ++ch) {
+      auto *block = allocate();
+      if (!block) break;
+      renderReleaseBlock(block->data, lastOut[ch]);
+      transmit(block, ch);
+      release(block);
+    }
+    lastOutValid = false;
+  }
+};
 // Audio Processing Nodes
 // Audio graph routing, small mixers and CH11 DSP state are hot every block.
 // Keep their state in DTCM; only large sample and delay storage stays in PSRAM.
@@ -39,7 +68,7 @@ AudioMixer4                     mixer_waveform14; //xy=658,1781
 AudioEffectEnvelope             SenvelopeFilter1_0; //xy=675,2560
 AudioEffectEnvelope             SenvelopeFilter1_1; //xy=680,2620
 AudioEffectEnvelope             SenvelopeFilter1_2; //xy=685,2670
-AudioPlayArrayResmp             sound8;         //xy=990,745
+ReloadableVoice                 sound8;         //xy=990,745
 AudioEffectEnvelope             envelope13;     //xy=1073,1610
 AudioEffectEnvelope             envelope14;     //xy=1082,1784
 AudioMixer4                     Smixer1_0; //xy=1130,2055
@@ -60,9 +89,9 @@ AudioFilterLadder               Sladder2_2; //xy=1365,2580
 AudioAmplifier                  amp11;          //xy=1421,1295
 AudioAmplifier                  amp13;          //xy=1409,1612
 AudioAmplifier                  amp14;          //xy=1439,1783
-AudioPlayArrayResmp             sound1;         //xy=1560,395
-AudioPlayArrayResmp             sound2;         //xy=1570,560
-AudioPlayArrayResmp             sound3;         //xy=1555,685
+ReloadableVoice                 sound1;         //xy=1560,395
+ReloadableVoice                 sound2;         //xy=1570,560
+ReloadableVoice                 sound3;         //xy=1555,685
 AudioFilterStateVariable        filter11;       //xy=1581,1302
 AudioFilterStateVariable        filter13;       //xy=1562,1616
 AudioFilterStateVariable        filter14;       //xy=1584,1790
@@ -72,10 +101,10 @@ AudioEffectEnvelope             Senvelope1_2; //xy=1560,2240
 AudioEffectEnvelope             Senvelope2_0; //xy=1545,2460
 AudioEffectEnvelope             Senvelope2_1; //xy=1545,2525
 AudioEffectEnvelope             Senvelope2_2; //xy=1555,2585
-AudioPlayArrayResmp             sound4;         //xy=1715,795
-AudioPlayArrayResmp             sound5;         //xy=1720,865
-AudioPlayArrayResmp             sound6;         //xy=1720,935
-AudioPlayArrayResmp             sound7;         //xy=1750,1005
+ReloadableVoice                 sound4;         //xy=1715,795
+ReloadableVoice                 sound5;         //xy=1720,865
+ReloadableVoice                 sound6;         //xy=1720,935
+ReloadableVoice                 sound7;         //xy=1750,1005
 AudioMixer4                     filtermixer11;  //xy=1750,1309
 AudioMixer4                     filtermixer13;  //xy=1736,1622
 AudioMixer4                     filtermixer14;  //xy=1746,1796
@@ -91,14 +120,14 @@ AudioEffectEnvelope             envelope6;      //xy=1923,942
 AudioEffectEnvelope             envelope7;      //xy=1924,1025
 AudioEffectEnvelope             envelope8;      //xy=1922,1102
 // Sample poly layers b/c (3-note overlapping retriggers share FX below).
-AudioPlayArrayResmp             sound1b, sound1c;
-AudioPlayArrayResmp             sound2b, sound2c;
-AudioPlayArrayResmp             sound3b, sound3c;
-AudioPlayArrayResmp             sound4b, sound4c;
-AudioPlayArrayResmp             sound5b, sound5c;
-AudioPlayArrayResmp             sound6b, sound6c;
-AudioPlayArrayResmp             sound7b, sound7c;
-AudioPlayArrayResmp             sound8b, sound8c;
+ReloadableVoice                 sound1b, sound1c;
+ReloadableVoice                 sound2b, sound2c;
+ReloadableVoice                 sound3b, sound3c;
+ReloadableVoice                 sound4b, sound4c;
+ReloadableVoice                 sound5b, sound5c;
+ReloadableVoice                 sound6b, sound6c;
+ReloadableVoice                 sound7b, sound7c;
+ReloadableVoice                 sound8b, sound8c;
 AudioEffectEnvelope             envelope1b, envelope1c;
 AudioEffectEnvelope             envelope2b, envelope2c;
 AudioEffectEnvelope             envelope3b, envelope3c;
@@ -140,7 +169,7 @@ AudioEffectBitcrusher           bitcrusher3;    //xy=2103,718
 AudioMixer4                     synthmixer11;   //xy=2120,1326
 AudioMixer4                     synthmixer13;   //xy=2119,1623
 AudioMixer4                     synthmixer14;   //xy=2114,1802
-AudioPlayArrayResmp             sound0;         //xy=2255,365
+ReloadableVoice                 sound0;         //xy=2255,365
 AudioAmplifier                  amp1;           //xy=2279,515
 AudioAmplifier                  amp2;           //xy=2278,628
 AudioAmplifier                  amp3;           //xy=2274,718
@@ -209,7 +238,8 @@ static inline void setInputMonitorGain(float gain) {
 AudioMixer4                     mixer0;         //xy=3722,478
 AudioAnalyzePeak                peak1;          //xy=3727,541
 // mixerPlay removed: mixer_end now feeds mixer_stereoR/L directly
-AudioRecordQueue                queue1;         //xy=3778,1164
+#include "src/toern_capture_queue.h"
+ToernCaptureQueue               queue1;         //xy=3778,1164
 AudioAnalyzePeak                peakRec;        //xy=3788,1215
 AudioAnalyzePeak                peakOutput;     //xy=3788,1300  // For LED strip visualization
 AudioMixer4Limited                     mixer_stereoR;  //xy=3932,748
