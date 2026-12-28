@@ -94,29 +94,13 @@ void appControllerSetChannelVolume(unsigned ch, int vol) {
   applyVoiceAmpGainFromVol((int)ch, vol);
 }
 #if TOERN_APP_SMCMIX
-static volatile uint8_t mixerSoloMask = 0;
 static volatile bool mixerRecHeld = false;
-
-static bool mixerSoloExcludes(uint8_t mask, int ch) {
-  return mask && ch > 0 && (ch > 8 || !(mask & (1u << (ch - 1))));
-}
-
-bool appMixerSoloExcludes(int ch) {
-  return mixerSoloExcludes(mixerSoloMask, ch);
-}
-
-FLASHMEM void appMixerSetSoloMask(uint8_t mask) {
-  const uint8_t previous = mixerSoloMask;
-  if (mask == previous) return;
-  mixerSoloMask = mask;
-  for (int ch = 1; ch < (int)maxY; ++ch) {
-    if (mixerSoloExcludes(mask, ch) && !mixerSoloExcludes(previous, ch))
-      stopMutedVoiceAudio(ch);
-  }
-}
 
 FLASHMEM void appMixerSetVolume(unsigned ch, int volume) {
   if (ch < 1 || ch > 8 || isChildVoiceDisabled(ch) || appControllerSliderOwnsChannel(ch)) return;
+  volume = constrain(volume, 0, 16);
+  const bool wasMuted = getMuteStateForUI(ch);
+  const int oldVolume = appControllerGetChannelVolume(ch);
   if (isNeoSliderControlledChannel(ch)) {
     const unsigned i = ch - 1;
     neoSliderControllerOverride[i] = true;
@@ -128,6 +112,10 @@ FLASHMEM void appMixerSetVolume(unsigned ch, int volume) {
   } else if (SMP.channelVol[ch] != (unsigned)volume) {
     applyPatternVolume(ch, volume);
   }
+  if (!childLockEnabled && !appControllerMuteAllActive() && wasMuted != (volume == 0))
+    setMuteState(ch, volume == 0);
+  if (oldVolume != volume || wasMuted != (volume == 0))
+    appMixerShowFader(ch, volume);
 }
 
 FLASHMEM void appMixerToggleMute(unsigned ch) {
@@ -142,6 +130,30 @@ static void stepFilterPage(int delta);
 
 static bool mixerCanNavigate() {
   return !toernAppPausesSequencer() && !fastRecordActive && !isRecording;
+}
+
+FLASHMEM unsigned appMixerSingleVoice() {
+  return currentMode == &singleMode && GLOB.currentChannel >= 1 && GLOB.currentChannel <= 8
+      ? GLOB.currentChannel : 0;
+}
+
+FLASHMEM void appMixerToggleSingleVoice(unsigned ch) {
+  if (ch < 1 || ch > 8 || childLockEnabled || !mixerCanNavigate()) return;
+  Mode *target = appMixerSingleVoice() == ch ? &draw : &singleMode;
+  const unsigned previousVoice = GLOB.currentChannel;
+  const unsigned previousRow = GLOB.y;
+  appControllerSelectVoice(ch);
+  target->pos[0] = GLOB.y;
+  if (currentMode == &menu) exitActiveSubmenuToParentPage();
+  if (currentMode != target) switchMode(target);
+  if (currentMode != target) {
+    GLOB.currentChannel = previousVoice;
+    GLOB.y = previousRow;
+    return;
+  }
+  GLOB.singleMode = target == &singleMode;
+  applyDrawSingleYEncoderLimits();
+  invalidateGridEncoderFeedback();
 }
 
 FLASHMEM bool appMixerTurnEncoder(unsigned encoder, int delta) {
@@ -170,7 +182,13 @@ FLASHMEM bool appMixerMoveCursor(int dx, int dy) {
 
 FLASHMEM void appMixerOpenVoiceFilter(unsigned ch) {
   if (ch < 1 || ch > 8 || childLockEnabled || !mixerCanNavigate()) return;
-  if (currentMode == &filterMode && GLOB.currentChannel == ch) return;
+  static Mode *returnMode = &draw;
+  if (currentMode == &filterMode && GLOB.currentChannel == ch) {
+    switchMode(returnMode);
+    if (currentMode == returnMode) GLOB.singleMode = returnMode == &singleMode;
+    return;
+  }
+  if (currentMode != &filterMode) returnMode = currentMode == &singleMode ? &singleMode : &draw;
   const unsigned previousVoice = GLOB.currentChannel;
   const unsigned previousRow = GLOB.y;
   if (currentMode == &filterMode) {

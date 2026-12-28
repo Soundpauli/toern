@@ -20,6 +20,7 @@ public:
   explicit Writer(uint8_t (&sector)[transferBytes]) : buffer_(sector) {}
   bool begin(unsigned target, const Source (&sources)[8], int writeFlags) {
     if(busy()||target>999)return false;
+    first_=0; limit_=8; archive_=false; reversed_=false;
     target_=target;memcpy(sources_,sources,sizeof(sources_));flags_=writeFlags;progress_=0;
     for(const auto &source:sources)if(source.samples&&!source.pcm)return false;
     for(unsigned i=0;i<8;++i) {
@@ -30,6 +31,19 @@ public:
     slot_=0;staged_=installed_=backed_=0;cancel_=committed_=rollbackFailed_=false;
     result_=Result::Running;state_=KitsRootExists;return true;
   }
+  // Reuse the same verification and rollback for one SP0 slot or a new take.
+  bool beginVoice(unsigned voice, Source source, int flags, bool archive) {
+    if (!voice || voice>8) return false;
+    Source inputs[8]{};
+    inputs[voice-1]=source;
+    if (!begin(0,inputs,flags)) return false;
+    first_=slot_=voice-1;
+    limit_=voice;
+    archive_=archive;
+    return true;
+  }
+  void setReversed(bool reverse, unsigned pad=0) { reversed_=reverse; pad_=pad; }
+  unsigned takeNumber() const { return number_; }
   bool busy()const{return result_==Result::Running;}
   Result result()const{return result_;}
   void cancel(){cancel_=true;}
@@ -40,17 +54,21 @@ public:
     char dest[32],tmp[40],bak[40];paths(dest,tmp,bak);
     switch(state_) {
       case KitsRootExists:
-        state_=fs.exists("kits")?DirExists:KitsRootMake;break;
+        state_=fs.exists(archive_?"samples":"kits")?DirExists:KitsRootMake;break;
       case KitsRootMake:
-        if(!fs.mkdir("kits"))return fail();state_=DirExists;break;
+        if(!fs.mkdir(archive_?"samples":"kits"))return fail();state_=DirExists;break;
       case DirExists: {
-        char dir[16];toern_kit_paths::dir(dir,sizeof(dir),target_);
-        state_=fs.exists(dir)?Start:DirMake;break;
+        char dir[16];directory(dir);
+        state_=fs.exists(dir)?(archive_?FindName:Start):DirMake;break;
       }
       case DirMake: {
-        char dir[16];toern_kit_paths::dir(dir,sizeof(dir),target_);
-        if(!fs.mkdir(dir))return fail();state_=Start;break;
+        char dir[16];directory(dir);
+        if(!fs.mkdir(dir))return fail();state_=archive_?FindName:Start;break;
       }
+      case FindName:
+        if (!fs.exists(dest)) state_=Start;
+        else if (++number_>999999) { number_=1;return fail(); }
+        break;
       case Start:
         offset_=0;total_=0;crc_=verifyCrc_=0;state_=TempExists;break;
       case TempExists: state_=fs.exists(tmp)?TempRemove:OutOpen;break;
@@ -68,7 +86,11 @@ public:
         crc_=crc(crc_,buffer_,44);offset_=44;state_=offset_==audioEnd_?SourceChunk:Write;break;
       case Write:
         count_=std::min((uint32_t)transferBytes,audioEnd_-offset_);
-        memcpy(buffer_,reinterpret_cast<const uint8_t*>(sources_[slot_].pcm)+(offset_-44u),count_);
+        if (reversed_) {
+          const auto &src=sources_[slot_];
+          for (unsigned i=0;i<count_;i+=2)
+            memcpy(buffer_+i,src.pcm+pad_+src.samples-1-(offset_-44u+i)/2,2);
+        } else memcpy(buffer_,reinterpret_cast<const uint8_t*>(sources_[slot_].pcm)+(offset_-44u),count_);
         if(out_.write(buffer_,count_)!=count_)return fail();
         crc_=crc(crc_,buffer_,count_);offset_+=count_;
         progress_=slot_*11u+(unsigned)((uint64_t)offset_*5u/total_);
@@ -95,7 +117,7 @@ public:
       case VerifyClose:
         in_.close();if(verifyCrc_!=crc_)return fail();
         progress_=(slot_+1u)*11u;
-        if(++slot_<8)state_=Start;else {slot_=0;state_=BackupExists;}break;
+        if(++slot_<limit_)state_=Start;else {slot_=first_;state_=archive_?Install:BackupExists;}break;
       // Stage and verify all eight slots before replacing any primary.
       case BackupExists: state_=fs.exists(bak)?PrimaryRecoveryCheck:PrimaryExists;break;
       case PrimaryRecoveryCheck: state_=fs.exists(dest)?BackupRemove:Recover;break;
@@ -106,14 +128,14 @@ public:
       case Install:
         if(!fs.rename(tmp,dest))return fail();installed_|=1u<<slot_;staged_&=~(1u<<slot_);
         progress_=89u+slot_;
-        if(++slot_<8)state_=BackupExists;else {committed_=true;slot_=0;state_=CleanupBackup;}break;
+        if(++slot_<limit_)state_=BackupExists;else {committed_=true;slot_=first_;state_=CleanupBackup;}break;
       case CleanupBackup:
         // New primaries are committed. A failed cleanup may leave a harmless
         // prior generation; it must not turn an installed KIT into a failure.
         if(backed_&(1u<<slot_))fs.remove(bak);
-        if(++slot_==8){progress_=100;result_=Result::Saved;state_=Idle;}break;
+        if(++slot_==limit_){progress_=100;result_=Result::Saved;state_=Idle;}break;
       case CloseAbortIn: if(in_)in_.close();state_=CloseAbortOut;break;
-      case CloseAbortOut: if(out_)out_.close();slot_=0;state_=RollbackRemove;break;
+      case CloseAbortOut: if(out_)out_.close();slot_=first_;state_=RollbackRemove;break;
       case RollbackRemove:
         if(installed_&(1u<<slot_)) {
           if(!fs.remove(dest)){rollbackFailed_=true;backed_&=~(1u<<slot_);}
@@ -124,7 +146,7 @@ public:
         state_=RollbackTemp;break;
       case RollbackTemp:
         if(staged_&(1u<<slot_))fs.remove(tmp);
-        if(++slot_==8){result_=rollbackFailed_?Result::Failed:failure_;state_=Idle;}
+        if(++slot_==limit_){result_=rollbackFailed_?Result::Failed:failure_;state_=Idle;}
         else state_=RollbackRemove;break;
       default: break;
     }
@@ -132,8 +154,13 @@ public:
   }
 private:
   Result fail(){failure_=Result::Failed;state_=CloseAbortIn;rollbackFailed_=false;return result_;}
+  void directory(char (&dir)[16]) const {
+    if (archive_) strcpy(dir,"samples/recs");
+    else toern_kit_paths::dir(dir,sizeof(dir),target_);
+  }
   void paths(char *dest,char *tmp,char *bak)const {
-    toern_kit_paths::wav(dest,32,target_,slot_+1);
+    if (archive_) snprintf(dest,32,"samples/recs/rec_%02u.wav",number_);
+    else toern_kit_paths::wav(dest,32,target_,slot_+1);
     snprintf(tmp,40,"%s.kit-tmp",dest);snprintf(bak,40,"%s.kit-bak",dest);
   }
   static uint32_t crc(uint32_t value,const uint8_t *data,size_t size) {
@@ -146,10 +173,12 @@ private:
       1,0,1,0,0x44,0xAC,0,0,0x88,0x58,1,0,2,0,16,0,'d','a','t','a',0,0,0,0};
     memcpy(out,base,44);const uint32_t riff=bytes+36+extra;memcpy(out+4,&riff,4);memcpy(out+40,&bytes,4);
   }
-  enum State {Idle,KitsRootExists,KitsRootMake,DirExists,DirMake,Start,TempExists,TempRemove,OutOpen,Truncate,
+  enum State {Idle,KitsRootExists,KitsRootMake,DirExists,DirMake,FindName,Start,TempExists,TempRemove,OutOpen,Truncate,
     Header,Write,SourceChunk,CloseIn,CloseOut,VerifyOpen,VerifyRead,VerifyClose,BackupExists,PrimaryRecoveryCheck,
     Recover,BackupRemove,PrimaryExists,BackupMove,Install,CleanupBackup,
     CloseAbortIn,CloseAbortOut,RollbackRemove,RollbackRestore,RollbackTemp} state_=Idle;
+  unsigned first_=0,limit_=8,number_=1,pad_=0;
+  bool archive_=false,reversed_=false;
   Source sources_[8]{};File in_,out_;
   char sourcePaths_[8][sourcePathBytes]{};
   uint8_t *const buffer_;

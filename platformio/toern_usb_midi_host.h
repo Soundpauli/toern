@@ -5,3 +5,6 @@ class MIDIDeviceBase;
 bool appUsbMidiHostService();
 MIDIDeviceBase *appUsbMidiHostPort();
 bool appUsbMidiHostAvailable();
+const char *appUsbMidiHostStatus();
+void appUsbMidiHostTick();
+void appUsbMidiHostReport();

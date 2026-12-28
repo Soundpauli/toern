@@ -898,6 +898,7 @@ static bool lpStateChanged() {
   return false;
 }
 
+#if defined(USBHOST_PRINT_DEBUG)
 static void lpPrintPort(const char *tag, MIDIDeviceBase *m) {
   if (!m) {
     Serial.printf("LP %s: null\n", tag);
@@ -909,6 +910,7 @@ static void lpPrintPort(const char *tag, MIDIDeviceBase *m) {
   }
   Serial.printf("LP %s: vid=%04X pid=%04X\n", tag, m->idVendor(), m->idProduct());
 }
+#endif
 
 bool launchpadGridViewActive() { return lpSessionOn && !lpKeysOn; }
 bool launchpadKeysViewActive() { return lpKeysOn; }
@@ -958,8 +960,10 @@ void launchpadHostBegin() {
   lpConnectStep = 0;
   lpMidiA = nullptr;
   lpMidi = nullptr;
+#if defined(USBHOST_PRINT_DEBUG)
   Serial.println(F("BOOT launchpad USB host armed"));
   Serial.flush();
+#endif
 }
 
 void launchpadHostService() {
@@ -973,9 +977,11 @@ void launchpadHostService() {
     lpMidi = port;
     lpConnectStep = 1;
     lpConnectTimer = 0;
+#if defined(USBHOST_PRINT_DEBUG)
     Serial.printf("Launchpad seen on MIDI cable 1 vid=%04X pid=%04X — staging programmer\n",
                   lpMidi->idVendor(), lpMidi->idProduct());
     lpPrintPort("MIDI interface", lpMidiA);
+#endif
   } else if (!connected && lpWasConnected) {
     if (lpSoloActive) {
       for (unsigned i = 1; i < 16; i++) appControllerApplySoloMute(i, lpSoloSaved[i]);
@@ -985,7 +991,9 @@ void launchpadHostService() {
     lpMidi = nullptr;
     lpConnectStep = 0;
     lpCopyHeld=lpCopyUsed=false;
+#if defined(USBHOST_PRINT_DEBUG)
     Serial.println(F("Launchpad disconnected"));
+#endif
   }
   lpWasConnected = connected;
 
@@ -1011,7 +1019,9 @@ void launchpadHostService() {
     } else {
       lpPaintDirty = true;
       lpConnectStep = 10;
+#if defined(USBHOST_PRINT_DEBUG)
       Serial.println(F("Launchpad programmer staged"));
+#endif
     }
   }
 

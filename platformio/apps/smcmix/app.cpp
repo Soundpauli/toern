@@ -19,7 +19,6 @@ Mode mixerMode = {"SMCMIX", {0,0,0,0}, {0,0,0,0}, {0,0,0,0},
 #if TOERN_USB_HOST
 constexpr uint16_t sincoVendor = 0x4353;
 constexpr uint16_t mixerProduct = 0x4B4D;
-uint8_t soloMask = 0;
 uint8_t fnSources = 0;
 uint32_t sentLights = 0;
 bool refreshLights = true;
@@ -32,8 +31,9 @@ FLASHMEM MIDIDeviceBase *mixerPort() {
 }
 
 FLASHMEM void sendLights(MIDIDeviceBase &port, uint32_t lights) {
+  if (port.outputSpace() < 38) return; // Retry the entire LED delta next pass.
   static constexpr uint8_t transport[] = {
-    smcmix::play, smcmix::pause, smcmix::record, smcmix::rewind, smcmix::fastForward
+    smcmix::play, smcmix::pause, smcmix::record, smcmix::rewind, smcmix::bankRight
   };
   const uint32_t changed = refreshLights ? UINT32_MAX : lights ^ sentLights;
   auto send = [&](unsigned bit, uint8_t note) {
@@ -43,12 +43,13 @@ FLASHMEM void sendLights(MIDIDeviceBase &port, uint32_t lights) {
   };
   for (uint8_t strip = 0; strip < 8; ++strip) {
     send(strip, smcmix::muteFirst + strip);
-    send(strip + 8, smcmix::soloFirst + strip);
+    send(strip + 8, smcmix::singleFirst + strip);
     send(strip + 16, smcmix::filterFirst + strip);
-    if (refreshLights) port.sendNoteOn(smcmix::unusedSFirst + strip, 0,
+    if (refreshLights) port.sendNoteOn(smcmix::squareFirst + strip, 0,
                                        smcmix::buttonChannel, smcmix::cable);
   }
   for (unsigned index = 0; index < sizeof(transport); ++index) send(index + 24, transport[index]);
+  if (refreshLights) port.sendNoteOn(smcmix::fastForward, 0, smcmix::buttonChannel, smcmix::cable);
   sentLights = lights;
   refreshLights = false;
 }
@@ -58,8 +59,7 @@ FLASHMEM void resetMixer() {
   connected = false;
   drainPasses = 0;
   refreshLights = true;
-  soloMask = fnSources = 0;
-  appMixerSetSoloMask(0);
+  fnSources = 0;
   appMixerSetFnHeld(false);
   appMixerSetRecordHeld(false);
   appMixerClearEncoderTurns();
@@ -89,23 +89,20 @@ FLASHMEM bool handleEvent(const smcmix::Event &event) {
       waitForPanel = appMixerMoveCursor(0, event.value);
       break;
     case Action::Menu:
-      appMixerOpenMenu();
+      if (appMixerMenuOpen()) appMixerConfirmMenu();
+      else appMixerOpenMenu();
       waitForPanel = true;
       break;
     case Action::Back:
       appMixerBackToDraw();
       waitForPanel = true;
       break;
-    case Action::Confirm:
-      appMixerConfirmMenu();
-      waitForPanel = true;
-      break;
     case Action::Mute:
       appMixerToggleMute(event.voice);
       break;
-    case Action::Solo:
-      soloMask ^= 1u << (event.voice - 1);
-      appMixerSetSoloMask(soloMask);
+    case Action::Single:
+      appMixerToggleSingleVoice(event.voice);
+      waitForPanel = true;
       break;
     case Action::Play:
       if (!appIsPlaying()) appPlay();
@@ -154,7 +151,9 @@ FLASHMEM void service() {
   }
   if (!refreshLights && lightTimer < 40) return;
   lightTimer = 0;
-  uint32_t lights = uint32_t(soloMask) << 8;
+  uint32_t lights = 0;
+  const unsigned singleVoice = appMixerSingleVoice();
+  if (singleVoice) lights |= 1u << (8 + singleVoice - 1);
   for (unsigned ch = 1; ch <= 8; ++ch) {
     if (appControllerGetMuted(ch)) lights |= 1u << (ch - 1);
   }
@@ -180,7 +179,7 @@ FLASHMEM void draw() {
   appClearLeds();
   appDrawText("SMCMIX", 2, 10, UI_GREEN);
   const char *status = !appUsbMidiHostAvailable() ? "NO USB" : !enabled ? "OFF" :
-                       connected ? "ON" : "WAIT";
+                       connected ? "ON" : appUsbMidiHostStatus();
   appDrawText(status, 2, 3, connected ? UI_GREEN : UI_RED);
   appDrawIndicator('L', enabled ? 'G' : 'R', 1);
   appDrawIndicator('L', 'X', 4);

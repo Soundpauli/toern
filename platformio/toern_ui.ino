@@ -1095,6 +1095,39 @@ FLASHMEM void drawNeoSliderOverlay() {
   }
 }
 
+#if TOERN_APP_SMCMIX
+static uint8_t mixerFaderLevels[8];
+static uint32_t mixerFaderTimes[8];
+static uint8_t mixerFaderShown;
+
+void appMixerShowFader(unsigned ch, uint8_t level) {
+  const unsigned strip = ch - 1;
+  mixerFaderLevels[strip] = level;
+  mixerFaderTimes[strip] = millis();
+  mixerFaderShown |= 1u << strip;
+}
+
+bool mixerFaderOverlayVisible() {
+  const uint32_t now = millis();
+  for (unsigned strip = 0; strip < 8; ++strip)
+    if (uint32_t(now - mixerFaderTimes[strip]) >= 600)
+      mixerFaderShown &= ~(1u << strip);
+  return mixerFaderShown;
+}
+
+FLASHMEM void drawMixerFaderOverlay() {
+  for (unsigned strip = 0; strip < 8; ++strip) {
+    if (!(mixerFaderShown & (1u << strip))) continue;
+    const unsigned first = 1 + strip * maxX / 8;
+    const unsigned last = (strip + 1) * maxX / 8;
+    const unsigned level = mixerFaderLevels[strip];
+    for (unsigned x = first; x <= last; ++x)
+      for (unsigned y = 1; y <= (level ? level : 1); ++y)
+        light(x, y, level ? col[strip + 1] : CRGB(180, 0, 0));
+  }
+}
+#endif
+
 FLASHMEM void drawCtrlVolumeOverlay(int volume, int encoder) {
   int x1, x2, x3;
   getIndicatorXPositions(encoder + 1, x1, x2, x3);

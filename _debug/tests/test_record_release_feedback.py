@@ -11,10 +11,12 @@ def function(signature):
 stop=function('void stopFastRecord() {')
 # Run the capture shutdown through its presentation, before file-system work.
 shutdown=stop[:stop.index('  // Reset recording start beat tracking')]+ '}\n'
-assert stop.index('presentRecordingStopped();') < stop.index('generateNextNumericName(')
+assert stop.index('presentRecordingStopped();') < stop.index('queueVoiceTake(')
+assert 'SD.' not in stop and 'copySampleToSamplepack0(' not in stop
 progress='\n'.join(function(sig) for sig in ('static bool captureFrameDue() {','static void showCaptureMatrix() {','static void showFastRecordProgress() {'))
 ramstop=function('void stopRecordingRAM(int fnr, int snr) {')
-ramstop=ramstop[:ramstop.index('  // open WAV')]+'}\n'
+assert 'SD.' not in ramstop and 'queueVoiceTake(' in ramstop
+ramstop=ramstop[:ramstop.index('  // Publish RAM')]+'}\n'
 code=r'''
 #include <cassert>
 #include <cstdint>

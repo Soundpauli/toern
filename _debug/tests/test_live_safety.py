@@ -80,6 +80,7 @@ bool toernAppPausesSequencer(){return false;}
 void cancelFastArm(){pendingStartFastRecord=false;}
 unsigned appRecordStep(unsigned s){return s;}
 void updateLastPage(){}void presentRecordingBorder(){}
+void invalidateVoiceSave(unsigned){}void cancelKitSaveForSampleChange(unsigned){}
 void samplePolyStopAll(int ch){stopped=ch;}
 constexpr int LOW=0;void digitalWriteFast(int pin,int level){assert(pin==30&&level==LOW);}
 void applySpkrHardware(){}void setInputMonitorGain(int){}int recInputMonitorGain(){return 0;}

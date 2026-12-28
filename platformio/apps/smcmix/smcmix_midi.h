@@ -5,8 +5,8 @@ namespace smcmix {
 constexpr uint8_t cable = 0;
 constexpr uint8_t buttonChannel = 1;
 constexpr uint8_t filterFirst = 0x00;  // R row
-constexpr uint8_t unusedSFirst = 0x08;
-constexpr uint8_t soloFirst = 0x18;    // Square row
+constexpr uint8_t singleFirst = 0x08;   // S row
+constexpr uint8_t squareFirst = 0x18;
 constexpr uint8_t muteFirst = 0x10;
 constexpr uint8_t encoderFirst = 0x10;
 constexpr uint8_t bankLeft = 0x2E;   // <<
@@ -24,8 +24,8 @@ constexpr uint8_t left = 0x62;
 constexpr uint8_t right = 0x63;
 
 enum class Action {
-  None, Volume, Turn, Mute, Solo, Filter, Play, Pause, RecHold, FnHold,
-  CursorX, CursorY, Menu, Back, Confirm
+  None, Volume, Turn, Mute, Single, Filter, Play, Pause, RecHold, FnHold,
+  CursorX, CursorY, Menu, Back
 };
 
 struct Event {
@@ -38,7 +38,8 @@ inline Event decode(uint8_t port, uint8_t type, uint8_t channel, uint8_t number,
   if (port != cable || number > 127 || value > 127) return {Action::None};
   if (type == 0xE0 && channel >= 1 && channel <= 8) {
     const int position = (int(value) << 7) | number;
-    return {Action::Volume, channel, (position * 16 + 8191) / 16383};
+    const int level = (position * 16 + 8191) / 16383;
+    return {Action::Volume, channel, position && !level ? 1 : level};
   }
   if (channel != buttonChannel) return {Action::None};
   if (type == 0xB0 && number >= encoderFirst && number < encoderFirst + 8) {
@@ -55,12 +56,11 @@ inline Event decode(uint8_t port, uint8_t type, uint8_t channel, uint8_t number,
   if (!held) return {Action::None};
   if (number < filterFirst + 8) return {Action::Filter, uint8_t(number - filterFirst + 1)};
   if (number >= muteFirst && number < muteFirst + 8) return {Action::Mute, uint8_t(number - muteFirst + 1)};
-  if (number >= soloFirst && number < soloFirst + 8) return {Action::Solo, uint8_t(number - soloFirst + 1)};
+  if (number >= singleFirst && number < singleFirst + 8) return {Action::Single, uint8_t(number - singleFirst + 1)};
   if (number == play) return {Action::Play};
   if (number == pause) return {Action::Pause};
-  if (number == fastForward) return {Action::Menu};
   if (number == bankLeft) return {Action::Back};
-  if (number == bankRight) return {Action::Confirm};
+  if (number == bankRight) return {Action::Menu};
   if (number == left || number == right) return {Action::CursorX, 0, number == left ? -1 : 1};
   if (number == up || number == down) return {Action::CursorY, 0, number == down ? -1 : 1};
   return {Action::None};

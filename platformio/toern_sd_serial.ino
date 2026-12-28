@@ -4,6 +4,7 @@
 // Companion client: ../tools/sdtool/toern_sd.py
 //
 // Line commands (UTF-8, terminated by '\n'):
+//   USBSTAT (read-only host diagnostics)
 //   PING
 //   LIST [path]
 //   RM <path>
@@ -861,6 +862,10 @@ static void sdSerHandleLine(char *line) {
 
   if (strcasecmp(cmd, "PING") == 0) {
     sdSerCmdPing  ();
+  } else if (strcasecmp(cmd, "USBSTAT") == 0) {
+    extern void appUsbMidiHostReport();
+    appUsbMidiHostReport();
+    return;
   } else if (strcasecmp(cmd, "I2CSTAT") == 0) {
     sdSerCmdI2c();
   } else if (strcasecmp(cmd, "SDINFO") == 0) {
@@ -975,7 +980,11 @@ static void sdSerHandleOffPage(char *line) {
     return;
   }
 
-  if (strcasecmp(cmd, "I2CSTAT") == 0) {
+  if (strcasecmp(cmd, "USBSTAT") == 0) {
+    extern void appUsbMidiHostReport();
+    appUsbMidiHostReport();
+    return;
+  } else if (strcasecmp(cmd, "I2CSTAT") == 0) {
     sdSerNoteHostPresent();sdSerCmdI2c();return;
   }
 

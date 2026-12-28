@@ -9,6 +9,8 @@ project_dir = Path(env.subst("$PROJECT_DIR"))
 import runpy
 _usb_patch = runpy.run_path(str(project_dir / "scripts" / "patch_usb_audio.py"))["patch_usb_audio"]
 _framework = Path(env.PioPlatform().get_package_dir("framework-arduinoteensy"))
+runpy.run_path(str(project_dir / "scripts" / "prepare_usb_host.py"))["prepare"](
+    _framework / "libraries/USBHost_t36", project_dir / ".pio/toern_libs" / "USBHost_t36")
 _usb_path = _framework / "cores/teensy4/usb_audio.cpp"
 _usb_source = _usb_path.read_text()
 _usb_patched = _usb_patch(_usb_source)

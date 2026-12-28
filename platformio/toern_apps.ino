@@ -499,6 +499,7 @@ FLASHMEM void appExitToApps() {
 }
 
 FLASHMEM void appStartFastRecord(int voice) {
+  if (voiceSaving(voice)) return;
   if (isRecording || fastRecordActive || pendingStartFastRecord || countInActive || countInPending) return;
   if (voice < 1 || voice > 8) return;
   GLOB.currentChannel = voice;

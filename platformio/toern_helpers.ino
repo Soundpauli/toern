@@ -258,16 +258,26 @@ FLASHMEM void FastLEDshow() {
       && (int32_t)(fnDirectionUntil - millis()) > 0;
     if (recordingBorderArmed) feedbackDuration = 0;
     const bool feedback = transientFeedbackVisible();
-    if (feedback || appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
+    if (uint32_t(millis()-saveNoticeStart) >= 1200) saveNotice = nullptr;
+#if TOERN_APP_SMCMIX
+    const bool mixerFader = mixerFaderOverlayVisible();
+#else
+    constexpr bool mixerFader = false;
+#endif
+    if (mixerFader || saveNotice || feedback || appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
       CRGB saved[NUM_LEDS];
       memcpy(saved, leds, sizeof(saved));
       appDrawPerformanceStatus();
       drawNeoSliderOverlay();
+#if TOERN_APP_SMCMIX
+      if (mixerFader) drawMixerFaderOverlay();
+#endif
       if (showFn) drawText(fnDirection < 0 ? "<<" : ">>", 7, 8, UI_WHITE);
       drawFillRequestOverlay();
       if (subpatternOverlayVisible()) drawSubpatternOverlay();
       if (storageTransferVisible()) drawStorageTransferOverlay();
       if (feedback) drawTransientFeedback();
+      if (saveNotice) drawText(saveNotice, 1, 8, UI_RED);
 #if TOERN_REMOTE_CONTROL
       remoteCaptureDisplay();
 #endif

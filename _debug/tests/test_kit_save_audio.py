@@ -160,6 +160,29 @@ int main(){
  SD.files["kits/4/8.wav.kit-bak"]=SD.files["kits/4/8.wav"];SD.files.erase("kits/4/8.wav");
  start(4);currentMode=&draw;run();assert(kitSaveFeedback()==2&&samplePackID==4&&primary(4).size()==8);
  for(const auto &file:SD.files)assert(file.first.find(".kit-tmp")==std::string::npos);
+ // Live takes, filename collision, direction reversal between sectors and SP0 failure.
+ uint8_t sector[2048];
+ toern_kit_io::Writer<File> w(sector);
+ int16_t takePcm[2200];for(int i=0;i<2200;++i)takePcm[i]=i;
+ auto tick=[&](){operations=0;w.tick(SD);assert(operations<=1);};
+ auto finish=[&](){for(unsigned i=0;i<1000&&w.busy();++i)tick();assert(!w.busy());};
+ SD.files["samples/recs/rec_01.wav"]=std::make_shared<Node>();
+ assert(w.beginVoice(8,{takePcm,2100,nullptr},2,true));
+ for(int i=0;i<14;++i)tick();
+ std::reverse(takePcm,takePcm+2200);w.setReversed(true,100);
+ finish();assert(w.result()==toern_kit_io::Result::Saved&&w.takeNumber()==2);
+ const auto &take=SD.files.at("samples/recs/rec_02.wav")->bytes;
+ assert(take.size()==4244&&SD.files.at("samples/recs/rec_01.wav")->bytes.empty());
+ for(unsigned i=0;i<2100;++i){int16_t frame;memcpy(&frame,&take[44+i*2],2);assert(frame==i);}
+ auto unaffected=SD.files["kits/0/1.wav"];
+ assert(w.beginVoice(5,{takePcm,2200,nullptr},2,false));finish();
+ auto old=SD.files.at("kits/0/5.wav");
+ assert(SD.files["kits/0/1.wav"]==unaffected&&old->bytes.size()==4444);
+ failRenameTo="kits/0/5.wav";
+ assert(w.beginVoice(5,{takePcm,500,nullptr},2,false));finish();
+ assert(w.result()==toern_kit_io::Result::Failed&&SD.files.at("kits/0/5.wav")==old);
+ assert(w.beginVoice(3,{takePcm,500,nullptr},2,true));tick();w.cancel();finish();
+ assert(w.result()==toern_kit_io::Result::Cancelled&&!SD.files.count("samples/recs/rec_03.wav"));
  puts("PASS: KIT saves during playback, one <=2048-byte operation per loop, monotonic progress, exact WAVs/live custom PCM, deferred EEPROM flags, read-back CRC, failure/cancel rollback and interrupted-rename recovery");
 }
 '''.replace('PERSIST',function(menu,'void queueKitIdentityPersist()')).replace('CONTROLLER',controller).replace('REQUEST',function(ops,'FLASHMEM void requestKitSave(unsigned target)'))

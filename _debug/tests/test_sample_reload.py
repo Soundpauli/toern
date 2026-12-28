@@ -23,6 +23,7 @@ namespace toern_audio {struct StateGuard {StateGuard(){++guardDepth;}~StateGuard
 struct elapsedMicros {unsigned start=now;operator unsigned()const{return now-start;}};
 volatile bool channelSampleReloadBusy[maxFiles]={};
 uint16_t g_pendingSp0CopyMask=0;
+void invalidateVoiceSave(unsigned){}
 unsigned kitSaveCancellations=0;
 void cancelKitSaveForSampleChange(unsigned ch){assert(guardDepth==0&&ch<maxFiles);++kitSaveCancellations;}
 struct Voice {

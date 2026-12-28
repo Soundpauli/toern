@@ -541,12 +541,97 @@ bool isChannelSampleReloadBusy(unsigned int ch) {
   return channelSampleReloadBusy[ch];
 }
 
+// Pin each take in its playing voice until the archive has been verified.
+// SP0 uses a separate writer so a paused SP0 job cannot block live takes.
+static DMAMEM uint8_t takeSector[2048] __attribute__((aligned(32)));
+static DMAMEM uint8_t sp0Sector[2048] __attribute__((aligned(32)));
+static toern_kit_io::Writer<File> takeWriter(takeSector), sp0Writer(sp0Sector);
+static unsigned writingTake, writingSp0;
+static bool takeInvalid, sp0Invalid;
+static int sp0Direction;
 static uint16_t g_pendingSp0CopyMask = 0;
+
+FLASHMEM void invalidateVoiceSave(unsigned ch) {
+  if (!ch || ch >= maxFiles) return;
+  if (takeFrames[ch]) {
+    takeFrames[ch] = 0;
+    voiceSaveNotice(true);
+  }
+  if (writingTake == ch) { takeInvalid = true; takeWriter.cancel(); }
+  if (writingSp0 == ch) { sp0Invalid = true; sp0Writer.cancel(); }
+  g_pendingSp0CopyMask &= ~(1u << ch);
+}
+
+FLASHMEM void queueVoiceTake(unsigned ch, uint32_t samples, bool saveSlot) {
+  takeFrames[ch] = samples;
+  if (saveSlot) g_pendingSp0CopyMask |= 1u << ch;
+  if (GLOB.currentChannel == ch) {
+    GLOB.seek = 0;
+    GLOB.seekEnd = 100;
+  }
+}
+
+FLASHMEM static bool serviceVoiceSave(bool archive) {
+  using namespace toern_kit_io;
+  auto &writer = archive ? takeWriter : sp0Writer;
+  auto &ch = archive ? writingTake : writingSp0;
+  auto &invalid = archive ? takeInvalid : sp0Invalid;
+  if (!writer.busy()) {
+    unsigned candidate = 1;
+    for (; candidate < maxFiles; ++candidate) {
+      if (archive ? takeFrames[candidate] != 0 : (g_pendingSp0CopyMask & (1u << candidate)) != 0) break;
+    }
+    if (candidate == maxFiles) return false;
+    ch = candidate;
+    invalid = false;
+    const uint32_t count = archive ? takeFrames[ch] : loadedSampleLen[ch];
+    if (!archive) {
+      g_pendingSp0CopyMask &= ~(1u << ch);
+      sp0Direction = channelDirection[ch];
+    }
+    if (count > FASTREC_SLOT_SAMPLES || !writer.beginVoice(ch,
+        {reinterpret_cast<const int16_t *>(sampled[ch]), count, nullptr}, FILE_WRITE_BEGIN, archive)) {
+      if (archive) takeFrames[ch] = 0;
+      ch = 0;
+      voiceSaveNotice(true);
+      return true;
+    }
+  }
+  // Direction changes physically reverse the PCM, including REC's trailing pad.
+  if (!invalid) writer.setReversed(channelDirection[ch] != (archive ? 1 : sp0Direction),
+                                  archive ? loadedSampleLen[ch] - takeFrames[ch] : 0);
+  const auto result = writer.tick(SD);
+  if (writer.busy()) return true;
+  if (!invalid) {
+    if (archive) takeFrames[ch] = 0;
+    if (result != Result::Saved) {
+      voiceSaveNotice(true);
+    } else if (archive) {
+      snprintf(SMP.samplePathRel[ch], 128, "recs/rec_%02u.wav", writer.takeNumber());
+      sampleBrowserInvalidate();
+      if (GLOB.currentChannel == ch) {
+        extern void invalidateShowWaveBrowserSync();
+        invalidateShowWaveBrowserSync();
+        previewCache.valid = false;
+        sampleIsLoaded = false;
+        firstcheck = true;
+      }
+    } else {
+      SMP.sp0Active[ch] = true;
+      g_pendingSp0Eeprom = true;
+    }
+  }
+  ch = 0;
+  return true;
+}
+
+
 void beginChannelSampleReload(unsigned int ch) {
   if (ch >= maxFiles) return;
   extern void cancelKitSaveForSampleChange(unsigned ch);
   extern void samplePolyStopAll(int ch);
   cancelKitSaveForSampleChange(ch);
+  invalidateVoiceSave(ch);
   // A pending copy refers to the old PCM, never its replacement.
   g_pendingSp0CopyMask &= (uint16_t)~(1u << ch);
   {
@@ -1581,24 +1666,12 @@ void requestDeferredSampleLoadAutosave() {
 }
 
 FLASHMEM void servicePendingSamplePersist() {
-  if (isNowPlaying) return;
   extern bool midiTransportStartPending();
-  if (midiTransportStartPending()) return;
-  extern bool sdIoAudioSettled();
-  if (!sdIoAudioSettled()) return;
-  if (g_pendingSp0CopyMask) {
-    sdIoBeginAudioSafe();
-    for (unsigned int ch = 1; ch <= 8; ch++) {
-      if (g_pendingSp0CopyMask & (uint16_t)(1u << ch)) {
-        g_pendingSp0CopyMask &= (uint16_t)~(1u << ch);
-        copySampleToSamplepack0(ch, false);
-        saveSp0StateToEEPROM();
-        break;  // Service controls between deferred voice copies.
-      }
-    }
-    sdIoEndAudioSafe();
-    return;  // Run the pending autosave on a separate pass.
-  }
+  if (fastRecordActive || isRecording || on1QueueStarted || pendingStartFastRecord ||
+      midiTransportStartPending() || playSdWav1.isPlaying() || kitSavePending()) return;
+  if (serviceVoiceSave(true)) return;
+  if (isNowPlaying || !sdIoAudioSettled()) return;
+  if (serviceVoiceSave(false)) return;
   if (g_pendingSampleLoadAutosave) {
     g_pendingSampleLoadAutosave = false;
     extern void autoSave();

@@ -15,14 +15,14 @@ MIDI host serves one connected MIDI device at a time.
 
 | Physical button | MIDI note(s) | TŒRN |
 | --- | --- | --- |
-| R 1–8 | `0x00–0x07` | Open FILTER for CH1–CH8 |
-| S 1–8 | `0x08–0x0F` | Free |
+| R 1–8 | `0x00–0x07` | Open or close FILTER for CH1–CH8 |
+| S 1–8 | `0x08–0x0F` | Open SINGLE for that voice. Press its S again to return to DRAW |
 | M 1–8 | `0x10–0x17` | Toggle mute on CH1–CH8 |
-| Square 1–8 | `0x18–0x1F` | Toggle solo on CH1–CH8. Tap the last lit square to end solo |
+| Square 1–8 | `0x18–0x1F` | Free |
 | Channel left `<<` | `0x2E` | Exit to DRAW |
-| Channel right `>>` | `0x2F` | Confirm in MENU, like a short TŒRN E4 press |
+| Channel right `>>` | `0x2F` | Open MENU. In MENU, confirm like a short TŒRN E4 press |
 | Transport Rewind | `0x5B` | Hold for TŒRN FN |
-| Transport Fast Forward | `0x5C` | Open MENU |
+| Transport Fast Forward | `0x5C` | Free |
 | Pause | `0x5D` | Pause playback |
 | Play | `0x5E` | Start playback from the beginning |
 | Rec | `0x5F` | Record the selected voice in DRAW or SINGLE, following the current REC settings |
@@ -46,8 +46,9 @@ MIDI notes. See [Mixxx's SMC-Mixer MIDI mapping](https://raw.githubusercontent.c
 To assign a FastFilter, open FILTER for that voice and briefly press the
 TŒRN encoder under the parameter you want the mixer knob to control.
 
-Solo is temporary and respects existing mutes and the INST/NEXT mute setting.
-The mixer lights show mute, solo, the open FILTER voice, MENU, transport, recording and FN state. On MODULR,
+Moving a fader shows its level on the grid. The bottom stop mutes that voice and lights M. Raising the fader unmutes it.
+
+The mixer lights show mute, the active SINGLE voice, the open FILTER voice, MENU, transport, recording and FN state. On MODULR,
 a built-in NeoSlider takes precedence over the external fader while it is away
 from the bottom stop.
 

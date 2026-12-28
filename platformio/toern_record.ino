@@ -137,34 +137,11 @@ void stopRecordingRAM(int fnr, int snr) {
 
   if (recWriteIndex < 128) return;
 
-  // open WAV on SD (next free rec_XX.wav in the dedicated samples/recs folder)
+  // Publish RAM immediately. The archive job owns this voice until verified.
   (void)fnr;
   (void)snr;
-  char path[160];
-  char tmpName[65];
-  generateNextNumericName(0, tmpName, sizeof(tmpName));
   int ch = GLOB.currentChannel;
   if (ch < 1 || ch >= maxFiles) ch = 1;
-  // Recorded files always go into samples/recs (created on demand).
-  if (!SD.exists("samples")) SD.mkdir("samples");
-  if (!SD.exists("samples/recs")) SD.mkdir("samples/recs");
-  snprintf(path, sizeof(path), "samples/recs/%s", tmpName);
-  if (SD.exists(path)) SD.remove(path);
-  File f = SD.open(path, O_WRONLY | O_CREAT | O_TRUNC);
-  if (!f) { return; }
-  // write 44‑byte WAV header for 16‑bit/mono/44 100 Hz
-  writeWavHeader(f, AUDIO_SAMPLE_RATE_EXACT, 16, 1);
-  // write all your samples in one chunk
-  f.write((uint8_t *)recBuffer, recWriteIndex * sizeof(int16_t));
-  finalizeWavHeader(f, recWriteIndex * sizeof(int16_t));
-
-  f.close();
-
-  sampleBrowserInvalidate();
-  snprintf(SMP.samplePathRel[ch], 128, "recs/%s", tmpName);
-  extern void invalidateShowWaveBrowserSync();
-  invalidateShowWaveBrowserSync();
-  
   // Reload the sample metadata after recording and copy directly into the voice's RAM slot
   extern bool sampleIsLoaded;
   extern bool firstcheck;
@@ -196,6 +173,7 @@ void stopRecordingRAM(int fnr, int snr) {
     channelDirection[ch] = 1;
   }
   endChannelSampleReload((unsigned int)ch);
+  queueVoiceTake(ch, samplesToCopy, false);
 }
 
 // --------------------
@@ -230,6 +208,8 @@ void startFastRecord() {
     cancelFastArm();
     return;
   }
+  invalidateVoiceSave(ch);
+  cancelKitSaveForSampleChange(ch);
   const bool aligned = on1QueueStarted;
 #if TOERN_APP_TUNE
   if (toern_tune::monitorEnabled()) toern_tune::stopSession();
@@ -439,59 +419,5 @@ FLASHMEM void stopFastRecord() {
     applySampleEnvelopeParams(ch);
   }
 
-  // Also publish under samples/recs/ so SET_WAV (SMP) can browse/trim/edit the take,
-  // matching stopRecordingRAM(). SP0 copy below keeps the live pack slot in sync.
-  if (ch >= 1 && ch < maxFiles && idx >= 128) {
-    extern size_t sdIoChunkSize();
-    extern void sdIoYield();
-    extern void sdIoBeginAudioSafe();
-    extern void sdIoEndAudioSafe();
-    char path[160];
-    char tmpName[65];
-    generateNextNumericName(0, tmpName, sizeof(tmpName));
-    if (!SD.exists("samples")) SD.mkdir("samples");
-    if (!SD.exists("samples/recs")) SD.mkdir("samples/recs");
-    snprintf(path, sizeof(path), "samples/recs/%s", tmpName);
-    if (SD.exists(path)) SD.remove(path);
-    sdIoBeginAudioSafe();
-    File f = SD.open(path, O_WRONLY | O_CREAT | O_TRUNC);
-    if (f) {
-      writeWavHeader(f, AUDIO_SAMPLE_RATE_EXACT, 16, 1);
-      const size_t CHUNK = sdIoChunkSize();
-      uint8_t *dataPtr = reinterpret_cast<uint8_t *>(sampled[ch]);
-      uint32_t dataBytes = (uint32_t)idx * sizeof(int16_t);
-      for (uint32_t offset = 0; offset < dataBytes; offset += CHUNK) {
-        size_t n = min(CHUNK, (size_t)(dataBytes - offset));
-        f.write(dataPtr + offset, n);
-        sdIoYield();
-      }
-      finalizeWavHeader(f, dataBytes);
-      f.close();
-      sampleBrowserInvalidate();
-      snprintf(SMP.samplePathRel[ch], 128, "recs/%s", tmpName);
-      SMP.samplePathRel[ch][127] = 0;
-      GLOB.seek = 0;
-      GLOB.seekEnd = 100;
-      extern void invalidateShowWaveBrowserSync();
-      invalidateShowWaveBrowserSync();
-      extern CachedSample previewCache;
-      previewCache.valid = false;
-      extern bool sampleIsLoaded;
-      extern bool firstcheck;
-      sampleIsLoaded = false;
-      firstcheck = true;
-    }
-    sdIoEndAudioSafe();
-  }
-  
-  // Auto-save recorded sample to samplepack 0 (deferred while sequencer is playing)
-  copySampleToSamplepack0(ch);
-  saveSp0StateToEEPROM();
-  
-  // give back your knob color + preview
- // Encoder[0].writeRGBCode(CRGBToUint32(col[ch]));
- // samplerNoteEvent(ch, 36, defaultVelocity, true, false);
-  //Serial.printf("◀ FASTREC ch%u, %u samples\n", ch, (unsigned)idx);
-
+  if (idx >= 128) queueVoiceTake(ch, idx, true);
 }
-

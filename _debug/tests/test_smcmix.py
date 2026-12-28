@@ -1,4 +1,4 @@
-"""Check the mixer MIDI protocol and transient solo masks."""
+"""Check the mixer MIDI protocol and SINGLE navigation."""
 from pathlib import Path
 import subprocess
 import sys
@@ -6,8 +6,8 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2] / 'platformio'
 controller = (root / 'toern_app_controller.ino').read_text()
-solo = controller[controller.index('static bool mixerSoloExcludes('):
-                  controller.index('FLASHMEM void appMixerSetVolume(')]
+volume = controller[controller.index('FLASHMEM void appMixerSetVolume('):
+                    controller.index('FLASHMEM void appMixerToggleMute(')]
 navigation = controller[controller.index('static void stepFilterPage(int delta);'):
                         controller.index('FLASHMEM void appMixerSetRecordHeld(')]
 filter_ui = (root / 'toern_filterUI.ino').read_text()
@@ -20,19 +20,32 @@ source = r'''
 using namespace smcmix;
 
 #define FLASHMEM
-static constexpr unsigned maxY = 15;
-static volatile uint8_t mixerSoloMask = 0;
-int stopped[maxY];
-void stopMutedVoiceAudio(int ch) { ++stopped[ch]; }
+int neoSliderLastVol[8], neoSliderLedVolWanted[8];
+float neoSliderVelScale[8];
+bool neoSliderControllerOverride[8], sliderOwns, sliderPresent, muteAll, pageMode;
+int pageLevel, shownVoice, shownLevel;
+bool mutes[9];
+struct { unsigned channelVol[9]; } SMP;
+#define SMP_PATTERN_MODE pageMode
+int constrain(int n, int lo, int hi) { return n < lo ? lo : n > hi ? hi : n; }
+bool appControllerSliderOwnsChannel(unsigned) { return sliderOwns; }
+bool isNeoSliderControlledChannel(unsigned) { return sliderPresent; }
+bool appPerformanceActive() { return false; }
+int editVoiceVolume(unsigned ch) { return pageMode ? pageLevel : SMP.channelVol[ch]; }
+int appControllerGetChannelVolume(unsigned ch) { return sliderPresent ? neoSliderLastVol[ch-1] : editVoiceVolume(ch); }
+bool appControllerMuteAllActive() { return muteAll; }
+bool getMuteStateForUI(unsigned ch) { return mutes[ch] || muteAll; }
+void setMuteState(unsigned ch, bool mute) { mutes[ch] = mute; }
+void applyPatternVolume(unsigned ch, int level) { SMP.channelVol[ch] = level; }
+void writePatternVolume(unsigned, int level, bool followMute) { assert(!followMute); pageLevel = level; }
+void appMixerShowFader(unsigned ch, unsigned level) { shownVoice = ch; shownLevel = level; }
 
-SOLO_CODE
-
-struct Mode {} draw, singleMode, filterMode, menu;
+struct Mode { unsigned pos[4]{}; } draw, singleMode, filterMode, menu;
 Mode *currentMode = &draw;
 constexpr unsigned NUM_CHANNELS = 9;
 uint8_t filterPage[NUM_CHANNELS] = {};
 const uint8_t filterPageCount[NUM_CHANNELS] = {0, 4, 4, 4, 4, 4, 4, 4, 4};
-struct { unsigned currentChannel = 1, y = 2; } GLOB;
+struct { unsigned currentChannel = 1, y = 2; bool singleMode = false; } GLOB;
 bool childLockEnabled = false, fastRecordActive = false, isRecording = false;
 bool menuEnteredFromSingleMode = false, filterDrawActive = true;
 unsigned filterDrawEndTime = 500;
@@ -48,6 +61,9 @@ void appMixerQueueEncoderTurn(int encoder, int delta) {
 }
 bool appControllerInDrawMode() { return currentMode == &draw || currentMode == &singleMode; }
 void appControllerNudgeCursor(int x, int y) { movedX = x; movedY = y; }
+void appControllerSelectVoice(unsigned ch) { GLOB.currentChannel = ch; GLOB.y = ch + 1; }
+void invalidateGridEncoderFeedback() {}
+void applyDrawSingleYEncoderLimits() {}
 void appOpenFilterScreen(unsigned ch) {
   GLOB.currentChannel = ch;
   switchMode(&filterMode);
@@ -57,6 +73,7 @@ void appInjectPanelButtons(unsigned mask) { if (mask == 8) ++buttonPulses; }
 void initSliders(uint8_t page, uint8_t) { initializedPage = page; }
 void updateFilterEncoderColors() { ++colorRefreshes; }
 
+VOLUME_CODE
 NAVIGATION_CODE
 FILTER_PAGE_CODE
 
@@ -66,6 +83,7 @@ int main() {
     const auto minimum = decode(0, 0xE0, voice, 0, 0);
     const auto center = decode(0, 0xE0, voice, 0, 64);
     const auto maximum = decode(0, 0xE0, voice, 127, 127);
+    assert(decode(0, 0xE0, voice, 1, 0).value == 1);
     assert(minimum.action == Action::Volume && minimum.voice == voice && minimum.value == 0);
     assert(center.action == Action::Volume && center.voice == voice && center.value == 8);
     assert(maximum.action == Action::Volume && maximum.voice == voice && maximum.value == 16);
@@ -74,21 +92,21 @@ int main() {
     assert(right.action == Action::Turn && right.voice == voice && right.value == 3);
     assert(left.action == Action::Turn && left.voice == voice && left.value == -2);
     const auto mute = decode(0, 0x90, 1, 0x10 + strip, 127);
-    const auto solo = decode(0, 0x90, 1, 0x18 + strip, 127);
+    const auto single = decode(0, 0x90, 1, 0x08 + strip, 127);
     assert(mute.action == Action::Mute && mute.voice == voice);
-    assert(solo.action == Action::Solo && solo.voice == voice);
+    assert(single.action == Action::Single && single.voice == voice);
     const auto filter = decode(0, 0x90, 1, strip, 127);
     assert(filter.action == Action::Filter && filter.voice == voice);
-    assert(decode(0, 0x90, 1, 0x08 + strip, 127).action == Action::None);
+    assert(decode(0, 0x90, 1, 0x18 + strip, 127).action == Action::None);
     assert(decode(0, 0x80, 1, strip, 0).action == Action::None);
     assert(decode(0, 0x80, 1, 0x10 + strip, 64).action == Action::None);
     assert(decode(0, 0x90, 1, 0x18 + strip, 0).action == Action::None);
   }
 
   assert(decode(0, 0x90, 1, 0x2E, 127).action == Action::Back);
-  assert(decode(0, 0x90, 1, 0x2F, 127).action == Action::Confirm);
+  assert(decode(0, 0x90, 1, 0x2F, 127).action == Action::Menu);
   assert(decode(0, 0x90, 1, 0x5B, 127).action == Action::FnHold);
-  assert(decode(0, 0x90, 1, 0x5C, 127).action == Action::Menu);
+  assert(decode(0, 0x90, 1, 0x5C, 127).action == Action::None);
   for (uint8_t note = 0x60; note <= 0x63; ++note) {
     const auto arrow = decode(0, 0x90, 1, note, 127);
     assert(arrow.action == (note <= 0x61 ? Action::CursorY : Action::CursorX));
@@ -112,17 +130,35 @@ int main() {
     assert(release.action == expected && release.value == 0);
   }
 
-  appMixerSetSoloMask(1u << 7);
-  assert(!appMixerSoloExcludes(8) && !appMixerSoloExcludes(0));
-  assert(appMixerSoloExcludes(1) && appMixerSoloExcludes(11));
-  assert(stopped[8] == 0 && stopped[1] == 1 && stopped[11] == 1);
-  appMixerSetSoloMask((1u << 7) | 1);
-  assert(!appMixerSoloExcludes(1) && !appMixerSoloExcludes(8));
-  assert(stopped[11] == 1);
-  appMixerSetSoloMask(1);
-  assert(appMixerSoloExcludes(8) && stopped[8] == 1);
-  appMixerSetSoloMask(0);
-  for (unsigned ch = 1; ch < maxY; ++ch) assert(!appMixerSoloExcludes(ch));
+  for (bool page : {false, true}) {
+    pageMode = page;
+    appMixerSetVolume(8, 11);
+    assert(shownVoice == 8 && shownLevel == 11 && !mutes[8] && editVoiceVolume(8) == 11);
+    appMixerSetVolume(8, 0);
+    assert(mutes[8] && shownLevel == 0);
+    appMixerSetVolume(8, 1);
+    assert(!mutes[8] && shownLevel == 1);
+    muteAll = true;
+    appMixerSetVolume(8, 0);
+    assert(!mutes[8]);
+    muteAll = false;
+  }
+  sliderPresent = sliderOwns = true;
+  appMixerSetVolume(8, 5);
+  assert(!neoSliderControllerOverride[7]);
+  sliderOwns = false;
+  appMixerSetVolume(8, 0);
+  assert(neoSliderControllerOverride[7] && mutes[8]);
+  appMixerSetVolume(8, 5);
+  assert(!mutes[8] && neoSliderLedVolWanted[7] == 5);
+  sliderPresent = false;
+
+  appMixerToggleSingleVoice(8);
+  assert(currentMode == &singleMode && appMixerSingleVoice() == 8);
+  appMixerToggleSingleVoice(4);
+  assert(currentMode == &singleMode && appMixerSingleVoice() == 4 && GLOB.y == 5);
+  appMixerToggleSingleVoice(4);
+  assert(currentMode == &draw && !GLOB.singleMode && !appMixerSingleVoice());
 
   assert(appMixerMoveCursor(0, 1) && movedY == 1 && movedX == 0);
   assert(appMixerMoveCursor(-1, 0) && movedX == -1 && movedY == 0);
@@ -141,6 +177,13 @@ int main() {
   filterPage[2] = 2;
   appMixerOpenVoiceFilter(2);
   assert(initializedPage == 2 && colorRefreshes == 3 && GLOB.y == 3 && appMixerFilterVoice() == 2);
+  appMixerOpenVoiceFilter(2);
+  assert(currentMode == &draw && !appMixerFilterVoice());
+  currentMode = &singleMode;
+  appMixerOpenVoiceFilter(6);
+  assert(appMixerFilterVoice() == 6);
+  appMixerOpenVoiceFilter(6);
+  assert(currentMode == &singleMode && GLOB.singleMode);
   appMixerOpenMenu();
   assert(appMixerMenuOpen() && !appMixerFilterVoice());
   assert(appMixerTurnEncoder(4, 1) && queuedEncoder == 3 && queuedDelta == 1);
@@ -156,7 +199,7 @@ int main() {
 with tempfile.TemporaryDirectory() as folder:
     cpp = Path(folder) / 'smcmix.cpp'
     binary = Path(folder) / 'smcmix'
-    cpp.write_text(source.replace('SOLO_CODE', solo).replace('NAVIGATION_CODE', navigation)
+    cpp.write_text(source.replace('VOLUME_CODE', volume).replace('NAVIGATION_CODE', navigation)
                    .replace('FILTER_PAGE_CODE', filter_page))
     cmd = ['c++', '-std=c++17', '-Wall', '-Wextra', '-I', str(root)]
     if sys.platform == 'darwin':
@@ -164,4 +207,4 @@ with tempfile.TemporaryDirectory() as folder:
         cmd += ['-isystem', str(Path(sdk) / 'usr/include/c++/v1')]
     subprocess.run(cmd + [str(cpp), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
-print('PASS: all eight strips, transport, solo, editor navigation and filter page wrapping.')
+print('PASS: all eight strips, transport, SINGLE toggles, editor navigation and filter page wrapping.')

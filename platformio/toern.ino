@@ -19,7 +19,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.12"
+#define VERSION "v3.13"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -354,9 +354,6 @@ void setMuteState(int channel, bool muted);
 #include "toern_app_controller.h"
 
 static inline bool voiceMutedForPlayback(int ch) {
-#if TOERN_APP_SMCMIX
-  if (appMixerSoloExcludes(ch)) return true;
-#endif
   return getMuteState(ch);
 }
 bool isChildVoiceDisabled(int channel);
@@ -416,6 +413,11 @@ static inline void resetMidiPressedKeyCount11to14();
 void drawCtrlVolumeOverlay(int volume, int encoder);
 void invalidateGridEncoderFeedback();
 bool neoSliderOverlayVisible();
+#if TOERN_APP_SMCMIX
+void appMixerShowFader(unsigned ch, uint8_t level);
+bool mixerFaderOverlayVisible();
+void drawMixerFaderOverlay();
+#endif
 void drawNeoSliderOverlay();
 bool fillRequestOverlayVisible();
 void drawFillRequestOverlay();
@@ -441,6 +443,19 @@ bool loadPreviewToChannel(unsigned int targetChannel, bool showLoadProgress = fa
 void copySampleToSamplepack0(unsigned int channel, bool showLoadProgress = false);
 void requestDeferredSampleLoadAutosave();
 void servicePendingSamplePersist();
+void invalidateVoiceSave(unsigned ch);
+void queueVoiceTake(unsigned ch, uint32_t samples, bool saveSlot);
+static uint32_t takeFrames[maxFiles], saveNoticeStart;
+static const char *saveNotice;
+static void voiceSaveNotice(bool failed) {
+  saveNotice = failed ? "SD ERR" : "SAVE";
+  saveNoticeStart = millis();
+}
+static bool voiceSaving(unsigned ch) {
+  if (ch >= maxFiles || !takeFrames[ch]) return false;
+  voiceSaveNotice(false);
+  return true;
+}
 void saveSp0StateToEEPROM();
 bool voicePresetExists(int ch, uint16_t slot);
 bool saveVoicePreset(int ch, uint16_t slot);
@@ -2930,7 +2945,7 @@ FLASHMEM void checkFastRec() {
   // Keep the row-one pause gesture available, even though it has no record slot.
   if (!channelAllowed && !fastRecordActive && GLOB.y != 1 && !sensCountActive) return;
 
-  bool allowStart = channelAllowed && (GLOB.y > 1);
+  bool allowStart = channelAllowed && (GLOB.y > 1) && !takeFrames[GLOB.currentChannel];
 
   // Draw the border while arming. ON1 enables the queue at the downbeat.
   // Never FastLED.show() / startFastRecord() from the playNote ISR.
@@ -7561,6 +7576,7 @@ FLASHMEM void showDoRecord() {
         bool audioTrigger = (thresholdActive && triggerThreshold > 0 && currentInputLevel > triggerThreshold);
 
         if (manualTrigger || audioTrigger) {
+          if (voiceSaving(GLOB.currentChannel)) return;
           presentStaticRecFrame();
           startRecordingRAM();
           recordingStartTime = nowMs;
@@ -7573,10 +7589,13 @@ FLASHMEM void showDoRecord() {
         if (pressed[2] && !lastPressed2) {
           char path[160];
           buildSamplePath(0, 0, path, sizeof(path));
-          if (path[0]) {
+          const unsigned ch = GLOB.currentChannel;
+          const bool pending = ch < maxFiles && takeFrames[ch];
+          if (pending || path[0]) {
             stopSdPreviewIfPlaying();
             sdPreviewFade.fadeIn(0);
-            playSdWav1.play(path);
+            if (pending) playSdWav1.playPcm(reinterpret_cast<int16_t *>(sampled[ch]), takeFrames[ch]);
+            else playSdWav1.play(path);
             previewIsPlaying = true;
             playbackActive = true;
             playbackStartTime = nowMs;
@@ -7624,6 +7643,7 @@ FLASHMEM void showDoRecord() {
           previewIsPlaying = false;
           playbackActive = false;
           thresholdActive = false;
+          if (voiceSaving(GLOB.currentChannel)) return;
           presentStaticRecFrame();
           startRecordingRAM();
           recordingStartTime = nowMs;
@@ -7933,6 +7953,8 @@ FLASHMEM void loop() {
   toernI2cRuntimeBegin();
   extern void toernI2cService();
   if(!fastRecordActive&&!isRecording)toernI2cService();
+  extern void appUsbMidiHostTick();
+  appUsbMidiHostTick();
   toernAppServiceInput();
   if (toernAppServiceExclusiveLoop()) return;
 #if TOERN_REMOTE_CONTROL
