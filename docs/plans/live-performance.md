@@ -1,0 +1,28 @@
+# Live performance and responsiveness
+
+Status — planned. Audit baseline 9f155621. Applies to standard TÖRN and MODULR.
+
+## Release priorities
+
+1. Protect sample memory by latching and validating the recording voice through count-in, capture and stop. Refresh filter state on SMCMIX voice changes before processing turns. End failed previews and restore faders.
+2. Measure loop, MIDI service and input gaps before and after each change. Remove blocking waits, starting with battery sampling and live UI feedback.
+3. Reduce redundant I²C traffic and measure four-fader latency at 25 kHz before qualifying faster buses. Check bus errors and recovery with the longest supported panel cable.
+4. Verify MIDI-to-analog pulse timing, ON1 capture alignment, MIDI overflow handling and playback SD stalls under simultaneous load. Measure audio and clock outputs externally.
+
+## No blocking waits
+
+Target zero blocking delay() calls in project-owned firmware, including setup, apps and error paths. Prevent new calls in CI and track remaining sites until zero. Distinguish the audio effect method voiceDelay[idx].delay() from a blocking wait. Audit delayMicroseconds(), busy loops, retries and library calls separately. Preserve electrical minimum timings and debounce intervals through scheduled state transitions. Never replace a delay with a spin loop.
+
+### Battery first
+
+- In platformio/toern.ino, getBatteryPercent() takes eight readings and waits 1 ms after each, including the last. The grid warning requests two batches at 55 and 60 seconds. In platformio/toern_menu.ino, BATT requests a batch on each render.
+- Service one due ADC reading per foreground pass, at least 1 ms apart, using wrap-safe elapsed time. Never catch up in a burst. Publish only completed eight-reading averages. Keep integer averaging, calibration, rounding and the percentage curve unchanged.
+- Start a batch early for the first display. Render the last complete value or a pending indicator until valid. Refresh while BATT is visible without restarting an active batch. Rendering must never call the ADC.
+- Keep two distinct warning batches about five seconds apart. After stalls, require a fresh second reading at least five seconds after the first. Warn for five seconds only when the two percentages match in 1..BATT_WARN_PCT. Never count the same cached batch twice.
+- Test with simulated time, slow loops, rollover, repeated renders, matching and mismatched low values, zero, threshold and warning expiry. On both boards trace at least two warning cycles and continuous BATT rendering under MIDI and panel load. Verify no eight-millisecond wait and log worst-case service gaps.
+
+### Other paths
+
+- Replace NEW feedback (toern_helpers.ino, 300 ms) and showCanceledAnimation (toern_ui.ino, one second with 16 ms waits) with timed overlays. Keep input, MIDI and playback serviced. Test dismissal and mode changes.
+- Replace the SD missing-card retry loop (toern_ui.ino) with scheduled retries. Verify absent card, reinsertion and transport responsiveness.
+- Convert boot pad checks, panel initialization, hardware settling and reset feedback to staged operations. Test cold starts, held pads, missing peripherals and reset ordering. Review I²C recovery pulses and SD serial pacing separately.
