@@ -10,7 +10,7 @@ Defines live in [`toern.ino`](https://github.com/Soundpauli/toern/blob/main/plat
 
 Hardware selection lives in `toern_hardware.h`: `exttouch=false` selects the
 capacitive panel; `exttouch=true` selects grounded buttons A–D and approximately
-25 kHz primary I²C. The standard panel uses 100 kHz. For the long-cable test, `TOERN_NEOSLIDERS=1` keeps all four faders functional.
+50 kHz primary I²C. The standard panel uses 100 kHz. For the long-cable test, `TOERN_NEOSLIDERS=1` keeps all four faders functional.
 `TOERN_NEOSLIDER_LEDS=0` clears their LEDs once at startup and suppresses all runtime
 LED transfers. ADC/volume/mute processing stays active.
 

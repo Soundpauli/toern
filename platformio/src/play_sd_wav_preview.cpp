@@ -268,8 +268,9 @@ void AudioPlaySdWavPreview::update(void)
 	if (state != STATE_STOP && wavfile.available()) {
 		// we can read more data from the file...
 		readagain:
-		buffer_length = wavfile.read(buffer, 512);
-		if (buffer_length == 0) goto end;
+		const int bytes = wavfile.read(buffer, 512);
+		if (bytes <= 0) goto end;
+		buffer_length = bytes;
 		buffer_offset = 0;
 		bool parsing = (state >= 8);
 		bool txok = consume(buffer_length);

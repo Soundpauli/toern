@@ -46,7 +46,7 @@ Pattern saves validate `<destination>.tmp`, keep the previous generation as `<de
 
 Saving an empty grid manually writes a valid empty numbered pattern; deletion is an explicit confirmed action. Autosave preserves an empty session. The five-second foreground cooldown starts after a successful foreground autosave. The power switch simply cuts power; it does not trigger saving.
 
-During DRAW or SINGLE playback, the firmware checks the grid, settings, slot and
+With the optional build flag `-D TOERN_PLAYBACK_CHECKPOINTS=1` (off by default to avoid SD stalls) during DRAW or SINGLE playback, the firmware checks the grid, settings, slot and
 deletion mask every 30 seconds. The first eligible check saves a session snapshot.
 Subsequent checks skip unchanged snapshots. The writer processes one filesystem
 step or up to 512 bytes per loop pass and validates the temporary and installed

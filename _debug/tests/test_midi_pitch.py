@@ -44,6 +44,7 @@ constexpr int maxY=16;
 bool isChildVoiceDisabled(int){return false;}
 uint8_t sequencerMidiOutCount=0,sequencerMidiOutPitch[16]={},sequencerMidiOutChannel[16]={};
 struct {std::vector<int> ons,offs;void sendNoteOn(int p,int,int){ons.push_back(p);}void sendNoteOff(int p,int,int){offs.push_back(p);}} MIDI;
+struct {bool note(bool on,int p,int v,int c){if(on) MIDI.sendNoteOn(p,v,c);else MIDI.sendNoteOff(p,v,c);return true;}} midiInputSerial;
 bool isNowPlaying=true,MIDI_WRITE_OVERWRITE=false;
 struct {bool singleMode=true;} GLOB;
 uint32_t arpStepCounter[15]={};int arpInputPitch=60,recordedPitch=-1,recordedRow=-1;

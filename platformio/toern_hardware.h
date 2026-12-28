@@ -3,7 +3,7 @@
 // Hardware selector: the default is capacitive; teensy41-modulr overrides it.
 // Set TOERN_EXT_TOUCH when building for another unit:
 // false: capacitive pads, no faders, standard 100 kHz I2C.
-// true:  grounded buttons A–D, optional NeoSliders, and approximately 25 kHz I2C
+// true:  grounded buttons A–D, optional NeoSliders, and approximately 50 kHz I2C
 //        for the remote panel. Encoder addresses stay 0x01, 0x41, 0x20, 0x61.
 #ifndef TOERN_EXT_TOUCH
 #define TOERN_EXT_TOUCH 0

@@ -194,7 +194,7 @@ static const uint8_t kCh11WaveDefault[13] = {
 };
 
 // Defaults used by filter-page and full-voice resets.
-static int defaultSettingValue(int ch, SettingArray arr, int8_t idx) {
+FLASHMEM static int defaultSettingValue(int ch, SettingArray arr, int8_t idx) {
   int ch11Inst = constrain((int)SMP.synth_settings[11][INSTRUMENT], 0, 12);
   switch (arr) {
     case ARR_FILTER:

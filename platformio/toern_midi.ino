@@ -108,8 +108,9 @@ float getExtDisplayBPM() {
 }
 
 FLASHMEM void printMidiDiagnostics() {
-  Serial.printf("{\"ok\":true,\"rx_overruns\":%lu,\"max_queue_age_us\":%lu,\"starts_received\":%lu,\"starts_handled\":%lu,\"continues_received\":%lu,\"continues_handled\":%lu,\"start_rx_us\":%lu,\"start_handled_us\":%lu,\"first_clock_us\":%lu,\"first_step_us\":%lu,\"transport_starts\":%lu}",
-      (unsigned long)toern_midi::rxOverruns, (unsigned long)toern_midi::maxQueueAgeUs,
+  Serial.printf("{\"ok\":true,\"rx_overruns\":%lu,\"tx_rejected\":%lu,\"realtime_rejected\":%lu,\"max_queue_age_us\":%lu,\"starts_received\":%lu,\"starts_handled\":%lu,\"continues_received\":%lu,\"continues_handled\":%lu,\"start_rx_us\":%lu,\"start_handled_us\":%lu,\"first_clock_us\":%lu,\"first_step_us\":%lu,\"transport_starts\":%lu}",
+      (unsigned long)toern_midi::rxOverruns, (unsigned long)toern_midi::txRejected,
+      (unsigned long)toern_midi::realtimeRejected, (unsigned long)toern_midi::maxQueueAgeUs,
       (unsigned long)toern_midi::startsReceived, (unsigned long)toern_midi::startsHandled,
       (unsigned long)toern_midi::continuesReceived, (unsigned long)toern_midi::continuesHandled,
       (unsigned long)toern_midi::lastStartRxUs, (unsigned long)toern_midi::lastStartHandledUs,
@@ -185,12 +186,13 @@ static const uint8_t PULSE_RATE_SEL_COUNT = PULSE_PPQN_COUNT + 1;  // 0=OFF, 1..
 static const uint8_t ANALOG_IN_PPQN_TABLE[] = { 1, 2, 4, 8, 12, 16, 24, 32 };
 static const uint8_t ANALOG_IN_PPQN_COUNT = sizeof(ANALOG_IN_PPQN_TABLE) / sizeof(ANALOG_IN_PPQN_TABLE[0]);
 
+static bool analogExtClock = false;  // EXT source: false = MIDI F8, true = analog CLK-IN (J26)
 static bool pulseClockEnabled = false;
 static bool pulseClockPolarityPositive = true;  // +: active high; -: active low
 static bool pulseClockStopWithPlay = false;     // STOP: gate with transport; CONT: always
 static uint8_t pulseClockWidthMs = PULSE_WIDTH_MS_DEFAULT;
 static uint8_t pulseClockPpqnIndex = 6;         // default 24 PPQN (table index)
-static uint16_t pulseClockPhase = 0;
+static volatile uint16_t pulseClockPhase = 0;
 static IntervalTimer pulseEndTimer;
 static volatile bool pulseClockPinActive = false;
 static volatile uint32_t pulseClockEndUs = 0;
@@ -247,16 +249,21 @@ private:
 };
 
 static void pulseOutputsEndIsr();
+static volatile bool dinEdgePending = false;
+static uint32_t dinEdgeUs, dinWidthUs;
+static volatile bool dinStartArmed = false, dinStarted = false, dinStopped = false;
+static uint32_t lastDinTickUs = 0;
 
 // Called with interrupts masked, including when invoked by the shared ISR.
 static bool schedulePulseOutputEnd() {
-  if (!pulseClockPinActive && !sidechainPinActive) {
+  if (!pulseClockPinActive && !sidechainPinActive && !dinEdgePending) {
     pulseEndTimer.end();
     return true;
   }
   const uint32_t now = micros();
   int32_t next = INT32_MAX;
   if (pulseClockPinActive) next = (int32_t)(pulseClockEndUs - now);
+  if (dinEdgePending && int32_t(dinEdgeUs - now) < next) next = int32_t(dinEdgeUs - now);
   if (sidechainPinActive) {
     const int32_t remaining = (int32_t)(sidechainEndUs - now);
     if (remaining < next) next = remaining;
@@ -264,7 +271,7 @@ static bool schedulePulseOutputEnd() {
   pulseEndTimer.priority(toern_audio::kTimerPriority);
   if (pulseEndTimer.begin(pulseOutputsEndIsr, next > 0 ? (uint32_t)next : 1u)) return true;
   // No timer available: never leave a trigger stuck active.
-  pulseClockPinActive = sidechainPinActive = false;
+  dinEdgePending = pulseClockPinActive = sidechainPinActive = false;
   digitalWriteFast(PULSE_CLOCK_PIN, pulseIdleLevel());
   digitalWriteFast(SIDECHAIN_OUT_PIN, LOW);
   return false;
@@ -277,6 +284,14 @@ static void pulseOutputsEndIsr() {
     pulseClockPinActive = false;
     digitalWriteFast(PULSE_CLOCK_PIN, pulseIdleLevel());
   }
+  if (dinEdgePending && int32_t(now - dinEdgeUs) >= 0) {
+    dinEdgePending = false;
+    if (pulseClockEnabled && clockMode != 1 && !analogExtClock) {
+      pulseClockPinActive = true;
+      pulseClockEndUs = now + dinWidthUs;
+      digitalWriteFast(PULSE_CLOCK_PIN, pulseActiveLevel());
+    }
+  }
   if (sidechainPinActive && (int32_t)(now - sidechainEndUs) >= 0) {
     sidechainPinActive = false;
     digitalWriteFast(SIDECHAIN_OUT_PIN, LOW);
@@ -286,6 +301,7 @@ static void pulseOutputsEndIsr() {
 
 static void pulseClockForceIdle() {
   PulseOutputGuard guard;
+  dinEdgePending = false;
   pulseClockPinActive = false;
   digitalWriteFast(PULSE_CLOCK_PIN, pulseIdleLevel());
   schedulePulseOutputEnd();
@@ -316,7 +332,7 @@ static void sidechainApplyIdle() {
 static uint8_t sidechainVoice = 1;  // 0=OFF, else 1–8 / 11 / 13 / 14
 static bool analogInEnabled = true;
 static bool analogInPolarityPositive = true;
-static bool analogExtClock = false;  // EXT source: false = MIDI F8, true = analog CLK-IN (J26)
+
 static void analogArmSyncTimer() {
   if(analogSyncQueue.empty()){analogSyncTimer.end();return;}
   const int32_t wait=int32_t(analogSyncQueue.front().due-micros());
@@ -687,6 +703,68 @@ void pulseClockOnTransportStart() {
   interrupts();
 }
 
+// Only divide DIN realtime bytes here. Parser, transport, notes and tempo stay
+// in loop(). Fractional ticks at 16/32 PPQN reuse the pulse-end PIT channel.
+static void receiveDinPulse(uint8_t value, uint32_t now) {
+  if (!pulseClockEnabled || clockMode == 1 || analogExtClock) return;
+  if (value != 0xF8) {
+    if (!MIDI_TRANSPORT_RECEIVE) return;
+    if (value == 0xFC) {
+      dinStartArmed = dinStarted = false;
+      dinStopped = true;
+      if (pulseClockStopWithPlay) pulseClockForceIdle();
+    } else if (value == 0xFA || (value == 0xFB && (!isNowPlaying || dinStopped))) {
+      dinStopped = false;
+      dinStartArmed = effectiveTransportRecvDelayMs() == 0;
+    }
+    return;
+  }
+  const uint32_t elapsed = now - lastDinTickUs;
+  lastDinTickUs = now;
+  const uint32_t period = elapsed >= 8000 && elapsed <= 65000 ? elapsed : 20833;
+  const unsigned rate = PULSE_PPQN_TABLE[pulseClockPpqnIndex];
+  PulseOutputGuard guard;
+  if (dinStartArmed) {
+    dinStartArmed = false;
+    dinStarted = true;
+    pulseClockPhase = 0;
+    dinEdgePending = false;
+  } else if (pulseClockStopWithPlay && (dinStopped || (!isNowPlaying && !dinStarted))) {
+    return;
+  }
+  // Phase at this F8. A crossing strictly inside the next interval needs
+  // a timer edge, never two back-to-back GPIO writes at the next F8.
+  const unsigned phase = pulseClockPhase;
+  pulseClockPhase = (phase + rate) % 24;
+  const uint32_t interval = period * 24u / rate;
+  const uint32_t width = uint32_t(pulseClockWidthMs) * 1000u;
+  dinWidthUs = width < interval - 1000u ? width : interval - 1000u;
+  if (phase == 0) {
+    pulseClockPinActive = true;
+    pulseClockEndUs = now + dinWidthUs;
+  }
+  if (phase + rate > 24) {
+    dinEdgeUs = now + period * (24u - phase) / rate;
+    dinEdgePending = true;
+  }
+  if ((phase == 0 || dinEdgePending) && schedulePulseOutputEnd() && phase == 0)
+    digitalWriteFast(PULSE_CLOCK_PIN, pulseActiveLevel());
+}
+
+static void pulseOnParsedTransportStart() {
+  PulseOutputGuard guard;
+  dinStopped = false;
+  if (dinStarted && clockMode != 1 && !analogExtClock) {
+    dinStarted = false; // UART already emitted the first downbeat.
+    return;
+  }
+  // The downbeat consumes tick zero. Resume at tick one on the next F8.
+  if (!pulseClockEnabled) return;
+  pulseClockForceIdle();
+  pulseClockPhase = clockMode == 1 || analogExtClock ? 0 : PULSE_PPQN_TABLE[pulseClockPpqnIndex] % 24;
+  pulseClockEmit();
+}
+
 bool getPulseClockEnabled() { return pulseClockEnabled; }
 bool getPulseClockPolarityPositive() { return pulseClockPolarityPositive; }
 bool getPulseClockStopWithPlay() { return pulseClockStopWithPlay; }
@@ -754,6 +832,8 @@ void setPulseClockRateSel(uint8_t sel) {
   uint8_t idx = (uint8_t)(sel - 1);
   if (idx >= PULSE_PPQN_COUNT) idx = PULSE_PPQN_COUNT - 1;
   if (pulseClockPpqnIndex != idx) {
+    PulseOutputGuard guard;
+    dinEdgePending = false;
     pulseClockPpqnIndex = idx;
     pulseClockPhase = 0;
   }
@@ -780,6 +860,7 @@ void setPulseClockEnabled(bool enabled) {
   } else {
     PulseOutputGuard guard;
     pulseClockEnabled = false;
+    dinEdgePending = dinStarted = dinStartArmed = dinStopped = false;
     pulseClockForceIdle();
     pulseClockApplyIdle();
   }
@@ -837,7 +918,7 @@ FASTRUN void midiClockTick() {
     }
   }
 
-  // Analog pulse out from master 24-PPQN timer (INT only — EXT follows myClock)
+  // Analog pulse out from master 24-PPQN timer (INT only — EXT follows the UART)
   extern int clockMode;
   if (pulseClockEnabled && clockMode == 1) {
     pulseClockMidiTick();
@@ -958,7 +1039,7 @@ static void serviceMidiTransportStart() {
     isNowPlaying = true;
     applyStereoChannelRouting();
     playStartTime = millis();
-    pulseClockOnTransportStart();
+    pulseOnParsedTransportStart();
     if (SMP.bpm > 0) {
       double currentPlayNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
       playNoteInterval = currentPlayNoteInterval;
@@ -1093,7 +1174,12 @@ void serviceMidiTransportUi() {
 
 constexpr uint8_t clocksPerStep = 24 / 4;
 
-void resetMidiClockState() { // MODIFIED to reset BPM averaging state for slave
+void resetMidiClockState() {
+  {
+    PulseOutputGuard guard;
+    dinEdgePending = dinStarted = dinStartArmed = dinStopped = false;
+    lastDinTickUs = 0;
+  }
   midiFollowerExitPending = false;
   extern int clockMode;
   if (clockMode == 1) {
@@ -1188,8 +1274,7 @@ void myClock(unsigned long now_captured) { // Renamed 'now' for clarity
     midiFollowerLockNotified = false;
   lastMidiClockUs = now_captured ? now_captured : 1u;
 
-  // Analog pulse out follows incoming MIDI clock in EXT mode
-  pulseClockMidiTick();
+  // DIN pulse conversion already ran at UART reception.
 
   const bool tempoUpdated = midiFollower.tick(now_captured);
   if (tempoUpdated) SMP.bpm = midiFollower.bpm();
@@ -1286,16 +1371,13 @@ void MidiSendNoteOn(int pitch, int channel, int velocity) {
   if (velocity > 127) velocity = 127;
   int note = constrain(pitch, 0, 127);
 
-  // Send the Note On event using the MIDI library.
-  MIDI.sendNoteOn(note, velocity, channel);
-
   // Keep a bounded list for release at the next sequencer step (or pause).
   // At most one cell per grid row can trigger during a step.
   static_assert(maxY <= 16, "MIDI output release queue assumes at most 16 rows");
   extern uint8_t sequencerMidiOutCount;
   extern uint8_t sequencerMidiOutPitch[16];
   extern uint8_t sequencerMidiOutChannel[16];
-  if (sequencerMidiOutCount < 16) {
+  if (sequencerMidiOutCount < 16 && midiInputSerial.note(true, note, velocity, channel)) {
     sequencerMidiOutPitch[sequencerMidiOutCount] = (uint8_t)note;
     sequencerMidiOutChannel[sequencerMidiOutCount] = (uint8_t)channel;
     sequencerMidiOutCount++;
@@ -1309,8 +1391,7 @@ void MidiReleaseSequencerNotes() {
   uint8_t count = sequencerMidiOutCount;
   sequencerMidiOutCount = 0;
   for (uint8_t i = 0; i < count && i < 16; i++) {
-    MIDI.sendNoteOff(sequencerMidiOutPitch[i], 0,
-                     sequencerMidiOutChannel[i]);
+    midiInputSerial.note(false, sequencerMidiOutPitch[i], 0, sequencerMidiOutChannel[i]);
   }
 }
 

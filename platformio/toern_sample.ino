@@ -397,7 +397,7 @@ static void serviceWholeFilePreview(uint32_t maxBytes) {
   static DMAMEM int16_t peakBuf[2048];
   auto *ring = reinterpret_cast<int16_t *>(sampled[0]);
   uint32_t budget = maxBytes;
-  while (budget >= 2 && g_wholePreview.f &&
+  while (budget >= 2 &&
          g_wholePreview.framesRead < g_wholePreview.framesTotal) {
     uint32_t framesWanted = min(budget / 2, (uint32_t)(sizeof(peakBuf) / sizeof(peakBuf[0])));
     int16_t *dst = peakBuf;
@@ -411,8 +411,17 @@ static void serviceWholeFilePreview(uint32_t maxBytes) {
     }
     framesWanted = min(framesWanted, g_wholePreview.framesTotal - g_wholePreview.framesRead);
     if (!framesWanted) break;
-    const int n = g_wholePreview.f.read((uint8_t *)dst, (int)(framesWanted * 2));
-    if (n < 2) break;
+    const int n = g_wholePreview.f ? g_wholePreview.f.read((uint8_t *)dst, (int)(framesWanted * 2)) : 0;
+    if (n < 2 || (n & 1)) {
+      // Truncated PCM or failed card. Never publish partial peaks or retry forever.
+      if (g_wholePreview.playAudio) {
+        if (g_wholePreview.started) playSdWav1.stop();
+        previewIsPlaying = false;
+        sampleIsLoaded = false;
+      }
+      stopWholeFilePreview();
+      return;
+    }
     const uint32_t got = (uint32_t)n / 2;
     feedWholePreviewPeaks(dst, got);
     g_wholePreview.framesRead += got;
@@ -489,7 +498,7 @@ static void startWholeFilePreview(const char *path, bool playAudio, bool keepPea
   // Start sound from a short prime. Later frames keep reading without freezing
   // the browser or the seek encoders.
   serviceWholeFilePreview(playAudio ? kWholePreviewPrimeBytes : kWholePreviewFrameBytes);
-  if (playAudio) {
+  if (playAudio && g_wholePreview.active) {
     updatePreviewVolume();
     previewIsPlaying = true;
     sampleIsLoaded = true;

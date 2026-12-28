@@ -366,7 +366,7 @@ FLASHMEM void bypassAllReverbAndBitcrushers() {
   }
 }
 
-void setFilterDefaults(int channel) {
+FLASHMEM void setFilterDefaults(int channel) {
   // Set gain values depending on channel
   AudioMixer4* mixer = nullptr;
   switch (channel) {

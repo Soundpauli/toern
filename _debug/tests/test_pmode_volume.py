@@ -56,7 +56,7 @@ void redrawMain(int){SMP_PATTERN_MODE=patternMode!=-1;}
     'bool getMuteStateForUI(int ch){return pageMixActive()?pageMutes[GLOB.edit-1][ch]:globalMutes[ch];}' \
     'void setMuteState(int ch,bool muted){if(pageMixActive())pageMutes[GLOB.edit-1][ch]=muted;else globalMutes[ch]=muted;}' + \
     section(main, 'static float sampleChannelVolScale(int ch) {', 'static inline uint8_t effectiveNoteVelocity') + \
-    section(main, 'FLASHMEM void applyChannelControlVolume(int ch,int requestedVol,int prevVolume){', 'void samplerNoteEvent(') + \
+    section(main, 'static void applyControlVolumeLocked(int ch,int requestedVol,int prevVolume){', 'void samplerNoteEvent(') + \
     section(menu, 'static void saveDrawPreferences() {', 'FLASHMEM bool handleAdditionalFeatureControls') + \
     'void controls(){int setting=9;switch(setting){' + \
     section(menu, 'case 9: { // P-MODE:', 'case 10:') + r'''}}

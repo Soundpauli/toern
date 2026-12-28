@@ -1,12 +1,20 @@
 # Live performance and responsiveness
 
-Status — planned. Audit baseline 9f155621. Applies to standard TÖRN and MODULR.
+Status — firmware changes implemented for the ten audit findings. Hardware qualification and the wider delay audit remain open. Audit baseline 9f155621. Applies to standard TÖRN and MODULR.
+
+## Firmware changes and remaining hardware checks
+
+- ON1 latches the sample slot at arm time. The queue opens and closes on sequencer boundaries. Verify the first and last audio blocks with a repeated transient and change to a synth during count-in.
+- On SMCMIX alternate R1 and R2 with different filter pages and parameter values. Verify that only intentional turns change settings.
+- Exercise DIN clock at each J25 rate, with simultaneous sidechain pulses, Stop, Continue, transport offsets and saturation. Check physical edge intervals and the two TX rejection counters.
+- Compare loaded page transitions with unchanged pages. Measure worst-case audio update duration, missed blocks and panel service gaps.
+- Playback checkpoints default off. Save before powering down. Test preview truncation on a disposable card and verify fader recovery.
 
 ## Release priorities
 
 1. Protect sample memory by latching and validating the recording voice through count-in, capture and stop. Refresh filter state on SMCMIX voice changes before processing turns. End failed previews and restore faders.
 2. Measure loop, MIDI service and input gaps before and after each change. Remove blocking waits, starting with battery sampling and live UI feedback.
-3. Reduce redundant I²C traffic and measure four-fader latency at 25 kHz before qualifying faster buses. Check bus errors and recovery with the longest supported panel cable.
+3. Measure four-fader latency with the new 50 kHz external panel setting. Compare against the previous 25 kHz baseline. Check bus errors and recovery with the longest supported panel cable.
 4. Verify MIDI-to-analog pulse timing, ON1 capture alignment, MIDI overflow handling and playback SD stalls under simultaneous load. Measure audio and clock outputs externally.
 
 ## No blocking waits
@@ -15,7 +23,7 @@ Target zero blocking delay() calls in project-owned firmware, including setup, a
 
 ### Battery first
 
-- In platformio/toern.ino, getBatteryPercent() takes eight readings and waits 1 ms after each, including the last. The grid warning requests two batches at 55 and 60 seconds. In platformio/toern_menu.ino, BATT requests a batch on each render.
+- At the audit baseline in platformio/toern.ino, getBatteryPercent() took eight readings and waited 1 ms after each, including the last. The grid warning requests two batches at 55 and 60 seconds. In platformio/toern_menu.ino, BATT requests a batch on each render.
 - Service one due ADC reading per foreground pass, at least 1 ms apart, using wrap-safe elapsed time. Never catch up in a burst. Publish only completed eight-reading averages. Keep integer averaging, calibration, rounding and the percentage curve unchanged.
 - Start a batch early for the first display. Render the last complete value or a pending indicator until valid. Refresh while BATT is visible without restarting an active batch. Rendering must never call the ADC.
 - Keep two distinct warning batches about five seconds apart. After stalls, require a fresh second reading at least five seconds after the first. Warn for five seconds only when the two percentages match in 1..BATT_WARN_PCT. Never count the same cached batch twice.

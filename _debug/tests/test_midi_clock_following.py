@@ -330,7 +330,7 @@ bool armFillOnFirst=false,externalOneBlinkRequested=false,externalOneBlinkActive
 unsigned long externalOneBlinkUntil=0;
 constexpr int EXTERNAL_ONE_ENCODER_INDEX=2;
 unsigned long effectiveTransportRecvDelayMs(){return recvDelay/1000;}
-void triggerExternalOneBlink(); void pulseClockMidiTick(){} void pulseClockOnTransportStart(){}
+void triggerExternalOneBlink(); void pulseOnParsedTransportStart(){} void pulseClockMidiTick(){} void pulseClockOnTransportStart(){}
 void resetTouchFills(){} void deleteActiveCopy(){} void logMidiRxSimple(const char*){}
 void analogClockCatchIfHigh(){} void midiClockTick(){}
 void switchMode(Mode*m){++modeSwitches;currentMode=m;} void drawBPMScreen(){}

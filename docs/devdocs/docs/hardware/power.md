@@ -55,7 +55,9 @@ Firmware can gate power to the LED matrix through U8.
 Firmware reads battery through **`A16` (pin 40)** with a divider documented in `toern.ino`:
 
 - **1M (`R15`)** top (VBAT → A16), **1.5M (`R19`)** bottom (A16 → GND), plus smoothing cap
-- Nominal divider ratio: `1.5 / (1.0 + 1.5) = 0.600`; firmware uses calibrated `0.595`
+- Nominal divider ratio: `1.5 / (1.0 + 1.5) = 0.600`; firmware uses calibrated `0.565`
+
+The foreground sampler collects eight ADC readings over separate passes with at least one millisecond between readings. BATT shows the last complete average. A low-battery warning requires two matching low readings at least five seconds apart.
 
 See [Firmware pin map](./firmware-pins) for the ADC constants.
 
@@ -65,4 +67,4 @@ See [Firmware pin map](./firmware-pins) for the ADC constants.
 
 ## Power-off and storage
 
-S1 cuts the supply directly. Firmware cannot perform a shutdown save after that cut. Save to a numbered PATT slot before switching off. Session recovery saves on pause and sample load, and checks for changes every 30 seconds during DRAW or SINGLE playback. A power cut can interrupt a pending save.
+S1 cuts the supply directly. Firmware cannot perform a shutdown save after that cut. Save to a numbered PATT slot before switching off. Normal pause and sample load request recovery saves. The periodic playback checkpoint is disabled by default. A MIDI Stop can skip saving. A power cut can interrupt a pending save.

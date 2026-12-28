@@ -24,13 +24,17 @@ description: MIDI I/O, master/slave clock, and transport handling.
 
 `checkMidi()` is called early in `loop()` for lower latency. `TimestampedSerial`
 (`platformio/src/toern_midi_serial.h`) wraps the Teensy Serial8 interrupt: the core UART
-handler runs first, then received bytes and `micros()` timestamps enter a 511-byte
+handler runs first, then received bytes and `micros()` timestamps enter a 4095-byte
 usable FIFO in RAM2. MIDI callbacks consume those timestamps in the main loop,
 so note callbacks, drawing and storage work do not change the measured clock
 intervals. UART priority is restored to 32 after `Serial8.begin()`. Timestamps
 represent UART ISR service time; bytes drained in one hardware FIFO batch share
 a timestamp. Long interrupt masking, UART errors and a full receive FIFO still
 require hardware diagnosis. Queue overflow resets tempo acquisition.
+
+For MIDI EXT, the UART handler also clocks J25 directly from DIN realtime bytes. The divider schedules fractional edges at 16 and 32 PPQN on the shared pulse-end timer. Pulse width is limited to leave a low interval of approximately 1 ms at steady tempo. The parser never replays queued F8s to J25. Configured receive delay still applies to sequencer start. Test with an external analyzer when changing cable, tempo or pulse width.
+
+The 511-byte normal transmit queue admits sequencer notes as complete messages. It reserves 48 bytes for up to 16 releases and rejects new attacks when saturated. The separate realtime FIFO reserves transport capacity. MIDI diagnostics report `tx_rejected` and `realtime_rejected` counters.
 
 MIDI EXT uses `ClockFollower` (`platformio/src/toern_midi_clock.h`). It acquires after six
 elapsed F8 intervals, then refines a rolling 24-interval estimate every six

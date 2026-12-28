@@ -255,7 +255,7 @@ FLASHMEM void drawCornerValueCustom(uint8_t encoderIndex, uint8_t val, const Sli
   drawText(buf, x, y, textColor);
 }
 
-void drawVerticalSlider(uint8_t x0, uint8_t x1, uint8_t val, uint8_t maxVal, CRGB baseColor, bool lowHighSlider = false, uint8_t sliderIndex = 0, uint8_t page = 0, bool switchtype = false) {
+FLASHMEM void drawVerticalSlider(uint8_t x0, uint8_t x1, uint8_t val, uint8_t maxVal, CRGB baseColor, bool lowHighSlider = false, uint8_t sliderIndex = 0, uint8_t page = 0, bool switchtype = false) {
   const uint8_t displayResolution = 10;
   uint8_t displayVal;
   if (switchtype) {

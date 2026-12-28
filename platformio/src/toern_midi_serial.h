@@ -4,7 +4,7 @@
 
 // Capture bytes immediately after the core UART ISR has emptied the hardware
 // FIFO. MIDI callbacks still execute in loop(), using these receive timestamps.
-// No parsing, notes, UI, or timer reconfiguration runs in the UART interrupt.
+// Only the external DIN pulse divider bypasses the foreground parser.
 namespace toern_midi {
 struct ReceivedByte { uint32_t us; uint8_t value; };
 // DIN MIDI at 31,250 baud delivers at most 3,125 bytes/s. Keep 1.31 s
@@ -30,7 +30,9 @@ static volatile bool clockPulseActive = false;
 static bool clockPulseReady = false;
 static uint32_t serial8TxMux = 0;
 static void (*coreSerial8Handler)() = nullptr;
-static volatile uint8_t rtTxBuf[8];
+static void (*onRealtimeRx)(uint8_t, uint32_t) = nullptr;
+static volatile uint32_t txRejected = 0, realtimeRejected = 0;
+static volatile uint8_t rtTxBuf[32];
 static volatile uint8_t rtTxHead = 0, rtTxTail = 0;
 static DMAMEM uint8_t normTxBuf[512];
 static volatile uint16_t normTxHead = 0, normTxTail = 0;
@@ -142,11 +144,15 @@ static inline void sendRealtimeByte(uint8_t value) {
       IMXRT_LPUART5.CTRL |= LPUART_CTRL_TIE;
     }
   } else {
-    const uint8_t next = (rtTxHead + 1u) & 7u;
-    if (next != rtTxTail) {
+    const uint8_t next = (rtTxHead + 1u) & 31u;
+    // Keep room for transport behind a clock burst, including a final Stop.
+    const unsigned free = (rtTxTail - rtTxHead - 1u) & 31u;
+    if (free > (value == 0xF8 ? 3u : value == 0xFC ? 0u : 1u)) {
       rtTxBuf[rtTxHead] = value;
       rtTxHead = next;
       if (!clockPulseActive) IMXRT_LPUART5.CTRL |= LPUART_CTRL_TIE;
+    } else {
+      ++realtimeRejected; // Full queue already ends in Stop.
     }
   }
   if (!primask) __enable_irq();
@@ -161,7 +167,7 @@ static void receiveSerial8() {
     // 1. Drain priority realtime bytes first.
     while (rtTxHead != rtTxTail && (IMXRT_LPUART5.STAT & LPUART_STAT_TDRE)) {
       IMXRT_LPUART5.DATA = rtTxBuf[rtTxTail];
-      rtTxTail = (rtTxTail + 1u) & 7u;
+      rtTxTail = (rtTxTail + 1u) & 31u;
     }
     // 2. Feed at most ONE normal MIDI byte when FIFO is empty and clock is not imminent.
     if (rtTxHead == rtTxTail && normTxHead != normTxTail && canLoadNormByte()) {
@@ -189,6 +195,7 @@ static void receiveSerial8() {
   const uint32_t now = micros();
   while (Serial8.available()) {
     const uint8_t value = Serial8.read();
+    if (value >= 0xF8 && onRealtimeRx) onRealtimeRx(value, now);
     if (value == 0xFA) ++startsReceived;
     else if (value == 0xFB) ++continuesReceived;
     const uint16_t next = (rxHead + 1u) & rxMask;
@@ -259,16 +266,32 @@ class TimestampedSerial {
     return byte.value;
   }
   size_t write(uint8_t value) {
+    if (value >= 0xF8) { sendRealtimeByte(value); return 1; }
+    return enqueue(&value, 1, 48);
+  }
+
+  bool note(bool on, uint8_t pitch, uint8_t velocity, uint8_t channel) {
+    const uint8_t bytes[] = {uint8_t((on ? 0x90 : 0x80) | (channel - 1)), pitch, velocity};
+    // At most sixteen outstanding notes. Never spend the release reserve on attacks.
+    return enqueue(bytes, 3, on ? 48 : 0);
+  }
+
+private:
+  bool enqueue(const uint8_t *bytes, unsigned count, unsigned reserve) {
 #ifdef IMXRT_LPUART5
     uint32_t primask;
     __asm__ volatile("mrs %0, primask" : "=r"(primask) :: "memory");
     __disable_irq();
-    const uint16_t next = (normTxHead + 1u) & 511u;
-    if (next == normTxTail) {
+    if (((normTxTail - normTxHead - 1u) & 511u) < count + reserve) {
+      ++txRejected;
       if (!primask) __enable_irq();
       return 0;
     }
-    normTxBuf[normTxHead] = value;
+    uint16_t next = normTxHead;
+    for (unsigned i = 0; i < count; ++i) {
+      normTxBuf[next] = bytes[i];
+      next = (next + 1u) & 511u;
+    }
     normTxHead = next;
     if (rtTxHead == rtTxTail && canLoadNormByte()) {
       IMXRT_LPUART5.DATA = normTxBuf[normTxTail];
@@ -288,7 +311,8 @@ class TimestampedSerial {
     if (!primask) __enable_irq();
     return 1;
 #else
-    return Serial8.write(value);
+    for (unsigned i = 0; i < count; ++i) Serial8.write(bytes[i]);
+    return true;
 #endif
   }
 };

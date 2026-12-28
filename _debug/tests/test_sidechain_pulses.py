@@ -61,6 +61,8 @@ const uint8_t PULSE_PPQN_TABLE[]={1,2,4,8,12,16,24,32};
 constexpr uint8_t PULSE_RATE_SEL_COUNT=9,PULSE_PPQN_COUNT=8;
 int normalMode=0,backingTrackMode=1,*currentMode=&normalMode;
 int clockMode=1;bool MIDI_CLOCK_SEND=true;
+bool analogExtClock=false,MIDI_TRANSPORT_RECEIVE=true;
+unsigned effectiveTransportRecvDelayMs(){return 0;}
 struct {unsigned writes=0;void write(uint8_t b){assert(b==0xF8);++writes;}} Serial8;
 bool toernAppIsExclusive(){return currentMode==&backingTrackMode;}
 bool pendingMasterStartOnNextClock=false,pendingMidiStartAfterTick=false;
@@ -78,6 +80,7 @@ SHARED
 TRIGGER
 POLARITY
 CONTROL
+bool on1QueueStarted=false;uint8_t armedFastVoice=2;
 bool fastRecordActive=false,pendingPauseAudioCleanup=true;uint8_t fastRecordChannel=1;
 bool sliderControlled=false;
 int stereoChannel=0;uint32_t channelOutputRoutes=0xffffffffu;
@@ -189,6 +192,21 @@ int main(){
  // Enabling restores the existing divider, width, and shared timer behavior.
  setPulseClockRateSel(7);assert(pulseClockEnabled);pulseClockOnTransportStart();
  assert(pulseClockPinActive&&levels[37]==LOW);advance(12000);assert(levels[37]==HIGH);
+ // UART clocks drive the GPIO without foreground parsing, even across rollover.
+ for(unsigned i=0;i<8;i++){
+   reset();clockMode=0;isNowPlaying=false;pulseClockStopWithPlay=true;
+   pulseClockPolarityPositive=true;pulseClockEnabled=true;pulseClockPpqnIndex=i;
+   nowUs=0xfffff000u;lastDinTickUs=nowUs-20000;
+   receiveDinPulse(0xfa,nowUs);
+   for(int tick=0;tick<24;tick++){
+     receiveDinPulse(0xf8,nowUs);
+     if(!tick){isNowPlaying=true;pulseOnParsedTransportStart();}
+     advance(20000);
+   }
+   assert(rises(37)==PULSE_PPQN_TABLE[i]);
+   receiveDinPulse(0xfc,nowUs);receiveDinPulse(0xf8,nowUs);
+   assert(!levels[37] && !dinEdgePending);
+ }
  // Full-range MIDI/sample conversion may request a pitch outside the event byte.
  reset();Voice voice;voices[1]=&voice;samplePolyVoices[1][0]=&voice;
  for(int pitch: {-48,-24,130}){

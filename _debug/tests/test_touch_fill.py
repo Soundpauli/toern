@@ -30,6 +30,7 @@ bool sensCountActive=false,touch3PressProcessed=false;
 int sensCountSec=0,touch3PressStartTime=0,blockedChannel=-1;
 bool pendingStartFastRecord=false,recordingBorderArmed=false,countInPending=false,countInActive=false,countInComplete=false;
 int countInBeat=0;
+void cancelFastArm(){pendingStartFastRecord=recordingBorderArmed=countInPending=countInActive=countInComplete=false;countInBeat=0;}
 bool isChildVoiceDisabled(int ch){return ch==blockedChannel;}
 unsigned maxX=16,maxY=16,maxlen=1024;
 const int defaultVelocity=100,NOTE_CONDITION_FILL=21,NOTE_MIDI_PITCH_NONE=255;

@@ -67,7 +67,9 @@ int main(){
  MIDI.setHandleStart(handleStart);MIDI.setHandleContinue(handleContinue);
  MIDI.setHandleClock(handleClock);MIDI.setHandleNoteOn(handleNoteOn);
  // Clock-only transport at 130 BPM is immediate even before acquisition.
- receive({0xfa,0xf8});pump();assert(starts==1&&clocks==1);
+ static unsigned edges = 0;
+ toern_midi::onRealtimeRx=[](uint8_t b,uint32_t us){if(b==0xf8){++edges;assert(us==now);}};
+ receive({0xfa,0xf8});assert(edges==1&&clocks==0);pump();assert(starts==1&&clocks==1);
  now+=19231;receive({0xf8});pump();assert(clocks==2);
  // Song position commonly precedes external Play. All bytes already arrived:
  // a partial parse must not make the foreground pump return with Start queued.

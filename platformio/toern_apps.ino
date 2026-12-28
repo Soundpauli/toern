@@ -499,6 +499,7 @@ FLASHMEM void appExitToApps() {
 }
 
 FLASHMEM void appStartFastRecord(int voice) {
+  if (isRecording || fastRecordActive || pendingStartFastRecord || countInActive || countInPending) return;
   if (voice < 1 || voice > 8) return;
   GLOB.currentChannel = voice;
   GLOB.y = voice + 1;
@@ -506,11 +507,12 @@ FLASHMEM void appStartFastRecord(int voice) {
   recordingStartBeat = 0;
   recordingBeatCount = 0;
   recordingBorderArmed = true;
+  armedFastVoice = voice;
   pendingStartFastRecord = true;
 }
 
 FLASHMEM void appStopFastRecord() {
-  pendingStartFastRecord = false;
+  cancelFastArm();
   if (fastRecordActive) stopFastRecord();
   fastRecWaitRelease = false;
 }

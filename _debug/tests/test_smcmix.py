@@ -138,6 +138,9 @@ int main() {
   for (unsigned knob = 5; knob <= 8; ++knob) {
     assert(appMixerTurnEncoder(knob, -2) && queuedEncoder == int(knob - 5) && queuedDelta == -2);
   }
+  filterPage[2] = 2;
+  appMixerOpenVoiceFilter(2);
+  assert(initializedPage == 2 && colorRefreshes == 3 && GLOB.y == 3 && appMixerFilterVoice() == 2);
   appMixerOpenMenu();
   assert(appMixerMenuOpen() && !appMixerFilterVoice());
   assert(appMixerTurnEncoder(4, 1) && queuedEncoder == 3 && queuedDelta == 1);

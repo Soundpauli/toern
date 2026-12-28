@@ -75,7 +75,7 @@ The matrix stays on pin 17 / J9-1. Strip operation remains available with
 external buttons enabled. The same `exttouch` flag enables four NeoSlider positions at 0x30–0x33 (voices 1–4). `neoSliderDisabledMask` is zero, but all four positions remain functional. `TOERN_NEOSLIDER_LEDS=0` clears their NeoPixels once at boot and suppresses runtime LED transfers, while ADC polling and volume/mute control continue.
 
 The codec, encoders and faders share primary `Wire`. Remote-panel builds apply
-approximately 25 kHz timing; the standard panel stays
+approximately 50 kHz timing; the standard panel stays
 at 100 kHz. Timing is applied once per primary `Wire.begin()` by the wrapper,
 without additional reapplications after encoder or fader operations. The explicit `Wire.begin()` call in setup remains
 commented out; codec initialization and each seesaw probe call it internally,

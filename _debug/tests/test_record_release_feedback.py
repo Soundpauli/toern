@@ -10,7 +10,7 @@ def function(signature):
     return source[start:end]
 stop=function('void stopFastRecord() {')
 # Run the capture shutdown through its presentation, before file-system work.
-shutdown=stop[:stop.index('  // Save recording start beat')]+ '}\n'
+shutdown=stop[:stop.index('  // Reset recording start beat tracking')]+ '}\n'
 assert stop.index('presentRecordingStopped();') < stop.index('generateNextNumericName(')
 progress='\n'.join(function(sig) for sig in ('static bool captureFrameDue() {','static void showCaptureMatrix() {','static void showFastRecordProgress() {'))
 ramstop=function('void stopRecordingRAM(int fnr, int snr) {')
@@ -27,6 +27,7 @@ constexpr size_t AUDIO_BLOCK_SAMPLES=128,FASTREC_MAX_SAMPLES=512;
 bool fastRecordActive=true,isRecording=false,isNowPlaying=false;
 bool recordingBorderArmed=true,pendingStartFastRecord=false,fastRecWaitRelease=false,pendingStopFastRecord=false;
 uint8_t fastRecordChannel=1;
+constexpr int maxFiles=9;
 size_t fastRecWriteIndex[9]{};int16_t sampled[9][FASTREC_MAX_SAMPLES]{};
 unsigned fastDropRemaining=0;
 struct Queue {
@@ -50,8 +51,11 @@ unsigned long millis(){return now;}
 unsigned SCB_ICSR=0;
 constexpr int ICON_CLOCK=1,UI_BLUE=255;unsigned maxX=16,maxY=16;
 struct CRGB {static constexpr int Black=0;int r,g,b;CRGB(int r,int g,int b):r(r),g(g),b(b){}};
+unsigned recordingFill=0,recordingCursor=0;
+int leds[512]{},recordingGrid[512]{};
 unsigned beatForUI=3,matrixFrames=0,progressPixels=0;
 void light(unsigned x,unsigned y,CRGB color){
+ if(y>1&&y<maxY){assert(x==3);return;}
  assert(x>=1&&x<=maxX&&(y==1||y==maxY));assert(color.r==255);
  if(y==maxY&&color.g==100)++progressPixels;
  if(y==1)assert(color.g==(isNowPlaying&&x==3?180:0));
@@ -82,18 +86,23 @@ int main(){
   queue1.active=true;inputMuted=false;fastDropRemaining=0;
   for(int b=0;b<2;b++){std::array<int16_t,128> data;for(int i=0;i<128;i++)data[i]=b*128+i-128;queue1.blocks.push_back(data);}
   presentRecordingStopped();assert(frames==0);
-  matrixFrames=progressPixels=0;
+  matrixFrames=progressPixels=recordingFill=0;
   now+=100;showFastRecordProgress();assert(!matrixFrames); // Queue wins.
   flushAudioQueueToRAM();showFastRecordProgress();
   assert(matrixFrames==1&&progressPixels==maxX/2);
   now+=99;showFastRecordProgress();assert(matrixFrames==1);
-  now++;showFastRecordProgress();assert(matrixFrames==2);
+  now++;showFastRecordProgress();assert(matrixFrames==1); // No redraw without change.
   // A final block arrives during the matrix transfer.
   queue1.blocks.push_back({});
   stopFastRecord();assert(frames==1&&baseDraws==1&&icons==1&&blackPixels==81&&timerDraws==(playing?1:0));
   assert(inputMuted&&!recordingBorderArmed&&!pendingStartFastRecord&&fastRecWaitRelease);
   assert(fastRecWriteIndex[1]==384);
   for(int i=0;i<256;i++)assert(sampled[1][i]==i-128); // Final PCM is unchanged.
+ }
+ for(int invalid:{0,9,11,15,255}) {
+    fastRecordActive=true;fastRecordChannel=invalid;queue1.active=true;pendingStopFastRecord=false;
+    flushAudioQueueToRAM();assert(pendingStopFastRecord);
+    showFastRecordProgress();stopFastRecord();assert(!queue1.active&&!fastRecordActive);
  }
  int previous=frames;SCB_ICSR=1;presentRecordingStopped();assert(frames==previous);
  SCB_ICSR=0;isRecording=true;presentRecordingStopped();assert(frames==previous);
@@ -105,7 +114,7 @@ int main(){
  flushAudioQueueToRAM2();
  assert(!isRecording&&!queue1.active&&!queue1.available()&&recWriteIndex==256);
 }
-'''.replace('FUNCTIONS', progress+'\n'+function('void flushAudioQueueToRAM2() {')+'\n'+ramstop+ function('void flushAudioQueueToRAM() {')+'\n'+function('void presentRecordingStopped() {')+'\n'+shutdown)
+'''.replace('FUNCTIONS', function('static bool validFastVoice(unsigned ch) {')+'\n'+progress+'\n'+function('void flushAudioQueueToRAM2() {')+'\n'+ramstop+ function('void flushAudioQueueToRAM() {')+'\n'+function('void presentRecordingStopped() {')+'\n'+shutdown)
 with tempfile.TemporaryDirectory(prefix='toern-record-release-') as tmp:
     path=Path(tmp);(path/'test.cpp').write_text(code)
     flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []

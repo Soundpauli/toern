@@ -173,7 +173,7 @@ void getIndicatorXPositions(int encoderNum, int &x1, int &x2, int &x3) {
 
 // Draw indicator with new format: SIZE[COLOR]
 // setEncoderLed: when false, only draws the matrix indicator (caller owns encoder RGB).
-void drawIndicator(char size, char colorCode, int encoderNum, bool highlight, bool setEncoderLed, uint8_t brightness) {
+FLASHMEM void drawIndicator(char size, char colorCode, int encoderNum, bool highlight, bool setEncoderLed, uint8_t brightness) {
   CRGB color = getIndicatorColor(colorCode);
   
   // Handle special case for CH (current channel color)
@@ -249,7 +249,7 @@ void drawIndicator(char size, char colorCode, int encoderNum, bool highlight, bo
 
 // Draws the above shape, with its top-left at (startX, startY).
 
-void drawFilterCheck(int mappedValue, FilterType fx, CRGB color) {
+FLASHMEM void drawFilterCheck(int mappedValue, FilterType fx, CRGB color) {
   // Map the value (0-maxfilterResolution) to 0-maxX LEDs lit
   int activeLength = ::map(mappedValue, 0, maxfilterResolution, 0, maxX);
   
@@ -315,7 +315,7 @@ FLASHMEM static void migrateSdLibraryFolders() {
 }
 
 
-void drawNoSD() {
+FLASHMEM void drawNoSD() {
   playSdWav1.stop();
   if (drawNoSD_hasRun) return;  // Prevent running again
   
@@ -1268,7 +1268,7 @@ FLASHMEM void drawSampleLoadOverlay(uint8_t progressPercent) {
 }
 
 
-void drawPages() {
+FLASHMEM void drawPages() {
   if(appDrawPerformancePages())return;
   //GLOB.edit = 1;
   CRGB ledColor;
@@ -1700,8 +1700,8 @@ FLASHMEM static void drawCountDigit(int n) {
 }
 
 FLASHMEM void drawCountIn() {
-  extern bool countInActive;
-  extern int countInBeat;
+  extern volatile bool countInActive;
+  extern volatile int countInBeat;
   if (countInActive && countInBeat > 0 && countInBeat <= 4) {
     drawCountDigit(countInBeat);
   }

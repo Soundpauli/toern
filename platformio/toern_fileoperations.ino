@@ -331,7 +331,7 @@ void beginKitSave(int pack) {
   kitSaveFeedbackUntil=0;
 }
 
-void serviceKitSave() {
+FLASHMEM void serviceKitSave() {
   if(kitSaveChecking) {
     if(currentMode!=&set_SamplePack||currentMode->pos[3]!=kitSaveTarget||samplePackID!=kitSaveSourcePack
         ||fastRecordActive||isRecording){kitSaveChecking=false;return;}

@@ -134,6 +134,7 @@ Effect *freeverbs[15]={};
 const int VOICE_DELAY_COUNT=11;
 Effect voiceDelay[11],voiceDelayFb[11],voiceDelayMix[11];
 bool muteNext=false,pauseKeepsTails=false;uint16_t pauseTailSampleReleaseMask=0;
+bool countInPending=false,countInActive=false,on1QueueStarted=false;void cancelFastArm(){}
 bool pendingPauseAudioCleanup=false,isNowPlaying=true,isRecording=false,fastRecordActive=false;
 elapsedMillis pauseEffectsQuietMs,pauseSdWaitMs;
 const int POLY_VOICES=3,INSTRUMENT_CHANNELS=2,NOTE_EMPTY=-32768;

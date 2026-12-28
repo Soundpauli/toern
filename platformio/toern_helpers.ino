@@ -15,7 +15,7 @@ extern double playNoteInterval;
 extern float detune[13]; // Global detune array for channels 1-12
 extern float channelOctave[9]; // Global octave array for channels 1-8
 extern int8_t channelDirection[maxFiles];
-extern unsigned int recordingStartBeat;  // Beat where recording started
+extern volatile unsigned int recordingStartBeat;  // Beat where recording started
 extern unsigned int RefreshTime;  // Display refresh timing (30 FPS = 33ms per frame)
 
 FLASHMEM void FastLEDclear() {

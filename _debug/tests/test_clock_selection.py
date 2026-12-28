@@ -9,7 +9,7 @@ menu = (root / 'toern_menu.ino').read_text()
 sketch = (root / 'toern.ino').read_text()
 midi = (root / 'toern_midi.ino').read_text()
 load = menu[menu.index('  clockMode     ='):menu.index('  transportMode =', menu.index('  clockMode     ='))]
-a = sketch.index('  if (currentMode->pos[2] != lastPos2)', sketch.index('FLASHMEM void setBPM()'))
+a = sketch.index('  if ((int)currentMode->pos[2] != lastPos2)', sketch.index('FLASHMEM void setBPM()'))
 select = sketch[a:sketch.index('  if (clockMode == 1 && (currentMode->pos[3]', a)]
 a = midi.index('static void analogClockSyncListen() {')
 listen = midi[a:midi.index('// If Play is armed', a)]
@@ -45,6 +45,7 @@ void attachInterrupt(int p,void(*fn)(),int edge){assert(p==38&&fn==analogClockIs
 void setPriority(int irq,int p){assert(irq==IRQ_GPIO6789);priority=p;}
 #define constrain(x,lo,hi) ((x)<(lo)?(lo):((x)>(hi)?(hi):(x)))
 LISTEN
+void setAnalogExtClock(bool b){analogExtClock=b;}
 void resetMidiClockState(){analogClockSyncListen();}
 void syncBpmEncoderPositions(){}
 void drawBPMScreen(){}
@@ -58,12 +59,13 @@ int main(){
   assert(EEPROM.read(EEPROM_DATA_START+1)==clockMode);
  }
  // Rotating to EXT persists 0, enables J26, and survives a reboot.
- clockMode=1;lastPos2=1;currentMode->pos[2]=0;select();
+ clockMode=1;lastPos2=0;currentMode->pos[2]=2;select();
  assert(clockMode==0&&!MIDI_CLOCK_SEND&&attached&&priority==224);
  clockMode=1;load();analogClockSyncListen();assert(clockMode==0&&attached);
  // MIDI EXT and INT must both detach J26; returning to analog EXT reattaches it.
  analogExtClock=false;analogClockSyncListen();assert(!attached);
- analogExtClock=true;currentMode->pos[2]=1;select();assert(clockMode==1&&!attached);
+ analogExtClock=true;currentMode->pos[2]=1;select();assert(clockMode==0&&!attached&&!analogExtClock);
+ currentMode->pos[2]=0;select();assert(clockMode==1&&!attached);
  load();assert(clockMode==1);
 }
 '''.replace('LISTEN', listen).replace('LOAD', load).replace('SELECT', select)

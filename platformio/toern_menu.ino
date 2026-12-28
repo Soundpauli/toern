@@ -2494,6 +2494,7 @@ FLASHMEM void drawMainSettingStatus(int setting) {
         drawMenuText("BATTERY", 2, 10, tc);
         
         int pct = getBatteryPercent();
+        if (pct < 0) { drawMenuValue("--", 2, 3, UI_GREEN); break; }
         pct = constrain(pct, 0, 100);
         
         char pctText[6];

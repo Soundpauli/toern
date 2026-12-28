@@ -59,7 +59,7 @@ pio run -d platformio -e teensy41-no-mcp   # alias of the default profile
 
 `TOERN_TREEVERB_QUALITY=0` is canonical (four combs/two diffusers); the MCP profile uses quality 1 (six/four), and quality 2 is the full eight/four reference. Memory figures depend on the complete profile and current source. Use `pio run` size output rather than old MCP-only measurements as today’s headroom. See [effects](../audio/effects#treeverb).
 
-`TOERN_EXT_TOUCH=0` is the capacitive default. `teensy41-modulr` adds `TOERN_EXT_TOUCH=1`, enabling A–D and four NeoSlider positions with approximately 25 kHz primary I²C. For the cable test, `TOERN_NEOSLIDERS=1` keeps all faders functional; `TOERN_NEOSLIDER_LEDS=0` disables LED feedback only. The firmware clears the LEDs once at startup and skips later LED transfers; `neoSliderDisabledMask` remains zero. Encoder address order does not change.
+`TOERN_EXT_TOUCH=0` is the capacitive default. `teensy41-modulr` adds `TOERN_EXT_TOUCH=1`, enabling A–D and four NeoSlider positions with approximately 50 kHz primary I²C. For the cable test, `TOERN_NEOSLIDERS=1` keeps all faders functional; `TOERN_NEOSLIDER_LEDS=0` disables LED feedback only. The firmware clears the LEDs once at startup and skips later LED transfers; `neoSliderDisabledMask` remains zero. Encoder address order does not change.
 
 ## Open the sketch
 
@@ -96,7 +96,7 @@ End-user docs are static HTML under `docs/handbook/`, served at [handbook.toern.
 ## External-panel isolation without USB host
 
 `pio run -d platformio -e teensy41-modulr-no-usbhost` keeps external touch,
-functional faders with NeoPixel feedback disabled, 25 kHz I²C and the same light
+functional faders with NeoPixel feedback disabled, 50 kHz I²C and the same light
 Treeverb/816 MHz settings as `teensy41-modulr`. It removes
 `TOERN_LAUNCHPAD_HOST=1` and `USBHOST_PRINT_DEBUG`, then sets
 `TOERN_LAUNCHPAD_HOST=0`. MCP remains disabled. This isolates Launchpad host

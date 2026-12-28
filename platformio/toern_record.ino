@@ -63,7 +63,7 @@ float recInputMonitorGain() {
 static int recRamDropRemaining = 0;
 
 void startRecordingRAM() {
-  if (isRecording) return;
+  if (isRecording || fastRecordActive || countInPending || countInActive || pendingStartFastRecord) return;
 #if TOERN_APP_TUNE
   if (toern_tune::monitorEnabled()) toern_tune::stopSession();
 #endif
@@ -201,6 +201,12 @@ void stopRecordingRAM(int fnr, int snr) {
 // --------------------
 void startFastRecord() {
   if (fastRecordActive) return;
+  const int ch = armedFastVoice;
+  if (!validFastVoice(ch) || isRecording) {
+    cancelFastArm();
+    return;
+  }
+  const bool aligned = on1QueueStarted;
 #if TOERN_APP_TUNE
   if (toern_tune::monitorEnabled()) toern_tune::stopSession();
 #endif
@@ -213,24 +219,17 @@ void startFastRecord() {
   preventPaintUnpaint = false;
 
   if (!toernAppPausesSequencer()) {
-    const unsigned step = isNowPlaying ? appRecordStep(beatForUI) : GLOB.x;
-    if (toern_rec::placeTrigger(note, recChannelClear, GLOB.currentChannel,
+    const unsigned step = aligned ? recordingStartBeat : (isNowPlaying ? appRecordStep(beatForUI) : GLOB.x);
+    if (toern_rec::placeTrigger(note, recChannelClear, ch,
                                 step, maxX, maxlen - 1, maxY, defaultVelocity, NOTE_MIDI_PITCH_NONE))
       updateLastPage();
   }
   presentRecordingBorder();
-  pendingStartFastRecord = false;
-
-  // 1) Stop & clear any queued audio so old data never sneaks in
-  queue1.end();
-  while (queue1.available()) {
-    queue1.readBuffer();
-    queue1.freeBuffer();
+  if (!aligned) {
+    queue1.end();
+    queue1.clear();
   }
-
-  // 2) Reset our write index and drop counter
-  int ch = GLOB.currentChannel;
-  fastRecordChannel = (uint8_t)constrain(ch, 0, 255);
+  fastRecordChannel = ch;
   
   // Immediately stop any playing sound on the recording channel
   extern void samplePolyStopAll(int ch);
@@ -241,15 +240,15 @@ void startFastRecord() {
   fastRecWriteIndex[ch] = 0;
   // For ON1 mode, don't drop initial audio - we want a perfect loop from beat 1
   // For other modes, drop first ~25ms to avoid noise/click at start (reduced from 200ms)
-  if (SMP_FAST_REC == toern_rec::On1) {
+  if (aligned || SMP_FAST_REC == toern_rec::On1) {
     fastDropRemaining = 0;  // ON1 mode: no drop, capture from beat 1
   } else {
     fastDropRemaining = FAST_DROP_BLOCKS;  // Other modes: drop first ~25ms
   }
 
-  // 3) Restart recording queue
-  queue1.begin();
+  if (!aligned) queue1.begin();
   fastRecordActive = true;
+  on1QueueStarted = pendingStartFastRecord = false;
   applySpkrHardware();
 
   setInputMonitorGain(recInputMonitorGain());
@@ -261,6 +260,7 @@ void startFastRecord() {
 void flushAudioQueueToRAM() {
   if (fastRecordActive) {
     int ch = fastRecordChannel;
+    if (!validFastVoice(ch)) { pendingStopFastRecord = true; return; }
     auto &idx = fastRecWriteIndex[ch];
 
     // Treat your byte buffer as an int16_t array for cleaner pointer math:
@@ -303,6 +303,13 @@ FLASHMEM void stopFastRecord() {
   setInputMonitorGain(0.0);
   
   int ch = fastRecordChannel;
+  if (!validFastVoice(ch)) {
+    queue1.end();
+    fastRecordActive = recordingBorderArmed = false;
+    fastRecordChannel = 0;
+    applySpkrHardware();
+    return;
+  }
   auto &idx = fastRecWriteIndex[ch];
   int16_t *dest = reinterpret_cast<int16_t *>(sampled[ch]);
   
@@ -384,7 +391,7 @@ FLASHMEM void stopFastRecord() {
   recordingStartBeat = 0;
   
   // Reset absolute beat counter
-  extern unsigned int recordingBeatCount;
+  extern volatile unsigned int recordingBeatCount;
   recordingBeatCount = 0;
   
   loadedSampleLen[ch] = idx;

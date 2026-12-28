@@ -173,6 +173,14 @@ FLASHMEM void appMixerOpenVoiceFilter(unsigned ch) {
   if (currentMode == &filterMode && GLOB.currentChannel == ch) return;
   const unsigned previousVoice = GLOB.currentChannel;
   const unsigned previousRow = GLOB.y;
+  if (currentMode == &filterMode) {
+    // Rebind the controls before the next filter scan can commit stale values.
+    GLOB.currentChannel = ch;
+    GLOB.y = ch + 1;
+    initSliders(filterPage[ch], ch);
+    updateFilterEncoderColors();
+    return;
+  }
   appOpenFilterScreen(ch);
   if (currentMode != &filterMode) {
     GLOB.currentChannel = previousVoice;
