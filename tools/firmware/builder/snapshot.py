@@ -43,7 +43,7 @@ for channel in ('default', 'beta'):
     manifest['channels'][channel] = dict(version=re.search(r'#define\s+VERSION\s+"([^"]+)"',sketch)[1],
         commit=stable if channel == 'default' else subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
         source=digest.hexdigest(), label='Default' if channel == 'default' else 'Beta',
-        branch='782d781' if channel == 'default' else 'codex/framework-standalone-apps (current snapshot)')
+        branch='782d781' if channel == 'default' else 'main')
 (out/'app-reference.txt').write_text(framework_reference(out/'beta/platformio', root/'docs/devdocs/docs'))
 (out/'releases.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest['channels'],indent=2))

@@ -58,7 +58,7 @@ This project is licensed under the [GPL-3.0](LICENSE). The copy in this reposito
 
 ## TŒRN standalone build
 
-This fork presents Default v3.05 (pinned to 782d781) and Beta v3.12 (committed apps snapshot) in the shared TŒRN tool design. The selection wizard builds matching Normal or Modular images on demand through its same-origin API. For an independent production deployment:
+This fork presents Default v3.05 (pinned to 782d781) and Beta v3.13 (committed apps snapshot) in the shared TŒRN tool design. The selection wizard builds matching Normal or Modular images on demand through its same-origin API. For an independent production deployment:
 
 ```bash
 npm ci
@@ -178,7 +178,7 @@ screensaver timer immediately, including when the device already shows DRAW.
 
 The four-step dialog selects version, Normal/Modular hardware, apps/features,
 and a review of the exact source digest and compiler flags. Default uses source
-from `782d781`; Beta uses the current apps branch snapshot. Beta defaults to
+from `782d781`; Beta uses the committed main snapshot. Beta defaults to
 AGENT, KITTY, NOVATION, REMOTE and LOOPER. You can select any subset of the available apps.
 FIRE remains archived.
 

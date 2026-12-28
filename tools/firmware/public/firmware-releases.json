@@ -8,11 +8,11 @@
       "branch": "782d781"
     },
     "beta": {
-      "version": "v3.12",
-      "commit": "bd0754e1fdc0d6be35fa50e48d93c561d6daf626",
-      "source": "fd44bb6549a5eb4ced1b94c8cb88971bede7601015b0e5855d8a886b38f8e0f4",
+      "version": "v3.13",
+      "commit": "43bafb33f9604237480c34b45b90526d504a1367",
+      "source": "4b41d44527417b07d9e750f8cd81d1c8f5b295f57e5511bd726bd15ce4daa9f8",
       "label": "Beta",
-      "branch": "codex/framework-standalone-apps"
+      "branch": "main"
     }
   },
   "apps": [
@@ -33,6 +33,12 @@
       "name": "NOVATION",
       "description": "Launchpad Mini MK3 USB-host controls",
       "flag": "TOERN_APP_LAUNCHPAD"
+    },
+    {
+      "id": "SMCMIX",
+      "name": "SMCMIX",
+      "description": "M-VAVE SMC-Mixer USB-host controls for voices 1\u20138",
+      "flag": "TOERN_APP_SMCMIX"
     },
     {
       "id": "REMOTE",
