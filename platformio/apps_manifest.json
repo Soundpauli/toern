@@ -75,6 +75,15 @@
       "description": "One-shot multi-page song generator from your current base pages."
     },
     {
+      "id": "MMAP",
+      "label": "MIDIMAP",
+      "kind": "background",
+      "flag": "TOERN_APP_MIDIMAP",
+      "defaultEnabled": false,
+      "source": "platformio/apps/midimap/app.cpp",
+      "description": "Configurable USB MIDI controls from map.toern.live."
+    },
+    {
       "id": "SMCM",
       "label": "M-VAVE SMC-Mixer USB-Host Controller",
       "kind": "background",

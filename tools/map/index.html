@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIDIMAP · TŒRN</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <strong><i></i>TŒRN</strong><span> / &nbsp; MIDIMAP</span><a href="#setup">Anleitung ↘</a>
+  </header>
+  <main>
+    <h1>MIDI Mapping<span>.</span></h1>
+    <p>Controller am Computer anschließen, Regler bewegen und TŒRN-Funktionen zuweisen.</p>
+    <section class="monitor">
+      <div>
+        <small>01 &nbsp; MIDI-EINGANG</small>
+        <div class="line">
+          <button id="connect">Verbinden</button
+          ><select id="port" aria-label="MIDI-Eingang" disabled>
+            <option>Kein Gerät</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <small>02 &nbsp; LIVE-SIGNAL</small>
+        <div class="line">
+          <output id="signal">Warte auf MIDI …</output><meter min="0" max="127" value="0"></meter>
+        </div>
+      </div>
+      <button id="learn" class="accent">＋ MIDI lernen</button>
+    </section>
+    <div class="bar">
+      <h2>Zuordnungen <small id="count"></small></h2>
+      <button id="add">＋ Manuell</button><button id="preset">SMCMIX-Beispiel</button>
+    </div>
+    <div id="empty">Noch keine Zuordnungen. Klicke auf „MIDI lernen“ und bewege ein Bedienelement.</div>
+    <div id="grid" hidden>
+      <div class="row labels">
+        <span>Typ</span><span>Kanal</span><span>Nr.</span><span>Funktion</span><span>Voice</span
+        ><span>Verhalten</span><span>LED</span>
+      </div>
+      <div id="rows"></div>
+    </div>
+    <div class="footer">
+      <output role="status" id="status"></output>
+      <div class="bar">
+        <button id="open">Importieren</button
+        ><input id="file" type="file" accept=".csv,.txt" hidden /><button id="download">
+          ↓ midimap.csv</button
+        ><button class="accent" id="send">Auf TŒRN übertragen ↗</button>
+      </div>
+    </div>
+    <details id="setup" open>
+      <summary>Einrichtung &amp; Firmware</summary>
+      <ol>
+        <li>
+          Chrome oder Edge am Desktop verwenden. Der Controller muss MIDI über USB senden. „MIDI lernen“
+          erfasst die nächste Nachricht vom gewählten Eingang. Alternativ die Werte manuell eintragen.
+          Der Entwurf bleibt lokal in diesem Browser.
+        </li>
+        <li>
+          Firmware mit MIDIMAP erforderlich. Experimentelle Builds mit Standard-Apps für
+          <a href="firmware/standard.hex" download>Standard</a> oder
+          <a href="firmware/modulr.hex" download>MODULR / EXTTOUCH</a>. Vor dem Flashen Daten sichern.
+          Noch nicht auf der Bühne getestet.
+        </li>
+        <li>
+          TŒRN per USB mit dem Computer verbinden. Wiedergabe, Aufnahme und Vorschau stoppen, MIDIMAP
+          auf OFF stellen. „Auf TŒRN übertragen“ wählen und den seriellen TŒRN-Port freigeben. Die
+          bisherige Datei wird ersetzt. Alternativ midimap.csv ins Hauptverzeichnis der SD-Karte
+          kopieren und neu starten.
+        </li>
+        <li>
+          Controller am USB-Host von TŒRN anschließen. APPS → MIDIMAP → E1 aktiviert die Map, E4
+          verlässt die Ansicht. MIDIMAP übernimmt den Host exklusiv und bleibt im Hintergrund aktiv.
+          USB-MIDI-Kabelindex 0, ein Gerät, bis zu 128 Zuordnungen.
+        </li>
+      </ol>
+      <p>
+        Für Tasten den Momentary-Modus verwenden (Loslassen sendet Note Off oder 0). LED-Rückmeldung
+        sendet auf derselben Note oder CC 0/127. Nur bei Geräten ohne MIDI-Echo aktivieren. Drehregler
+        steuern Fast Filter, im Menü und Filter folgen sie SMCMIX. Relativ rechts/links entspricht 1/65,
+        1/127 oder 65/63. Absolut nutzt die Änderung ab dem zweiten Wert.
+      </p>
+    </details>
+  </main>
+  <script type="module" src="editor.js"></script>
+</html>

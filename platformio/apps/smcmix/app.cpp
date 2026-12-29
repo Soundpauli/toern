@@ -4,7 +4,7 @@
 #include "toern_control_input.h"
 #include "toern_usb_midi_host.h"
 #if TOERN_USB_HOST
-#include "smcmix_midi.h"
+#include "panel.h"
 #include <USBHost_t36.h>
 #endif
 
@@ -65,68 +65,6 @@ FLASHMEM void resetMixer() {
   appMixerClearEncoderTurns();
 }
 
-// Let the panel process each screen change, turn or held edge before reading another event.
-FLASHMEM bool handleEvent(const smcmix::Event &event) {
-  using smcmix::Action;
-  bool waitForPanel = false;
-  switch (event.action) {
-    case Action::None:
-      return false;
-    case Action::Volume:
-      appMixerSetVolume(event.voice, event.value);
-      break;
-    case Action::Turn:
-      waitForPanel = appMixerTurnEncoder(event.voice, event.value);
-      break;
-    case Action::Filter:
-      appMixerOpenVoiceFilter(event.voice);
-      waitForPanel = true;
-      break;
-    case Action::CursorX:
-      waitForPanel = appMixerMoveCursor(event.value, 0);
-      break;
-    case Action::CursorY:
-      waitForPanel = appMixerMoveCursor(0, event.value);
-      break;
-    case Action::Menu:
-      if (appMixerMenuOpen()) appMixerConfirmMenu();
-      else appMixerOpenMenu();
-      waitForPanel = true;
-      break;
-    case Action::Back:
-      appMixerBackToDraw();
-      waitForPanel = true;
-      break;
-    case Action::Mute:
-      appMixerToggleMute(event.voice);
-      break;
-    case Action::Single:
-      appMixerToggleSingleVoice(event.voice);
-      waitForPanel = true;
-      break;
-    case Action::Play:
-      if (!appIsPlaying()) appPlay();
-      break;
-    case Action::Pause:
-      if (appIsPlaying() && !toernAppPausesSequencer()) appPause();
-      break;
-    case Action::RecHold:
-      appMixerSetRecordHeld(event.value);
-      waitForPanel = true;
-      break;
-    case Action::FnHold: {
-      const uint8_t bit = event.voice == smcmix::shift ? 1 : 2;
-      if (event.value) fnSources |= bit;
-      else fnSources &= ~bit;
-      appMixerSetFnHeld(fnSources != 0);
-      waitForPanel = true;
-      break;
-    }
-  }
-  appNoteActivity();
-  return waitForPanel;
-}
-
 FLASHMEM void service() {
   if (!enabled || !appUsbMidiHostService()) return;
   MIDIDeviceBase *port = mixerPort();
@@ -146,7 +84,7 @@ FLASHMEM void service() {
     return;
   }
   for (unsigned budget = 0; budget < 16 && port->read(); ++budget) {
-    if (handleEvent(smcmix::decode(port->getCable(), port->getType(), port->getChannel(),
+    if (smcmix::handleEvent(fnSources, smcmix::decode(port->getCable(), port->getType(), port->getChannel(),
                                   port->getData1(), port->getData2()))) break;
   }
   if (!refreshLights && lightTimer < 40) return;

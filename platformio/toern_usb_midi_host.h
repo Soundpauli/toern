@@ -8,3 +8,5 @@ bool appUsbMidiHostAvailable();
 const char *appUsbMidiHostStatus();
 void appUsbMidiHostTick();
 void appUsbMidiHostReport();
+void appUsbMapReserve(bool active);
+MIDIDeviceBase *appUsbRawMidiPort();

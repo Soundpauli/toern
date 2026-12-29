@@ -413,7 +413,7 @@ static inline void resetMidiPressedKeyCount11to14();
 void drawCtrlVolumeOverlay(int volume, int encoder);
 void invalidateGridEncoderFeedback();
 bool neoSliderOverlayVisible();
-#if TOERN_APP_SMCMIX
+#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
 void appMixerShowFader(unsigned ch, uint8_t level);
 bool mixerFaderOverlayVisible();
 void drawMixerFaderOverlay();
@@ -2995,7 +2995,7 @@ FLASHMEM void checkFastRec() {
   if (currentMode == &draw || currentMode == &singleMode) {
     const bool panelRecHeld = readRecTouchHeld();
     bool currentTouchState = panelRecHeld;
-#if TOERN_APP_SMCMIX
+#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
     currentTouchState |= appMixerRecHeld();
 #endif
     touchState[2] = currentTouchState;
@@ -5456,6 +5456,10 @@ FLASHMEM void setup() {
 
 FLASHMEM static void finishSetupWithCard() {
   toern_grid::loadConfigFromCard();
+#if TOERN_APP_MIDIMAP
+  extern void midiMapLoad();
+  midiMapLoad();
+#endif
   {
     extern bool loadSampleManifest();
     loadSampleManifest();  // samples/toern_wavs.txt for mute-mode random (?>)
@@ -7808,7 +7812,7 @@ void checkSerialColors() {
   // No host program has opened the port. Do not read or wait.
   if (!Serial) return;
   // Leave REMOTE lines to the shared line dispatcher, including on COLR.
-  if (Serial.peek() == 'R' || sdSerialLineInProgress()) return;
+  if (Serial.peek() == 'R' || Serial.peek() == 'M' || sdSerialLineInProgress()) return;
 
   if (Serial.available() >= 4) {
     if (Serial.peek() == 'C') {
@@ -9275,6 +9279,14 @@ void servicePauseAudioCleanup() {
   pendingPauseAudioCleanup = false;
 }
 
+
+#if TOERN_APP_MIDIMAP
+FLASHMEM bool midiMapWritable() {
+  extern bool kitSavePending();
+  return !pendingStartFastRecord && !on1QueueStarted && !midiTransportStartPending()
+      && !kitSavePending() && sdIoAudioSettled();
+}
+#endif
 
 bool sdIoAudioSettled() {
   if (isNowPlaying) return false;

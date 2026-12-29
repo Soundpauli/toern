@@ -848,6 +848,15 @@ static void sdSerHandleLine(char *line) {
 
   // Remote control must not invoke SD-menu connection logic (which pauses audio).
   if (!strncmp(line, "REMOTE ", 7)) { remoteHandleCommand(line + 7); return; }
+  if (!strncmp(line, "MAP ", 4)) {
+#if TOERN_APP_MIDIMAP
+    extern void midiMapCommand(const char *);
+    midiMapCommand(line + 4);
+#else
+    sdSerReply("ERR MAP firmware");
+#endif
+    return;
+  }
   if (!strncmp(line, "CONFIG ", 7)) { handleSettingsConfigCommand(line + 7); return; }
   sdSerTouchClient();
 
@@ -963,6 +972,15 @@ static void sdSerHandleOffPage(char *line) {
   line = sdSerSkipSpaces(line);
   if (line[0] == '\0') return;
   if (!strncmp(line, "REMOTE ", 7)) { remoteHandleCommand(line + 7); return; }
+  if (!strncmp(line, "MAP ", 4)) {
+#if TOERN_APP_MIDIMAP
+    extern void midiMapCommand(const char *);
+    midiMapCommand(line + 4);
+#else
+    sdSerReply("ERR MAP firmware");
+#endif
+    return;
+  }
   if (!strncmp(line, "CONFIG ", 7)) { handleSettingsConfigCommand(line + 7); return; }
 
   char cmd[16];

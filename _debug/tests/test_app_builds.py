@@ -5,11 +5,13 @@ import argparse,os,subprocess
 root=Path(__file__).resolve().parents[2]
 core=Path(os.environ.get('PLATFORMIO_CORE_DIR',str(Path.home()/'.platformio')))
 nm=core/'packages/toolchain-gccarmnoneeabi-teensy/bin/arm-none-eabi-nm'
-apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','smcmix':'smcmixApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp','remote':'remotePanelApp','looper':'(anonymous namespace)::looperApp','scribe':'toern_scribe::gridEnabled()'}
+apps={'agen':'agenApp','backing':'backingApp','auto':'autoApp','song':'songApp','touchy':'touchyApp','launchpad':'launchpadApp','smcmix':'smcmixApp','midimap':'midimapApp','img':'imageApp','pong':'pongApp','4demo':'fourDemoApp','remote':'remotePanelApp','looper':'(anonymous namespace)::looperApp','scribe':'toern_scribe::gridEnabled()'}
 parser=argparse.ArgumentParser()
 parser.add_argument('--build-root',type=Path,default=root/'platformio/.pio/build')
 profiles={'teensy41':{'agen','touchy','launchpad','remote','looper'},'teensy41-base':set()}
 profiles['teensy41-smcmix'] = profiles['teensy41'] | {'smcmix'}
+for profile in ('teensy41-midimap', 'teensy41-modulr-midimap'):
+    profiles[profile] = profiles['teensy41'] | {'midimap'}
 profiles.update({'teensy41-app-'+app:{app} for app in apps})
 parser.add_argument('--profiles',nargs='+',choices=list(profiles),help='Check only these already-built profiles')
 args=parser.parse_args()

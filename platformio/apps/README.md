@@ -20,6 +20,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [TUNE](tune/README.md) | Live mic pitch correction with a sequenced guide voice | `teensy41-app-tune` | `TOERN_APP_TUNE` |
 | [KITTY](touchy/README.md) | Five-pad mappings, voice settings, recording gestures and instrument screen in `toern_app_touchy.ino` / `touchy_display.ino.h` | `teensy41-app-touchy` | `TOERN_APP_TCHY` |
 | [NOVATION](launchpad/README.md) | Enable screen and overlay in `toern_app_launchpad.ino` / `launchpad_display.ino.h`; USB protocol, grid mappings and feedback in `toern_launchpad.cpp` | `teensy41-app-launchpad` | `TOERN_APP_LAUNCHPAD` |
+| [MIDIMAP](midimap/README.md) | Configurable USB MIDI controls from map.toern.live | `teensy41-app-midimap` | `TOERN_APP_MIDIMAP` |
 | [SMCMIX](smcmix/README.md) | M-VAVE SMC-Mixer faders, mutes, solos, fast filters and transport over USB MIDI | `teensy41-app-smcmix` | `TOERN_APP_SMCMIX` |
 | [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |
 | [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` | `TOERN_APP_IMG` |

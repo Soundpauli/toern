@@ -48,9 +48,12 @@ FLASHMEM bool appUsbMidiHostService(){
   }
   return true;
 }
-FLASHMEM MIDIDeviceBase *appUsbMidiHostPort(){return ready&&port&&*port?port:nullptr;}
+static bool mapped;
+FLASHMEM void appUsbMapReserve(bool active) { mapped = active; }
+FLASHMEM MIDIDeviceBase *appUsbRawMidiPort(){return ready&&port&&*port?port:nullptr;}
+FLASHMEM MIDIDeviceBase *appUsbMidiHostPort(){return mapped ? nullptr : appUsbRawMidiPort();}
 FLASHMEM void appUsbMidiHostReport() {
-  auto *peer = appUsbMidiHostPort();
+  auto *peer = appUsbRawMidiPort();
   Serial.printf("OK USB state=%s vid=%04X pid=%04X resets=%u free=%u\n",
                 peer ? "MIDI" : !host ? "OFF" : appUsbMidiHostStatus(),
                 peer ? peer->idVendor() : 0, peer ? peer->idProduct() : 0,
