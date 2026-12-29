@@ -10,7 +10,7 @@ test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
   assert.equal(releases.channels.default.commit, '782d78106e845061f468d0ef859ed731369d4dae');
   assert.equal(releases.channels.default.version, 'v3.05');
   assert.equal(releases.channels.beta.version, 'v3.13');
-  assert.equal(releases.channels.beta.commit, 'cde1084a887048ae1b78049e79fee8be8fe985a0');
+  assert.equal(releases.channels.beta.commit, '18ed36f2388c3af5368950f4383813e6e1d21180');
   assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
   assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','MIDIMAP','REMOTE','LOOPER']);
   for (const hardware of ['normal','modular']) {
