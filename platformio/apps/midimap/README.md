@@ -1,10 +1,12 @@
 # MIDIMAP
 
-Build with `pio run -d platformio -e teensy41-midimap` or `-e teensy41-modulr-midimap` for EXTTOUCH. Both add MIDIMAP to the standard apps. The isolated profile is `teensy41-app-midimap`.
+Included in the standard builds `teensy41` and `teensy41-modulr` and the Beta wizard defaults. The isolated profile is `teensy41-app-midimap`. The app starts off and requires USB host support.
+
+For the [SMC-Mixer](SMC-Mixer.md), press E1 to use the built-in preset when there is no map or backup on SD. An unrecognized controller shows NO MAP in this mode. A damaged file without a usable backup disables activation.
 
 Connect the controller to a computer and open [map.toern.live](https://map.toern.live/) in a desktop browser supporting Web MIDI and Web Serial. Select the input and click MIDI Learn before moving each control. SMCMIX preset loads a 51-row example. Use momentary buttons. A latching controller that sends alternating 127 and 0 will only trigger a toggle on every second press.
 
-Stop playback, preview and recording. Switch MIDIMAP off. Connect TŒRN to the computer over USB, close other serial tools and send the mapping. Alternatively copy the downloaded file to the root of the SD card and reboot. Move the controller to the TŒRN USB host, select APPS → MIDIMAP and press E1. E4 leaves mapping active. The app starts disabled after reboot. ON means a USB MIDI interface is connected. It does not check the device identity. While enabled it owns the shared MIDI interface exclusively. Only virtual cable 0 is read.
+Stop playback, preview and recording. Switch MIDIMAP off. Connect TŒRN to the computer over USB, close other serial tools and send the mapping. Alternatively copy the downloaded file to the root of the SD card and reboot. Move the controller to the TŒRN USB host, select APPS → MIDIMAP and press E1. E4 leaves mapping active. The app starts disabled after reboot. ON means a USB MIDI interface is connected. User-supplied maps accept any controller identity. While enabled it owns the shared MIDI interface exclusively. Only virtual cable 0 is read.
 
 ## File
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "../smcmix/smcmix_midi.h"
+#include "smcmix_midi.h"
 #include <string.h>
 
 namespace midimap {

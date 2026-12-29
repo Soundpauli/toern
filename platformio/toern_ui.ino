@@ -1095,7 +1095,7 @@ FLASHMEM void drawNeoSliderOverlay() {
   }
 }
 
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 static uint8_t mixerFaderLevels[8];
 static uint32_t mixerFaderTimes[8];
 static uint8_t mixerFaderShown;

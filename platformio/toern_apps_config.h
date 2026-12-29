@@ -9,18 +9,18 @@
 #endif
 
 #ifndef TOERN_APP_MIDIMAP
+#if defined(TOERN_USB_HOST) && !TOERN_USB_HOST
 #define TOERN_APP_MIDIMAP 0
+#else
+#define TOERN_APP_MIDIMAP 1
 #endif
-
-#ifndef TOERN_APP_SMCMIX
-#define TOERN_APP_SMCMIX 0
 #endif
 
 #ifndef TOERN_APP_TUNE
 #define TOERN_APP_TUNE 0
 #endif
 
-// Default firmware includes AGENT, KITTY, NOVATION, REMOTE and LOOPER.
+// Default firmware includes AGENT, KITTY, NOVATION, MIDIMAP, REMOTE and LOOPER.
 // Other available apps are opt-in through their TOERN_APP_* flags.
 // teensy41-base explicitly disables them; every TOERN_APP_* flag accepts 0/1.
 
@@ -35,7 +35,7 @@
 // One host controller is shared by hardware apps. Device-side REMOTE also works
 // in builds that explicitly omit USB-host support.
 #ifndef TOERN_USB_HOST
-#define TOERN_USB_HOST (TOERN_APP_LAUNCHPAD || TOERN_APP_REMOTE || TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP)
+#define TOERN_USB_HOST (TOERN_APP_LAUNCHPAD || TOERN_APP_REMOTE || TOERN_APP_MIDIMAP)
 #endif
 
 #ifndef TOERN_APP_FIRE

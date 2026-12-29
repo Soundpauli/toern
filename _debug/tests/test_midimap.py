@@ -103,7 +103,11 @@ int main(){
  assert(held==2 && !appPanelTouchHeld(4) && edges==5);
  appPanelPhysicalButton(1,false);
  assert(!held && edges==6);
+ midiMapLoad();
+ assert(builtIn && active.count==51 && string(smcPreset)==data);
  files[path]="old";
+ midiMapLoad();
+ assert(!builtIn && !active.count);
  busy=true; submit("SAVE CHECKSUM");assert(Serial.reply=="ERR MAP busy");
  busy=false;submit("SAVE 00000000");assert(files[path]=="old" && Serial.reply=="ERR MAP checksum");
  failRename=true;submit("SAVE CHECKSUM");assert(files[path]=="old" && active.count==0);
@@ -167,7 +171,7 @@ int main(){
 with tempfile.TemporaryDirectory() as d:
     src=Path(d)/'map.cpp'
     src.write_text(code)
-    cmd=['c++','-std=c++17','-Wall','-Wextra','-I',str(root/'platformio')]
+    cmd=['c++','-std=c++17','-Wall','-Wextra','-I',str(root/'platformio'),'-I',str(root/'platformio/apps/midimap')]
     if sys.platform=='darwin':
         sdk=subprocess.check_output(['xcrun','--show-sdk-path'],text=True).strip()
         cmd+=['-isystem',str(Path(sdk)/'usr/include/c++/v1')]

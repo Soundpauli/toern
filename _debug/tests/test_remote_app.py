@@ -48,6 +48,7 @@ bool appUsbMidiHostService(){return hostAvailable;}
 bool appUsbMidiHostAvailable(){return hostAvailable;}
 MIDIDeviceBase *appUsbMidiHostPort(){return connected?&hostPort:nullptr;}
 Mode stockMode={"DRAW",{},{},{},{}};Mode *currentMode=&stockMode;
+Mode filterMode={"FILTER",{},{},{},{}};struct {unsigned currentChannel=1;} GLOB;unsigned filterPage[16]={};
 ToernApp *registered=nullptr;
 ToernApp *g_registeredApps[1]={};int g_registeredAppCount=0;
 bool toernRegisterApp(ToernApp *app){registered=app;g_registeredApps[0]=app;g_registeredAppCount=1;return true;}

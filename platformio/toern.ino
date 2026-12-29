@@ -413,7 +413,7 @@ static inline void resetMidiPressedKeyCount11to14();
 void drawCtrlVolumeOverlay(int volume, int encoder);
 void invalidateGridEncoderFeedback();
 bool neoSliderOverlayVisible();
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 void appMixerShowFader(unsigned ch, uint8_t level);
 bool mixerFaderOverlayVisible();
 void drawMixerFaderOverlay();
@@ -2995,7 +2995,7 @@ FLASHMEM void checkFastRec() {
   if (currentMode == &draw || currentMode == &singleMode) {
     const bool panelRecHeld = readRecTouchHeld();
     bool currentTouchState = panelRecHeld;
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
     currentTouchState |= appMixerRecHeld();
 #endif
     touchState[2] = currentTouchState;

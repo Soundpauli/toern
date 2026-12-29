@@ -14,7 +14,7 @@ It compiles actual HEX files; there is no simulated progress or substitute image
 - Flags: USB-HOST, MCP (`TOERN_REMOTE_CONTROL`), reverb quality 0/1/2, audio blocks
   64/96/128, NeoSliders and NeoSlider LEDs. USB MIDI/Audio/Serial, 816 MHz and
   smallest-code optimization remain fixed.
-- NOVATION requires USB-HOST. REMOTE without USB-HOST supports CONTROLLER only.
+- NOVATION and MIDIMAP require USB-HOST. REMOTE without USB-HOST supports CONTROLLER only.
   MCP, larger reverb and large app combinations can exceed RAM1. Compiler failure
   is shown with its log and never offers another build's HEX.
 

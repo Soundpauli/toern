@@ -47,7 +47,7 @@ void appInjectPanelButtons(uint8_t mask) {
 void appInjectPanelButtons(uint8_t mask) { applyPanelButtons(mask); }
 #endif
 void appInjectPanelTouches(uint8_t mask){panelInjectedTouches=mask&31;}
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 static bool mixerFnHeld = false;
 FLASHMEM void appMixerSetFnHeld(bool held) { mixerFnHeld = held; }
 #endif
@@ -55,7 +55,7 @@ bool appPanelTouchHeld(int pad) {
 #if TOERN_APP_MIDIMAP
   if (pad >= 0 && pad < 5 && (mappedTouches & (1u << pad))) return true;
 #endif
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
   if (pad == 4 && mixerFnHeld) return true;
 #endif
   return pad >= 0 && pad < 5 && (panelInjectedTouches & (1u << pad));
@@ -68,7 +68,7 @@ void appReleasePanelInput(){
   appInjectPanelButtons(0);panelInjectedTouches=0;
   for(auto &turn:panelTurns)turn=0;
 }
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 // Mixer turns belong to the screen (and filter page) they were received on.
 static int16_t mixerPanelTurns[4] = {};
 static const Mode *mixerTurnMode = nullptr;
@@ -100,13 +100,13 @@ FLASHMEM void appMixerQueueEncoderTurn(int index, int delta) {
 
 bool appPanelTurnPending() {
   for (auto delta : panelTurns) if (delta) return true;
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
   for (auto delta : mixerPanelTurns) if (delta) return true;
 #endif
   return false;
 }
 
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 FLASHMEM
 #endif
 void appApplyPanelTurn(int index,int &raw,bool allowWrite,bool fnConsumed){
@@ -114,7 +114,7 @@ void appApplyPanelTurn(int index,int &raw,bool allowWrite,bool fnConsumed){
   const int panelDelta=constrain(int(panelTurns[index]),-64,64);
   panelTurns[index]-=panelDelta;
   int delta=panelDelta;
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
   if (mixerPanelTurns[index]) {
     const int mixerDelta = mixerTurnContextMatches() ? constrain(int(mixerPanelTurns[index]), -64, 64) : 0;
     mixerPanelTurns[index] = mixerDelta ? mixerPanelTurns[index] - mixerDelta : 0;

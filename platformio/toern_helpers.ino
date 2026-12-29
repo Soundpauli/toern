@@ -259,7 +259,7 @@ FLASHMEM void FastLEDshow() {
     if (recordingBorderArmed) feedbackDuration = 0;
     const bool feedback = transientFeedbackVisible();
     if (uint32_t(millis()-saveNoticeStart) >= 1200) saveNotice = nullptr;
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
     const bool mixerFader = mixerFaderOverlayVisible();
 #else
     constexpr bool mixerFader = false;
@@ -269,7 +269,7 @@ FLASHMEM void FastLEDshow() {
       memcpy(saved, leds, sizeof(saved));
       appDrawPerformanceStatus();
       drawNeoSliderOverlay();
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
       if (mixerFader) drawMixerFaderOverlay();
 #endif
       if (showFn) drawText(fnDirection < 0 ? "<<" : ">>", 7, 8, UI_WHITE);

@@ -93,7 +93,7 @@ void appControllerSetChannelVolume(unsigned ch, int vol) {
   }
   applyVoiceAmpGainFromVol((int)ch, vol);
 }
-#if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
+#if TOERN_APP_MIDIMAP
 static volatile bool mixerRecHeld = false;
 
 FLASHMEM void appMixerSetVolume(unsigned ch, int volume) {

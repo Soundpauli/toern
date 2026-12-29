@@ -5,7 +5,7 @@ import subprocess, sys, tempfile
 root = Path(__file__).resolve().parents[2] / 'platformio'
 main = (root / 'toern.ino').read_text()
 ui = (root / 'toern_ui.ino').read_text()
-mixer = (root / 'apps/smcmix/app.cpp').read_text()
+mixer = (root / 'apps/midimap/app.cpp').read_text()
 audio = (root / 'audioinit.h').read_text()
 
 def section(s, first, end):

@@ -1,6 +1,6 @@
 #include "toern_app_api.h"
 #if TOERN_APP_MIDIMAP
-#include "../smcmix/panel.h"
+#include "panel.h"
 #include "mapping.h"
 #include "toern_usb_midi_host.h"
 #include <USBHost_t36.h>
@@ -10,6 +10,8 @@ namespace {
 bool enabled, connected, entryHeld;
 uint8_t fnSources, drainPasses, buttonsHeld, touchesHeld;
 midimap::Map active;
+bool builtIn;
+#include "smc_preset.h"
 DMAMEM char transfer[8192];
 unsigned used;
 constexpr char path[] = "/midimap.csv";
@@ -76,6 +78,7 @@ FLASHMEM bool install(unsigned size) {
     if (hadFile) SD.rename(backup,path);
     return false;
   }
+  builtIn = false;
   active = next;
   return true;
 }
@@ -152,9 +155,14 @@ FLASHMEM bool dispatch(const smcmix::Event &event) {
   return true;
 }
 
+static bool isSmc(MIDIDeviceBase *port) {
+  return port && port->idVendor() == 0x4353 && port->idProduct() == 0x4B4D;
+}
+
 FLASHMEM void service() {
   if (!enabled || !appUsbMidiHostService()) return;
   auto *port = appUsbRawMidiPort();
+  if (builtIn && port && !isSmc(port)) port = nullptr;
   if (!port) {
     if (connected || drainPasses) resetMixer();
     return;
@@ -198,7 +206,8 @@ FLASHMEM void draw() {
   appClearLeds();
   appDrawText("MIDIMAP", 2, 10, UI_GREEN);
   const char *status = !appUsbMidiHostAvailable() ? "NO USB" : !active.count ? "NO MAP" : !enabled ? "OFF" :
-                       connected ? "ON" : appUsbMidiHostStatus();
+                       connected ? "ON" : builtIn && appUsbRawMidiPort() && !isSmc(appUsbRawMidiPort())
+                       ? "NO MAP" : appUsbMidiHostStatus();
   appDrawText(status, 2, 3, connected ? UI_GREEN : UI_RED);
   appDrawIndicator('L', enabled ? 'G' : 'R', 1);
   appDrawIndicator('L', 'X', 4);
@@ -215,6 +224,15 @@ FLASHMEM void buttons(const uint8_t states[4]) {
   }
   if (states[0] == 1 && !appButtonWas(0, 1) && appUsbMidiHostAvailable()) {
     if (!active.count) return;
+    if (enabled && connected && builtIn) {
+      auto *port = appUsbRawMidiPort();
+      if (isSmc(port) && port->outputSpace() >= active.count) {
+        for (unsigned i = 0; i < active.count; ++i) {
+          const auto &b = active.rows[i];
+          if (b.led) port->sendNoteOn(b.number,0,b.channel);
+        }
+      }
+    }
     enabled = !enabled;
     appUsbMapReserve(enabled);
     if (!enabled) resetMixer();
@@ -237,7 +255,15 @@ TOERN_REGISTER_APP(midimapApp);
 
 FLASHMEM void midiMapLoad() {
   used = 0;
-  if (!load(path, active) && !load(backup, active)) active.count = 0;
+  builtIn = false;
+  if (load(path, active) || load(backup, active)) return;
+  active.count = 0;
+  // Never substitute a different layout for a damaged user map.
+  if (SD.exists(path) || SD.exists(backup)) return;
+  static_assert(sizeof(smcPreset) <= sizeof(transfer), "SMC preset too large");
+  memcpy(transfer, smcPreset, sizeof(smcPreset)-1);
+  builtIn = parse(active, sizeof(smcPreset)-1);
+  if (!builtIn) active.count = 0;
 }
 
 // One acknowledged line per loop. No SD access until the complete map arrives.

@@ -25,6 +25,13 @@ class ConfigTests(unittest.TestCase):
                 catalog.normalize(c)
         c=catalog.default_config();c['apps']=['PONG']
         with self.assertRaises(ValueError):catalog.normalize(c)
+    def test_midimap_replaces_smcmix(self):
+        c = catalog.default_config('beta')
+        self.assertIn('MIDIMAP', c['apps'])
+        self.assertNotIn('SMCMIX', [item[0] for item in catalog.APPS])
+        with self.assertRaises(ValueError):
+            catalog.normalize(dict(c, apps=['MIDIMAP'], usbHost=False))
+
     def test_all_apps_are_selectable_with_flags(self):
         c=catalog.default_config('beta','modular');c.update(apps=[a[0] for a in catalog.APPS],sliders=True,sliderLeds=True,mcp=True,reverb=2,audioBlocks=128)
         f=catalog.flags(catalog.normalize(c))

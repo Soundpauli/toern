@@ -7,7 +7,6 @@ APPS = [
     ('TCHY', 'KITTY', 'Five-pad sample instrument'),
     ('LAUNCHPAD', 'NOVATION', 'Launchpad Mini MK3 USB-host controls'),
     ('MIDIMAP', 'MIDIMAP', 'Configurable USB MIDI controls via map.toern.live'),
-    ('SMCMIX', 'SMCMIX', 'M-VAVE SMC-Mixer USB-host controls for voices 1–8'),
     ('REMOTE', 'REMOTE', 'Second TOERN as MAIN / CONTROLLER'),
     ('AUTO', 'AUTOGEN', 'Generate pattern pages'),
     ('BACK', 'MP3-PLAY', 'Stereo WAV file player'),
@@ -19,7 +18,7 @@ APPS = [
     ('SONG', 'SONG', 'Song arranger'),
     ('4DEMO', 'DEMO-BTN', 'Touch 4 plays CH13 C4'),
 ]
-DEFAULT_APPS = ['AGEN', 'TCHY', 'LAUNCHPAD', 'REMOTE', 'LOOPER']
+DEFAULT_APPS = ['AGEN', 'TCHY', 'LAUNCHPAD', 'MIDIMAP', 'REMOTE', 'LOOPER']
 
 def normalize(raw):
     if not isinstance(raw, dict):
@@ -42,7 +41,7 @@ def normalize(raw):
     c['apps'] = sorted(set(c['apps']))
     if c['channel'] == 'default' and c['apps']:
         raise ValueError('App selection requires beta; default has its original integrated functions')
-    for app, name in [('LAUNCHPAD', 'NOVATION'), ('SMCMIX', 'SMCMIX'), ('MIDIMAP', 'MIDIMAP')]:
+    for app, name in [('LAUNCHPAD', 'NOVATION'), ('MIDIMAP', 'MIDIMAP')]:
         if app in c['apps'] and not c['usbHost']:
             raise ValueError(name+' requires USB-HOST')
     if c['sliderLeds'] and (not c['sliders'] or c['hardware'] != 'modular'):

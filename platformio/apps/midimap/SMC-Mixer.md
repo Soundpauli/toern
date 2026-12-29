@@ -1,13 +1,12 @@
-# SMCMIX
+# SMC-Mixer preset for MIDIMAP
 
-Build with `pio run -d platformio -e teensy41-smcmix` to include SMCMIX with
-the usual apps. Use `teensy41-app-smcmix` for the mixer app alone.
+With no midimap.csv or midimap.bak on the SD card, MIDIMAP uses its built-in 51-row preset for USB ID 4353:4B4D. A custom file takes precedence. The web editor's SMCMIX preset recreates this layout for editing.
 
 Connect the M-VAVE SMC-Mixer by USB to the TŒRN **host** port and put the mixer
-in DAW mode. Open **APPS → SMCMIX** and press **E1** to enable the app. **WAIT**
+in DAW mode. Open **APPS → MIDIMAP** and press **E1** to enable the app. **WAIT**
 means the app is enabled and waiting for the mixer. **ON** means it sees the
 USB MIDI device. Press **E4** to leave the screen and continue mixing in DRAW
-or SINGLE. Enable SMCMIX after each boot. Related M-VAVE devices share the USB
+or SINGLE. Enable MIDIMAP after each boot. Related M-VAVE devices share the USB
 ID, so leave the app off when using a different one. The firmware's shared USB
 MIDI host serves one connected MIDI device at a time.
 

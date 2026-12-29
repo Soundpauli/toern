@@ -16,7 +16,7 @@ filter_page = filter_ui[filter_ui.index('FLASHMEM static void stepFilterPage('):
 source = r'''
 #include <cassert>
 #include <initializer_list>
-#include "apps/smcmix/smcmix_midi.h"
+#include "apps/midimap/smcmix_midi.h"
 using namespace smcmix;
 
 #define FLASHMEM
