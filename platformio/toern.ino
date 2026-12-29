@@ -5,6 +5,7 @@
 #include "src/toern_demo.h"
 #include "src/toern_grid_paint.h"
 #include "src/toern_grid_config.h"
+#include "src/toern_page_detents.h"
 #include "src/toern_fast_record.h"
 #include "src/toern_remote_input.h"
 #include "src/toern_delay_division.h"
@@ -5795,6 +5796,11 @@ FLASHMEM void checkEncoders() {
 
   const auto gridTurns = gridTurnsForMode();
   updateFnState();
+  static PageDetents pageDetents;
+  const bool physicalPage = (currentMode == &draw || currentMode == &singleMode)
+      && gridTurns.page >= 0 && !gridGainOwnsPage(gridTurns);
+  if (!physicalPage || modeChangedGlobal || fnHeld || childLockEnabled)
+    pageDetents.reset();
   if (fnHeld) {
     for (int i = 0; i < NUM_ENCODERS; i++) {
       pressed[i] = false; // Suppress legacy per-screen button handlers, too.
@@ -5816,6 +5822,7 @@ FLASHMEM void checkEncoders() {
       ;
   previousFn = fnHeld;
   uint8_t freshStatus = 0;
+  if (recovery != lastRecovery) pageDetents.reset();
   if (scan) { lastScan = nowMs; lastRecovery = recovery; }
   for (int i = 0; i < NUM_ENCODERS; i++) {
     if (!scan || !toernI2cReady()) {
@@ -5835,6 +5842,22 @@ FLASHMEM void checkEncoders() {
     }
     freshStatus |= 1u << i;
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
+    if (physicalPage && i == gridTurns.page && !childLockEnabled) {
+      const int page = (int)currentMode->pos[i];
+      if (fnTurn || page < 1) {
+        pageDetents.reset();
+      } else if (!allowEncWrite) {
+        // Leave the physical delta in the chip until the fader write guard ends.
+        rawValue = page;
+      } else if (rawValue != page) {
+        const int next = pageDetents.advance(page, rawValue - page);
+        // Restore the logical counter even for partial turns. Otherwise the
+        // next safety scan would count the same detent again.
+        Encoder[i].writeCounter((int32_t)next);
+        rawValue = next;
+        noteUserActivity();
+      }
+    }
 #if TOERN_REMOTE_CONTROL
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
 #endif

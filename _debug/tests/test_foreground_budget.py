@@ -21,6 +21,8 @@ code = r'''
 #define TOERN_REMOTE_CONTROL 1
 constexpr int AUDIO_BLOCK_SAMPLES=128;
 #include "src/toern_release.h"
+#include "src/toern_page_detents.h"
+PageDetents pageDetents;
 struct audio_block_t {int16_t data[128];} sample;
 struct AudioPlayArrayResmp {
   bool playing=true,lastOutValid=true;
@@ -70,7 +72,33 @@ struct Port {
 void connect(Port *port) {
 ''' + section(mixer,'  if (!connected) {','  for (unsigned budget = 0; budget < 16 && port->read()') + r'''
 }
+struct {int pos[4]={1,8,1,1};} grid, *currentMode=&grid;
+struct {int page=2;} gridTurns;
+struct TestEncoder {
+  int value=1;
+  void writeCounter(int32_t v){value=v;}
+} Encoder[4];
+bool childLockEnabled=false;
+void noteUserActivityForTurn(){}
+#define noteUserActivity noteUserActivityForTurn
+int turn(int i, int ticks, bool physicalPage=true, bool fnTurn=false, bool allowEncWrite=true){
+  int rawValue=Encoder[i].value+=ticks;
+''' + section(main,'    if (physicalPage && i == gridTurns.page','#if TOERN_REMOTE_CONTROL\n    remoteApplyEncoderTurn') + r'''
+  return currentMode->pos[i]=rawValue;
+}
+#undef noteUserActivity
 int main(){
+  assert(turn(2,1)==1 && turn(2,0)==1 && turn(2,1)==2);
+  assert(turn(2,5)==4 && turn(2,1)==5);
+  assert(turn(2,1)==5 && turn(2,-1)==5 && turn(2,-1)==4);
+  assert(turn(2,1)==4 && turn(2,0,true,true)==4 && turn(2,1)==4);
+  assert(turn(2,1,true,false,false)==4 && turn(2,0)==5);
+  assert(turn(2,1)==5);
+  Encoder[2].value=currentMode->pos[2]=8;
+  assert(turn(2,1)==8 && turn(2,1,false)==9);
+  Encoder[1].value=8;
+  assert(turn(1,1)==9);
+
   assert(!drawNoSD()&&attempts==1&&displays==1);
   for(unsigned i=1;i<1000;i++){++now;assert(!drawNoSD());}
   assert(attempts==1&&!migrations);inserted=true;++now;
