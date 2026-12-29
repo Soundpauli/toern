@@ -1186,6 +1186,7 @@ static void refreshSamplerChannel(uint8_t channel);
 static void updateFnState();
 static uint8_t fnButtonEvent(int index, uint8_t physicalState);
 static bool fnHeld = false;
+static int fnPageTicks = 0;
 // File subpatterns are separate from the existing page/mute SUBPATTERN mode.
 bool subpatternsEnabled = false;
 static unsigned subpatternFile = 0;
@@ -5796,9 +5797,13 @@ FLASHMEM void checkEncoders() {
 
   const auto gridTurns = gridTurnsForMode();
   updateFnState();
-  static PageDetents pageDetents;
+  static PageDetents pageDetents, allPageDetents;
+  int pageRequest = 0;
+  fnPageTicks = 0;
   const bool physicalPage = (currentMode == &draw || currentMode == &singleMode)
       && gridTurns.page >= 0 && !gridGainOwnsPage(gridTurns);
+  if (!physicalPage || modeChangedGlobal || !fnHeld || subpatternSelector || childLockEnabled)
+    allPageDetents.reset();
   if (!physicalPage || modeChangedGlobal || fnHeld || childLockEnabled)
     pageDetents.reset();
   if (fnHeld) {
@@ -5822,7 +5827,7 @@ FLASHMEM void checkEncoders() {
       ;
   previousFn = fnHeld;
   uint8_t freshStatus = 0;
-  if (recovery != lastRecovery) pageDetents.reset();
+  if (recovery != lastRecovery) { pageDetents.reset(); allPageDetents.reset(); }
   if (scan) { lastScan = nowMs; lastRecovery = recovery; }
   for (int i = 0; i < NUM_ENCODERS; i++) {
     if (!scan || !toernI2cReady()) {
@@ -5849,13 +5854,22 @@ FLASHMEM void checkEncoders() {
       } else if (!allowEncWrite) {
         // Leave the physical delta in the chip until the fader write guard ends.
         rawValue = page;
-      } else if (rawValue != page) {
-        const int next = pageDetents.advance(page, rawValue - page);
-        // Restore the logical counter even for partial turns. Otherwise the
-        // next safety scan would count the same detent again.
-        Encoder[i].writeCounter((int32_t)next);
-        rawValue = next;
-        noteUserActivity();
+      } else {
+        int delta = rawValue - page;
+        if (!delta) {
+          // A voice-specific hardware limit can precede another occupied page.
+          const uint8_t status = Encoder[i].readStatus();
+          const uint8_t limit = status & (i2cEncoderLibV2::RMAX | i2cEncoderLibV2::RMIN);
+          if (status != 0xff && limit == i2cEncoderLibV2::RMAX) delta = 1;
+          if (status != 0xff && limit == i2cEncoderLibV2::RMIN) delta = -1;
+        }
+        if (delta) {
+          const int next = pageDetents.advance(page, delta, effectivePageCount(), hasNotes);
+          if (next != page) pageRequest = next;
+          if (rawValue != page) Encoder[i].writeCounter((int32_t)page);
+          rawValue = page;
+          noteUserActivity();
+        }
       }
     }
 #if TOERN_REMOTE_CONTROL
@@ -5875,7 +5889,8 @@ FLASHMEM void checkEncoders() {
         }
         rawValue = clampedY;
       } else if (i == gridTurns.page && !gridGainOwnsPage(gridTurns)) {
-        int pmax = encoderPageMax();
+        // An empty page reached via FN can be past the playback ceiling.
+        int pmax = max(encoderPageMax(), (int)editpage);
         if (rawValue < 1) rawValue = 1;
         if (rawValue > pmax) rawValue = pmax;
       } else if (i == 3) {
@@ -6346,7 +6361,21 @@ FLASHMEM void checkEncoders() {
     pageWasGain = sharedGain || (restorePage && !allowEncWrite);
     if (restorePage && allowEncWrite) configureDrawPageEncoder(pageEnc);
     const bool pageTurnActive = pageEnc >= 0 && !sharedGain && !restorePage;
-    if (appPerformanceActive() && pageTurnActive) {
+    if (fnPageTicks && pageTurnActive && fnHeld && !subpatternSelector && !childLockEnabled) {
+      const int next = allPageDetents.advance(editpage, fnPageTicks, effectivePageCount(), nullptr);
+      if (next != (int)editpage) pageRequest = next;
+    }
+    if (pageRequest && pageTurnActive && !songModeActive && !childLockEnabled &&
+        !subpatternSwitched && !subpatternSelector) {
+      // Preserve the cursor column, NEXT cue and voice page using the same
+      // absolute navigation path as an external controller.
+      appControllerSetEditPage(pageRequest);
+      if (appPerformanceActive()) { appFocusEditPage(); menuRequestFullRedraw(); }
+      else if (SMP_PATTERN_MODE && patternMode != 3) {
+        patternChangeTime = millis() + 2000;
+        patternChangeActive = true;
+      }
+    } else if (appPerformanceActive() && pageTurnActive) {
       const unsigned page=constrain((int)currentMode->pos[pageEnc],1,effectivePageCount());
       if(page!=GLOB.edit){
         GLOB.x=(page-1)*maxX+(GLOB.x-1)%maxX+1;

@@ -27,10 +27,10 @@ int touched=0,activity=0,calls=0,lastDir=0;
 bool fastRecordActive=false,isRecording=false,muteModeActive=false,fnHeld=false,subpatternSelector=false,subpatternsEnabled=true;
 bool subpatternReady=false;
 void subpatternCancelPreview(){}
-namespace toern_grid { struct TurnBindings { int fastFilter; }; }
+namespace toern_grid { struct TurnBindings { int fastFilter; int page=2; }; }
 toern_grid::TurnBindings turns{3};
 const toern_grid::TurnBindings &gridTurnsForMode() { return turns; }
-int filterDelta=0, subpatternPageCalls=0;
+int filterDelta=0, subpatternPageCalls=0, fnPageTicks=0;
 bool turnFastFilter(int delta) { filterDelta+=delta; return true; }
 bool fnButtonHeld[NUM_ENCODERS]={};
 unsigned int loadedSampleLen[16]={0,256,256};
@@ -119,10 +119,15 @@ int main(){
  assert(handleFnEncoder(3,value,true)&&value==7&&draw.pos[3]==7&&filterDelta==2);
  Encoder[3].status=i2cEncoderLibV2::RMAX;value=7;
  assert(handleFnEncoder(3,value,true)&&filterDelta==3);
- Encoder[2].status=i2cEncoderLibV2::RINC;value=7;
+ fnPageTicks=0;Encoder[2].status=i2cEncoderLibV2::RINC;
+ for(int i=0;i<4;i++){value=7;assert(handleFnEncoder(2,value,false)&&fnPageTicks==0);}
+ value=7;
  assert(handleFnEncoder(2,value,true)&&value==6&&subpatternPageCalls==0&&filterDelta==3);
+ assert(fnPageTicks==1);
+ Encoder[2].status=i2cEncoderLibV2::RMAX;value=6;
+ assert(handleFnEncoder(2,value,true)&&fnPageTicks==2);
  subpatternSelector=true;value=7;
- assert(handleFnEncoder(2,value,true)&&subpatternPageCalls==1&&filterDelta==3);
+ assert(handleFnEncoder(2,value,true)&&subpatternPageCalls==1&&filterDelta==3&&fnPageTicks==2);
  Encoder[3].status=0;value=8;
  assert(handleFnEncoder(3,value,true)&&value==7&&filterDelta==4);
  subpatternSelector=false;
@@ -132,6 +137,9 @@ int main(){
  value=8;assert(!handleFnEncoder(3,value,true)&&value==8&&filterDelta==4);
  // SINGLE latches release as well, even with no subpattern work pending.
  currentMode=&singleMode;singleMode.pos[3]=6;touched=100;updateFnState();
+ fnPageTicks=0;Encoder[2].status=0;value=2;
+ assert(handleFnEncoder(2,value,true)&&fnPageTicks==2);
+ turns.page=1;value=2;assert(handleFnEncoder(2,value,true)&&fnPageTicks==2);turns.page=2;
  value=5;
  assert(handleFnEncoder(3,value,true)&&value==6&&filterDelta==3);
  touched=0;updateFnState();value=5;

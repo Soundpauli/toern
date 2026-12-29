@@ -9,11 +9,21 @@ struct PageDetents {
 
   void reset() { reference = remainder = 0; }
 
-  int advance(int page, int delta) {
+  int advance(int page, int delta, int count, const bool *occupied) {
     if (page != reference || (delta < 0 && remainder > 0) || (delta > 0 && remainder < 0))
       remainder = 0;
     remainder += delta;
-    reference = page + remainder / perPage;
+    int steps = remainder / perPage;
+    reference = page;
+    const int direction = steps < 0 ? -1 : 1;
+    // Scan the cached page flags once, including for multi-detent turns.
+    // A null mask includes empty pages. Never wrap or land on a skipped page.
+    for (int p = page + direction; steps && p >= 1 && p <= count; p += direction) {
+      if (occupied && !occupied[p]) continue;
+      reference = p;
+      steps -= direction;
+    }
+    if (steps) remainder = 0;
     remainder %= perPage;
     return reference;
   }

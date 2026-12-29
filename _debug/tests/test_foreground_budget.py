@@ -22,7 +22,7 @@ code = r'''
 constexpr int AUDIO_BLOCK_SAMPLES=128;
 #include "src/toern_release.h"
 #include "src/toern_page_detents.h"
-PageDetents pageDetents;
+PageDetents pageDetents, allPageDetents;
 struct audio_block_t {int16_t data[128];} sample;
 struct AudioPlayArrayResmp {
   bool playing=true,lastOutValid=true;
@@ -74,16 +74,32 @@ void connect(Port *port) {
 }
 struct {int pos[4]={1,8,1,1};} grid, *currentMode=&grid;
 struct {int page=2;} gridTurns;
+namespace i2cEncoderLibV2 { constexpr unsigned RMAX=32,RMIN=16; }
 struct TestEncoder {
+  uint8_t status=0;
+  uint8_t readStatus(){return status;}
   int value=1;
   void writeCounter(int32_t v){value=v;}
 } Encoder[4];
 bool childLockEnabled=false;
+bool hasNotes[9]={false,true,true,true,true,true,true,true,true};
+int effectivePageCount(){return 8;}
+bool subpatternSelector=false, pageTurnActive=true;
+int fnPageTicks=0, editpage=1;
+int fnTurnPage(int ticks){
+  int pageRequest=0;
+  fnPageTicks=ticks;
+''' + section(main,'    if (fnPageTicks && pageTurnActive','    if (pageRequest && pageTurnActive') + r'''
+  if(pageRequest) editpage=pageRequest;
+  return editpage;
+}
 void noteUserActivityForTurn(){}
 #define noteUserActivity noteUserActivityForTurn
 int turn(int i, int ticks, bool physicalPage=true, bool fnTurn=false, bool allowEncWrite=true){
+  int pageRequest=0;
   int rawValue=Encoder[i].value+=ticks;
 ''' + section(main,'    if (physicalPage && i == gridTurns.page','#if TOERN_REMOTE_CONTROL\n    remoteApplyEncoderTurn') + r'''
+  if(pageRequest) rawValue=Encoder[i].value=pageRequest;
   return currentMode->pos[i]=rawValue;
 }
 #undef noteUserActivity
@@ -98,6 +114,29 @@ int main(){
   assert(turn(2,1)==8 && turn(2,1,false)==9);
   Encoder[1].value=8;
   assert(turn(1,1)==9);
+
+  pageDetents.reset();
+  currentMode->pos[2]=Encoder[2].value=1;
+  hasNotes[3]=hasNotes[4]=hasNotes[6]=hasNotes[8]=false;
+  assert(turn(2,2)==2 && turn(2,1)==2 && turn(2,1)==5 && turn(2,2)==7);
+  assert(turn(2,2)==7 && turn(2,-4)==2 && turn(2,-2)==1 && turn(2,-2)==1);
+  currentMode->pos[2]=Encoder[2].value=4;
+  assert(turn(2,-2)==2 && turn(2,4)==7);
+  Encoder[2].value=currentMode->pos[2]=2;
+  Encoder[2].status=i2cEncoderLibV2::RMAX;
+  assert(turn(2,0)==2 && turn(2,0)==5);
+  Encoder[2].status=0xff;
+  assert(turn(2,0)==5 && turn(2,0)==5);
+  Encoder[2].status=0;
+  assert(turn(2,2)==7);
+  memset(hasNotes,0,sizeof(hasNotes));
+  assert(turn(2,-8)==7 && turn(2,2)==7);
+  fnHeld=true;
+  for(int n=1;n<8;n++){assert(fnTurnPage(1)==n);assert(fnTurnPage(1)==n+1);}
+  assert(fnTurnPage(2)==8 && fnTurnPage(-4)==6);
+  subpatternSelector=true;assert(fnTurnPage(2)==6);subpatternSelector=false;
+  childLockEnabled=true;assert(fnTurnPage(-2)==6);childLockEnabled=false;
+  fnHeld=false;assert(fnTurnPage(2)==6);
 
   assert(!drawNoSD()&&attempts==1&&displays==1);
   for(unsigned i=1;i<1000;i++){++now;assert(!drawNoSD());}

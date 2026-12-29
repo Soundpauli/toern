@@ -106,6 +106,11 @@ static uint8_t fnButtonEvent(int index, uint8_t physicalState) {
   return event;
 }
 
+static bool fnGridPageEncoder(int index) {
+  return index == 2 && !subpatternSelector && (currentMode == &draw || currentMode == &singleMode)
+      && gridTurnsForMode().page == index && fnFastFilterEncoder() != index;
+}
+
 static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (!event.fn || event.delta == 0) return false;
   plainFnTap=false;
@@ -114,6 +119,11 @@ static bool dispatchFnTurn(const EncoderTurnEvent &event) {
     return subpatternTurn(event.delta);
   if (event.encoder == 2 && currentMode == &draw && subpatternSelector) return subpatternPageTurn(event.delta);
   if (event.encoder == fnFastFilterEncoder()) return turnFastFilter(event.delta);
+  if (fnGridPageEncoder(event.encoder)) {
+    // Defer selection until all four counters have been read and restored.
+    fnPageTicks += event.delta;
+    return true;
+  }
   if (event.encoder != 0) return false;
   const uint8_t channel = GLOB.currentChannel;
   if (fastRecordActive || isRecording || channel < 1 || channel > 8 || loadedSampleLen[channel] <= 1) return false;
@@ -130,7 +140,11 @@ static bool handleFnEncoder(int index, int &rawValue, bool allowWrite) {
   if (toernAppOwnsTouchPads() || currentMode == &recordMode || (!consumeFn && !pendingRestore[index])) return false;
   const int previous = (currentMode == &subpatternMode && muteModeActive && index == 0)
       ? 0 : fnEncoderPosition(index);
-  if (fnHeld) {
+  // A MODULR fader may defer restoring the counter. Do not count the same
+  // unrecovered absolute delta on every scan while writes are suspended.
+  const bool deferredPage = !allowWrite && rawValue != previous && fnGridPageEncoder(index);
+  if (fnHeld && deferredPage) plainFnTap = false;
+  if (fnHeld && !deferredPage) {
     const uint8_t status = Encoder[index].readStatus();
     const uint8_t rotationBits = i2cEncoderLibV2::RINC | i2cEncoderLibV2::RDEC |
         i2cEncoderLibV2::RMAX | i2cEncoderLibV2::RMIN;
@@ -143,7 +157,8 @@ static bool handleFnEncoder(int index, int &rawValue, bool allowWrite) {
       }
       const EncoderTurnEvent event = {index, delta, true};
       dispatchFnTurn(event);
-    } else if ((index == 1 || index == fnFastFilterEncoder() || (index == 2 && subpatternSelector)) && delta != 0) {
+    } else if (delta != 0 && (index == 1 || index == fnFastFilterEncoder() ||
+                              (index == 2 && subpatternSelector) || fnGridPageEncoder(index))) {
       // Keep real turns even when the status bit was missed.
       const EncoderTurnEvent event = {index, delta, true};
       dispatchFnTurn(event);
