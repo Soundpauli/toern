@@ -145,6 +145,17 @@ int main(){
  touched=0;updateFnState();value=5;
  assert(handleFnEncoder(3,value,true)&&value==6&&filterDelta==3&&!fnReleaseWork);
  finishFnSubpatternRelease(true);
+ // Stock grid layout: the filter follows E1; E4 selects sample direction.
+ turns.fastFilter=0;
+ for(auto mode:{&draw,&singleMode}){
+  currentMode=mode;fnHeld=true;
+  const int oldFilter=filterDelta;
+  assert(dispatchFnTurn({0,2,true}) && filterDelta==oldFilter+2);
+  assert(dispatchFnTurn({3,-1,true}) && lastDir==-1 && fnDirectionUntil==clockMs+350);
+  assert(dispatchFnTurn({3,1,true}) && lastDir==1);
+  isRecording=true;assert(!dispatchFnTurn({3,-1,true}));isRecording=false;
+ }
+ filterDelta=3;
  // The solo overlay shares E4 with the plain random-sample turn.
  currentMode=&subpatternMode;muteModeActive=true;touched=100;updateFnState();
  value=-1;

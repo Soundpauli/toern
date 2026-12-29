@@ -820,7 +820,10 @@ FLASHMEM static void drawGridControlFeedback(const toern_grid::TurnBindings &tur
   hint(buttons.fnGenerate, 'M');
   if (buttons.fnUndo != buttons.fnGenerate) hint(buttons.fnUndo, 'M');
   if (!childLockEnabled) hint(buttons.fnFullMute, 'W');
-  if (fnHeld && !GLOB.activeCopy) ring(gridFnFastFilterEncoder(turns), currentMode->knobcolor[2]);
+  if (fnHeld && !GLOB.activeCopy) {
+    if (canTurnSampleDirection()) hint(gridFnDirectionEncoder(turns), 'C');
+    ring(gridFnFastFilterEncoder(turns), currentMode->knobcolor[2]);
+  }
   writeGridEncoderFeedback(colors);
 }
 

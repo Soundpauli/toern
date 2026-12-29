@@ -7,12 +7,12 @@
       "voice_volume": "E3",
       "mic_gain": "E2",
       "line_gain": "E2",
-      "fast_filter": "E4"
+      "fast_filter": "E1"
     },
     "SINGLE": {
       "page": "E2",
       "voice_volume": "E3",
-      "fast_filter": "E4"
+      "fast_filter": "E1"
     }
   },
   "snapshots": {

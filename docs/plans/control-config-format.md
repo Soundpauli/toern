@@ -19,9 +19,9 @@ the actual card.
 
 - **Encoder turns.** The `turns` object has one direct set of bindings for
   DRAW and one for SINGLE. The defaults are E2 for voice volume, E3 for
-  page selection, and FN + E4 for fast filter. Input gain belongs to DRAW
+  page selection, FN + E1 for fast filter, and FN + E4 for sample direction. Input gain belongs to DRAW
   and defaults to E2 for either input. Set page, voice volume, and input gain
-  to E2 or E3. Fast filter can use E2 or E4. Set `"fast_filter": "OFF"` to
+  to E2 or E3. Fast filter can use E1, E2 or E4. Assigning it to E4 moves sample direction to E1. Holding FN highlights the direction encoder in cyan for a loaded sample. Turning it shows `<<` or `>>`. Set `"fast_filter": "OFF"` to
   disable it. When page and input gain share an encoder, the gain takes
   over on DRAW row 1 while input monitoring is ON or ALL.
 - **Existing cards.** Versions 4 and 5 still load. For those versions, the firmware fills in the new clipboard and Note Shift defaults where the older file has no overlapping binding. For version 4, the firmware uses the

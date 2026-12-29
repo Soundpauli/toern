@@ -1271,6 +1271,10 @@ static int gridFnFastFilterEncoder(const toern_grid::TurnBindings &turns) {
   if (currentMode == &draw && turns.fastFilter == 1 && subpatternsEnabled) return -1;
   return turns.fastFilter;
 }
+static int gridFnDirectionEncoder(const toern_grid::TurnBindings &turns) {
+  // Honour cards explicitly assigning E4 to the filter.
+  return turns.fastFilter == 3 ? 0 : 3;
+}
 static bool fnEncoder2Held();
 static void reverseChannelInMemory(uint8_t channel);
 static void applyChannelDirection(uint8_t channel, int8_t targetDir);

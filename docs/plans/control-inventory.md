@@ -79,7 +79,7 @@ Sources: [encoder polling and grid processing](../../platformio/toern.ino#L5625)
 | --- | --- | --- |
 | DRAW style | E4 sets on press-down in L+R. In R it toggles on short release and chooses paint or erase on hold. L+R uses E1 to erase. E1 also has a different idle ring. | Keep style-specific paint and erase. |
 | DRAW style | Note details use E4 hold in L+R and E1 hold in R. | A common gesture could unify note details. Copy/paste already uses short E4 release on row 16 in both styles. |
-| SUB-PATT | FN + E2 opens the selector in DRAW when enabled. While the selector is open, FN + E3 browses its pages. | FN + E4 fast filter leaves FN + E3 available for the selector. |
+| SUB-PATT | FN + E2 opens the selector in DRAW when enabled. While the selector is open, FN + E3 browses its pages. | The default FN + E1 fast filter leaves FN + E3 available for the selector. |
 | IMG | E4 short cycles a painted cell’s color and E4 hold stamps a brush color. Note details are unavailable. T1 in IMG DRAW cycles the brush. | Keep brush actions tied to the image editor. |
 | CHILD | Prevents filter, note details, mute/solo and Full Mute. Restricts the grid to page 1 and changes T2 to SINGLE toggle plus the menu-unlock sequence. | Keep the restrictions explicit and independent of DRAW style. |
 | Recording / CLIC | The grid’s T3 can insert a live step, pause from row 1 while playing, or start a recording according to the recording setting. | Review separately with the recording controls. |
@@ -89,7 +89,7 @@ Sources: [encoder polling and grid processing](../../platformio/toern.ino#L5625)
 
 | Gesture | Context | Stock behavior |
 | --- | --- | --- |
-| FN + E1 turn | Stock screens with a loaded sample on voice 1–8, outside capture and app ownership | Negative delta selects reverse, positive selects forward, with short direction feedback. Consume normal E1 turn. |
+| FN + E4 turn in DRAW/SINGLE (E1 if fast filter is assigned to E4), FN + E1 turn elsewhere | Stock screens with a loaded sample on voice 1–8, outside capture and app ownership | Negative delta selects reverse, positive selects forward, with short direction feedback. Consume normal E1 turn. |
 | FN + E2 turn, then FN release | DRAW with SUB-PATT on | Select bank A–H and apply or queue the switch on FN release. |
 | FN + E3 turn | DRAW during FN bank selection | Preview page in selected bank. |
 | FN + E2 long `0300` | DRAW or SINGLE | Generate companion material on current edit page in DRAW, or regenerate focused voice in SINGLE. |

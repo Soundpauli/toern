@@ -111,6 +111,11 @@ static bool fnGridPageEncoder(int index) {
       && gridTurnsForMode().page == index && fnFastFilterEncoder() != index;
 }
 
+static bool canTurnSampleDirection() {
+  const unsigned channel = GLOB.currentChannel;
+  return !fastRecordActive && !isRecording && channel >= 1 && channel <= 8 && loadedSampleLen[channel] > 1;
+}
+
 static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (!event.fn || event.delta == 0) return false;
   plainFnTap=false;
@@ -124,9 +129,10 @@ static bool dispatchFnTurn(const EncoderTurnEvent &event) {
     fnPageTicks += event.delta;
     return true;
   }
-  if (event.encoder != 0) return false;
+  const int directionEncoder = (currentMode == &draw || currentMode == &singleMode)
+      ? gridFnDirectionEncoder(gridTurnsForMode()) : 0;
+  if (event.encoder != directionEncoder || !canTurnSampleDirection()) return false;
   const uint8_t channel = GLOB.currentChannel;
-  if (fastRecordActive || isRecording || channel < 1 || channel > 8 || loadedSampleLen[channel] <= 1) return false;
   fnDirection = event.delta < 0 ? -1 : 1;
   applyChannelDirection(channel, fnDirection);
   fnDirectionUntil = millis() + 350;

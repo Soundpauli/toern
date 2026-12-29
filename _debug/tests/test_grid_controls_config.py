@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
   for (unsigned mode = 0; mode < gridModes; ++mode) {
     auto a = fromJson.turns[mode];
     auto b = defaults.turns[mode];
-    assert(a.page == 2 && a.volume == 1 && a.fastFilter == 3);
+    assert(a.page == 2 && a.volume == 1 && a.fastFilter == 0);
     assert(a.page == b.page && a.volume == b.volume && a.micGain == b.micGain && a.lineGain == b.lineGain
         && a.fastFilter == b.fastFilter);
   }
@@ -298,7 +298,7 @@ int main(int argc, char **argv) {
   assert(load(argv[3], releaseConfig));
   active = &releaseConfig;
   assert(releaseConfig.turns[0].micGain == 1 && releaseConfig.turns[0].lineGain == 2);
-  assert(releaseConfig.turns[0].fastFilter == 3);  // Legacy file without this role.
+  assert(releaseConfig.turns[0].fastFilter == 0);  // Legacy file without this role.
   assert(releaseConfig.turns[0].page == 2 && releaseConfig.turns[0].volume == 1);
   assert(hasCancelCopyRelease(releaseConfig, false, 1, 0));
   assert(feedbackButtons(releaseConfig, false, 16).copyOrPaste == 3);
@@ -395,4 +395,4 @@ with tempfile.TemporaryDirectory(prefix="toern-grid-config-") as directory:
         check=True,
     )
 
-print("PASS: grid defaults, legacy migration, clipboard/Note Shift bindings, shared filter entry, copy cancel priority, retired BPM shortcut, remappable monitoring cycle, FN+E4 filter, E2/E3 swap, scoped release and off-grid ownership")
+print("PASS: grid defaults, legacy migration, clipboard/Note Shift bindings, shared filter entry, copy cancel priority, retired BPM shortcut, remappable monitoring cycle, FN+E1 filter, E2/E3 swap, scoped release and off-grid ownership")

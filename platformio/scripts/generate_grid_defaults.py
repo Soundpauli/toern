@@ -38,8 +38,8 @@ def generate():
         slots = data["turns"][mode]
         roles = ("page", "voice_volume", "mic_gain", "line_gain")
         encoders = [int(slots.get(role, "E0")[1:]) - 1 for role in roles]
-        fast_filter = slots.get("fast_filter", "E4")
-        encoders.append({"OFF": -1, "E2": 1, "E3": 3, "E4": 3}[fast_filter])
+        fast_filter = slots.get("fast_filter", "E1")
+        encoders.append({"OFF": -1, "E1": 0, "E2": 1, "E3": 3, "E4": 3}[fast_filter])
         rows.append("    {" + ", ".join(map(str, encoders)) + "},")
 
     snapshots = [(int(code, 3), rule) for code, rules in data["snapshots"].items() for rule in rules]

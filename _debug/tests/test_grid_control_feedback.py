@@ -71,6 +71,8 @@ char indicatorColors[5]{};
 bool muteModeRingsDirty;
 bool fullMuteIsActive() { return false; }
 bool childLockEnabled, isRecording, imageMode;
+bool sampleReady = true;
+bool canTurnSampleDirection() { return sampleReady; }
 bool canEditPageClipboard() { return true; }
 bool canEditGridNote() { return GLOB.y >= 2 && GLOB.y <= 15; }
 bool encoderI2cWritesAllowed() { return i2cAllowed; }
@@ -138,12 +140,13 @@ int main() {
   fnHeld = true;
   buttons = toern_grid::feedbackButtons(toern_grid::defaults, false, 2, true);
   drawGridControlFeedback(turns, buttons);
-  assert(Encoder[3].rgb == 0x00ff00 && Encoder[2].rgb == 0);
-  assert(Encoder[0].rgb == 0xffffff);  // Full mute hint on the bound FN encoder.
-  childLockEnabled = true;
+  assert(Encoder[0].rgb == 0x00ff00 && Encoder[2].rgb == 0);
+  assert(indicatorColors[1] == 'W'); // FN+E1 press still offers Full Mute.
+  assert(Encoder[3].rgb == 0x00ffff && indicatorColors[4] == 'C');
+  sampleReady = false;
   drawGridControlFeedback(turns, buttons);
-  assert(Encoder[0].rgb == 0x020408);
-  childLockEnabled = false;
+  assert(Encoder[3].rgb != 0x00ffff);
+  sampleReady = true;
   subpatternSelector = true;
   drawGridControlFeedback(turns, buttons);
   assert(Encoder[2].rgb == 0);
@@ -208,7 +211,7 @@ int main() {
   buttons.fnGenerate = 3;
   buttons.fnUndo = 3;
   drawGridControlFeedback(turns, buttons);
-  assert((hintMask & (1 << 3)) && Encoder[3].rgb == 0x00ff00);
+  assert((hintMask & (1 << 3)) && Encoder[3].rgb == 0x00ffff);
   fnHeld = false;
   buttons.fnGenerate = buttons.fnUndo = -1;
   drawGridControlFeedback(turns, buttons);

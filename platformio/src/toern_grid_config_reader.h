@@ -1,7 +1,7 @@
 #pragma once
 
 #include <string.h>
-#include "toern_grid_config.h"
+#include "toern_grid_defaults.h"
 
 namespace toern_grid {
 
@@ -162,7 +162,7 @@ private:
         slots.fastFilter = -1;
         return true;
       }
-      if (encoder < 1) return false;
+      if (encoder < 0) return false;
       // The former E3 fast-filter binding now uses E4, leaving E3 to subpattern pages.
       slots.fastFilter = encoder == 2 ? 3 : encoder;
       return true;
@@ -189,7 +189,7 @@ private:
       const int mode = modeIndex(key);
       if (mode < 0 || !flag(modes, 1u << mode)) return false;
       auto &slots = out.turns[mode];
-      slots = {-1, -1, -1, -1, 3};
+      slots = {-1, -1, -1, -1, defaults.turns[mode].fastFilter};
       uint8_t legacyLayouts = 0;
       bool flat = false;
       bool fastFilterSeen = false;
@@ -201,7 +201,7 @@ private:
         }
         // Version 4 encoded three layouts. Only V+PAGE is used now.
         if (flat || !flag(legacyLayouts, 1u << layout)) return false;
-        TurnBindings legacy{-1, -1, -1, -1, 3};
+        TurnBindings legacy{-1, -1, -1, -1, defaults.turns[mode].fastFilter};
         bool legacyFastFilterSeen = false;
         if (!object([&](const char *legacyRole) {
           return turnRole(legacy, mode == 1, legacyFastFilterSeen, legacyRole);

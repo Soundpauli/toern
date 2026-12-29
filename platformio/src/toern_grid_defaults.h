@@ -5,8 +5,8 @@
 namespace toern_grid {
 constexpr Config defaults{
   {
-    {2, 1, 1, 1, 3},
-    {2, 1, -1, -1, 3},
+    {2, 1, 1, 1, 0},
+    {2, 1, -1, -1, 0},
   },
   {
     {Action::CopyOrPastePage, 1, 3, false, 16, false},
