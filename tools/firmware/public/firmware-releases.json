@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.13",
-      "commit": "43bafb33f9604237480c34b45b90526d504a1367",
-      "source": "4b41d44527417b07d9e750f8cd81d1c8f5b295f57e5511bd726bd15ce4daa9f8",
+      "commit": "cde1084a887048ae1b78049e79fee8be8fe985a0",
+      "source": "cc81e30d0e8417e8010e274844ca96c37d7ccfe9e0ac7363e67b6f2276e9df32",
       "label": "Beta",
       "branch": "main"
     }
@@ -35,10 +35,10 @@
       "flag": "TOERN_APP_LAUNCHPAD"
     },
     {
-      "id": "SMCMIX",
-      "name": "SMCMIX",
-      "description": "M-VAVE SMC-Mixer USB-host controls for voices 1\u20138",
-      "flag": "TOERN_APP_SMCMIX"
+      "id": "MIDIMAP",
+      "name": "MIDIMAP",
+      "description": "Configurable USB MIDI controls via map.toern.live",
+      "flag": "TOERN_APP_MIDIMAP"
     },
     {
       "id": "REMOTE",
@@ -105,6 +105,7 @@
     "AGEN",
     "TCHY",
     "LAUNCHPAD",
+    "MIDIMAP",
     "REMOTE",
     "LOOPER"
   ]
