@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 // Synthetic panel input merges with physical controls; it never replaces them.
+void appMapPanelInput(uint8_t buttons, uint8_t touches);
 void appInjectPanelButtons(uint8_t buttons);
 void appInjectPanelTouches(uint8_t touches); // Already-debounced held states
 void appInjectPanelTurn(int encoder,int delta);

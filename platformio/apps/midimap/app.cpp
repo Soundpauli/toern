@@ -8,7 +8,7 @@
 
 namespace {
 bool enabled, connected, entryHeld;
-uint8_t fnSources, drainPasses;
+uint8_t fnSources, drainPasses, buttonsHeld, touchesHeld;
 midimap::Map active;
 DMAMEM char transfer[8192];
 unsigned used;
@@ -84,6 +84,8 @@ FLASHMEM void resetMixer() {
   connected = false;
   drainPasses = fnSources = 0;
   active.reset();
+  buttonsHeld = touchesHeld = 0;
+  appMapPanelInput(0,0);
   appMixerSetFnHeld(false);
   appMixerSetRecordHeld(false);
   appMixerClearEncoderTurns();
@@ -95,6 +97,8 @@ FLASHMEM bool light(const midimap::Binding &b) {
     case MapMute: return appControllerGetMuted(b.target);
     case MapSingle: return appMixerSingleVoice() == b.target;
     case MapFilter: return appMixerFilterVoice() == b.target;
+    case MapMuteAll: return appControllerMuteAllActive();
+    case MapPlayPause:
     case MapPlay: return appIsPlaying();
     case MapPause: return !appIsPlaying();
     case MapRecord: return appMixerRecHeld() || appMixerRecording();
@@ -102,6 +106,50 @@ FLASHMEM bool light(const midimap::Binding &b) {
     case MapMenu: return appMixerMenuOpen();
     default: return false;
   }
+}
+
+FLASHMEM bool dispatch(const smcmix::Event &event) {
+  using smcmix::Action;
+  switch (event.action) {
+    case Action::EncoderPress:
+    case Action::Touch: {
+      uint8_t &held = event.action == Action::Touch ? touchesHeld : buttonsHeld;
+      uint8_t bit = 1u << (event.voice - 1);
+      if (event.value) held |= bit;
+      else held &= ~bit;
+      appMapPanelInput(buttonsHeld, touchesHeld);
+      break;
+    }
+    case Action::EncoderTurn:
+      appMixerQueueEncoderTurn(event.voice - 1, event.value);
+      break;
+    case Action::PlayPause:
+      appControllerTogglePlayPause();
+      break;
+    case Action::MuteAll:
+      appControllerToggleMuteAll();
+      break;
+    case Action::Page:
+    case Action::PageStep:
+    case Action::ToggleNote: {
+      if (!appControllerInDrawMode() || appControllerGetChildLock() || appMixerRecording() ||
+          toernAppPausesSequencer()) return false;
+      if (event.action == Action::ToggleNote) {
+        appControllerToggleNoteAt(appControllerCursorStep(),appControllerCursorRow());
+        break;
+      }
+      int current = appControllerEditPage(), pages = appControllerPageCount();
+      int page = event.action == Action::Page ? 1 + (event.value * pages) / 128 :
+                 constrain(current + event.value, 1, pages);
+      if (page == current) return false;
+      appControllerSetEditPage(page);
+      break;
+    }
+    default:
+      return smcmix::handleEvent(fnSources,event);
+  }
+  appNoteActivity();
+  return true;
 }
 
 FLASHMEM void service() {
@@ -122,7 +170,7 @@ FLASHMEM void service() {
   for (unsigned budget = 0; budget < 16 && port->read(); ++budget) {
     if (port->getCable() != 0) continue;
     auto event = active.decode(port->getType(),port->getChannel(),port->getData1(),port->getData2());
-    if (smcmix::handleEvent(fnSources,event)) break;
+    if (dispatch(event)) break;
   }
   static elapsedMillis frame;
   static unsigned cursor;

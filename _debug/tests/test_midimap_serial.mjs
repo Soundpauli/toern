@@ -24,7 +24,7 @@ for (const failing of [false, true]) {
   }
   const transfer = upload(port, rows, () => {})
   if (failing) {
-    await assert.rejects(transfer, /SD-Karte/)
+    await assert.rejects(transfer, /SD card/)
     assert.equal(commands.length, 3)
   } else {
     await transfer

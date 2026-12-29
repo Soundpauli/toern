@@ -1,50 +1,79 @@
 export const kinds = { cc: 'CC', note: 'Note', bend: 'Pitch Bend', program: 'Program' }
 export const actions = {
-  volume: 'Lautstärke',
-  turn: 'Drehregler',
-  mute: 'Mute',
-  single: 'Single',
-  filter: 'Filter',
+  volume: 'Voice volume',
+  turn: 'Fast filter / mixer',
+  encoder: 'Encoder turn',
+  press: 'Encoder press',
+  touch: 'Touch pad',
+  mute: 'Toggle mute',
+  muteall: 'Mute all / restore',
+  single: 'Single view',
+  filter: 'Filter view',
   play: 'Play',
   pause: 'Pause',
-  record: 'REC halten',
-  fn: 'FN halten',
-  left: '← Links',
-  right: '→ Rechts',
-  down: '↓ Ab',
-  up: '↑ Auf',
-  menu: 'Menü / OK',
-  back: 'Zurück / DRAW',
+  playpause: 'Play / pause',
+  record: 'Hold REC',
+  fn: 'Hold FN',
+  page: 'Select page',
+  prev: 'Previous page',
+  next: 'Next page',
+  note: 'Toggle note',
+  left: '← Left',
+  right: '→ Right',
+  down: '↓ Down',
+  up: '↑ Up',
+  menu: 'Menu / OK',
+  back: 'Back to DRAW',
 }
-const absolute = { absolute: 'Absolut' }
+const turns = ['turn', 'encoder']
+const continuous = ['volume', 'page', ...turns]
+const holds = ['record', 'fn', 'press', 'touch']
 export function choices(k, a) {
-  const button = k === 'note' || k === 'cc'
   const allowed = Object.fromEntries(
     Object.entries(actions).filter(([id]) => {
-      if (id === 'volume') return k === 'cc' || k === 'bend'
-      if (id === 'turn') return k === 'cc'
-      if (id === 'record' || id === 'fn') return button
-      return k !== 'bend'
+      if (continuous.includes(id)) return k === 'cc' || k === 'bend'
+      return k !== 'program' || !holds.includes(id)
     }),
   )
   const voice = ['volume', 'turn', 'mute', 'single', 'filter'].includes(a)
-  const modes =
-    a === 'turn'
-      ? { ...absolute, sign: 'Rel. 1 / 65', twos: 'Rel. 1 / 127', offset: 'Rel. 65 / 63' }
-      : a === 'volume'
-        ? absolute
-        : { button: k === 'program' ? 'Impuls' : 'Taste' }
+  const limit = voice ? 8 : a === 'touch' ? 5 : ['press', 'encoder'].includes(a) ? 4 : 0
+  const prefix = voice ? 'V' : a === 'touch' ? 'T' : 'E'
+  const targets = limit
+    ? Object.fromEntries(Array.from({ length: limit }, (_, i) => [i + 1, prefix + (i + 1)]))
+    : { 0: '—' }
+  let modes
+  if (continuous.includes(a)) {
+    modes = { absolute: turns.includes(a) ? 'Absolute delta' : 'Absolute' }
+    if (turns.includes(a) && k === 'cc')
+      Object.assign(modes, { sign: 'Rel. 1 / 65', twos: 'Rel. 1 / 127', offset: 'Rel. 65 / 63' })
+  } else if (k === 'bend') {
+    modes = { upper: 'Above 75%', lower: 'Below 25%' }
+  } else {
+    modes = { button: k === 'program' ? 'Trigger' : holds.includes(a) ? 'Press / release' : 'Button' }
+  }
   const led =
-    button && ['mute', 'single', 'filter', 'play', 'pause', 'record', 'fn', 'menu'].includes(a)
-  return { allowed, voice, modes, led }
+    ['note', 'cc'].includes(k) &&
+    [
+      'mute',
+      'single',
+      'filter',
+      'play',
+      'pause',
+      'record',
+      'fn',
+      'menu',
+      'muteall',
+      'playpause',
+    ].includes(a)
+  return { allowed, targets, modes, led }
 }
 const header = 'TOERN-MIDIMAP,1'
 export function validate(rows) {
-  if (!rows.length || rows.length > 128) throw Error('Bitte 1 bis 128 Zuordnungen anlegen.')
+  if (!rows.length || rows.length > 128) throw Error('Add between 1 and 128 mappings.')
   const seen = new Set()
   rows.forEach((row, i) => {
     const [k, c, n, a, t, m, l] = row
-    const { allowed, voice, modes, led } = choices(k, a)
+    const { allowed, targets, modes, led } = choices(k, a)
     if (
       row.length !== 7 ||
       !Object.hasOwn(kinds, k) ||
@@ -56,12 +85,12 @@ export function validate(rows) {
       n < 0 ||
       n > 127 ||
       (k === 'bend' && n) ||
-      (voice ? t < 1 || t > 8 : t !== 0) ||
+      !Object.hasOwn(targets, t) ||
       (l !== 0 && !(l === 1 && led))
     )
-      throw Error('Ungültige Zuordnung in Zeile ' + (i + 1))
+      throw Error('Invalid mapping in row ' + (i + 1))
     const key = [k, c, n].join()
-    if (seen.has(key)) throw Error('Doppelter MIDI-Eingang in Zeile ' + (i + 1))
+    if (seen.has(key)) throw Error('Duplicate MIDI source in row ' + (i + 1))
     seen.add(key)
   })
   return rows
@@ -71,7 +100,7 @@ export function csv(rows) {
 }
 export function parse(text) {
   const [signature, ...lines] = text.trimEnd().split(/\r?\n/)
-  if (signature !== header) throw Error('Bitte eine midimap.csv in Version 1 wählen.')
+  if (signature !== header) throw Error('Choose a version 1 midimap.csv file.')
   return validate(
     lines.map((line) =>
       line.split(',').map((x, i) => ([1, 2, 4, 6].includes(i) && /^\d+$/.test(x) ? Number(x) : x)),
@@ -121,7 +150,7 @@ export function crc32(text) {
 }
 export async function upload(port, rows, progress) {
   const data = csv(rows)
-  const readerTimeout = 'Keine Antwort. TŒRN-Port und MIDIMAP-Firmware prüfen.'
+  const readerTimeout = 'No response. Check the TŒRN port and MIDIMAP firmware.'
   let reader,
     writer,
     buffer = ''
@@ -145,10 +174,10 @@ export async function upload(port, rows, progress) {
       if (line.startsWith('ERR'))
         throw Error(
           line === 'ERR MAP busy'
-            ? 'Wiedergabe und Aufnahme stoppen, MIDIMAP ausschalten.'
+            ? 'Stop playback and recording and turn MIDIMAP off.'
             : line === 'ERR MAP file'
-              ? 'SD-Karte und Zuordnungen prüfen.'
-              : line + ' – MIDIMAP-Firmware und Verbindung prüfen.',
+              ? 'Check your SD card, mappings and MIDIMAP firmware version.'
+              : line + ' – Check the MIDIMAP firmware and connection.',
         )
     }
   }
@@ -176,7 +205,7 @@ export async function upload(port, rows, progress) {
     if ((await send('BEGIN')) === 'busy') {
       await new Promise((resolve) => setTimeout(resolve, 200))
       if ((await send('BEGIN')) === 'busy')
-        throw Error('Wiedergabe, Aufnahme und Vorschau stoppen, MIDIMAP ausschalten.')
+        throw Error('Stop playback, recording and preview and turn MIDIMAP off.')
     }
     for (const [i, row] of rows.entries()) {
       await send('ROW ' + row.join())

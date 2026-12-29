@@ -21,7 +21,7 @@ void appPanelPhysicalButton(int index,bool down){
 }
 uint8_t appPhysicalPanelButtons(){return panelPhysicalButtons;}
 bool appPanelButtonHeld(int index){return index>=0&&index<4&&(panelInjectedButtons&(1u<<index));}
-void appInjectPanelButtons(uint8_t mask){
+static void applyPanelButtons(uint8_t mask){
   mask&=15;
   // Resolve the freshly injected touch-5 modifier before capturing button-down
   // state, just as checkEncoders() does before physical hardware callbacks.
@@ -31,12 +31,30 @@ void appInjectPanelButtons(uint8_t mask){
   const uint8_t after=panelPhysicalButtons|panelInjectedButtons;
   for(int i=0;i<4;++i)if((before^after)&(1u<<i))panelButtonEdge(i,after&(1u<<i));
 }
+#if TOERN_APP_MIDIMAP
+// Keep physical, REMOTE/menu pulses and mapped holds independent.
+static uint8_t otherButtons, mappedButtons, mappedTouches;
+void appMapPanelInput(uint8_t buttons, uint8_t touches) {
+  mappedButtons = buttons;
+  mappedTouches = touches;
+  applyPanelButtons(otherButtons | mappedButtons);
+}
+void appInjectPanelButtons(uint8_t mask) {
+  otherButtons = mask;
+  applyPanelButtons(otherButtons | mappedButtons);
+}
+#else
+void appInjectPanelButtons(uint8_t mask) { applyPanelButtons(mask); }
+#endif
 void appInjectPanelTouches(uint8_t mask){panelInjectedTouches=mask&31;}
 #if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
 static bool mixerFnHeld = false;
 FLASHMEM void appMixerSetFnHeld(bool held) { mixerFnHeld = held; }
 #endif
 bool appPanelTouchHeld(int pad) {
+#if TOERN_APP_MIDIMAP
+  if (pad >= 0 && pad < 5 && (mappedTouches & (1u << pad))) return true;
+#endif
 #if TOERN_APP_SMCMIX || TOERN_APP_MIDIMAP
   if (pad == 4 && mixerFnHeld) return true;
 #endif

@@ -10,6 +10,7 @@ FLASHMEM static bool handleEvent(uint8_t &fnSources, const smcmix::Event &event)
   using smcmix::Action;
   bool waitForPanel = false;
   switch (event.action) {
+    default: // Additional MIDIMAP-only commands are handled before this dispatcher.
     case Action::None:
       return false;
     case Action::Volume:

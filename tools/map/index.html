@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,7 +11,7 @@
     />
     <link rel="stylesheet" href="tool-shell.css" />
     <link rel="stylesheet" href="tool-theme.css" />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body class="tool-page">
     <nav class="tool-nav">
@@ -24,91 +24,97 @@
     <main class="tool-shell">
       <div class="tool-content teensy-container">
         <header class="tool-header">
-          <h1>MIDI-Controller einrichten.</h1>
+          <h1>Map your MIDI controller.</h1>
           <p>
-            Verbinde deinen Controller mit dem Computer und weise seinen Tasten, Fadern und Drehreglern
-            TŒRN-Funktionen zu.
+            Connect your controller to your computer and assign its buttons, knobs and faders to TŒRN.
           </p>
         </header>
         <div class="update-guide">
           <section class="teensy-section update-step">
-            <h2><span class="step-number">1</span>Controller verbinden</h2>
-            <p>
-              Wähle in Chrome oder Edge den MIDI-Eingang. Bewege einen Regler, um das Signal zu prüfen.
-            </p>
+            <h2><span class="step-number">1</span>Connect your controller</h2>
+            <p>Choose a MIDI input in Chrome or Edge. Move a control to check its signal.</p>
             <div class="bar">
-              <button class="sd-btn" id="connect">Verbinden</button>
-              <select id="port" aria-label="MIDI-Eingang" disabled>
-                <option>Kein Gerät</option>
+              <button class="sd-btn" id="connect">Connect</button>
+              <select id="port" aria-label="MIDI input" disabled>
+                <option>No device</option>
               </select>
               <div class="monitor">
-                <output id="signal">Warte auf MIDI …</output
-                ><meter aria-label="MIDI-Wert" min="0" max="127" value="0"></meter>
+                <output id="signal">Waiting for MIDI …</output
+                ><meter aria-label="MIDI value" min="0" max="127" value="0"></meter>
               </div>
             </div>
           </section>
           <section class="teensy-section update-step">
-            <h2><span class="step-number">2</span>Funktionen zuweisen <small id="count"></small></h2>
+            <h2><span class="step-number">2</span>Assign controls <small id="count"></small></h2>
             <p id="empty">
-              Klicke auf „MIDI lernen“ und bewege den gewünschten Regler oder drücke eine Taste.
+              Click MIDI Learn, then move a fader or press a button. Choose an action and a target.
             </p>
             <div class="bar actions">
-              <button class="sd-btn primary" id="learn">＋ MIDI lernen</button>
-              <button class="sd-btn" id="add">＋ Manuell</button>
-              <button class="sd-btn" id="preset">SMCMIX-Beispiel</button>
-              <button class="sd-btn" id="open">Importieren</button>
+              <button class="sd-btn primary" id="learn">＋ MIDI Learn</button>
+              <button class="sd-btn" id="add">＋ Add manually</button>
+              <button class="sd-btn" id="preset">SMCMIX preset</button>
+              <button class="sd-btn" id="open">Import</button>
               <input id="file" type="file" accept=".csv,.txt" hidden />
             </div>
             <div id="grid" hidden>
               <div class="row labels">
-                <span>Typ</span><span>Kanal</span><span>Nr.</span><span>Funktion</span><span>Voice</span
-                ><span>Verhalten</span><span>LED</span>
+                <span>Type</span><span>Channel</span><span>No.</span><span>Action</span
+                ><span>Target</span><span>Behavior</span><span>LED</span>
               </div>
               <div id="rows"></div>
             </div>
           </section>
           <section class="teensy-section update-step">
-            <h2><span class="step-number">3</span>Auf TŒRN speichern</h2>
+            <h2><span class="step-number">3</span>Save to TŒRN</h2>
             <p>
-              Verbinde TŒRN per USB. Stoppe Wiedergabe, Aufnahme und Vorschau und schalte MIDIMAP aus.
-              Die Übertragung ersetzt die bisherige Datei auf der SD-Karte.
+              Connect TŒRN via USB. Stop playback, recording and preview, then switch MIDIMAP off.
+              Sending replaces midimap.csv on the SD card.
             </p>
             <div class="bar">
-              <button class="sd-btn primary" id="send">Auf TŒRN übertragen</button>
+              <button class="sd-btn primary" id="send">Send to TŒRN</button>
               <button class="sd-btn" id="download">↓ midimap.csv</button>
             </div>
             <details id="setup">
-              <summary>Einrichtung &amp; Firmware</summary>
+              <summary>Setup, firmware and mapping tips</summary>
               <ol>
                 <li>
-                  Chrome oder Edge am Desktop verwenden. Der Controller muss MIDI über USB senden. „MIDI
-                  lernen“ erfasst die nächste Nachricht vom gewählten Eingang. Alternativ die Werte
-                  manuell eintragen. Der Entwurf bleibt lokal in diesem Browser.
+                  New actions require the updated MIDIMAP firmware. Experimental builds with the
+                  standard apps are available for
+                  <a href="firmware/standard.hex?v=3" download="standard.hex">Standard</a> and
+                  <a href="firmware/modulr.hex?v=3" download="modulr.hex">MODULR / EXTTOUCH</a>. Back up
+                  your work before flashing. These builds have not been tested on stage.
                 </li>
                 <li>
-                  Firmware mit MIDIMAP erforderlich. Experimentelle Builds mit Standard-Apps für
-                  <a href="firmware/standard.hex" download>Standard</a> oder
-                  <a href="firmware/modulr.hex" download>MODULR / EXTTOUCH</a>. Vor dem Flashen Daten
-                  sichern. Noch nicht auf der Bühne getestet.
+                  Click Send to TŒRN and choose the TŒRN serial port. Alternatively, download
+                  midimap.csv, copy it to the root of your SD card and restart. Your draft stays in this
+                  browser.
                 </li>
                 <li>
-                  TŒRN per USB mit dem Computer verbinden. Wiedergabe, Aufnahme und Vorschau stoppen,
-                  MIDIMAP auf OFF stellen. „Auf TŒRN übertragen“ wählen und den seriellen TŒRN-Port
-                  freigeben. Die bisherige Datei wird ersetzt. Alternativ midimap.csv ins
-                  Hauptverzeichnis der SD-Karte kopieren und neu starten.
-                </li>
-                <li>
-                  Controller am USB-Host von TŒRN anschließen. APPS → MIDIMAP → E1 aktiviert die Map, E4
-                  verlässt die Ansicht. MIDIMAP übernimmt den Host exklusiv und bleibt im Hintergrund
-                  aktiv. USB-MIDI-Kabelindex 0, ein Gerät, bis zu 128 Zuordnungen.
+                  Move the controller to the TŒRN USB host. Open APPS → MIDIMAP and press E1 to enable
+                  it. E4 exits and leaves mapping active. MIDIMAP takes exclusive control of the host.
+                  One controller, USB MIDI cable 0, up to 128 mappings.
                 </li>
               </ol>
               <p>
-                Für Tasten den Momentary-Modus verwenden (Loslassen sendet Note Off oder 0).
-                LED-Rückmeldung sendet auf derselben Note oder CC 0/127. Nur bei Geräten ohne MIDI-Echo
-                aktivieren. Drehregler steuern Fast Filter, im Menü und Filter folgen sie SMCMIX.
-                Relativ rechts/links entspricht 1/65, 1/127 oder 65/63. Absolut nutzt die Änderung ab
-                dem zweiten Wert.
+                <strong>Targets.</strong> V1–V8 control voices. E1–E4 and T1–T5 follow the current
+                screen and your panel bindings. Use momentary buttons that send Note Off or zero on
+                release. Map FN and an encoder press to separate buttons for combinations. Program
+                Change has no release.
+              </p>
+              <p>
+                <strong>Turns.</strong> Fast filter / mixer follows SMCMIX in menus and filters. Encoder
+                turn controls the actual panel encoder. Absolute delta uses movement after the first
+                reading. Relative modes show the values for one step right and left.
+              </p>
+              <p>
+                <strong>Pitch Bend.</strong> Use the full range for volume, pages or turns. For buttons,
+                choose the upper or lower quarter of travel. Returning to center releases the button. A
+                small dead band prevents repeated triggers.
+              </p>
+              <p>
+                <strong>Grid.</strong> Page actions and Toggle note work in DRAW and SINGLE. Toggle note
+                edits the cell under the cursor. LED feedback sends 0 or 127 on the same note or CC.
+                Only enable it on devices without MIDI echo.
               </p>
             </details>
           </section>
@@ -116,6 +122,6 @@
         <output role="status" id="status"></output>
       </div>
     </main>
-    <script type="module" src="editor.js?v=2"></script>
+    <script type="module" src="editor.js?v=3"></script>
   </body>
 </html>

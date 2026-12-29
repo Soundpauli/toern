@@ -25,7 +25,8 @@ constexpr uint8_t right = 0x63;
 
 enum class Action {
   None, Volume, Turn, Mute, Single, Filter, Play, Pause, RecHold, FnHold,
-  CursorX, CursorY, Menu, Back
+  CursorX, CursorY, Menu, Back,
+  EncoderPress, EncoderTurn, Touch, PlayPause, MuteAll, Page, PageStep, ToggleNote
 };
 
 struct Event {

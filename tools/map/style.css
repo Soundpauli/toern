@@ -23,7 +23,7 @@
   margin-top: 0;
 }
 .update-guide {
-  overflow: hidden;
+  overflow: clip;
   background: var(--tool-surface);
   border: 1px solid var(--grid-line);
   border-radius: 12px;
@@ -239,17 +239,16 @@ li {
   }
 }
 @media (min-width: 901px) {
-  #grid {
-    max-height: 52vh;
-    overflow-y: auto;
-    scroll-padding-top: 3rem;
-  }
   .labels {
     position: sticky;
-    top: 0;
+    top: 68px;
+    z-index: 1;
     background: var(--tool-surface);
   }
   .row {
     padding-inline: 5px;
   }
+}
+.row {
+  scroll-margin-block: 125px;
 }

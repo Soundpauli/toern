@@ -1,4 +1,4 @@
-import { kinds, choices, csv, parse, midi, example, upload } from './map.js'
+import { kinds, choices, csv, parse, midi, example, upload } from './map.js?v=3'
 const $ = (id) => document.getElementById(id)
 const storageKey = 'toern.midimap.v1'
 let rows = [],
@@ -11,8 +11,8 @@ function message(text = '', bad = false) {
 }
 function arm(on) {
   learning = on
-  $('learn').textContent = on ? '● Abbrechen' : '＋ MIDI lernen'
-  message(on ? 'Jetzt einen Regler bewegen oder eine Taste drücken.' : '')
+  $('learn').textContent = on ? '● Cancel' : '＋ MIDI Learn'
+  message(on ? 'Move a control or press a button now.' : '')
 }
 function select(label, values, value, change) {
   const el = document.createElement('select')
@@ -31,8 +31,8 @@ function draw() {
   rows.forEach((row, i) => {
     const line = document.createElement('div')
     line.className = 'row'
-    const [k, , , a, , m, l] = row
-    const { allowed, modes, voice, led } = choices(k, a)
+    const [k, , , a, t, m, l] = row
+    const { allowed, modes, targets, led } = choices(k, a)
     function edit(index, value) {
       row[index] = value
       if (index === 0 || index === 3) {
@@ -40,7 +40,7 @@ function draw() {
         const options = choices(row[0], row[3]).allowed
         if (!Object.hasOwn(options, row[3])) row[3] = Object.keys(options)[0]
         const shape = choices(row[0], row[3])
-        row[4] = shape.voice ? row[4] || 1 : 0
+        if (!Object.hasOwn(shape.targets, row[4])) row[4] = +Object.keys(shape.targets)[0]
         if (!Object.hasOwn(shape.modes, row[5])) row[5] = Object.keys(shape.modes)[0]
         if (!shape.led) row[6] = 0
         draw()
@@ -58,23 +58,23 @@ function draw() {
       type: 'checkbox',
       checked: !!l,
       disabled: !led,
-      title: 'LED-Rückmeldung',
+      title: 'LED feedback',
     })
     feedback.onchange = () => edit(6, +feedback.checked)
     const remove = document.createElement('button')
     remove.textContent = '×'
-    remove.title = 'Zuordnung löschen'
+    remove.title = 'Delete mapping'
     remove.onclick = () => {
       rows.splice(i, 1)
       draw()
     }
     line.append(
-      select('Typ', kinds, k, (x) => edit(0, x)),
-      num('Kanal', 1, 1, 16),
-      num('Nummer', 2, 0, 127, k === 'bend'),
-      select('Funktion', allowed, a, (x) => edit(3, x)),
-      num('Voice', 4, voice ? 1 : 0, 8, !voice),
-      select('Verhalten', modes, m, (x) => edit(5, x)),
+      select('Type', kinds, k, (x) => edit(0, x)),
+      num('Channel', 1, 1, 16),
+      num('Number', 2, 0, 127, k === 'bend'),
+      select('Action', allowed, a, (x) => edit(3, x)),
+      select('Target', targets, t, (x) => edit(4, +x)),
+      select('Behavior', modes, m, (x) => edit(5, x)),
       feedback,
       remove,
     )
@@ -105,15 +105,15 @@ function add(source) {
   arm(false)
   const existing = rows.findIndex((r) => source.every((v, i) => v === r[i]))
   if (existing >= 0) {
-    $('rows').children[existing].querySelector('[aria-label="Funktion"]').focus()
-    message('Bereits zugeordnet in Zeile ' + (existing + 1), true)
+    $('rows').children[existing].querySelector('[aria-label="Action"]').focus()
+    message('Already mapped in row ' + (existing + 1), true)
     return
   }
   if (rows.length >= 128) return
   const continuous = ['cc', 'bend'].includes(source[0])
   rows.push([...source, continuous ? 'volume' : 'mute', 1, continuous ? 'absolute' : 'button', 0])
   draw()
-  $('rows').lastChild.querySelector('[aria-label="Funktion"]').focus()
+  $('rows').lastChild.querySelector('[aria-label="Action"]').focus()
 }
 $('add').onclick = () => {
   for (let i = 0; i <= 128; i++) {
@@ -125,7 +125,7 @@ function listen() {
   arm(false)
   if (input) input.onmidimessage = null
   input = access.inputs.get($('port').value)
-  $('signal').textContent = 'Warte auf MIDI …'
+  $('signal').textContent = 'Waiting for MIDI …'
   if (input)
     input.onmidimessage = ({ data }) => {
       const packet = midi(data)
@@ -144,17 +144,17 @@ function refresh() {
   el.replaceChildren()
   for (const port of access.inputs.values()) el.add(new Option(port.name, port.id))
   el.disabled = !el.length
-  if (!el.length) el.add(new Option('Kein Gerät', ''))
+  if (!el.length) el.add(new Option('No device', ''))
   if (access.inputs.has(id)) el.value = id
   if (input !== access.inputs.get(el.value)) listen()
-  if (input) message('Verbunden mit ' + input.name)
+  if (input) message('Connected to ' + input.name)
 }
 async function connect() {
-  if (!navigator.requestMIDIAccess) throw Error('Web MIDI fehlt. Bitte Chrome oder Edge nutzen.')
+  if (!navigator.requestMIDIAccess) throw Error('Web MIDI unavailable. Use Chrome or Edge.')
   access = await navigator.requestMIDIAccess()
   access.onstatechange = refresh
   refresh()
-  if (!input) throw Error('Kein MIDI-Eingang gefunden.')
+  if (!input) throw Error('No MIDI input found.')
 }
 $('connect').onclick = () => connect().catch((e) => message(e.message, true))
 $('port').onchange = listen
@@ -167,7 +167,7 @@ $('learn').onclick = async () => {
   }
 }
 function replace(next) {
-  if (rows.length && !confirm('Aktuellen Entwurf ersetzen?')) return
+  if (rows.length && !confirm('Replace your current draft?')) return
   arm(false)
   rows = next
   draw()
@@ -190,14 +190,14 @@ $('download').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 $('send').onclick = async () => {
-  if (!navigator.serial) return message('Web Serial fehlt. Bitte Chrome oder Edge nutzen.', true)
+  if (!navigator.serial) return message('Web Serial unavailable. Use Chrome or Edge.', true)
   arm(false)
   document.querySelector('main').inert = true
   try {
     const port = await navigator.serial.requestPort()
-    message('Prüfe TŒRN …')
-    await upload(port, rows, (i, n) => message('Übertrage ' + i + ' / ' + n))
-    message('Auf SD gespeichert und geprüft. MIDIMAP jetzt mit E1 aktivieren.')
+    message('Checking TŒRN …')
+    await upload(port, rows, (i, n) => message('Sending ' + i + ' / ' + n))
+    message('Saved and verified on SD. Enable MIDIMAP with E1.')
   } catch (e) {
     message(e.message, true)
   } finally {
