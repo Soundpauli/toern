@@ -78,6 +78,13 @@ function draw() {
       feedback,
       remove,
     )
+    for (const control of [...line.children].slice(0, -1)) {
+      const field = document.createElement('label')
+      const caption = document.createElement('span')
+      caption.textContent = control.getAttribute('aria-label') || 'LED'
+      control.replaceWith(field)
+      field.append(caption, control)
+    }
     $('rows').append(line)
   })
   save()
@@ -98,7 +105,7 @@ function add(source) {
   arm(false)
   const existing = rows.findIndex((r) => source.every((v, i) => v === r[i]))
   if (existing >= 0) {
-    $('rows').children[existing].children[3].focus()
+    $('rows').children[existing].querySelector('[aria-label="Funktion"]').focus()
     message('Bereits zugeordnet in Zeile ' + (existing + 1), true)
     return
   }
@@ -106,7 +113,7 @@ function add(source) {
   const continuous = ['cc', 'bend'].includes(source[0])
   rows.push([...source, continuous ? 'volume' : 'mute', 1, continuous ? 'absolute' : 'button', 0])
   draw()
-  $('rows').lastChild.children[3].focus()
+  $('rows').lastChild.querySelector('[aria-label="Funktion"]').focus()
 }
 $('add').onclick = () => {
   for (let i = 0; i <= 128; i++) {
