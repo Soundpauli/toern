@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.13",
-      "commit": "db63657a0140f5b7e419299618b269a09e8e10c4",
-      "source": "7f10e92aa1eb73e926dde8108a4488ca4291c8354f3065bf99116ba15a854ebc",
+      "commit": "9943eed286f2aae118ff365a90b27ce918ac59a4",
+      "source": "a55a9a646ddb9540ddc4d4774638196f0f55b7f7ba2adda7938f5bfe03f6b30c",
       "label": "Beta",
       "branch": "main"
     }
