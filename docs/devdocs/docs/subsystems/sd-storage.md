@@ -34,7 +34,7 @@ Protocol details belong with those tools; the device side is `sdSerialServerPoll
 
 Current on-card layout (one folder per pattern number — not a flat `patterns/` dump):
 
-- `patterns/<n>/<n>.txt`: binary patterns (notes + sound settings + mutes + page arrangement). Companions are `patterns/<n>/<n>-B.txt` … `patterns/<n>/<n>-H.txt` (A is the unnamed primary file).
+- `patterns/<n>/<n>.txt`: binary patterns (notes + sound settings + mutes + page arrangement). Companions are `patterns/<n>/<n>-B.txt` … `patterns/<n>/<n>-H.txt` (A is the unnamed primary file). `patterns/<n>/<n>.sub` stores saved letter and page occupancy only.
 - `patterns/autosaved.txt`: session recovery, independent of the last numbered slot (stays at the `patterns/` root, not inside a number folder).
 - `kits/0/`: scratch/custom samples; `kits/1/` … `kits/999/`: kits, each with `1.wav` … `8.wav`.
 - `samples/`: browser library; it is not embedded in a pattern.
@@ -158,12 +158,22 @@ boundary. Missing a boundary defers the switch. The pending letter/page overlay
 remains visible while waiting. VMOD previews use the selected bank rather than
 the live voice-grid mapping, including correct shadowed-note dimming.
 
-Nine fixed RAM2 banks (`DMAMEM Note noteBanks[9]`) hold eight resident letters A–H and one unpublished staging
-bank. The active `note` grid is a pointer. The timing interrupt publishes a bank
+Nine fixed RAM2 banks (`DMAMEM Note noteBanks[9]`) hold one bank per letter A–H and one blank bank for family delete.
+Letter A owns bank 0, B owns bank 1, and so on. The active `note` grid points at the active letter's bank.
+Loading or clearing a letter touches only that letter's bank. The playing bank is never cleared, borrowed, or reused as staging.
+An empty letter is cleared in its own bank and stays empty when no saved file exists.
+The active `note` grid is a pointer. The timing interrupt publishes a bank
 pointer and small precomputed metadata; it never copies/scans the whole grid or
 touches SD. Fixed-size grid initialization/metadata work runs in the main loop
 with interrupts enabled. Returning to a resident letter does no SD reads.
 Live edits remain in their resident bank when switching during playback.
+Selecting the letter that is already playing shows that same bank and does not reload A.
+
+When a numbered pattern is loaded and SUB-PATT is on, the active letter loads as usual and `patterns/<n>/<n>.sub` is read once into a RAM helper.
+A second RAM copy keeps the last saved helper. Occupancy reads for the loaded family use that RAM helper.
+Edits, copies, deletes, and newly loaded letters update the RAM helper immediately. PATTERN save and autosave write the helper, then replace the saved snapshot.
+If the helper is missing, the RAM helper is built once from the family files and written on the next save or autosave.
+PATT browsing of another number reads that number's helper file.
 
 `platformio/src/toern_pattern_io.h` validates/serializes incrementally. Each job tick does
 at most one 512-byte read or write, or one filesystem transition, then returns
@@ -226,9 +236,14 @@ are sent only on request. They are omitted in the no-MCP build.
 
 Resident page occupancy is read from the actual note bank and current panel
 width, using channels 1–16 as placed notes. Cached playback metadata does not
-supply Launchpad/FN occupancy; it may describe an earlier width or edit. The
-foreground RAM scan is bounded to 256 × 16 cells, skips already occupied pages,
-and performs no SD I/O. Unloaded banks retain cooperative disk-mask reads.
+supply Launchpad/FN occupancy; it may describe an earlier width or edit.
+Selector paint, the overlay label, and Launchpad SESSION read the RAM helper
+and do not walk the grid or open sibling pattern files. A background scan
+advances at most 256 cells per loop and performs no SD I/O. A missing helper
+is filled cooperatively from family files, one reader tick at a time. A stopped
+letter change also finishes clear, metadata, and the bank switch in that
+background service. A pattern load finishes a pending background letter save
+instead of treating that pending save as a storage failure.
 Outgoing playback metadata is refreshed before publishing an ISR bank switch.
 With SUBP enabled, the encoder page ceiling includes empty pages, so selecting
 one from Launchpad does not snap back to the last occupied page.
@@ -247,17 +262,34 @@ the dim background for empty pages. See `test_file_subpatterns.py` and
 empty-selection, save/reload, rollback and LED regressions.
 
 The 32×16 device selector also draws an eight-row/eight-page overview beside its
-left-aligned letter/page label. A is the top row; H is the bottom. Dot colors
-match the Launchpad letter hues through `src/toern_subpattern_visual.h`; empty
-cells use quarter-intensity RGB. White current/blue preview phases alternate
-with the normal background at 250 ms intervals. The grid remains an overlay:
-`FastLEDshow` restores the underlying note matrix afterward. The 16×16 layout
-retains its compact centered label.
+left-aligned letter/page label. A is the top row; H is the bottom. A saved page
+with notes keeps its letter hue through `src/toern_subpattern_visual.h`; a saved
+empty page is a dark blue `0x000023` dot. Every overview blink uses one 200 ms
+phase. A page that has notes in the RAM helper but not in the saved snapshot
+blinks red on that phase, and letter D returns to dark red `0x400000` while off.
+The current cell blinks white, then its letter color, or red when that cell
+is unsaved. The preview cell blinks blue, then its letter color, or red when
+that cell is unsaved. When the cursor is on the current cell, that cell cycles
+white, blue, then the letter color every 200 ms, or red while unsaved. Empty
+current or preview cells return to the dark blue `0x000023` dot. Unsaved
+letter D uses dark red `0x400000` on that rest phase. While the selector is open,
+the chosen A–H row has a dim white `0x787878` frame and the cursor cell has a red
+`0xff0000` square. The overview is inset one pixel from the right edge so those
+frames can close; row H sits on `y=1`, so its lower edge is the panel boundary.
+The grid remains an overlay: `FastLEDshow` restores the
+underlying note matrix afterward. The 16×16 layout retains its compact centered
+label.
 
-The cooperative page-mask reader runs for either Launchpad SESSION or the device
-selector. While selecting locally, sibling mask reads run only after the selected
-bank's load phase is idle, preserving the one-read-per-loop budget. Rendering
-performs no filesystem operations.
+Bank clear, metadata, page-copy metadata, and resident occupancy scans run in
+256-cell slices on the main loop, including while playback continues. FN +
+encoder 3 can change the preview page before that letter's bank is ready. The
+loaded family paints occupancy from the RAM helper. A missing helper, or PATT
+browsing of another number without a helper, still uses cooperative reads.
+While selecting locally, a cold letter load finishes before any remaining helper
+fill, preserving the one-read-per-loop budget. Returning to a resident letter
+keeps that letter's bank and page mask. Rendering performs no filesystem
+operations. Page copy and paste stay blocked while the subpattern
+selector or preview is open, so an encoder push cannot write the live page.
 
 Launchpad letter/page selection cancels old letter and page cues and compares
 against the actual active bank inside one short audio/PIT guard. File cleanup

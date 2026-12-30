@@ -15,6 +15,14 @@ inline bool familyDir(char *out, size_t size, unsigned file) {
   return length >= 0 && (size_t)length < size;
 }
 
+// patterns/<n>/<n>.sub — saved letter and page occupancy for one family.
+inline bool helperPath(char *out, size_t size, unsigned file) {
+  if (file < 1 || file > 999 || !out || !size) return false;
+  const int length = snprintf(out, size, "%s/%u/%u.sub", dir, file, file);
+  return length >= 0 && (size_t)length < size;
+}
+constexpr uint8_t helperBytes = 23;
+
 inline bool path(char *out, size_t size, unsigned file, uint8_t slot) {
   if (file < 1 || file > 999 || slot >= count || !size) return false;
   const int length = (slot != 0)

@@ -64,6 +64,8 @@ const Config *active = &defaults;
 namespace toern_grid { const Config &activeConfig() { return *active; } }
 bool isSingleModeChannelAllowed(int voice) { return voice >= 1 && voice <= 8; }
 bool subpatternPreviewVisible() { return previewBank; }
+bool subpatternSelector = false;
+bool subpatternOverlayVisible() { return false; }
 bool isPaintableDrawRow(unsigned row) { return row >= 2 && row <= 15; }
 bool isChildVoiceDisabled(int) { return false; }
 int basePitchRowForChannel(int ch) { return ch + 1; }
@@ -87,6 +89,8 @@ bool fullMute;
 bool fullMuteIsActive() { return fullMute; }
 void fullMuteEnter() { if (!childLockEnabled) fullMute = true; }
 void fullMuteExitRestore() { fullMute = false; }
+enum class FullMuteView { AllMuted, Ch12, Custom, UnmuteAll };
+void fullMuteToggleView(FullMuteView) {}
 int readByte(void *file) {
   return fgetc(static_cast<FILE *>(file));
 }
@@ -211,6 +215,7 @@ int main(int argc, char **argv) {
   currentMode = &draw;
 
   const uint8_t e1Short[4] = {1, 0, 0, 0};
+  const uint8_t e1Hold[4] = {2, 0, 0, 0};
   const uint8_t fnE1Short[4] = {4, 0, 0, 0};
   const uint8_t fnE1Long[4] = {3, 0, 0, 0};
   for (auto *grid : {&draw, &singleMode}) {
@@ -231,13 +236,47 @@ int main(int argc, char **argv) {
   currentMode = &draw;
   GLOB.y = 2;
 
+  // DRAW = R opens and closes full mute with a plain E1 short click.
+  // The dispatcher itself still leaves that click unused.
+  drawMode = 0;
+  assert(!handleFullMuteOverlayButtons(e1Short, false) && !fullMute);
+  drawMode = 1;
+  for (auto *grid : {&draw, &singleMode}) {
+    currentMode = grid;
+    for (unsigned row : {1u, 2u, 16u}) {
+      GLOB.y = row;
+      assert(handleFullMuteOverlayButtons(e1Short, false) && fullMute);
+      assert(handleFullMuteOverlayButtons(e1Short, false) && !fullMute);
+    }
+  }
+  currentMode = &draw;
+  GLOB.y = 2;
+  assert(!handleFullMuteOverlayButtons(e1Hold, false) && !fullMute);
+  GLOB.activeCopy = true;
+  assert(!handleFullMuteOverlayButtons(e1Short, false) && !fullMute && GLOB.activeCopy);
+  GLOB.activeCopy = false;
+  childLockEnabled = true;
+  assert(handleFullMuteOverlayButtons(e1Short, false) && !fullMute);
+  childLockEnabled = false;
+  isRecording = true;
+  assert(handleFullMuteOverlayButtons(e1Short, false) && !fullMute);
+  isRecording = false;
+  assert(dispatchGridButtons(fnE1Short, true) && fullMute);
+  assert(handleFullMuteOverlayButtons(fnE1Short, true) && !fullMute);
+  fullMute = true;
+  const int paintsBeforeOverlay = paints;
+  assert(handleFullMuteOverlayButtons(e4Short, false) && paints == paintsBeforeOverlay && fullMute);
+  const uint8_t overlayE3Hold[4] = {0, 0, 2, 0};
+  assert(handleFullMuteOverlayButtons(overlayE3Hold, false) && currentMode == &draw && fullMute);
+  assert(handleFullMuteOverlayButtons(e1Short, false) && !fullMute);
+  drawMode = 0;
+
   const uint8_t e3Hold[4] = {0, 0, 2, 0};
   oldButtons[0] = 2;
   assert(!dispatchGridButtons(e3Hold, false)); // Stock filter requires previous idle.
   oldButtons[0] = 0;
   assert(dispatchGridButtons(e3Hold, false) && currentMode == &filterMode);
   currentMode = &draw;
-  const uint8_t e1Hold[4] = {2, 0, 0, 0};
   assert(!dispatchGridButtons(e1Hold, false) && cleared == 0);
   GLOB.y = 16;
   assert(dispatchGridButtons(e1Hold, false) && cleared == 1);
@@ -395,4 +434,11 @@ with tempfile.TemporaryDirectory(prefix="toern-grid-config-") as directory:
         check=True,
     )
 
-print("PASS: grid defaults, legacy migration, clipboard/Note Shift bindings, shared filter entry, copy cancel priority, retired BPM shortcut, remappable monitoring cycle, FN+E1 filter, E2/E3 swap, scoped release and off-grid ownership")
+screens = (root / "tools/sim/src/firmware/screens.js").read_text()
+assert "if (!s.fullMute) drawCursor(matrix, s, now);" in screens
+assert "&& !fullMuteIsActive()) {\n    drawCursor();" in main
+assert "else if (volumeEncoder >= 0 && (currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive())" in main
+assert "not change channel volume or input gain, unmute the voice, or show the bar." in main
+assert "if (freshStatus & (1u << volumeEncoder)) (void)Encoder[volumeEncoder].readStatus();" in main
+
+print("PASS: grid defaults, legacy migration, clipboard/Note Shift bindings, shared filter entry, copy cancel priority, retired BPM shortcut, remappable monitoring cycle, FN+E1 filter, DRAW=R full mute click, overlay click swallow, E2/E3 swap, scoped release and off-grid ownership")

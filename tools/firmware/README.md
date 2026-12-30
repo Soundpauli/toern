@@ -168,8 +168,8 @@ The standalone RAM diagnostic retains its separate running/pass LED behavior.
 Wizard CTRL and subpattern answers override the note-view preset independently.
 Transport SEND is asked when TŒRN sends MIDI clock, choosing clock+transport or
 clock only; MIDI/analog followers retain their receive/arm behavior. MIDI FOLD is
-asked when receiving MIDI notes. PMODE exposes OFF, ON, NEXT and SONG; SONG uses
-an existing arranger sequence. Older session drafts are migrated with defaults
+asked when receiving MIDI notes. PMODE exposes OFF, ON and NEXT. The SONG app
+starts its own arranger chain. Older session drafts are migrated with defaults
 for new questions and their previous implied CTRL/subpattern selections kept.
 Applying a setup refreshes the physical CTRL encoder, page/mute mode and idle
 screensaver timer immediately, including when the device already shows DRAW.

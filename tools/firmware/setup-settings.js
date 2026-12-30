@@ -10,7 +10,7 @@ export const QUESTIONS = [
   { id: 'speaker', title: 'Will you use the internal speaker?', description: 'Choose how you want to hear TŒRN. Headphones and line out remain available either way.', options: [option('yes', 'Yes, play anywhere', 'Enable the built-in speaker. Microphone monitoring stays off to avoid feedback.'), option('no', 'No, external audio only', 'Keep the speaker silent. Listen through headphones, a mixer or your audio interface.')] },
   { id: 'controls', title: 'Start easy, or show full note details?', description: 'Choose your note view. You can configure pattern banks separately.', options: [option('easy', 'Start easy', 'A simpler note view that is a good place to learn.'), option('full', 'Give me full control', 'The detailed note view for more involved editing. Choose pattern banks separately below.')] },
   { id: 'subpatterns', title: 'Would you like A–E subpatterns?', description: 'Subpatterns give you five variations within one pattern file.', options: [option('off', 'OFF — keep one working bank', 'Start with the current pattern bank and simpler navigation.'), option('on', 'ON — use A–E banks', 'Switch between five variations, each with its own notes and settings.')] },
-  { id: 'pageMode', title: 'How should your pages play?', description: 'Choose PMODE, the way the sequencer moves between pages.', options: [option('off', 'OFF — play the whole pattern', 'Play the pattern’s pages in sequence.'), option('on', 'ON — loop the selected page', 'Keep playing the selected page.'), option('next', 'NEXT — queue the next page', 'Choose a page during playback; switch at the page boundary.'), option('song', 'SONG — follow the arranger', 'Use your saved song arrangement. Set up the arrangement on the device before playing.')] },
+  { id: 'pageMode', title: 'How should your pages play?', description: 'Choose PMODE, the way the sequencer moves between pages.', options: [option('off', 'OFF — play the whole pattern', 'Play the pattern’s pages in sequence.'), option('on', 'ON — loop the selected page', 'Keep playing the selected page.'), option('next', 'NEXT — queue the next page', 'Choose a page during playback; switch at the page boundary.')] },
   { id: 'flow', title: 'Should the display follow playback?', description: 'FLOW controls whether the editing view follows the playing page.', options: [option('on', 'ON — follow the music', 'Automatically show the page that is playing.'), option('off', 'OFF — keep my editing page', 'Stay on the page you chose while the sequence plays.')] },
   { id: 'cursor', title: 'How should the cursor identify voices?', description: 'Choose the CRSR display style.', options: [option('normal', 'NORM — standard cursor', 'Use the normal cursor display.'), option('channel', 'CHNR — show channel numbers', 'Show a channel-number overlay when you change the selected voice.')] },
   { id: 'input', title: 'What will you record?', description: 'Set up the recording input now, with sensible gain and no live input monitoring.', options: [option('mic', 'Sounds around me', 'Use the microphone. Hold the recording pad through its countdown to start capturing.'), option('line', 'Another instrument', 'Use line input for a synth, phone or mixer. Hold to arm recording; existing notes are kept.'), option('none', 'No recording for now', 'Disable the quick-record gesture so you can explore without accidentally recording.')] },
@@ -47,7 +47,7 @@ export function makeSettings(answers, current) {
   b[11] = full ? 2 : 1;
   b[14] = current[14] <= 2 ? current[14] : 2; // Preserve the saved CONTROL preference.
   b[18] = answers.subpatterns === 'on' ? 1 : 0;
-  b[3] = { off: 255, on: 1, song: 2, next: 3 }[answers.pageMode];
+  b[3] = { off: 255, on: 1, next: 3 }[answers.pageMode];
   b[8] = answers.flow === 'on' ? 1 : 255;
   b[19] = answers.cursor === 'channel' ? 1 : 0;
   b[0] = answers.input === 'line' ? 255 : 1;
@@ -71,6 +71,7 @@ export function makeSettings(answers, current) {
 export function migrateAnswers(saved) {
   const a = { ...DEFAULT_ANSWERS, ...saved };
   if (saved && !Object.hasOwn(saved, 'subpatterns')) a.subpatterns = saved.controls === 'full' ? 'on' : 'off';
+  if (a.pageMode === 'song') a.pageMode = 'on';
   delete a.brightness;
   validateAnswers(a);
   return a;

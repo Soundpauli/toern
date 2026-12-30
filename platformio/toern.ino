@@ -363,7 +363,8 @@ void enforceChildModeRestrictions();
 void applyMutesAfterPMODSwitch();
 void copyPageMutes(int fromPage, int toPage);  // PMOD: copy per-page mute map (1-based pages)
 
-// Full mute keeps DRAW/SINGLE open. FN + E1 toggles it by default.
+// Full mute keeps DRAW/SINGLE open. FN + E1 toggles it in both DRAW styles.
+// DRAW = R also toggles it with a plain E1 short click.
 enum class FullMuteView : uint8_t { AllMuted = 0, Ch12, Custom, UnmuteAll };
 
 void fullMuteEnter();
@@ -406,6 +407,10 @@ uint32_t toernI2cRecoveries();
 uint32_t toernI2cErrors();
 uint32_t toernI2cMaxUs();
 void applyChannelControlVolume(int ch,int requestedVol,int prevVolume);
+void applyLooperTapGain(int ch);
+void markLooperTap(int ch, bool live);
+int channelEditVolume(int ch);
+void applyChannelEditVolume(int ch, int level);
 #include "toern_app_performance.h"
 void serviceSynthLfo();
 void serviceMidiArp();
@@ -1083,7 +1088,7 @@ volatile unsigned int fillActiveRow = 0;
 volatile uint8_t fillActiveMidiPitch = NOTE_MIDI_PITCH_NONE;
 unsigned int lastPage = 1;
 int editpage = 1;
-// Six RAM2 banks: five resident letters and one unpublished I/O bank.
+// Eight RAM2 banks, one per A–H letter, plus one blank bank for family delete.
 DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1];
 Note (*note)[maxY + 1] = noteBanks[0];
 int sampleTrigModeSlider(int ch);
@@ -1259,6 +1264,9 @@ static uint8_t savedSubpatternMask(unsigned file);
 static uint8_t subpatternContentMask(unsigned file);
 static void drawPatternSlotDots(uint8_t mask, CRGB color);
 void subpatternNotePagesLoaded();
+void subpatternPersistHelper();
+void subpatternFinishHelperFill();
+bool subpatternSettleBackgroundSave();
 bool subpatternBrowsePageMask(uint16_t *mask);
 void drawCenteredOverlayLabel(const char *label, CRGB color);
 
@@ -1600,8 +1608,11 @@ FLASHMEM void enforceChildModeRestrictions() {
   if (beat < 1 || beat > maxX) beat = 1;
 
   GLOB.x = (unsigned int)localX + 1;
-  fullMuteActive = false;
-  fullMuteView = FullMuteView::AllMuted;
+  if (fullMuteActive) fullMuteExitRestore();
+  else {
+    fullMuteActive = false;
+    fullMuteView = FullMuteView::AllMuted;
+  }
   tmpMute = false;
   tmpMuteActive = false;
   muteModeActive = false;
@@ -1798,6 +1809,13 @@ static int pageVoiceVolume(int ch, unsigned page) {
 
 FLASHMEM static int editVoiceVolume(int ch) {
   return pageVolumesActive() ? pageVoiceVolume(ch, GLOB.edit) : constrain((int)SMP.channelVol[ch], 0, 16);
+}
+
+// Same level the grid volume encoder shows for this voice.
+int channelEditVolume(int ch) {
+  if (!isVolumeVoiceChannel(ch)) return 0;
+  if (appPerformanceActive()) return (int)appPerformanceVolume(ch);
+  return editVoiceVolume(ch);
 }
 
 static void editPatternVolume(int ch, int level);
@@ -2625,6 +2643,7 @@ FLASHMEM void switchMode(Mode *newMode) {
     paintMode = false;
     unpaintMode = false;
     preventPaintUnpaint = false;
+    if (fullMuteIsActive()) fullMuteExitRestore();
   }
 
   if (currentMode == &recordMode && newMode != &recordMode) {
@@ -3191,7 +3210,8 @@ static bool canEditGridNote() {
 }
 
 static bool canEditPageClipboard() {
-  return !appViewingPerformance() && !isRecording && !fastRecordActive;
+  return !appViewingPerformance() && !isRecording && !fastRecordActive
+      && !subpatternSelector && !subpatternPreviewVisible() && !subpatternOverlayVisible();
 }
 
 FLASHMEM static bool runGridNoteAction(toern_grid::Action action) {
@@ -3315,13 +3335,52 @@ FLASHMEM static bool dispatchGridButtons(const uint8_t states[4], bool fn) {
   return false;
 }
 
+// Full mute owns the grid while its border is visible. DRAW = R also uses a
+// plain E1 short click to open it. A copy cancel still wins over that click.
+FLASHMEM static bool handleFullMuteOverlayButtons(const uint8_t states[NUM_ENCODERS], bool fn) {
+  if (currentMode != &draw && currentMode != &singleMode) return false;
+  bool any = false;
+  for (int i = 0; i < NUM_ENCODERS; ++i) if (states[i]) any = true;
+  if (!any) return false;
+
+  const auto &gridButtons = toern_grid::stockButtons;
+  extern int drawMode;
+  if (fullMuteIsActive()) {
+    if (fn) {
+      const int toggle = toern_grid::feedbackButtons(toern_grid::activeConfig(),
+                                                      currentMode == &singleMode, GLOB.y, true).fnFullMute;
+      if (toggle >= 0 && toern_grid::exactButton(states, toggle, 4)) fullMuteExitRestore();
+      return true;
+    }
+    if (toern_grid::exactButton(states, gridButtons.fullMuteCh12, 1)) {
+      fullMuteToggleView(FullMuteView::Ch12);
+      return true;
+    }
+    if (toern_grid::exactButton(states, gridButtons.fullMuteCustom, 1)) {
+      fullMuteToggleView(FullMuteView::Custom);
+      return true;
+    }
+    if (toern_grid::exactButton(states, gridButtons.fullMuteUnmuteAll, 1)) {
+      fullMuteToggleView(FullMuteView::UnmuteAll);
+      return true;
+    }
+    if (drawMode == 1 && toern_grid::exactButton(states, 0, 1)) fullMuteExitRestore();
+    return true;
+  }
+
+  if (!fn && drawMode == 1 && !GLOB.activeCopy && toern_grid::exactButton(states, 0, 1)) {
+    if (!isRecording) fullMuteEnter();
+    return true;
+  }
+  return false;
+}
+
 // UI button dispatch is not an audio/PIT callback; keep it out of ITCM.
 FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool reset) {
   if (currentMode == &appsLauncherMode) { handleAppsLauncherButtons(currentButtonStates); return; }
   if (toernAppConsumeButtons(currentButtonStates)) return;
   // FN button events are a separate namespace; physical buttons[] stays 1/2/9.
   // Future FN commands can match 3000, 0300, etc. here without changing the FSM.
-  const auto &gridButtons = toern_grid::stockButtons;
   uint8_t fnEvents[NUM_ENCODERS];
   bool modifiedEvent = false;
   for (int i = 0; i < NUM_ENCODERS; i++) {
@@ -3337,6 +3396,11 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       || (currentMode == &set_SamplePack && fnEvents[1] == 4)) {
     requestBrowserDelete();
     preventPaintUnpaint = true;
+    return;
+  }
+  if ((currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive()
+      && (fnHeld || modifiedEvent)) {
+    handleFullMuteOverlayButtons(fnEvents, true);
     return;
   }
   if (fnHeld || modifiedEvent) {
@@ -3379,21 +3443,8 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
 
   if (isRecording) return;
 
-  // Full mute group clicks take priority over the grid's normal short presses.
-  if ((currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive()) {
-    if (toern_grid::exactButton(currentButtonStates, gridButtons.fullMuteCh12, 1)) {
-      fullMuteToggleView(FullMuteView::Ch12);
-      return;
-    }
-    if (toern_grid::exactButton(currentButtonStates, gridButtons.fullMuteCustom, 1)) {
-      fullMuteToggleView(FullMuteView::Custom);
-      return;
-    }
-    if (toern_grid::exactButton(currentButtonStates, gridButtons.fullMuteUnmuteAll, 1)) {
-      fullMuteToggleView(FullMuteView::UnmuteAll);
-      return;
-    }
-  }
+  // Full mute owns encoder clicks. DRAW = R also opens it with a plain E1 click.
+  if (handleFullMuteOverlayButtons(currentButtonStates, false)) return;
 
   // End native holds before dispatching a configurable release action.
   if ((currentMode == &draw || currentMode == &singleMode) && match_buttons(currentButtonStates, 0, 9, 0, 0) && was_not_buttons_0000(oldButtons)) {  // "0900" - must be !=0000 before
@@ -4536,14 +4587,42 @@ static float sampleTriggerAmp[9] = { 0, 1, 1, 1, 1, 1, 1, 1, 1 };
 // (same as a NeoSlider). The channel amplifier stays at unity so the two don't stack.
 static bool sampleVolOnReader[9] = {};
 
+// Looper audio enters the voice sum after the sample readers. When channel
+// volume lives on those readers, the amplifier stays at unity and the looper
+// tap has to carry the same 0..16 level. At zero the tap closes, because the
+// readers are silenced by play amplitude while the amplifier stays open.
+static bool looperTapLive[9] = {};
+
+void applyLooperTapGain(int ch) {
+  if (ch < 1 || ch > 8 || !looperTapLive[ch] || samplePolySums[ch] == nullptr) return;
+  const int vol = constrain((int)SMP.channelVol[ch], 0, 16);
+  float tap = 0.0f;
+  if (vol > 0) tap = sampleVolOnReader[ch] ? (float)vol / 16.0f : 1.0f;
+  samplePolySums[ch]->gain(3, tap);
+}
+
+void markLooperTap(int ch, bool live) {
+  if (ch < 1 || ch > 8) return;
+  looperTapLive[ch] = live;
+  if (!live) {
+    if (samplePolySums[ch]) samplePolySums[ch]->gain(3, 0.0f);
+    return;
+  }
+  applyLooperTapGain(ch);
+}
+
 static void applyVoiceAmpGainFromVol(int ch, int vol) {
   vol = constrain(vol, 0, 16);
-  if (vol <= 0) return;  // never AMP=0 — silence via play amplitude / mute
+  if (vol <= 0) {  // never AMP=0 — silence via play amplitude / mute
+    applyLooperTapGain(ch);
+    return;
+  }
   if (ch >= 1 && ch <= 8 && sampleVolOnReader[ch]) vol = 16;
   if (ch >= 0 && ch < 15 && amps[ch] != nullptr) {
     float channelvolume = mapf((float)vol, 0, maxY, 0.0f, 1.0f);
     amps[ch]->gain(channelvolume);
   }
+  applyLooperTapGain(ch);
 }
 
 static float sampleChannelVolScale(int ch) {
@@ -4680,6 +4759,7 @@ static void applyControlVolumeLocked(int ch,int requestedVol,int prevVolume){
       if(prevVolume<=0)applyPlayAmplitude(ch,playAmpForVoice(ch));
     }
   }else applyPlayAmplitude(ch,0.0f);
+  applyLooperTapGain(ch);
 }
 
 FLASHMEM void applyChannelControlVolume(int ch,int requestedVol,int prevVolume){
@@ -4703,6 +4783,7 @@ static void applyPatternVolumeLocked(int ch, int level) {
     if (!previous && ch <= 8) sampleVolOnReader[ch] = false;
     applyControlVolumeLocked(ch, level, previous);
   }
+  applyLooperTapGain(ch);
 }
 
 static void applyPatternVolume(int ch, int level) {
@@ -4727,6 +4808,24 @@ FLASHMEM static void unmuteOnManualVolumeTurn(int ch, int level, bool manualTurn
   if (!getMuteStateForUI(ch)) return;
   setMuteState(ch, false);
   if (!appPerformanceActive()) SMP.mute[ch] = getMuteState(ch) ? 1u : 0u;
+}
+
+// Same write path as the grid volume encoder, including P-MODE page levels.
+void applyChannelEditVolume(int ch, int level) {
+  if (!isVolumeVoiceChannel(ch)) return;
+  level = constrain(level, 0, 16);
+  const int previous = channelEditVolume(ch);
+  if (level == previous) return;
+  if (SMP_PATTERN_MODE && !appPerformanceActive() && !childLockEnabled)
+    editPatternVolume(ch, level);
+  else
+    applyChannelControlVolume(ch, level, previous);
+  if (appPerformanceActive()) appPerformanceManualVolume(ch, (unsigned)level);
+  if ((!SMP_PATTERN_MODE || appPerformanceActive()) && !childLockEnabled) {
+    setMuteState(ch, level == 0);
+    if (!appPerformanceActive()) SMP.mute[ch] = level == 0;
+  }
+  unmuteOnManualVolumeTurn(ch, level, true);
 }
 
 FLASHMEM static void writePatternVolume(int ch, int level, bool followMute) {
@@ -5850,6 +5949,12 @@ FLASHMEM void checkEncoders() {
       continue;
     }
     freshStatus |= 1u << i;
+    // Keep the cursor, page, volume, and step where they were when full mute opened.
+    if (fullMuteIsActive() && (currentMode == &draw || currentMode == &singleMode)) {
+      const int frozen = currentMode->pos[i];
+      if (rawValue != frozen && allowEncWrite) Encoder[i].writeCounter((int32_t)frozen);
+      rawValue = frozen;
+    }
     const bool fnTurn = handleFnEncoder(i, rawValue, allowEncWrite);
     if (physicalPage && i == gridTurns.page && !childLockEnabled) {
       const int page = (int)currentMode->pos[i];
@@ -5880,6 +5985,13 @@ FLASHMEM void checkEncoders() {
     remoteApplyEncoderTurn(i, rawValue, allowEncWrite, fnTurn);
 #endif
     appApplyPanelTurn(i, rawValue, allowEncWrite, fnTurn);
+    // Panel and remote turns land after the first freeze. Put every encoder back
+    // so a later volume or page apply cannot see the turn.
+    if (fullMuteIsActive() && (currentMode == &draw || currentMode == &singleMode)) {
+      const int frozen = currentMode->pos[i];
+      if (rawValue != frozen && allowEncWrite) Encoder[i].writeCounter((int32_t)frozen);
+      rawValue = frozen;
+    }
     // Soft-clamp draw/single page+X: Duppa can report past writeMax under fast I2C turns.
     if (!fnTurn && (currentMode == &draw || currentMode == &singleMode)) {
       if (i == 0) {
@@ -6491,6 +6603,11 @@ FLASHMEM void checkEncoders() {
         currentMode->pos[volumeEncoder] = (unsigned)held;
         if (allowEncWrite) Encoder[volumeEncoder].writeCounter((int32_t)held);
       }
+    } else if (volumeEncoder >= 0 && (currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive()) {
+      // The counter freeze can still leave RINC/RDEC/RMAX set. Those bits must
+      // not change channel volume or input gain, unmute the voice, or show the bar.
+      if (freshStatus & (1u << volumeEncoder)) (void)Encoder[volumeEncoder].readStatus();
+      if (allowEncWrite) Encoder[volumeEncoder].writeCounter((int32_t)currentMode->pos[volumeEncoder]);
     } else if (volumeEncoder >= 0) {
       static int lastY = -1;
 
@@ -6842,7 +6959,8 @@ FLASHMEM void checkTouchInputs() {
   }
 
   // touch4: audition current voice (FX path). RECORD owns its threshold button.
-  if (currentMode != &recordMode && !fillChord && touch4Pressed && !lastTouchState[3]) {
+  if (currentMode != &recordMode && !fillChord && touch4Pressed && !lastTouchState[3]
+      && !((currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive())) {
     const int row = currentMode == &singleMode && GLOB.y >= 1 && GLOB.y <= 15
         ? (int)GLOB.y : basePitchRowForChannel(GLOB.currentChannel);
     triggerCurrentVoiceAudition(row);
@@ -7004,6 +7122,15 @@ FLASHMEM void checkTouchInputs() {
   // Update touch states only after processing
   touchState[0] = newTouchState[0];
   touchState[1] = newTouchState[1];
+
+  if ((currentMode == &draw || currentMode == &singleMode) && fullMuteIsActive()) {
+    touch1ModeTogglePending = false;
+    lastTouchState[0] = touchState[0];
+    lastTouchState[1] = touchState[1];
+    lastTouchState[2] = touch3Pressed;
+    touchState[2] = touch3Pressed;
+    return;
+  }
 
   {
     const unsigned long touchNow = millis();
@@ -8382,7 +8509,8 @@ if (SMP.filter_settings[8][ACTIVE]>0){
       && currentMode != &set_Wav && currentMode != &recordMode && !toernActiveApp()
       && currentMode != &appsLauncherMode
       && currentMode != &loadSaveTrack && currentMode != &loadSavePreset && currentMode != &set_SamplePack
-      && currentMode != &patternConfirmMode) {
+      && currentMode != &patternConfirmMode
+      && !fullMuteIsActive()) {
     drawCursor();
   }
 #if TOERN_REMOTE_CONTROL
@@ -8548,7 +8676,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
       encoder0PressedOnEmptyNote = false;
     }
 
-    if (!appViewingPerformance() && (currentMode == &draw || currentMode == &singleMode) && encoder0LongHeld && !imageMode
+    if (!appViewingPerformance() && !fullMuteIsActive() && (currentMode == &draw || currentMode == &singleMode) && encoder0LongHeld && !imageMode
         && !(currentMode == &draw && !GLOB.singleMode && (touchState[3] || readDebouncedTouch(3)))) {
       // Long press reached - enter velocity mode if not already in it
       // Only trigger if note has value AND encoder(0) was not pressed on empty note
@@ -9006,6 +9134,8 @@ FLASHMEM void fullMuteEnter() {
   memcpy(fullMuteSavedPages, pageMutes, sizeof(pageMutes));
   fullMuteActive = true;
   fullMuteView = FullMuteView::AllMuted;
+  paintMode = false;
+  unpaintMode = false;
   fullMuteApplyView();
 }
 
@@ -10637,7 +10767,7 @@ void checkPages() {
 unsigned int cursorNoteStep();
 
 void unpaint() {
-  if(appViewingPerformance())return;
+  if(appViewingPerformance() || fullMuteIsActive())return;
   paintMode = false;
   preventPaintUnpaint = false;  // Reset flag when unpaint function is called
   // GLOB.x is already global X (1 to maxlen-1), GLOB.y is global Y (1 to maxY)
@@ -10915,7 +11045,7 @@ void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
 }
 
 void paint() {
-  if(appViewingPerformance())return;
+  if(appViewingPerformance() || fullMuteIsActive())return;
   preventPaintUnpaint = false;  // Reset flag when paint function is called
 
   unsigned int current_x = cursorNoteStep();  // Visible voice page while VMOD is playing

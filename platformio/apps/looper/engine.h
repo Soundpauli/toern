@@ -291,6 +291,10 @@ struct Engine {
         }
     }
     void capture(const int16_t *input, int count) {
+        // A returned block means the input stream is present again, including
+        // after a dropout has already cancelled the open take.
+        if (input)
+            noInput = false;
         if (!recording)
             return;
         if (!input) {

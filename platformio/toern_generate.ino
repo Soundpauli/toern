@@ -1537,6 +1537,7 @@ FLASHMEM void generateGenreTrack() {
   unmuteAllChannels();
   updateLastPage();
   subpatternNotePagesLoaded();
+  subpatternFinishHelperFill();
   
   // Auto close menu after generation
   switchMode(&draw);

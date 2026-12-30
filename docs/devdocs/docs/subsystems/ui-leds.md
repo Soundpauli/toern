@@ -16,7 +16,7 @@ The current 32×16 matrix (16×16 retained as a legacy layout) is both display a
 |----------|------|
 | `light(x, y, color)` | Set a logical grid pixel |
 | `light_single(...)` | Address a specific module |
-| `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view |
+| `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view. The grid cursor is omitted while the full-mute overlay is up. |
 | `drawIndicator` | Encoder-related on-matrix cues |
 | `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right in both NORM and CHNR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
 

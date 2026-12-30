@@ -34,7 +34,7 @@ test('every option and pairwise preference combination forms a firmware-valid EE
       assert.equal(b[11], a.controls === 'full' ? 2 : 1);
       assert.equal(b[14], current[14]);
       assert.equal(b[18], a.subpatterns === 'on' ? 1 : 0);
-      assert.equal(b[3], {off:255,on:1,song:2,next:3}[a.pageMode]);
+      assert.equal(b[3], {off:255,on:1,next:3}[a.pageMode]);
       assert.equal(b[8], a.flow === 'on' ? 1 : 255);
       assert.equal(b[19], a.cursor === 'channel' ? 1 : 0);
       assert.equal(b[37], a.fold === 'yes' ? 1 : 0);

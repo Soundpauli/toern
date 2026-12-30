@@ -155,11 +155,11 @@ export function createDevice(matrix, statusEl, rings) {
     imageMode: false, imgBrushChannel: 1,
     flow: false, voiceMode: false, fireVoice: 0, fireLevel: 8, fireSize: 1, fireGravity: 0, fireColor: 8, fireFocus: 0, voiceLen: Array(16).fill(0), voiceMask: Array(16).fill(0), voicePages: 1,
     voiceLoop: Array(16).fill(1), voiceOffset: Array(16).fill(0), voiceEdit: Array(16).fill(0),
-    pmode: 0, patternGlobalVolume: false, ctrlVol: true, prevMode: 0, drawR: false, cursorType: 0,
+    pmode: 0, pmodeScope: false, patternGlobalVolume: false, ctrlVol: true, prevMode: 0, drawR: false, cursorType: 0,
     swapFrom: 1, swapTo: 11, swapAt: 0, swapOctaves: [0, 0], swapHeld: [false, false],
     scheme: 0, childLock: false, copyArmed: false, solo: false, soloSaved: null, soloArrow: "", soloArrowAt: 0,
     volBar: 0, volBarAt: 0, chVol,
-    muteMask: 0x0006, muteSel: 1, muteNext:false, fullMute: false, fullMuteSaved: null,
+    muteMask: 0x0006, muteSel: 1, muteNext:false, fullMute: false, fullMuteSaved: null, fullMuteView: "muted",
     ledBrightness: 64, chNr: 1, chNrAt: 0, pageNr: 1, pageNrAt: 0, infoAt: 0, knobAngle: [0, 0, 0, 0],
     mainVol: 80, gain: 1, gain14: 1, gain58: 1, gainSynth: 1, gainFocus: 3, gainEditAll: true,
     lineOutLevel: 2, hfCut: 0, ramMetric: 0, prevVol: 70, mainPreviewFocus: false, outputDriveDb: 0, stereo: 0,
@@ -186,6 +186,11 @@ export function createDevice(matrix, statusEl, rings) {
     clockLost: () => !s.clockInt && (!midiClockAt || performance.now() - midiClockAt > 2000),
     cells: () => cellsFromNoteGrid((x,y) => note[x][y]), snapshot, restore,
     slotOccupied: slot => slotExists("toern-v310-patterns",slot) || slotExists("toern-v310-packs",slot),
+    voiceVolume: ch => editVolume(ch),
+    setVoiceVolume(ch, vol) {
+      setEditVolume(ch, Math.max(0, Math.min(16, vol | 0)));
+      liveMix();
+    },
   });
 
   const agen = createAutogen({ note, columns:()=>COLS, steps:()=>STEPS, rows:ROWS, emptyNote, bpm:()=>s.bpm, params:ch=>filt[ch], isMuted:ch=>mute[ch], volume:ch=>chVol[ch] });
@@ -641,7 +646,7 @@ export function createDevice(matrix, statusEl, rings) {
     return true;
   }
   function channelHeard(ch) {
-    return !s.mute[ch] && !s.fullMute;
+    return !s.mute[ch];
   }
   function pageVolumesActive() {
     return s.pmode !== 0 && !s.patternGlobalVolume && !s.agen.active && !s.childLock && !s.touchyEnabled;
@@ -754,7 +759,6 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function heard(ch) {
     if (s.mute[ch] || (s.childLock && ch >= 9 && ch <= 14)) return false;
-    if (s.fullMute) return false;
     return true;
   }
   function refreshVoiceLens() {
@@ -1506,7 +1510,7 @@ export function createDevice(matrix, statusEl, rings) {
   function settingValue(mode, index) {
     if(mode==="look"&&index===11){
       const on=!!(s.muteMask&(1<<(s.muteSel===16?0:s.muteSel)));
-      return {text:`CH${s.muteSel} ${on?"ON":"MUTE"}`};
+      return {text:`CH${s.muteSel} ${on?"ON":"OFF"}`};
     }
     if (mode === "look" && index === 13) return { text:s.muteNext?"NEXT":"INST", color:[120,120,120], code:s.muteNext?"W":"O" };
     if (mode === "look" && index === 14) return { text:String(s.ledBrightness), color:s.ledBrightness===64?[120,120,0]:[120,120,120], code:s.ledBrightness===64?"Y":"W" };
@@ -1558,7 +1562,7 @@ export function createDevice(matrix, statusEl, rings) {
       if (!s.subpatternsEnabled) s.bankSelection=s.pendingBank=null;
       if (index === 6) deviceChosen = true;
       applyLedLayout();
-      if (!s.drawR && s.fullMute) exitFullMute(0);
+      if (s.childLock && s.fullMute) exitFullMute();
     }
     if (mode === "midi") {
       s.midiChMode = subPick.midi[0] || 0;
@@ -1576,7 +1580,10 @@ export function createDevice(matrix, statusEl, rings) {
         s.eyesMode = clamp(subPick.etc[ETC_EYES_INDEX] | 0, 0, 3);
         s.eyesIdleMs = eyesIdleFromMode(s.eyesMode);
       }
-      if (index === ETC_CHLD_INDEX) s.childLock = subPick.etc[ETC_CHLD_INDEX] === 1;
+      if (index === ETC_CHLD_INDEX) {
+        s.childLock = subPick.etc[ETC_CHLD_INDEX] === 1;
+        if (s.childLock && s.fullMute) exitFullMute();
+      }
       const fireIdx = subPick.etc[ETC_FIRE_INDEX] | 0;
       s.fireVoice = FIRE_VOICE_CHOICES[fireIdx] ?? 0;
       if (index === ETC_IMG_INDEX) {
@@ -1667,6 +1674,7 @@ export function createDevice(matrix, statusEl, rings) {
     s.soloSaved = null;
     s.fullMute = false;
     s.fullMuteSaved = null;
+    s.fullMuteView = "muted";
     s.GLOB.edit = 1;
     s.GLOB.page = 1;
     s.GLOB.x = 1;
@@ -1722,6 +1730,7 @@ export function createDevice(matrix, statusEl, rings) {
     }
     if(s.fnHeld)agenViewTap=false;
     if(s.demoActive)return;
+    if ((s.mode === "draw" || s.mode === "single") && s.fullMute) return;
     if (s.mode === "confirm") { if(enc===3)s.confirmChoice=clamp(s.confirmChoice+dir,0,1);return; }
     if (s.mode === "boot") return;
     noteActivity();
@@ -1873,8 +1882,21 @@ export function createDevice(matrix, statusEl, rings) {
     }
     const { mode: pageMode, index: pageIndex } = resolveSubPage(s.mode, s.subIndex);
     if (pageMode === "look" && pageIndex === 3 && enc === 1) {
-      s.patternGlobalVolume = dir > 0;
-      syncPageVolumes();
+      s.pmodeScope = true;
+      if (s.pmode !== 0) {
+        s.patternGlobalVolume = dir > 0;
+        syncPageVolumes();
+        saveEeprom();
+      }
+      return;
+    }
+    if (pageMode === "look" && pageIndex === 3 && enc === 2) {
+      const order = [0, 1, 3];
+      const current = s.pmode === 2 ? 1 : Math.max(0, order.indexOf(s.pmode));
+      const next = clamp(current + (dir > 0 ? 1 : -1), 0, order.length - 1);
+      subPick.look[3] = order[next];
+      s.pmodeScope = false;
+      applySub("look", 3);
       saveEeprom();
       return;
     }
@@ -1952,6 +1974,7 @@ export function createDevice(matrix, statusEl, rings) {
       const previous=s.subIndex;
       s.subIndex = clamp(s.subIndex + dir, 0, SUBS[s.mode].length - 1);
       if(s.mode==="vol" && previous!==s.subIndex)s.mainPreviewFocus=false;
+      if (previous !== s.subIndex) s.pmodeScope = false;
     }
     if (pageMode === "vol" && pageIndex === 0 && (enc === 1 || enc === 2)) {
       s.mainPreviewFocus = enc === 1;
@@ -2040,15 +2063,39 @@ export function createDevice(matrix, statusEl, rings) {
     if (s.mode === "song" && enc === 3) s.songPos = clamp(s.songPos + dir, 1, 64);
   }
 
-  function exitFullMute(enc) {
-    s.fullMute = false;
+  function applyFullMuteView() {
     for (let ch = 0; ch < s.mute.length; ch++) {
-      if (enc === 0) s.mute[ch] = faderMute(ch, !!s.fullMuteSaved?.[ch]);
-      else if (enc === 1) s.mute[ch] = ch !== 1 && ch !== 2;
-      else if (enc === 2) s.mute[ch] = !(s.muteMask & (1 << ch));
-      else s.mute[ch] = false;
+      if (s.fullMuteView === "ch12") s.mute[ch] = ch !== 1 && ch !== 2;
+      else if (s.fullMuteView === "custom") s.mute[ch] = !(s.muteMask & (1 << ch));
+      else if (s.fullMuteView === "all") s.mute[ch] = false;
+      else s.mute[ch] = true;
     }
     liveMix();
+  }
+  function enterFullMute() {
+    if (s.childLock || s.recOn || s.fastRecActive || s.fullMute) return;
+    s.fullMuteSaved = s.mute.slice();
+    s.fullMute = true;
+    s.fullMuteView = "muted";
+    applyFullMuteView();
+  }
+  function exitFullMute() {
+    if (!s.fullMute) return;
+    s.fullMute = false;
+    for (let ch = 0; ch < s.mute.length; ch++) s.mute[ch] = faderMute(ch, !!s.fullMuteSaved?.[ch]);
+    s.fullMuteSaved = null;
+    s.fullMuteView = "muted";
+    liveMix();
+  }
+  function toggleFullMuteView(view) {
+    s.fullMuteView = s.fullMuteView === view ? "muted" : view;
+    applyFullMuteView();
+  }
+  function handleFullMuteOverlayClick(enc) {
+    if (enc === 1) toggleFullMuteView("ch12");
+    else if (enc === 2) toggleFullMuteView("custom");
+    else if (enc === 3) toggleFullMuteView("all");
+    else if (s.drawR && enc === 0) exitFullMute();
   }
 
   function openTouchyBrowser(voice) {
@@ -2171,6 +2218,11 @@ export function createDevice(matrix, statusEl, rings) {
     if(s.demoActive)return;
     if (s.mode === "confirm") { if (enc===3 && !s.fnHeld) finishBrowserConfirmation(s.confirmChoice===1); return; }
     if (s.fnHeld && ((s.mode==="dat"&&enc===1)||(s.mode==="kit"&&enc===1)||(s.mode==="wav"&&enc===2))) { requestBrowserDeletion();return; }
+    if (s.fnHeld && (s.mode === "draw" || s.mode === "single") && enc === 0) {
+      if (s.fullMute) exitFullMute();
+      else enterFullMute();
+      return;
+    }
     if (dispatchButtonEvent(enc, 1)) return;
     if (s.mode === "touchy") { openTouchyBrowser(enc + 1); return; }
     noteActivity();
@@ -2186,14 +2238,12 @@ export function createDevice(matrix, statusEl, rings) {
           return;
         }
       }
-      if (s.drawR && s.fullMute && s.GLOB.y < 16) {
-        exitFullMute(enc);
+      if (s.fullMute) {
+        handleFullMuteOverlayClick(enc);
         return;
       }
-      if (s.drawR && enc === 0 && s.GLOB.y < 16 && !s.childLock) {
-        s.fullMuteSaved = s.mute.slice();
-        s.fullMute = true;
-        syncMuteAudio();
+      if (s.drawR && enc === 0 && !s.copyArmed) {
+        enterFullMute();
         return;
       }
       if (enc === 0) {
@@ -2638,6 +2688,13 @@ export function createDevice(matrix, statusEl, rings) {
     if (s.mode === "confirm") { if(id===5)s.fnHeld=down;if(id===2&&down)finishBrowserConfirmation(false);return; }
     if (s.mode !== "touchy" && !down) releaseTouchyPad(id - 1);
     if (s.mode === "touchy") { s.fnHeld = false; touchyTouch(id, down); return; }
+    if ((s.mode === "draw" || s.mode === "single") && s.fullMute) {
+      if (id === 5) {
+        s.fnHeld = down && s.mode !== "rec";
+        if (down) for (const h of Object.values(hold)) if (h && !h.fired) h.fn = true;
+      }
+      return;
+    }
     if(id===5&&down)agenViewTap=s.agen.active&&["draw","single"].includes(s.mode);
     if(id===5&&!down){
       if(agenViewTap&&!fillChordConsumed&&s.agen.active&&["draw","single"].includes(s.mode)){
@@ -2895,8 +2952,11 @@ export function createDevice(matrix, statusEl, rings) {
       const pages = SUBS[mode];
       const name = pages[s.subIndex] || mode;
       const value = subValue(mode, s.subIndex);
-      const scope = name === "P-MODE" ? (s.patternGlobalVolume ? " · GLOB" : " · PAGE") : "";
-      return { title: mode.toUpperCase(), detail: `${name}: ${value.text}${scope}` };
+      if (name === "P-MODE") {
+        const shown = s.pmodeScope ? (s.pmode === 0 ? "" : (s.patternGlobalVolume ? "GLOB" : "PAGE")) : value.text;
+        return { title: mode.toUpperCase(), detail: `P-MODE: ${shown}` };
+      }
+      return { title: mode.toUpperCase(), detail: `${name}: ${value.text}` };
     }
     if (mode === "menu") {
       const page = MENU_PAGES[s.menuIndex];
@@ -3031,7 +3091,15 @@ export function createDevice(matrix, statusEl, rings) {
     const fnEncoder=isTab(e)?0:isEncoder2Click(e)?1:e.key===" "?2:e.key==="Enter"?3:-1;
     if (fnEncoder>=0 && hold[fnEncoder]?.fn) {
       const h=hold[fnEncoder];hold[fnEncoder]=null;
-      if (!h.turned) dispatchButtonEvent(fnEncoder,h.fired?9:1,true);
+      if (!h.turned) {
+        const state = h.fired ? 9 : 1;
+        if (state === 1 && fnEncoder === 0 && (s.mode === "draw" || s.mode === "single")) {
+          if (s.fullMute) exitFullMute();
+          else enterFullMute();
+        } else if (!((s.mode === "draw" || s.mode === "single") && s.fullMute)) {
+          dispatchButtonEvent(fnEncoder, state, true);
+        }
+      }
       return;
     }
     if (s.mode !== "touchy" && e.key >= "1" && e.key <= "5") releaseTouchyPad(Number(e.key) - 1);
@@ -3060,6 +3128,7 @@ export function createDevice(matrix, statusEl, rings) {
     else if (isTouch2Key(e)) handleTouch(2, false);
   }
   function tick(now) {
+    if (s.fullMute && s.mode !== "draw" && s.mode !== "single") exitFullMute();
     if (s.agen.active && (s.touchyEnabled || s.fastRecActive || s.mode === "rec")) stopAutogen();
     if(s.agen.active){agen.poll();s.agen=agen.state();}
     syncMuteAudio();
@@ -3078,6 +3147,7 @@ export function createDevice(matrix, statusEl, rings) {
     for (let enc=0;enc<4;enc++) {
       const h=hold[enc];
       if (h && !h.fired && !h.turned && now-h.at>=LONG_MS && (h.fn || s.fnHeld)) {
+        if (s.fullMute && (s.mode === "draw" || s.mode === "single")) { h.fired = true; continue; }
         if (enc === 1 && s.GLOB.y === 16 && (s.mode === "draw" || s.mode === "single")) {
           h.fn = true;
           h.fired = true;
@@ -3089,12 +3159,12 @@ export function createDevice(matrix, statusEl, rings) {
         dispatchButtonEvent(enc,2,true); h.fired=true;
       }
     }
-    if ((s.mode === "draw" || s.mode === "single") && s.GLOB.y === 16 && hold[0] && !hold[0].fn && !hold[0].turned && !hold[0].fired && now - hold[0].at >= LONG_MS) {
+    if (!s.fullMute && (s.mode === "draw" || s.mode === "single") && s.GLOB.y === 16 && hold[0] && !hold[0].fn && !hold[0].turned && !hold[0].fired && now - hold[0].at >= LONG_MS) {
       hold[0].fired = true;
       clearPage();
       s.copyArmed = false;
     }
-    if ((s.mode === "draw" || s.mode === "single") && hold[3] && !hold[3].fn && !hold[3].turned && !hold[3].fired && hold[3].had && now - hold[3].at >= LONG_MS) {
+    if (!s.fullMute && (s.mode === "draw" || s.mode === "single") && hold[3] && !hold[3].fn && !hold[3].turned && !hold[3].fired && hold[3].had && now - hold[3].at >= LONG_MS) {
       hold[3].fired = true; enterVelocity();
     }
     if (s.mode === "filter" && hold[3] && !hold[3].fn && !hold[3].turned && !hold[3].fired && now - hold[3].at >= LONG_MS) {
@@ -3102,10 +3172,10 @@ export function createDevice(matrix, statusEl, rings) {
       resetVoiceFilters(s.GLOB.currentChannel);
       s.filterResetUntil = now + 800;
     }
-    if ((s.mode === "draw" || s.mode === "single") && hold[2] && !hold[2].fn && !hold[2].turned && !hold[2].fired && now - hold[2].at >= LONG_MS) {
+    if (!s.fullMute && (s.mode === "draw" || s.mode === "single") && hold[2] && !hold[2].fn && !hold[2].turned && !hold[2].fired && now - hold[2].at >= LONG_MS) {
       hold[2].fired = true; enterFilter();
     }
-    if (hold[1] && !hold[1].fn && !hold[1].turned && !s.solo && now - hold[1].at >= LONG_MS && s.GLOB.y !== 16 && (s.mode === "draw" || s.mode === "single")) {
+    if (!s.fullMute && hold[1] && !hold[1].fn && !hold[1].turned && !s.solo && now - hold[1].at >= LONG_MS && s.GLOB.y !== 16 && (s.mode === "draw" || s.mode === "single")) {
       enterSolo();
     }
     const t = engine.now();
@@ -3190,7 +3260,7 @@ export function createDevice(matrix, statusEl, rings) {
     }
   }
   function pointer(col, row, erase, audition) {
-    if (s.bankSelection) return;
+    if (s.bankSelection || s.fullMute) return;
     if (s.mode !== "draw" && s.mode !== "single") return;
     if (col < 1 || row < 1 || col > COLS || row > ROWS) return;
     s.GLOB.y = row;
@@ -3336,7 +3406,15 @@ export function createDevice(matrix, statusEl, rings) {
       if (enc===1 || enc===2) s.swapHeld[enc-1]=false;
       if (hold[enc]?.fn) {
         const h=hold[enc]; hold[enc]=null;
-        if (!turned && !h.turned) dispatchButtonEvent(enc,h.fired ? 9 : 1,true);
+        if (!turned && !h.turned) {
+          const state = h.fired ? 9 : 1;
+          if (state === 1 && enc === 0 && (s.mode === "draw" || s.mode === "single")) {
+            if (s.fullMute) exitFullMute();
+            else enterFullMute();
+          } else if (!((s.mode === "draw" || s.mode === "single") && s.fullMute)) {
+            dispatchButtonEvent(enc, state, true);
+          }
+        }
         return;
       }
       if (enc === 0 && s.touchyRecHeld) { s.touchyRecHeld = false; s.touchyRecToken++; stopFastRec(); }

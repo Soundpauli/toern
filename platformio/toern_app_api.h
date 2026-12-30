@@ -244,6 +244,8 @@ struct ToernVoiceLevel {
 ToernVoiceLevel appGetVoiceLevel(int voice);
 void appRestoreVoiceLevel(int voice,const ToernVoiceLevel &level);
 int appGetVoiceVolume(int voice);
+int appGetEditVoiceVolume(int voice);
+void appSetEditVoiceVolume(int voice, int volume);
 int appGetVoiceFilter(int voice,int filterType);
 void appSelectVoice(int voice);
 int appVoicePitchRow(int voice);

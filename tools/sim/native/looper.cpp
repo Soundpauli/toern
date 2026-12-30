@@ -54,6 +54,8 @@ bool looperClockLost() { return EM_ASM_INT({ return Module.host.clockLost(); });
 bool looperConnect(AudioStream &audio, const unsigned char *voices) { EM_ASM({ Module.host.connect(HEAPU8.slice($0,$0+4)); }, voices); stream = &audio; return true; }
 ToernPatternAccess &appPattern() { return pattern; }
 bool appVoiceMuted(int voice, bool) { return EM_ASM_INT({ return Module.host.voiceMuted($0); }, voice); }
+int appGetEditVoiceVolume(int voice) { return EM_ASM_INT({ return Module.host.voiceVolume($0); }, voice); }
+void appSetEditVoiceVolume(int voice, int volume) { EM_ASM({ Module.host.setVoiceVolume($0, $1); }, voice, volume); }
 void looperInstallTake(unsigned voice, int take, unsigned frames, LooperTakeReader read) {
     auto *pcm = static_cast<int16_t *>(std::malloc(frames * sizeof(int16_t)));
     if (!pcm) return;

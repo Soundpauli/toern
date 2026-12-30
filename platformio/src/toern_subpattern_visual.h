@@ -20,7 +20,7 @@ struct CopyFlash {
   }
 };
 // Same A-H hues as LP_KEYS_SLOT_COL: green, yellow, orange, red,
-// magenta, purple, cyan, lime. RGB LEDs use quarter intensity for empty cells.
+// magenta, purple, cyan, lime. Device overview empty cells are dark blue dots.
 constexpr uint8_t palette[8] = {21,13,9,5,53,49,37,17};
 constexpr uint32_t colors[8] = {
   0x00ff00,0xffff00,0xff5500,0xff0000,
@@ -41,11 +41,29 @@ inline uint32_t cellRgb7(uint8_t slot,bool notes,bool current,bool selected,uint
   const uint32_t rgb=colors[slot&7];
   return ((((rgb>>16)&255)*127u/255u)<<16)|((((rgb>>8)&255)*127u/255u)<<8)|((rgb&255)*127u/255u);
 }
-inline uint32_t cellRgb(uint8_t slot,bool notes,bool current,bool selected,uint32_t now) {
-  const bool blink=((now/250u)&1u)==0;
-  if(blink&&current)return 0xffffff;
-  if(blink&&selected)return 0x0000ff;
-  const uint32_t rgb=colors[slot&7];
-  return notes?rgb:(rgb&0xfcfcfc)>>2;
+// One 200 ms step for every device-overview blink. About six frames at 30 fps.
+constexpr uint32_t blinkHalfMs=200;
+inline bool blinkOn(uint32_t now){return ((now/blinkHalfMs)&1u)==0;}
+inline uint32_t cellRgb(uint8_t slot,bool notes,bool current,bool selected,uint32_t now,bool unsaved=false) {
+  const bool dirty=unsaved&&notes;
+  const uint32_t letter=colors[slot&7];
+  // Resting color stays visible between flashes. Empty pages stay dark blue.
+  // Unsaved letter D uses dark red so the page color and the unsaved pulse stay distinct.
+  const uint32_t rest=dirty?(((slot&7)==3)?0x400000u:0xff0000u):(notes?letter:0x000023u);
+  if(current&&selected){
+    switch((now/blinkHalfMs)%3u){
+      case 0:return 0xffffff;
+      case 1:return 0x0000ff;
+      default:return rest;
+    }
+  }
+  if(current)return blinkOn(now)?0xffffffu:rest;
+  if(selected)return blinkOn(now)?0x0000ffu:rest;
+  if(dirty){
+    if(blinkOn(now))return 0xff0000u;
+    // Letter D is already red, so its off phase goes dark red.
+    return (slot&7)==3?0x400000u:letter;
+  }
+  return notes?letter:0x000023u;
 }
 }

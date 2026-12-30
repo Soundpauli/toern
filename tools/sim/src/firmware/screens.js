@@ -240,10 +240,6 @@ export function drawTriggers(matrix, s, now) {
         drawNoteColor(baseCol[ch] || [0, 0, 0]);
         continue;
       }
-      if (s.fullMute) {
-        drawNoteColor(baseCol[ch] || [0, 0, 0]);
-        continue;
-      }
       if (s.GLOB.singleMode && ch === s.GLOB.currentChannel) {
         let color = (col[ch] || UI_BRIGHT_WHITE).slice();
         const cond = cell.condition || 1;
@@ -795,12 +791,14 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
     const mode = s.settingValue(pageMode, pageIndex);
     const global = s.patternGlobalVolume;
     const pending = s.pmode === 3 && s.playing && s.GLOB.edit !== s.GLOB.page;
-    if (wide || !pending) matrix.drawText(wide ? "P-MODE" : "PM", 2, 10, parent);
-    if (pending) matrix.drawText(String(s.GLOB.edit).padStart(2,"0"), wide ? 26 : 2, 10, UI_CYAN);
-    matrix.drawText(global ? (wide ? "GLOB" : "G") : (wide ? "PAGE" : "P"),
-      wide ? 1 : 13, wide ? 3 : 10, global ? UI_CYAN : UI_ORANGE);
-    matrix.drawText(mode.text, wide ? 17 : 1, 3, mode.color);
-    matrix.drawIndicator("L", global ? "N" : "O", 2);
+    if (wide || !pending || s.pmodeScope) matrix.drawText(wide ? "P-MODE" : "PM", 2, 10, parent);
+    if (pending && !s.pmodeScope) matrix.drawText(String(s.GLOB.edit).padStart(2,"0"), wide ? 26 : 2, 10, UI_CYAN);
+    if (s.pmodeScope) {
+      if (s.pmode !== 0) matrix.drawText(global ? "GLOB" : "PAGE", 2, 3, global ? UI_CYAN : UI_ORANGE);
+    } else {
+      matrix.drawText(mode.text, 2, 3, mode.color);
+    }
+    if (s.pmode !== 0) matrix.drawIndicator("L", global ? "N" : "O", 2);
     matrix.drawIndicator("L", mode.code, 3);
     return;
   }
@@ -870,17 +868,17 @@ export function drawSubmenu(matrix, s, now = performance.now()) {
   if(!(pageMode === "midi" && pageIndex === 5)&&!(pageMode === "look" && pageIndex === 11))matrix.drawText(name, 2, 10, parent);
   if (pageMode === "look" && pageIndex === 11) {
     const on=!!(s.muteMask&(1<<(s.muteSel===16?0:s.muteSel)));
-    matrix.drawText("MUTE",2,10,parent);
+    matrix.drawText("USERMUTE",2,10,parent);
     const voice = `CH${s.muteSel}`;
-    matrix.drawText(voice,2,3,parent);
-    matrix.drawText(on?"ON":"MUTE",3+textPixelWidth(voice),3,on?UI_GREEN:UI_RED);
+    matrix.drawText(voice,2,3,UI_WHITE);
+    matrix.drawText(on?"ON":"OFF",3+textPixelWidth(voice),3,on?UI_GREEN:UI_RED);
     for (let uch = 1; uch <= 16; uch++) {
       const bit = uch === 16 ? 0 : uch;
       let dot = (s.muteMask & (1 << bit)) ? UI_GREEN.slice() : UI_RED.slice();
       if (uch === s.muteSel) dot = [Math.min(255, dot[0] + 100), Math.min(255, dot[1] + 60), Math.min(255, dot[2] + 60)];
       matrix.light(uch, 9, dot);
     }
-    matrix.drawIndicator("L", on?"G":"R", 1);
+    matrix.drawIndicator("L", "W", 1);
     return;
   }
 
@@ -1510,17 +1508,28 @@ function drawBankSelection(matrix,s,now) {
   matrix.drawText(label,2,7,color);
   const firstPage=Math.floor((page-1)/8)*8+1;
   const currentPage=s.playing?s.GLOB.page:s.GLOB.edit;
-  const blink=Math.floor(now/250)%2===0;
+  const step=Math.floor(now/200);
   for (let slot=0;slot<bankColors.length;slot++) for (let col=0;col<8;col++) {
     const p=firstPage+col;
     if (p>PAGES) continue;
     const hue=bankColors[slot];
     const current=s.bank===slot && currentPage===p;
     const selected=bank===slot && page===p;
-    const pixel=blink && current ? [255,255,255] : blink && selected ? [0,0,255] :
-      hasNotes(slot,p) ? hue : hue.map(value=>value>>2);
-    matrix.light(COLS-14+2*col,15-2*slot,pixel);
+    const rest=hasNotes(slot,p) ? hue : hue.map(value=>value>>2);
+    let pixel=rest;
+    if (current && selected) pixel = step%3===0 ? [255,255,255] : step%3===1 ? [0,0,255] : rest;
+    else if (current) pixel = step%2===0 ? [255,255,255] : rest;
+    else if (selected) pixel = step%2===0 ? [0,0,255] : rest;
+    matrix.light(COLS-15+2*col,15-2*slot,pixel);
   }
+  const rowY=15-2*bank,left=COLS-16;
+  const outline=(x0,y0,x1,y1,color)=>{
+    for(let x=x0;x<=x1;x++){matrix.light(x,y0,color);matrix.light(x,y1,color);}
+    for(let y=y0+1;y<y1;y++){matrix.light(x0,y,color);matrix.light(x1,y,color);}
+  };
+  outline(left,rowY-1,COLS,rowY+1,UI_WHITE);
+  const cursorX=left+1+2*((page-1)%8);
+  outline(cursorX-1,rowY-1,cursorX+1,rowY+1,[255,0,0]);
   matrix.drawIndicator("M","M",2);
   matrix.drawIndicator("M","X",3);
 }
@@ -1581,7 +1590,7 @@ export function renderFrame(matrix, s, now) {
         else for (let y = 1; y <= vol; y++) matrix.light(x, y, rainbow(Math.trunc(96 - (y - 1) * 96 / 15), 180 + (y - 1) * 5));
       }
     }
-    drawCursor(matrix, s, now);
+    if (!s.fullMute) drawCursor(matrix, s, now);
     if (s.chNrAt && now - s.chNrAt < 800 && s.mode === "draw" && ([1,2,3,4,5,6,7,8,11,13,14].includes(s.chNr))) drawChannelNr(matrix, s);
     if (s.pageNrAt && now - s.pageNrAt < 800 && (s.mode === "draw" || s.mode === "single")) drawPageNr(matrix, s);
     if (s.copyArmed) {

@@ -38,10 +38,12 @@ Other exact stock snapshots are `0009`, `0900`, `0909`, and `9000`. One frame ca
 | --- | --- | --- |
 | DRAW / SINGLE, DRAW=L+R | E1 down | Erase cursor note on an editable row. Page row is excluded. |
 | DRAW / SINGLE, DRAW=L+R | E4 down | Paint on an editable note row. Image paint has its own E4 branch. |
-| DRAW / SINGLE | E1 short `1000` | Cancel an armed copy on release via the configured `cancel_copy` action. In L+R, press-down erases on note rows when no copy is armed. |
+| DRAW / SINGLE | E1 short `1000` | Cancel an armed copy on release via the configured `cancel_copy` action. In L+R, press-down erases on note rows when no copy is armed. In R, and when no copy is armed, this click toggles Full Mute. |
 | DRAW / SINGLE | E1 long `2000` | With a copy armed, release E1 to cancel it. Otherwise row 16 clears the edit page and copy state. DRAW clears all voices and SINGLE clears the focused voice. On other rows L+R erases and enables erase-on-move. In R it opens note details on a qualifying existing note with CHILD off. |
-| DRAW / SINGLE | FN + E1 short | Toggle Full Mute on any row, in either DRAW style. The second press restores prior mutes. CHILD blocks entry. |
-| Full Mute | E2/E3/E4 short | E2 toggles the CH12 view, E3 the custom mask, and E4 the all-voices view. These take precedence over normal short presses. |
+| DRAW / SINGLE | FN + E1 short | Toggle Full Mute on any row, in either DRAW style. The second press restores prior mutes. CHILD and recording block entry. |
+| DRAW / SINGLE, DRAW=R | E1 short `1000` | Toggle Full Mute on any row, including the page row. A second E1 short restores prior mutes. An armed copy still cancels on this click and does not open the overlay. E1 long still opens note detail on a qualifying note, and does not toggle Full Mute. DRAW=L+R keeps E1 as erase and opens Full Mute only with FN + E1. |
+| Full Mute | E2/E3/E4 short | E2 toggles the CH12 view, E3 the custom mask from PREFS → ADVANCED → MUTES, and E4 the all-voices view. These take precedence over normal short presses. The same group click returns to all muted. |
+| Full Mute | Turns, other clicks, pads | The grid cursor is not drawn. Cursor, volume, page, and step turns are ignored, including encoder 2 channel volume and input gain, and the encoder counters are written back so the cursor does not jump on exit. A volume turn does not unmute the voice or show the volume bar. Paint, erase, voice-mute clicks, filter entry, page clear, copy/paste, and pad edits or mode changes are ignored. Playback continues. CHILD or leaving DRAW/SINGLE restores the saved mutes. |
 | DRAW / SINGLE / NOTE_SHIFT | E3 short `0010` | Start from the beginning or pause (pause guard 200 ms). |
 | DRAW row 1 | E2 short `0100` | Cycle input monitoring OFF/ON/ALL independently of turn bindings. The default comes from `cycle_input_monitoring`. CHILD and the Full Mute overlay retain their existing priority. |
 | DRAW/SINGLE, other rows | E2 short `0100` | Toggle selected voice mute with CHILD off. SINGLE row 16 uses the configurable `open_note_shift` action. |

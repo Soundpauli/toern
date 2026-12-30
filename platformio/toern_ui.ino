@@ -715,10 +715,14 @@ FLASHMEM void drawFullMuteIndicators() {
     drawFullMuteVerticalLabel(label, encoder + 1, color);
     colors[encoder] = CRGBToUint32(getIndicatorColor(color));
   };
-  hint(buttons.fullMuteCh12, 'Y', "21");
+  hint(buttons.fullMuteCh12, 'Y', "12");
   hint(buttons.fullMuteCustom, 'G', "U");
   hint(buttons.fullMuteUnmuteAll, 'N', "F");
-  if (toggle >= 0 && (fnHeld || colors[toggle] == 0)) hint(toggle, 'W', "FN");
+  extern int drawMode;
+  if (drawMode == 1) {
+    drawIndicator('L', 'W', 1, false, false);
+    colors[0] = CRGBToUint32(getIndicatorColor('W'));
+  } else if (toggle >= 0 && (fnHeld || colors[toggle] == 0)) hint(toggle, 'W', "FN");
   writeGridEncoderFeedback(colors);
 }
 

@@ -24,7 +24,7 @@ struct Device {unsigned channelVol[16];unsigned mute[16];float param_settings[16
 struct {unsigned edit=1,page=1;} GLOB;
 bool childLockEnabled=false,patternGlobalMix=false,SMP_PATTERN_MODE=true;
 bool pageMutes[16][16]={},globalMutes[16]={};
-bool songModeActive=false,isNowPlaying=false,muteNext=true,menuFirstEnter=true;
+bool songModeActive=false,isNowPlaying=false,muteNext=true,menuFirstEnter=true,pmodeScopeShown=false;
 int patternMode=3,ctrlMode=2,drawMode=1,modeChanges=0;
 unsigned pendingPage=4;
 bool appPerformanceActive(){return false;}
@@ -67,7 +67,7 @@ int main(){
   SMP.param_settings[1][13]=73;
   controls();
   assert(Encoder[1].lo==0&&Encoder[1].hi==1&&Encoder[1].value==0);
-  assert(Encoder[2].value==3&&editVoiceVolume(1)==12);
+  assert(Encoder[2].value==2&&editVoiceVolume(1)==12);
   syncPatternVolumes();
   editPatternVolume(1,7);editPatternVolume(11,4);
   isNowPlaying=true;GLOB.edit=4;
@@ -102,14 +102,18 @@ int main(){
   assert(!patternGlobalMix&&saved[21]==3&&modeChanges==0&&muteRefreshes==2);
   assert(SMP.channelVol[1]==7&&SMP.channelVol[11]==4);
   assert(pageMutes[3][1]&&pageMutes[3][11]&&!pageMutes[0][11]);
-  menu.pos[2]=2;controls();assert(songModeActive&&pendingPage==0&&saved[3]==2);
+  patternMode=2;songModeActive=true;menuFirstEnter=true;controls();
+  assert(patternMode==2&&songModeActive&&Encoder[2].value==1&&pendingPage==4);
   GLOB.page=4;syncPatternVolumes();assert(SMP.channelVol[1]==0);
-  menu.pos[2]=1;controls();assert(!songModeActive&&saved[3]==1);
+  menu.pos[2]=2;controls();assert(patternMode==3&&!songModeActive&&pendingPage==4&&saved[3]==3&&!pmodeScopeShown);
+  menu.pos[2]=1;controls();assert(patternMode==1&&pendingPage==0&&saved[3]==1);
   for(unsigned p=1;p<=16;p++){GLOB.edit=p;syncPatternVolumes();editPatternVolume(1,p);}
   for(unsigned p=1;p<=16;p++){GLOB.edit=p;syncPatternVolumes();assert(SMP.channelVol[1]==p);}
   assert(SMP.param_settings[1][13]==73);
   menu.pos[2]=0;controls();GLOB.edit=1;syncPatternVolumes();
   assert(!SMP_PATTERN_MODE&&editVoiceVolume(1)==16);
+  menu.pos[1]=1;controls();
+  assert(!patternGlobalMix&&pmodeScopeShown);
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
@@ -120,4 +124,4 @@ with tempfile.TemporaryDirectory() as tmp:
         cmd += ['-isystem', '/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1']
     subprocess.run(cmd + [str(src), '-o', str(src.with_suffix(''))], check=True)
     subprocess.run([str(src.with_suffix(''))], check=True)
-print('PASS: P-MODE menu, global and page gain, legacy fallback, NEXT cue, SONG and OFF.')
+print('PASS: P-MODE menu, global and page gain, legacy fallback, NEXT cue, app SONG and OFF.')

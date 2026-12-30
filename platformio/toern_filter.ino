@@ -321,6 +321,7 @@ void setFilters(FilterType filterType, int index, bool initial) {
           bitcrushers[index]->bits(16);
           bitcrushers[index]->sampleRate((float)AUDIO_SAMPLE_RATE_EXACT);
           if (amps[index] != nullptr) amps[index]->gain(channelvolume);
+          applyLooperTapGain(index);
           break;
         }
 
@@ -340,6 +341,7 @@ void setFilters(FilterType filterType, int index, bool initial) {
 
         float crushCompGain = mapf((float)mv, 1.0f, 16.0f, max(channelvolume, 0.1f), 0.6f);
         if (amps[index] != nullptr) amps[index]->gain(channelvolume == 0 ? 0 : crushCompGain);
+        applyLooperTapGain(index);
         break;
       }
     case EFX:

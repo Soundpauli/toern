@@ -262,6 +262,7 @@ FLASHMEM void savePattern(bool autosave) {
     SD.remove(tmpPath);
   }
   lastPatternSaveOk = wroteOk;
+  if (wroteOk && !patternStageOnly) subpatternPersistHelper();
   if (wroteOk && !autosave && !patternStageOnly) {
     deletedSubpatternSlots &= ~(1u << savedSlot);
     ++patternStorageRevision;
@@ -269,6 +270,7 @@ FLASHMEM void savePattern(bool autosave) {
   if (wroteOk && !autosave && !patternStageOnly && subpatternFile != SMP.file) {
     subpatternFile = SMP.file; subpatternSlot = 0;
     subpatternNotePagesLoaded();
+    subpatternFinishHelperFill();
   }
   if (!autosave && !subpatternQuietSave) {
     if (wroteOk) {
@@ -459,7 +461,9 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   cancelPlaybackAutosave();
   appStopPerformance();
   if (!autoload && targetFile > 1000) return;
-  if (!autoload && (patternFamilyBusy() || subpatternOldSavePending || (subpatternSaveNew && !subpatternReady))) { subpatternFailure(); return; }
+  if (!autoload && patternFamilyBusy()) { subpatternFailure(); return; }
+  // A background letter save is finished before the load. Pending save work is not a red X.
+  if (!autoload && !subpatternSettleBackgroundSave()) { subpatternFailure(); return; }
   extern bool isNowPlaying;
   extern void stopSdPreviewIfPlaying();
   extern void sdIoYield();
@@ -655,6 +659,7 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
 
   updateLastPage();
   subpatternNotePagesLoaded();
+  subpatternFinishHelperFill();
   
   if(autoload)Serial.println("BOOT pattern metadata ready");
   // Load SMP settings

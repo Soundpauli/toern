@@ -803,11 +803,11 @@ pm.start();frame(1);now+=6000;frame(now);
 function openPmode() {
   pm.jump('menu');pm.rotate(3,8);pm.press(3);pm.rotate(3,1);
 }
-openPmode();pm.rotate(2,1);assert.match(pm.menuSummary().detail,/P-MODE: ON · PAGE/);
+openPmode();pm.rotate(2,1);assert.equal(pm.menuSummary().detail,'P-MODE: ON');
 pm.jump('draw');pm.setChannelVolume(1,7);pm.rotate(3,32);
 assert.equal(pm.page(),2);assert.equal(pm.channelVolume(1),16);
 pm.setChannelVolume(1,3);pm.rotate(3,-1);assert.equal(pm.channelVolume(1),7);
-openPmode();pm.rotate(1,1);assert.match(pm.menuSummary().detail,/P-MODE: ON · GLOB/);
+openPmode();pm.rotate(1,1);assert.equal(pm.menuSummary().detail,'P-MODE: GLOB');
 assert.equal(JSON.parse(stored.get('toern-v310-eeprom')).patternGlobalVolume,true);
 pm.jump('draw');pm.setChannelVolume(1,0);pm.rotate(3,1);
 assert.equal(pm.channelVolume(1),0);assert.equal(pm.channelVolume(2),16);
@@ -824,7 +824,7 @@ const muteControls=createDevice(matrix,{},[]);
 muteControls.start();frame(1);now+=6000;frame(now);
 muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,8);muteControls.press(3);muteControls.rotate(3,4);
 assert.match(muteControls.menuSummary().detail,/MUTES: CH1 ON/);
-muteControls.rotate(0,-15);assert.match(muteControls.menuSummary().detail,/CH16 MUTE/);
+muteControls.rotate(0,-15);assert.match(muteControls.menuSummary().detail,/CH16 OFF/);
 muteControls.press(0);assert.equal(muteControls.mode(),'adv');
 assert.match(muteControls.menuSummary().detail,/CH16 ON/);
 muteControls.jump('settings-menu');muteControls.press(3);muteControls.rotate(3,4);

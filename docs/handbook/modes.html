@@ -42,7 +42,7 @@
           </section>
 <section class="hb-sub" id="pmd">
             <h2 data-hb-copy="play.047">MODES → P-MODE — pattern mode</h2>
-            <p class="lede" data-hb-copy="play.048">What happens when a page finishes playing. This is the bridge between a single loop and the <a href="song.html#song">SONG</a> arranger.</p>
+            <p class="lede" data-hb-copy="play.048">What happens when a page finishes playing. Encoder 3 chooses the playback mode. Encoder 2 chooses PAGE or GLOB, and that view stays blank while P-MODE is OFF.</p>
             <article class="hb-device">
               <div class="hb-led-wrap hb-display-image">
                 <canvas class="led-matrix" data-scene="lk_pmd" width="640" height="320" role="img" aria-label="PMOD"></canvas>
@@ -52,22 +52,21 @@
                 <tbody>
                   <tr><td><strong>OFF</strong></td><td>Advances through the pattern pages</td><td>A→B→C sequences</td></tr>
                   <tr><td><strong>ON</strong></td><td>Loops the selected edit page</td><td>Locked loops and live tweaking</td></tr>
-                  <tr><td><strong>SONG</strong></td><td>Follows the SONG arranger chain</td><td>Non-linear set lists, repeats, bridges</td></tr>
                   <tr><td><strong>NEXT</strong></td><td data-hb-copy="play.059">Starts the visible page, finishes it even if you browse away, then starts whichever page is visible at the boundary</td><td>Live transitions on a cue</td></tr>
                 </tbody>
               </table>
               <div class="hb-enc-grid">
                 <div class="hb-enc-card hb-enc--1 hb-enc-card--empty"><h5><span class="kn">1</span> Encoder 1</h5><table class="enc-act"><tbody></tbody></table></div>
                 <div class="hb-enc-card hb-enc--2"><h5><span class="kn">2</span> Encoder 2</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>PAGE ↔ GLOB</td><td>Choose per-page or shared voice levels and mutes. The choice survives reboot.</td></tr>
+                  <tr><th>Turn</th><td>PAGE ↔ GLOB</td><td>Shows the mix scope. While P-MODE is OFF this view stays blank. The choice survives reboot.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--3"><h5><span class="kn">3</span> Encoder 3</h5><table class="enc-act"><tbody>
-                  <tr><th>Turn</th><td>OFF → ON → SONG → NEXT</td><td>Choice survives reboot.</td></tr>
+                  <tr><th>Turn</th><td>OFF → ON → NEXT</td><td>Shows the playback mode. The choice survives reboot.</td></tr>
                 </tbody></table></div>
                 <div class="hb-enc-card hb-enc--4 hb-enc-card--empty"><h5><span class="kn">4</span> Encoder 4</h5><table class="enc-act"><tbody></tbody></table></div>
               </div>
             </article>
-            <p>With P-MODE set to ON, SONG or NEXT, turn encoder 2 left for <strong>PAGE</strong> (default) or right for <strong>GLOB</strong>. On a 16-column panel look for P or G. PAGE remembers each voice’s level and mute on the page you edit. In NEXT you can adjust a queued page without changing the one playing.</p>
+            <p>The screen shows one value at a time. Encoder 3 shows OFF, ON or NEXT. While P-MODE is ON or NEXT, turn encoder 2 to show <strong>PAGE</strong> (default) or <strong>GLOB</strong>. PAGE remembers each voice’s level and mute on the page you edit. In NEXT you can adjust a queued page without changing the one playing. The optional <a href="song.html#song">SONG</a> app starts its own chain; it is not a P-MODE menu choice.</p>
             <p>GLOB shares each voice’s level and mute across all pages. Mute the kick on page 1 and it stays muted until you unmute it on any page. Turning a voice fully down mutes it, the same as P-MODE OFF; raising the level unmutes it. Switch back to PAGE to recall your saved page levels and mutes. P-MODE OFF always uses one mix.</p>
             <div class="hb-tip" data-hb-copy="play.063">For the page layout and page-strip display, see <a href="#pages">Understanding pattern pages</a>.</div>
           </section>

@@ -11,6 +11,8 @@ static constexpr int MENU_APPS_PAGE = 10;
 // PPQN page value readout: 0=rate/OFF, 1=STOP/CONT, 2=pulse width
 static uint8_t g_ppqnUiFocus = 0;
 static uint8_t g_cinFocus = 0;  // MIDI → PQ-I last turned: 0 rate/OFF (enc3), 2 hold-off (enc1)
+// P-MODE shows one value at a time: playback mode, or PAGE/GLOB after encoder 2.
+static bool pmodeScopeShown = false;
 // VOL→GAIN: encoder 3 edits ALL (1) or SYN (0). Click toggles.
 static uint8_t g_gainEnc3IsAll = 1;
 static uint8_t g_gainUiFocus = 3; // 0=1-4, 1=5-8, 2=SYN, 3=ALL
@@ -452,6 +454,7 @@ FLASHMEM void prepareMenuEntry() {
   // switchMode(&menu) writes Mode.maxValues[3] (16) before showMenu runs —
   // drop cache so the active page-count max is re-applied.
   invalidateEnc3RangeCache();
+  pmodeScopeShown = false;
   if (menuExitMs != 0 && (millis() - menuExitMs) >= MENU_REENTRY_GRACE_MS) {
     currentMenuPage = 0;
     inLookSubmenu = false;
@@ -1822,6 +1825,7 @@ enum SubmenuKind : uint8_t {
 };
 
 FLASHMEM void clearAllSubmenus() {
+  pmodeScopeShown = false;
   inLookSubmenu = false;
   inRecsSubmenu = false;
   inMidiSubmenu = false;
@@ -1974,13 +1978,11 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
           };
           for (int i = 0; i < 3; ++i) setEtcRGB(i, rgbToU32(colours[i]));
         } else if (mainSetting == 47) {
-          const int selected=17-constrain((int)currentMode->pos[0],1,16);
-          const bool on=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(selected)))!=0;
-          setEtcRGB(0,rgbToU32(on?UI_GREEN:UI_RED));
+          setEtcRGB(0,rgbToU32(UI_WHITE));
           setEtcRGB(1,0);setEtcRGB(2,0);
         } else {
           setEtcRGB(0, 0x000000);
-          setEtcRGB(1, mainSetting == 9 ? rgbToU32(patternGlobalMix ? UI_CYAN : UI_ORANGE) : 0);
+          setEtcRGB(1, mainSetting == 9 && patternMode != -1 ? rgbToU32(patternGlobalMix ? UI_CYAN : UI_ORANGE) : 0);
           setEtcRGB(2, etcValuePage ? parentRgb : 0x000000);
         }
         setEtcRGB(3, parentRgb);
@@ -2175,6 +2177,7 @@ static inline uint32_t hashEncoderPositions(const Mode *m) {
 }
 
 FLASHMEM void drawMainSettingStatus(int setting) {
+  if (setting != 9) pmodeScopeShown = false;
   switch (setting) {
     case 1: // DAT - Load/Save
       // FILE = folder
@@ -2363,11 +2366,15 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
-    case 9: // P-MODE: voice mix scope on 2, playback mode on 3
+    case 9: // P-MODE: one value at a time. Encoder 2 PAGE/GLOB, encoder 3 OFF/ON/NEXT.
       drawMenuText(maxX > 16 ? "P-MODE" : "PM", 2, 10, currentMenuParentTextColor());
       drawPatternMode();
-      drawMenuIndicator('L', patternGlobalMix ? 'N' : 'O', 2);
-      drawMenuIndicator('L', patternMode == -1 ? 'R' : (patternMode == 1 ? 'G' : (patternMode == 2 ? 'Y' : 'N')), 3);
+      if (patternMode != -1)
+        drawMenuIndicator('L', patternGlobalMix ? 'N' : 'O', 2);
+      if (patternMode == -1) drawMenuIndicator('L', 'R', 3);
+      else if (patternMode == 1) drawMenuIndicator('L', 'G', 3);
+      else if (patternMode == 2) drawMenuIndicator('L', 'Y', 3);
+      else drawMenuIndicator('L', 'N', 3);
       break;
       
     case 10: // FLW - Flow Mode - encoder 3
@@ -2669,16 +2676,16 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       const int selUch=17-constrain((int)currentMode->pos[0],1,16);
       const bool on=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(selUch)))!=0;
       char label[8];snprintf(label,sizeof(label),"CH%d",selUch);
-      drawMenuText("MUTE",2,10,currentMenuParentTextColor());
-      drawMenuText(label,2,3,currentMenuParentTextColor());
-      drawMenuValue(on?"ON":"MUTE",3+textPixelWidth_3x5(label),3,on?UI_GREEN:UI_RED);
+      drawMenuText("USERMUTE",2,10,currentMenuParentTextColor());
+      drawMenuText(label,2,3,UI_WHITE);
+      drawMenuValue(on?"ON":"OFF",3+textPixelWidth_3x5(label),3,on?UI_GREEN:UI_RED);
       for(int uch=1;uch<=16;++uch) {
         const bool included=(drawRFullMuteCustomUnmuteMask&(1u<<userChToInternalDrawR(uch)))!=0;
         CRGB dot=included?UI_GREEN:UI_RED;
         if(uch==selUch){dot.r=min(255,(int)dot.r+100);dot.g=min(255,(int)dot.g+60);dot.b=min(255,(int)dot.b+60);}
         light(uch,9,dot);
       }
-      drawMenuIndicator('L',on?'G':'R',1);
+      drawMenuIndicator('L','W',1);
       break;
     }
     case 74: { // SETT > MUTE: when mute takes effect.
@@ -3750,40 +3757,54 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 9: { // P-MODE: encoder 2 PAGE/GLOB, encoder 3 OFF/ON/SONG/NEXT
+    case 9: { // P-MODE: encoder 2 PAGE/GLOB, encoder 3 OFF/ON/NEXT. SONG is app-controlled.
       static int lastPatternMode = -2;
-      // Map: encoder 0=-1, 1=1, 2=2, 3=3
-      auto encToPm = [](int e) { return (e == 0) ? -1 : e; };
-      auto pmToEnc = [](int p) { return (p == -1) ? 0 : p; };
+      static int lastPatternEnc = -1;
+      static int lastScopeEnc = -1;
+      // Encoder 0=OFF, 1=ON, 2=NEXT. Song mode (2) is shown but not selected here.
+      auto encToPm = [](int e) { return (e <= 0) ? -1 : (e == 1 ? 1 : 3); };
+      auto pmToEnc = [](int p) { return (p == 3) ? 2 : (p == 1 || p == 2) ? 1 : 0; };
+      const bool scopeAvailable = patternMode == 1 || patternMode == 2 || patternMode == 3;
       if (menuFirstEnter) {
         Encoder[1].writeMin((int32_t)0);
         Encoder[1].writeMax((int32_t)1);
         Encoder[1].writeCounter((int32_t)patternGlobalMix);
         currentMode->pos[1] = patternGlobalMix;
-        Encoder[2].writeCounter((int32_t)pmToEnc(patternMode));
-        Encoder[2].writeMax((int32_t)3);
         Encoder[2].writeMin((int32_t)0);
+        Encoder[2].writeMax((int32_t)2);
+        Encoder[2].writeCounter((int32_t)pmToEnc(patternMode));
         currentMode->pos[2] = pmToEnc(patternMode);
         lastPatternMode = patternMode;
+        lastPatternEnc = pmToEnc(patternMode);
+        lastScopeEnc = patternGlobalMix;
+        pmodeScopeShown = false;
         menuFirstEnter = false;
       }
-      const bool global = currentMode->pos[1] != 0;
-      if (global != patternGlobalMix) {
-        patternGlobalMix = global;
-        appliedVolumePage = 0;
-        applyMutesAfterPMODSwitch();
-        saveDrawPreferences();
+      if ((int)currentMode->pos[1] != lastScopeEnc) {
+        pmodeScopeShown = true;
+        if (scopeAvailable) {
+          patternGlobalMix = currentMode->pos[1] != 0;
+          appliedVolumePage = 0;
+          applyMutesAfterPMODSwitch();
+          saveDrawPreferences();
+        }
+        Encoder[1].writeCounter((int32_t)patternGlobalMix);
+        currentMode->pos[1] = patternGlobalMix;
+        lastScopeEnc = patternGlobalMix;
         redrawMain(setting);
       }
-      if (currentMode->pos[2] != pmToEnc(patternMode) || lastPatternMode != patternMode) {
-        int enc = constrain((int)currentMode->pos[2], 0, 3);
+      if ((int)currentMode->pos[2] != lastPatternEnc) {
+        int enc = constrain((int)currentMode->pos[2], 0, 2);
         patternMode = encToPm(enc);
         Encoder[2].writeCounter((int32_t)enc);
         currentMode->pos[2] = enc;
+        lastPatternEnc = enc;
         lastPatternMode = patternMode;
+        pmodeScopeShown = false;
         saveSingleModeToEEPROM(3, patternMode);
         extern bool songModeActive;
-        songModeActive = (patternMode == 2);
+        songModeActive = false;
+        SMP_PATTERN_MODE = (patternMode == 1 || patternMode == 3);
         if (patternMode != 3) { extern unsigned int pendingPage; pendingPage = 0; }
         unmuteAllChannels();
         applyMutesAfterPMODSwitch();
@@ -3791,6 +3812,13 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
           if (SMP_PATTERN_MODE) { updateLastPage(); syncCtrlPageEncoderMax(); }
           else if (ctrlPageEncoder() >= 0) { Encoder[ctrlPageEncoder()].writeMax((int32_t)maxPages); }
         }
+        redrawMain(setting);
+      } else if (lastPatternMode != patternMode) {
+        const int enc = pmToEnc(patternMode);
+        Encoder[2].writeCounter((int32_t)enc);
+        currentMode->pos[2] = enc;
+        lastPatternEnc = enc;
+        lastPatternMode = patternMode;
         redrawMain(setting);
       }
       break;
@@ -4591,22 +4619,22 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
 
       case 9:
-        // Cycle through: -1 (OFF) -> 1 (ON) -> 2 (SONG) -> 3 (NEXT) -> -1 (OFF) ...
+        // Cycle through: -1 (OFF) -> 1 (ON) -> 3 (NEXT) -> -1 (OFF). SONG stays app-controlled.
         if (patternMode == -1) {
           patternMode = 1;  // OFF -> ON
-        } else if (patternMode == 1) {
-          patternMode = 2;  // ON -> SONG
-        } else if (patternMode == 2) {
-          patternMode = 3;  // SONG -> NEXT
+        } else if (patternMode == 1 || patternMode == 2) {
+          patternMode = 3;  // ON or app SONG -> NEXT
         } else {
           patternMode = -1; // NEXT -> OFF
         }
         saveSingleModeToEEPROM(3, patternMode);
+        pmodeScopeShown = false;
         drawMainSettingStatus(menuPosition);
         
-        // Update songModeActive flag
+        // Leaving the menu choice ends an app-started song chain.
         extern bool songModeActive;
-        songModeActive = (patternMode == 2);
+        songModeActive = false;
+        SMP_PATTERN_MODE = (patternMode == 1 || patternMode == 3);
         
         // Clear pending page when switching away from NEXT mode
         if (patternMode != 3) {
@@ -5423,18 +5451,22 @@ FLASHMEM void drawFastRecMode() {
 
 FLASHMEM void drawPatternMode() {
   const bool wide = maxX > 16;
-  const int x = wide ? 17 : 1;
-  const CRGB scopeColor = patternGlobalMix ? UI_CYAN : UI_ORANGE;
-  if (wide) drawMenuValue(patternGlobalMix ? "GLOB" : "PAGE", 1, 3, scopeColor);
-  else drawMenuText(patternGlobalMix ? "G" : "P", 13, 10, scopeColor);
-  switch (patternMode) {
-    case 2: drawMenuValue("SONG", x, 3, UI_YELLOW); break;
-    case 3: drawMenuValue("NEXT", x, 3, UI_CYAN); break;
-    case 1: drawMenuValue("ON", x, 3, UI_GREEN); break;
-    default: drawMenuValue("OFF", x, 3, UI_RED); break;
+  if (pmodeScopeShown) {
+    // OFF uses one mix, so the PAGE/GLOB view stays blank.
+    if (patternMode == 1 || patternMode == 2 || patternMode == 3) {
+      drawMenuValue(patternGlobalMix ? "GLOB" : "PAGE", 2, 3,
+                    patternGlobalMix ? UI_CYAN : UI_ORANGE);
+    }
+  } else {
+    switch (patternMode) {
+      case 2: drawMenuValue("SONG", 2, 3, UI_YELLOW); break;
+      case 3: drawMenuValue("NEXT", 2, 3, UI_CYAN); break;
+      case 1: drawMenuValue("ON", 2, 3, UI_GREEN); break;
+      default: drawMenuValue("OFF", 2, 3, UI_RED); break;
+    }
   }
   SMP_PATTERN_MODE = (patternMode == 1 || patternMode == 2 || patternMode == 3);
-  if (patternMode == 3) {
+  if (!pmodeScopeShown && patternMode == 3) {
     extern bool isNowPlaying;
     unsigned int queuedPage =
         (isNowPlaying && GLOB.edit != GLOB.page) ? GLOB.edit : 0;

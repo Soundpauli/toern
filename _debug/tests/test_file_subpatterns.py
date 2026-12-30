@@ -258,6 +258,7 @@ int main(){
  // Cold preview/staging never finishes a whole file in a single loop pass.
  isNowPlaying=true;auto oldGrid=note;const unsigned writesBefore=sdWrites;
  fnHeld=true;subpatternTurn(1);tick();assert(!subpatternGridReady&&note==oldGrid);
+ assert(subpatternLoadPhase==SubLoadClear&&subpatternClearCell>0&&subpatternClearCell<=subpatternWorkBudget);
  ready();assert(pollCount>30&&sdWrites==writesBefore&&note==oldGrid);
  assert(subpatternViewedNote(1,2)&&subpatternViewedNote(1,2)->channel==7);
  fnHeld=false;subpatternFnRelease();tick();assert(subpatternReady&&note==oldGrid);
@@ -394,8 +395,8 @@ int main(){
  pixelCalls.clear();drawPatternSlotDots(subpatternContentMask(21),UI_GREEN);assert(pixelCalls.size()==1);
  // The latest RAM contents override saved data, including an empty active E.
  loadSaveTrack.pos[3]=SMP.file+1;
- auto emptyBank=subpatternFreeBank();assert(emptyBank);memset(emptyBank,0,sizeof(noteBanks[0]));
- subpatternCache[4]=emptyBank;note=emptyBank;subpatternSlot=4;
+ note=noteBanks[4];subpatternSlot=4;subpatternResidentMask|=16;subpatternCache[4]=note;
+ memset(note,0,sizeof(noteBanks[0]));updateLastPage();
  for(unsigned i=0;i<5000&&subpatternContentKnown[SMP.file]!=255;++i)tick();
  const uint8_t latestMask=subpatternContentMask(SMP.file);
  assert(!(latestMask&16)&&toern_pattern_slots::displayCount(latestMask)==2);
@@ -474,6 +475,7 @@ int main(){
  // Emptying B removes only B's notes; A and C stay intact both in RAM and on Launchpad masks.
  appControllerSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
  memset(note,0,sizeof(noteBanks[0]));updateLastPage();
+ for(unsigned i=0;i<400&&(appControllerSubpatternPageMask(0)!=3||appControllerSubpatternPageMask(2)!=1);++i)tick();
  assert(appControllerSubpatternPageMask(1)==0);
  assert(appControllerSubpatternPageMask(0)==3); // A still has p1+p2
  assert(appControllerSubpatternPageMask(2)==1); // C still has p1
@@ -537,10 +539,18 @@ int main(){
  for(unsigned i=0;i<2000&&appControllerSubpatternPageMask(2)==0;++i)tick();
  assert(appControllerSubpatternPageMask(0)==3&&appControllerSubpatternPageMask(1)==0&&appControllerSubpatternPageMask(2)==1);
  lpKeysViewFlag=false;
- // UI occupancy uses actual RAM even if a cached metadata bit is stale.
+ // UI occupancy follows RAM through the background scan, not a foreground walk.
  note[65][1]={4,99,100,1,60};
+ const unsigned scanBefore=residentScanCell;
+ drawSubpatternOverlay();
+ assert(residentScanCell==scanBefore); // Overlay paint does not scan the grid.
+ for(unsigned i=0;i<400&&!(appControllerSubpatternPageMask(0)&(1u<<4));++i) {
+  const unsigned before=residentScanCell;tick();
+  assert(residentScanCell==0||residentScanCell-before<=subpatternWorkBudget||before==0);
+ }
  assert((appControllerSubpatternPageMask(0)&(1u<<4)) && subpatternCellHasNotes(0,5));
  note[65][1].channel=0;
+ for(unsigned i=0;i<400&&(appControllerSubpatternPageMask(0)&(1u<<4));++i)tick();
  assert(!(appControllerSubpatternPageMask(0)&(1u<<4)));
  // An empty H16 is selectable, including during playback; explicit Save must
  // include its edits when we have already returned to A (without idle flush).
@@ -548,8 +558,12 @@ int main(){
  assert(appControllerSubpatternPageMask(7)==0);
  note[256][16]={16,87,100,1,60};updateLastPage();
  appControllerSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);
- maxX=32;assert(appControllerSubpatternPageMask(7)==128 && subpatternCellHasNotes(7,8));
- maxX=16;assert(appControllerSubpatternPageMask(7)==32768);
+ maxX=32;
+ for(unsigned i=0;i<400&&appControllerSubpatternPageMask(7)!=128;++i)tick();
+ assert(appControllerSubpatternPageMask(7)==128 && subpatternCellHasNotes(7,8));
+ maxX=16;
+ for(unsigned i=0;i<400&&appControllerSubpatternPageMask(7)!=32768;++i)tick();
+ assert(appControllerSubpatternPageMask(7)==32768);
  captureSaveProgress=true;saveProgress.clear();
  beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
  captureSaveProgress=false;
@@ -570,27 +584,62 @@ int main(){
  appControllerSelectKeysCell(7,16);pump(100);assert(note[256][16].velocity==53);
  // Device overview: left label, right A-H grid; no Launchpad required.
  maxX=32;updateLastPage();GLOB.edit=1;editpage=1;isNowPlaying=false;fnHeld=true;subpatternTurn(0);ready();
- subpatternSelected=0;subpatternSelectedPage=1;now=250;
+ subpatternSelected=0;subpatternSelectedPage=1;now=200;
  pixelCalls.clear();textCalls.clear();drawSubpatternOverlay();
  assert(textCalls.back().text=="A1" && textCalls.back().x==2);
  auto pixelAt=[&](int x,int y){uint32_t value=0;for(auto p:pixelCalls)if(p.x==x&&p.y==y)value=p.rgb;return value;};
- assert(pixelAt(18,15)==0x00ff00); // A1 has notes.
- assert(pixelAt(18,13)==((0xffff00u&0xfcfcfcu)>>2)); // Empty B1 stays dim yellow.
- assert(pixelAt(32,1)==0x88ff00); // H8 contains step 256 after switching width.
+ assert(pixelAt(17,15)==0x00ff00); // Preview A1 returns to A's letter color on the off phase.
+ assert(pixelAt(17,13)==0x000023); // Empty B1 stays a dark blue dot.
+ assert(pixelAt(31,1)==0x88ff00); // H8 contains step 256 after switching width.
+ assert(pixelAt(20,16)==0x787878); // Selected A row keeps a dim white frame away from the cursor.
+ assert(pixelAt(32,15)==0x787878); // The A-row frame closes on the right edge.
+ assert(pixelAt(17,16)==0xff0000&&pixelAt(16,15)==0xff0000); // Cursor A1 is a red square.
  now=0;pixelCalls.clear();drawSubpatternOverlay();
- assert(pixelAt(18,1)==0xffffff); // Active H1 flashes white.
- assert(pixelAt(18,15)==0x0000ff); // Preview A1 flashes blue.
+ assert(pixelAt(17,1)==0xffffff); // Active H1 flashes white.
+ assert(pixelAt(17,15)==0x0000ff); // Preview A1 flashes blue on the same phase.
+ assert(pixelAt(17,16)==0xff0000); // Cursor square stays red while the cell blinks.
+ now=200;pixelCalls.clear();drawSubpatternOverlay();
+ assert(pixelAt(17,1)==0x000023); // Empty current H1 returns to the dark empty dot.
+ subpatternSelected=7;subpatternSelectedPage=8;pixelCalls.clear();drawSubpatternOverlay();
+ assert(pixelAt(31,1)==0x88ff00); // Cursor H8 stays on its lime dot.
+ assert(pixelAt(20,2)==0x787878); // Selected H row keeps its dim white frame.
+ assert(pixelAt(31,2)==0xff0000&&pixelAt(32,1)==0xff0000); // Cursor H8 is a red square on the panel edge.
+ subpatternSelected=0;subpatternSelectedPage=1;
  // Cold siblings are scanned for the device even without SESSION/Launchpad.
  fnHeld=false;subpatternCancelPreview();reload(33);maxX=32;updateLastPage();
  lpKeysViewFlag=false;fnHeld=true;subpatternTurn(0);ready();
  for(unsigned i=0;i<2000&&appControllerSubpatternPageMask(7)==0;++i)tick();
  assert(appControllerSubpatternPageMask(7)==128);
  fnHeld=false;subpatternFnRelease();
+ // Page preview stays available while a cold letter is still loading.
+ reload(33);maxX=32;updateLastPage();isNowPlaying=false;
+ fnHeld=true;subpatternTurn(1);tick();assert(!subpatternGridReady);
+ const unsigned pageBefore=subpatternSelectedPage?subpatternSelectedPage:1;
+ subpatternPageTurn(1);assert(subpatternSelectedPage==pageBefore+1);
+ fnHeld=false;subpatternSelector=false;subpatternCancelPreview();
+ // A cached letter must not publish a zero mask that later looks empty.
+ appControllerSelectKeysCell(1,1);pump(200);assert(subpatternSlot==1);
+ fnHeld=true;subpatternTurn(0);ready();
+ for(unsigned i=0;i<800;++i)tick();
+ assert((residentPageMaskKnown&1)&&residentPageMasks[0]);
+ const uint16_t keptA=subpatternOverviewMask(0);
+ assert(keptA&&note==noteBanks[subpatternSlot]);
+ fnHeld=false;subpatternFnRelease();
+ appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0&&note==noteBanks[0]);
+ assert(subpatternOverviewMask(0)==keptA);
+ // Letter G owns bank 6. A leftover pattern in that bank is cleared on load.
+ for(unsigned x=1;x<=MAX_STEPS;++x)noteBanks[6][x][1]={9,90,100,1,60};
+ fnHeld=true;subpatternSelected=6;subpatternSelector=true;subpatternStartLoad(6);
+ for(unsigned i=0;i<4000&&!subpatternGridReady;++i)tick();
+ assert(subpatternGridReady&&subpatternCache[6]==noteBanks[6]&&note==noteBanks[0]);
+ for(unsigned x=1;x<=MAX_STEPS;++x)assert(noteBanks[6][x][1].channel!=9);
+ fnHeld=false;subpatternCancelPreview();
+ maxX=32;updateLastPage();
  // Copy the PLAYING page (A2), not the edit page (A1), to a cold F4.
  isNowPlaying=true;GLOB.page=2;GLOB.edit=1;editpage=1;beat=beatForUI=33;
  note[33][2]={5,88,69,2,64};updateLastPage();
  SD.files["patterns/33/33-F.txt"]=std::make_shared<std::vector<uint8_t>>(*SD.files["patterns/33/33.txt"]);
- (*SD.files["patterns/33/33-F.txt"])[0]=9;subpatternCache[5]=nullptr;
+ (*SD.files["patterns/33/33-F.txt"])[0]=9;subpatternCache[5]=nullptr;subpatternResidentMask&=(uint8_t)~(1u<<5);
  auto sourceGrid=note;const unsigned oldX=GLOB.x;
  assert(appControllerCopyKeysCell(5,4));assert(subpatternPageCopyBusy);
  assert(copiedSourceSlot==255&&copiedTargetSlot==255); // No success flash while loading.
@@ -604,13 +653,18 @@ int main(){
  assert(subpatternCache[5][1][1].channel==9); // Other destination pages survive.
  assert(subpatternDirtyMask&(1u<<5));
  // Same-letter page copy also leaves the running page/cursor unchanged.
- assert(appControllerCopyKeysCell(0,3));assert(!subpatternPageCopyBusy);
+ assert(appControllerCopyKeysCell(0,3));
+ for(unsigned i=0;i<400&&subpatternPageCopyBusy;++i)tick();
+ assert(!subpatternPageCopyBusy);
  assert(note[65][2].velocity==12&&GLOB.page==2&&GLOB.edit==1&&beat==33);
  // Copying an empty running page clears only the destination page.
  GLOB.page=7;beat=beatForUI=193;assert(appControllerCopyKeysCell(5,4));
- assert(subpatternCache[5][97][2].channel==0&&subpatternCache[5][1][1].channel==9&&subpatternSlot==0);
+ for(unsigned i=0;i<400&&subpatternPageCopyBusy;++i)tick();
+ assert(!subpatternPageCopyBusy&&subpatternCache[5][97][2].channel==0&&subpatternCache[5][1][1].channel==9&&subpatternSlot==0);
  // Restore a nonempty copy, then save/reload its inactive destination.
  GLOB.page=2;beat=beatForUI=33;assert(appControllerCopyKeysCell(5,4));
+ for(unsigned i=0;i<400&&subpatternPageCopyBusy;++i)tick();
+ assert(!subpatternPageCopyBusy);
  isNowPlaying=false;beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
  reload(33);appControllerSelectKeysCell(5,4);pump(100);
  assert(subpatternSlot==5&&note[97][2].channel==5&&note[97][2].velocity==12&&note[1][1].channel==9);
@@ -646,6 +700,63 @@ int main(){
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
  isNowPlaying=false;appControllerSelectKeysCell(originalSlot,2);pump(100);
  assert(pageMutes[1][3]&&SMP.channelVol[1]==13);
+ // Fixed banks: an empty letter stays empty, and selecting A1 while playing keeps A.
+ reload(33);maxX=32;updateLastPage();isNowPlaying=true;
+ auto liveA=note;const uint8_t liveChannel=note[1][1].channel?note[1][1].channel:note[1][2].channel;
+ assert(liveA==noteBanks[0]&&liveChannel);
+ appControllerSelectKeysCell(1,1);
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
+ assert(subpatternSlot==1&&note==noteBanks[1]&&note!=liveA);
+ for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)assert(note[x][y].channel==0);
+ assert(liveA[1][1].channel==liveChannel||liveA[1][2].channel==liveChannel);
+ fnHeld=true;subpatternTurn(-1);ready();
+ assert(subpatternViewedNote(1,1)||subpatternViewedNote(1,2));
+ assert(noteBanks[0][1][1].channel==liveA[1][1].channel&&noteBanks[0][1][2].channel==liveA[1][2].channel);
+ fnHeld=false;subpatternFnRelease();
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
+ assert(subpatternSlot==0&&note==noteBanks[0]&&(note[1][1].channel||note[1][2].channel));
+ // Unsaved notes blink red until save writes the RAM helper.
+ isNowPlaying=false;
+ unsigned unsavedStep=0;
+ for(unsigned page=1;page<=16&&!unsavedStep;++page)if(!(subpatternOverviewMask(0)&(1u<<(page-1))))unsavedStep=(page-1)*maxX+1;
+ assert(unsavedStep);
+ note[unsavedStep][3]={4,90,100,1,60};updateLastPage();
+ assert(subpatternUnsavedMask(0)&(1u<<((unsavedStep-1)/maxX)));
+ assert(toern_subpattern_visual::cellRgb(0,true,false,false,0,true)==0xff0000);
+ assert(toern_subpattern_visual::cellRgb(7,true,true,false,0,false)==0xffffff);
+ assert(toern_subpattern_visual::cellRgb(0,true,false,false,0,true)==toern_subpattern_visual::cellRgb(0,true,false,false,199,true));
+ assert(toern_subpattern_visual::cellRgb(7,true,true,false,200,false)==0x88ff00); // Active H returns to lime.
+ assert(toern_subpattern_visual::cellRgb(0,true,false,true,200,false)==0x00ff00); // Cursor A returns to green.
+ assert(toern_subpattern_visual::cellRgb(0,true,false,false,200,true)==0x00ff00);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,0,false)==0xffffff);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,200,false)==0x0000ff);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,400,false)==0x00ff00);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,0,true)==0xffffff);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,200,true)==0x0000ff);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,true,400,true)==0xff0000);
+ assert(toern_subpattern_visual::cellRgb(0,true,true,false,200,true)==0xff0000);
+ assert(toern_subpattern_visual::cellRgb(1,true,false,true,0,true)==0x0000ff);
+ assert(toern_subpattern_visual::cellRgb(1,true,false,true,200,true)==0xff0000);
+ assert(toern_subpattern_visual::cellRgb(3,true,true,false,200,false)==0xff0000); // Saved active D returns to red.
+ assert(toern_subpattern_visual::cellRgb(3,true,true,true,400,true)==0x400000); // Unsaved D keeps a dark-red rest.
+ assert(toern_subpattern_visual::cellRgb(3,true,false,false,0,true)==0xff0000);
+ assert(toern_subpattern_visual::cellRgb(3,true,false,false,200,true)==0x400000);
+ assert(toern_subpattern_visual::cellRgb(7,false,true,false,200,false)==0x000023);
+ assert(toern_subpattern_visual::cellRgb(1,false,false,false,0,false)==0x000023);
+ assert(toern_subpattern_visual::cellRgb(1,false,false,false,200,false)==0x000023);
+ beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk&&SD.exists("patterns/33/33.sub"));
+ assert(!subpatternUnsavedMask(0));
+ // Reload trusts the helper and does not need sibling pattern files for occupancy.
+ SD.files.erase("patterns/33/33-C.txt");
+ reload(33);assert(SD.exists("patterns/33/33.sub"));
+ assert(appControllerSubpatternPageMask(2)==1);
+ // A pending background save finishes instead of rejecting the pattern load.
+ note[3][3]={5,80,100,1,61};updateLastPage();subpatternDirtyMask|=1u;
+ tick();assert(subpatternWriteJob.busy()||subpatternDirtyMask);
+ const int failuresBefore=failureReports;currentMode=&loadSaveTrack;
+ loadPattern(false,33);assert(!subpatternErrorUntil&&failureReports==failuresBefore&&note==noteBanks[subpatternSlot]);
  puts("PASS: bounded jobs, subpattern transfers, storage/recovery, confirmation, live edits and a blue loaded-PATT marker on both layouts.");
 }
 '''

@@ -243,7 +243,7 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr, bool remapGrid
         }
         t.undoable = m.undoable;
         t.muted = m.muted;
-        t.level = m.level;
+        t.level = 100;  // Channel volume is the shared voice level.
         t.pitch = m.pitch;
         t.rate = powf(2.f, t.pitch / 12.f);
         t.stretch = m.stretch;
@@ -339,7 +339,7 @@ FLASHMEM void serviceKit() {
                             refOf(t.current),
                             refOf(t.previous),
                             voice[i],
-                            uint8_t(t.level),
+                            uint8_t(100),
                             uint8_t(t.stretch),
                             uint8_t(t.grid ? gridRepeats[i] : 0),
                             uint8_t(t.undoable),

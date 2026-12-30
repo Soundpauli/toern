@@ -32,7 +32,7 @@ MODES, ETC and PREFS → ADVANCED share `inEtcSubmenu` and `currentEtcPage`; `cu
 - **PREFS:** VIEW, CURSOR, DRAW, MUTE, SWAP, SUB-PATT, LEDS, ADVANCED. The default grid assigns encoder 2 to volume, encoder 3 to pages, and FN + encoder 4 turn to fast filter. MUTE controls INST/NEXT timing; LEDS controls brightness and displays only its numeric value, without a brightness bar. SUB-PATT is persistent, defaults OFF and is selected with encoder 3. See [A–H subpatterns](./sd-storage#ah-file-subpatterns).
 - **REC:** INPUT, MIC, HP-FILT, LINE-IN, TRIGGER, CLEAR.
 - **MIDI:** CHANNEL, TRANSPORT, SEND, RECEIVE, FOLD, SYNC, PPQN-IN, PPQN-OUT, SIDE-CH, REPLACE. Encoder 2 edits the green/red SYNC timing value and holds for play/pause; encoder 3 selects the yellow >/< direction in the first-row SYNC title. Each indicator matches its control.
-- **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILD. On P-MODE, encoder 2 selects PAGE (orange, default) or GLOB (cyan) voice levels and mutes independently of encoder 3’s OFF/ON/SONG/NEXT. The 16-column display uses P/G. OFF always uses the live mix. See [page volume and mutes](./sd-storage#pmod-live-gain-and-per-letter-page-mutes).
+- **MODES:** FLOW, P-MODE, LOOP, V-MODE, CHILD. On P-MODE, the screen shows one value at a time. Encoder 3 selects OFF, ON, or NEXT. Encoder 2 shows PAGE (orange, default) or GLOB (cyan) while P-MODE is ON or NEXT; while OFF that view is blank. SONG is started by the SONG app (`patternMode` 2) and is not a menu choice. OFF always uses the live mix. See [page volume and mutes](./sd-storage#pmod-live-gain-and-per-letter-page-mutes).
 - **APPS:** all compiled UI apps. The default profile includes AGENT, KITTY, NOVATION and REMOTE. SONG, AUTOGEN, MP3-PLAY, PAINT, PONG and DEMO-BTN are opt-in; DEMO-BTN stays last when compiled. Turn encoder 4 to browse, short-press to launch, hold to return. Each launch entry has one navigation indicator and no action text. See [APPS](../apps/overview).
 - **ETC:** INFO, WEB, BATTERY, CPU+MEM, SETS, RESET. [SETS](../hardware/settings-presets) provides numbered global-settings presets and manual backup restore. RESET → RVRB sets reverb and bitcrusher controls to zero/bypass on all voices, preserving the other sound settings and notes. Turn encoder 3 to select RVRB, then press encoder 2 to apply.
 - **PREFS → ADVANCED:** MATRIX, LGHT, COLORS, EYES, MUTES, 2-CH, USB-PREV, HF-CUT. CPU+MEM is directly under ETC. MATRIX (setting 23) selects matrix layout/orientation; MUTES (setting 47) edits CH1–16 membership. FIRE is archived as inactive `.bak` source. Press encoder 4 on ADVANCED to enter.
@@ -251,7 +251,7 @@ rewinds; they update only view state and redraw flags.
 ### PREFS → ADVANCED → MUTES and PREFS → MUTE
 
 Under **PREFS → ADVANCED → MUTES**, encoder 1 (index 0) selects CH1–CH16 in
-the custom mute-group mask. Click it to toggle the green ON/red MUTE membership. The top line reads MUTE; the second line shows CH1–CH16 followed immediately by ON/MUTE. Smaller panels clip overflow without scrolling.
+the custom mute-group mask. Click it to toggle the green ON/red OFF membership. The top line reads USERMUTE; the second line shows CH1–CH16 in white, followed immediately by ON/OFF. The white channel matches the encoder-1 indicator and ring. Smaller panels clip overflow without scrolling.
 Channel selection runs in the reverse encoder direction; row-9 dots show the
 complete group. Encoder 3 is inactive on this page. The mask retains its existing
 EEPROM mapping and CH16-to-internal-bit-0 convention.

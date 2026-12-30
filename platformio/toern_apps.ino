@@ -651,6 +651,8 @@ void appRestoreVoiceLevel(int voice,const ToernVoiceLevel &level) {
   if(getMuteState(voice))stopMutedVoiceAudio(voice);
 }
 int appGetVoiceVolume(int voice) { return voice>=1&&voice<=14?SMP.channelVol[voice]:0; }
+int appGetEditVoiceVolume(int voice) { return channelEditVolume(voice); }
+void appSetEditVoiceVolume(int voice, int volume) { applyChannelEditVolume(voice, volume); }
 int appGetVoiceFilter(int voice,int filterType) { return voice>=1&&voice<=14&&filterType>=0&&filterType<maxFilters?SMP.filter_settings[voice][filterType]:0; }
 void appSelectVoice(int voice) { if(voice>=1&&voice<=14){GLOB.currentChannel=voice;GLOB.y=voice+1;} }
 int appVoicePitchRow(int voice) { return basePitchRowForChannel(voice); }
@@ -687,12 +689,13 @@ void appSetImageMode(bool enabled) {
 FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[4]) {
   static AudioConnection connections[7];
   for(auto &c:connections)c.disconnect();
+  for(int ch=1;ch<=8;++ch)markLooperTap(ch,false);
   if(connections[0].connect(recInputHpfMix,0,stream,0))return false;
   for(unsigned i=0;i<4;++i){
     if(!voices[i])continue;
     auto* sum=samplePolySums[voices[i]];
-    sum->gain(3,1.f);
     if(connections[i+1].connect(stream,i,*sum,3))return false;
+    markLooperTap(voices[i],true);
   }
   if(connections[6].connect(stream,5,mixersynth_end,1))return false;
   mixersynth_end.gain(1,1);

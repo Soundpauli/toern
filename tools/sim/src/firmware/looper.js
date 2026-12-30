@@ -81,6 +81,8 @@ export function createLooper(s, matrix, engine, controls) {
   }
   const host = {
     voiceMuted: ch => !!s.mute[ch],
+    voiceVolume: ch => controls.voiceVolume?.(ch) ?? 16,
+    setVoiceVolume: (ch, vol) => controls.setVoiceVolume?.(ch, vol),
     installTake(ch, pcm, frames) {
       const buffer = engine.ensure().createBuffer(1, frames, 44100);
       const samples = buffer.getChannelData(0);

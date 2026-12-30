@@ -85,7 +85,7 @@ class LoopAudio : public AudioStream {
                     std::fill_n(out->data, AUDIO_BLOCK_SAMPLES, 0);
                 if (monitor)
                     for (int n = 0; n < AUDIO_BLOCK_SAMPLES; ++n) {
-                        int sum = out->data[n] + b->data[n] * t.level / 100;
+                        int sum = out->data[n] + b->data[n];
                         out->data[n] = std::max(-32768, std::min(32767, sum));
                     }
                 transmit(out, i);
@@ -161,7 +161,7 @@ const unsigned lengths[] = {16, 32, 64, 128};
 FLASHMEM void syncControls() {
     auto &t = engine->tracks[selected];
     appSetEncoder(3, selected);
-    appSetEncoder(1, t.level);
+    appSetEncoder(1, voice[selected] ? appGetEditVoiceVolume(voice[selected]) : 16);
     appSetEncoder(2, t.pitch + 12);
     if (!shifting)
         appSetEncoder(0, LastLength - lengthChoice[selected]);
@@ -176,7 +176,7 @@ FLASHMEM void setSettings(bool open) {
             appSetEncoderRange(i, 0, 1, values[i]);
     } else {
         appSetEncoderRange(3, 0, Tracks - 1, selected);
-        appSetEncoderRange(1, 0, 100, engine->tracks[selected].level);
+        appSetEncoderRange(1, 0, 16, voice[selected] ? appGetEditVoiceVolume(voice[selected]) : 16);
         appSetEncoderRange(2, 0, 24, engine->tracks[selected].pitch + 12);
         appSetEncoderRange(0, 0, LastLength, LastLength - lengthChoice[selected]);
     }
@@ -676,13 +676,19 @@ FLASHMEM void drawScreen() {
             syncControls();
         }
         auto &t = engine->tracks[selected];
-        int level = constrain(t.level + 4 * (appGetEncoder(1) - t.level), 0, 100),
+        int level = voice[selected] ? appGetEditVoiceVolume(voice[selected]) : 16,
             pitch = appGetEncoder(2) - 12;
-        if (voice[selected] && engine->owner != selected && (level != t.level || pitch != t.pitch)) {
-            feedback[selected] = {pitch != t.pitch ? TileHint::Transpose : TileHint::Volume, millis()};
+        int requested = appGetEncoder(1);
+        if (voice[selected] && requested != level) {
+            feedback[selected] = {TileHint::Volume, millis()};
+            appSetEditVoiceVolume(voice[selected], requested);
+            level = appGetEditVoiceVolume(voice[selected]);
             appSetEncoder(1, level);
+        }
+        if (voice[selected] && engine->owner != selected && pitch != t.pitch) {
+            feedback[selected] = {TileHint::Transpose, millis()};
             Guard lock;
-            t.setMix(level, pitch);
+            t.setMix(100, pitch);
         }
         if (!shifting)
             lengthChoice[selected] = LastLength - appGetEncoder(0);
@@ -739,7 +745,7 @@ FLASHMEM void drawScreen() {
                 label = "CLR";
                 ink = UI_WHITE;
             } else if (hint.hint == TileHint::Volume)
-                snprintf(text, sizeof(text), "%d%%", engine->tracks[i].level);
+                snprintf(text, sizeof(text), "%d", voice[i] ? appGetEditVoiceVolume(voice[i]) : 16);
             else if (hint.hint == TileHint::Transpose)
                 snprintf(text, sizeof(text), "%+dT", engine->tracks[i].pitch);
             else if (hint.hint == TileHint::Shift)

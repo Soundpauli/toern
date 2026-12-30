@@ -131,6 +131,8 @@ These operations act on shared instrument voices. App ownership does not allocat
 | `void appSelectVoice(int voice)` | Update current selected channel and its home cursor row |
 | `void appSetVoiceVolume(int voice, int vol)` | Clamp stored volume to `0..16` and apply voice gain |
 | `int appGetVoiceVolume(int voice)` | Stored channel volume; invalid voice returns zero |
+| `int appGetEditVoiceVolume(int voice)` | Level the grid volume encoder shows, including P-MODE page volume and an active performance level |
+| `void appSetEditVoiceVolume(int voice, int volume)` | Write that same grid volume path, including mute at zero and unmute when the level rises |
 | `void appSetVoiceFilter(int voice, int filterType, int value)` | Write a stored parameter and apply the corresponding filter operation; caller must validate filter index/value |
 | `int appGetVoiceFilter(int voice, int filterType)` | Read stored parameter, converted to int; invalid voice/index returns zero |
 | `int appSynthTranspose(int voice)` | Channel 11 octave/transpose offset in semitones; zero for other voices |
