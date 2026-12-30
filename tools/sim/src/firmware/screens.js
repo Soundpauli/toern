@@ -1607,7 +1607,7 @@ export function renderFrame(matrix, s, now) {
     }
     if (s.solo && now - s.soloArrowAt < 250 && s.soloArrow) matrix.drawText(s.soloArrow, 7, 8, [255, 255, 255]);
     if (s.agen?.active) drawAutogenStatus(matrix, s, now);
-    if (s.mode==="draw" && (s.bankSelection || s.pendingBank)) drawBankSelection(matrix,s,now);
+    if (s.mode==="draw" && (s.bankSelection || (s.pendingBank && !s.playing))) drawBankSelection(matrix,s,now);
     if (s.mode === "shift") matrix.drawText("SHFT", 2, 11, [120, 120, 0]);
     if (s.sensCountActive) {
       const n = s.sensCountSec || 3;

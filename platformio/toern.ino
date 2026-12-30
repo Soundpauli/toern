@@ -1231,6 +1231,10 @@ static void subpatternCancelPreview();
 Note *subpatternViewedNote(unsigned ix, unsigned iy);
 bool subpatternShowingOtherSlot();
 bool subpatternPreviewVisible();
+bool subpatternForeignGrid();
+bool subpatternPinnedEditPage(unsigned &page);
+unsigned subpatternCursorPage();
+static void applyCommittedSubpatternUi();
 bool subpatternViewedShadowed(unsigned ix, unsigned iy);
 static void serviceSubpatterns();
 #ifndef TOERN_PLAYBACK_CHECKPOINTS
@@ -3202,7 +3206,7 @@ FLASHMEM static bool openGridNoteShift() {
 }
 
 static bool canEditGridNote() {
-  if (isRecording || fastRecordActive || appViewingPerformance() || subpatternPreviewVisible()) return false;
+  if (isRecording || fastRecordActive || appViewingPerformance() || subpatternPreviewVisible() || subpatternForeignGrid()) return false;
   const bool validRow = currentMode == &singleMode ? GLOB.y >= 1 && GLOB.y <= 15
                                                   : isPaintableDrawRow(GLOB.y);
   return validRow && isSingleModeChannelAllowed(GLOB.currentChannel)
@@ -6166,7 +6170,9 @@ FLASHMEM void checkEncoders() {
       int maxStepsRuntime = childLockEnabled ? (int)maxX : (int)MAX_STEPS;  // child mode stays on page 1
       currentMode->pos[3] = constrain(currentMode->pos[3], 1, maxStepsRuntime);
       if (allowEncWrite) Encoder[3].writeMax((int32_t)maxStepsRuntime);
-      GLOB.x = currentMode->pos[3];
+      // A boundary commit can publish the new page after the previous encoder
+      // snapshot. Keep that committed step until the UI acknowledges it.
+      if (!subpatternApplied) GLOB.x = currentMode->pos[3];
       clampGridCursor();
       // Clamp Y in software + re-assert hardware max (boot/init could leave max too high)
       {
@@ -6798,6 +6804,8 @@ FLASHMEM void checkEncoders() {
   }
 
   if (muteModeActive && currentMode == &subpatternMode) filtercheck();
+  // The commit may land after the earlier UI ack and before this encoder read.
+  applyCommittedSubpatternUi();
 }
 
 void filtercheck() {
@@ -8318,9 +8326,16 @@ FLASHMEM void loop() {
       isNowPlaying &&
       (currentMode == &draw || currentMode == &singleMode)) {
     static uint16_t lastAppliedFlowPage = 0;
+    unsigned pinnedPage = 0;
     // 32-bit read on ARM is atomic; avoid masking interrupts to keep MIDI clock tight.
     uint16_t bf = beatForUI;
     uint16_t timerPage = (bf > 0) ? (uint16_t)((bf - 1) / maxX + 1) : 1;
+    // A stale playhead must not pull the view off the previewed or just-committed page.
+    if (subpatternPinnedEditPage(pinnedPage)) timerPage = (uint16_t)pinnedPage;
+    else {
+      bf = beatForUI;
+      timerPage = (bf > 0) ? (uint16_t)((bf - 1) / maxX + 1) : 1;
+    }
     if (timerPage != lastAppliedFlowPage) {
       // Keep the user-visible page (GLOB.edit) in sync with the beat being played.
       // IMPORTANT: don't override GLOB.page here; it's owned by playback/checkPages() and is used by loopCount logic.
@@ -12107,7 +12122,17 @@ unsigned int cursorNoteStep() {
   extern bool isNowPlaying;
   extern bool songModeActive;
   extern unsigned int beatForUI;
-  if (appPerformanceActive() || !voiceMode || !isNowPlaying || songModeActive || childLockEnabled) return GLOB.x;
+  if (appPerformanceActive() || !voiceMode || !isNowPlaying || songModeActive || childLockEnabled) {
+    // Paint the page that is on screen. A stale global step from the previous
+    // page would otherwise write F3 edits onto F1.
+    const unsigned page = subpatternCursorPage();
+    if (page >= 1 && maxX >= 1) {
+      unsigned col = GLOB.x >= 1 ? ((GLOB.x - 1) % maxX) + 1 : 1;
+      unsigned step = (page - 1) * maxX + col;
+      if (step >= 1 && step < maxlen) return step;
+    }
+    return GLOB.x;
+  }
   if (maxX < 1 || GLOB.x < 1 || GLOB.y < 1) return GLOB.x;
   unsigned int col = ((GLOB.x - 1) % maxX) + 1;
   unsigned int gPage = (beatForUI > 0) ? ((beatForUI - 1) / maxX) + 1 : 1;

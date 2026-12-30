@@ -154,9 +154,14 @@ preview uses a yellow playhead.
 
 Releasing FN requests the selection. Once validation and metadata preparation
 finish, stopped playback installs it; playing playback waits for the PMOD:NEXT
-boundary. Missing a boundary defers the switch. The pending letter/page overlay
-remains visible while waiting. VMOD previews use the selected bank rather than
-the live voice-grid mapping, including correct shadowed-note dimming.
+boundary. Missing a boundary defers the switch. While stopped, the pending
+letter/page overlay remains visible while waiting. While playing, that centered
+label stays off and the committed letter/page is shown in the top-right.
+FN + encoder 2 can retarget a switch that is still waiting. The displayed page,
+cursor, and note edits stay on the selected page, including when that letter
+has notes on a later page and page 1 is empty. VMOD previews use the selected
+bank rather than the live voice-grid mapping, including correct shadowed-note
+dimming.
 
 Nine fixed RAM2 banks (`DMAMEM Note noteBanks[9]`) hold one bank per letter A–H and one blank bank for family delete.
 Letter A owns bank 0, B owns bank 1, and so on. The active `note` grid points at the active letter's bank.
@@ -164,10 +169,14 @@ Loading or clearing a letter touches only that letter's bank. The playing bank i
 An empty letter is cleared in its own bank and stays empty when no saved file exists.
 The active `note` grid is a pointer. The timing interrupt publishes a bank
 pointer and small precomputed metadata; it never copies/scans the whole grid or
-touches SD. Fixed-size grid initialization/metadata work runs in the main loop
+touches SD. `playNote` and the grid renderer redirect `note` through
+`ToernNoteScope`, and that scope leaves a bank published during the callback in
+place. Fixed-size grid initialization/metadata work runs in the main loop
 with interrupts enabled. Returning to a resident letter does no SD reads.
 Live edits remain in their resident bank when switching during playback.
 Selecting the letter that is already playing shows that same bank and does not reload A.
+While another letter is selected or queued, the grid draws that letter only.
+Until its bank is ready the cells stay blank instead of showing the still-playing source.
 
 When a numbered pattern is loaded and SUB-PATT is on, the active letter loads as usual and `patterns/<n>/<n>.sub` is read once into a RAM helper.
 A second RAM copy keeps the last saved helper. Occupancy reads for the loaded family use that RAM helper.

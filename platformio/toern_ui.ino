@@ -4,6 +4,8 @@ extern CRGB col[];
 extern unsigned int beatForUI;
 extern uint8_t lineOutLevelSetting;
 extern bool SMP_FLOW_MODE;
+extern unsigned int cursorNoteStep();
+extern unsigned subpatternCursorPage();
 
 #define LINEOUT_LEVEL_MIN 13
 #define LINEOUT_LEVEL_MAX 31
@@ -1420,7 +1422,7 @@ FLASHMEM void drawPages() {
 FLASHMEM void drawTriggers() {
   const bool performance=appViewingPerformance();
   ToernNoteScope<decltype(note)> displayScope(note,performance?appPerformanceGrid():note);
-  const unsigned displayPage=performance?appPerformancePage():GLOB.edit;
+  const unsigned displayPage=performance?appPerformancePage():subpatternCursorPage();
   // why?
   //GLOB.edit = 1;
   extern bool voiceMode;
@@ -1429,7 +1431,7 @@ FLASHMEM void drawTriggers() {
   extern void voiceFillColumn(unsigned int col, unsigned int globalPage, unsigned int srcOut[16]);
   extern unsigned int voicePickStep(const unsigned int src[16], unsigned int row);
   extern unsigned int beatForUI;
-  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
+  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible() && !subpatternForeignGrid();
   unsigned int voiceGlobalPage = 1;
   if (voiceGrid && beatForUI > 0 && maxX > 0) voiceGlobalPage = ((beatForUI - 1) / maxX) + 1;
   const bool isSingle = GLOB.singleMode&&!performance;
@@ -1465,6 +1467,8 @@ FLASHMEM void drawTriggers() {
         globalX = (rowPage - 1) * maxX + ix;
       }
       Note *viewed = (voiceGrid||performance) ? nullptr : subpatternViewedNote(ix, iy);
+      // A pending letter must not fall back to the still-playing source bank.
+      if (!viewed && !voiceGrid && !performance && subpatternForeignGrid()) continue;
       Note &cell = viewed ? *viewed : note[globalX][iy];
       int thisNote = cell.channel;
       if (thisNote <= 0) continue;
@@ -1577,7 +1581,7 @@ FLASHMEM void drawTimer() {
   extern bool songModeActive;
   extern void voiceFillColumn(unsigned int col, unsigned int globalPage, unsigned int srcOut[16]);
   extern unsigned int voicePickStep(const unsigned int src[16], unsigned int row);
-  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible();
+  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible() && !subpatternForeignGrid();
   if (appPerformanceActive()) {
     shouldShowTimer=true;
   } else if (voiceGrid) {
@@ -1762,7 +1766,8 @@ FLASHMEM void drawSensCountIn() {
 }
 
 int mapXtoPageOffset(int x) {
-  return x - (GLOB.edit - 1) * maxX;
+  const unsigned page = subpatternCursorPage();
+  return x - (int)(((page >= 1 ? page : GLOB.edit) - 1) * maxX);
 }
 
 /************************************************
@@ -1780,14 +1785,15 @@ void drawCursor() {
     dir = 1;
   }
 
-  int cursorX = mapXtoPageOffset(GLOB.x);
+  const unsigned cursorStep = cursorNoteStep();
+  int cursorX = mapXtoPageOffset((int)cursorStep);
   int cursorY = GLOB.y;
 
   uint8_t hue = pulse; // Directly use pulse as hue for smooth cycling
   // The AGEN performance view shows the playing page; the cursor is read-only there.
   const Note &cell = appViewingPerformance() && cursorX >= 1 && cursorX <= (int)maxX
       ? appPerformanceGrid()[(appPerformancePage() - 1) * maxX + cursorX][cursorY]
-      : note[GLOB.x][GLOB.y];
+      : note[cursorStep][GLOB.y];
   if (cell.channel) {
     
     CRGB color = col[cell.channel];  // aus deiner col[] Farbpalette

@@ -27,6 +27,7 @@ static bool subpatternGridReady=false,subpatternViewOn=false,subpatternViewDirty
 static uint8_t subpatternGridSlot=255,subpatternViewSlot=0;
 static unsigned subpatternViewPage=1,subpatternSelectedPage=0;
 static unsigned subpatternPendingPage=0,subpatternAppliedPage=1,subpatternAppliedX=1;
+static unsigned subpatternFlowHoldPage=0;
 static bool subpatternPageCopyBusy=false,subpatternPageCopyWrote=false;
 static uint8_t subpatternPageCopySlot=0,subpatternPageCopySourceSlot=0;
 static unsigned subpatternPageCopySourcePage=1;
@@ -35,6 +36,7 @@ static unsigned subpatternPageCopyMetaCell=0;
 DMAMEM static Note subpatternPageCopyNotes[32][maxY];
 static bool subpatternPageCopyMutes[maxY];
 static void serviceSubpatternPageCopy();
+static void applyCommittedSubpatternUi();
 static SubpatternReader subpatternReadJob;
 static SubpatternWriter subpatternWriteJob;
 static uint8_t subpatternWritingSlot=255,subpatternLoadingSlot=255,subpatternCandidate=0;
@@ -81,7 +83,7 @@ FLASHMEM static void resetFileSubpattern() {
   appStopPerformance();
   cancelLaunchpadSlotMasks();resetResidentPageMasks();
   subpatternWriteJob.abandon(SD);subpatternWritingSlot=255;
-  subpatternReady=false;subpatternApplied=false;subpatternSelector=false;
+  subpatternReady=false;subpatternApplied=false;subpatternSelector=false;subpatternFlowHoldPage=0;
   subpatternFile=0;pendingNewPatternFile=0;deletedSubpatternSlots=0;subpatternSlot=0;
   subpatternSaveNew=false;subpatternOldSavePending=false;
   subpatternDirtyMask=0;subpatternEmptyMask=0;subpatternAvailable=0;
@@ -176,6 +178,16 @@ FLASHMEM static void resetResidentPageMasks() {
 }
 FLASHMEM static Note (*subpatternSlotBank(uint8_t slot))[maxY+1] {
   return noteBanks[slot<toern_pattern_slots::count?slot:0];
+}
+// Keep each letter in its own bank. A pointer that already names another
+// letter must be rebound, never copied over the current letter.
+FLASHMEM static void subpatternAdoptSlotBank() {
+  if(subpatternSlot>=toern_pattern_slots::count)subpatternSlot=0;
+  auto bank=subpatternSlotBank(subpatternSlot);
+  if(note==bank)return;
+  for(uint8_t slot=0;slot<toern_pattern_slots::count;++slot)if(note==subpatternSlotBank(slot)){note=bank;return;}
+  memcpy(bank,note,sizeof(noteBanks[0]));
+  note=bank;
 }
 FLASHMEM static void subpatternBindSlot(uint8_t slot) {
   if(slot>=toern_pattern_slots::count)return;
@@ -431,8 +443,18 @@ FLASHMEM static void subpatternShowVisible(uint8_t slot) {
 }
 FLASHMEM static bool subpatternTurn(int delta) {
   appStopPerformance();
-  if(!subpatternsEnabled||subpatternPageCopyBusy||fastRecordActive||isRecording||childLockEnabled||imageMode||subpatternReady
-      ||subpatternApplied||patternFamilyBusy()||subpatternFile>999||loadedPatternFile()<1)return true;
+  if(!subpatternsEnabled||subpatternPageCopyBusy||fastRecordActive||isRecording||childLockEnabled||imageMode
+      ||patternFamilyBusy()||subpatternFile>999||loadedPatternFile()<1)return true;
+  // A pending or just-committed switch must not swallow the next FN+encoder 2 turn.
+  if(subpatternApplied)applyCommittedSubpatternUi();
+  if(subpatternReady||subpatternSwitchArmed){
+    {
+      toern_audio::StateGuard guard;
+      if(!subpatternApplied){subpatternReady=false;subpatternSwitchArmed=false;}
+    }
+    applyCommittedSubpatternUi();
+    subpatternCancelPreview();
+  }
   if(!subpatternSelector){
     subpatternErrorUntil=0;subpatternSuccessUntil=0;
     if(!subpatternFile){subpatternFile=loadedPatternFile();subpatternSlot=0;subpatternNotePagesLoaded();}
@@ -458,8 +480,11 @@ FLASHMEM static bool subpatternPageTurn(int delta) {
   return true;
 }
 FLASHMEM static bool subpatternOverlayVisible() {
+  // While playing, the pending letter/page is already confirmed in the top-right
+  // after the switch. Keep the centered label only for stopped switches and FN selection.
+  const bool pendingLabel=currentMode==&draw&&((fnHeld&&subpatternSelector)||(!isNowPlaying&&(subpatternSwitchArmed||subpatternReady)));
   return (currentMode==&draw||currentMode==&loadSaveTrack) &&
-    ((currentMode==&draw&&((fnHeld&&subpatternSelector)||subpatternSwitchArmed||subpatternReady))||patternFamilyBusy()||subpatternPageCopyBusy
+    (pendingLabel||patternFamilyBusy()||subpatternPageCopyBusy
       ||(int32_t)(subpatternErrorUntil-millis())>0||(int32_t)(subpatternSuccessUntil-millis())>0);
 }
 FLASHMEM static void lightSubpatternOverviewRect(int x0,int y0,int x1,int y1,CRGB color) {
@@ -480,6 +505,7 @@ FLASHMEM static void drawSubpatternOverlay() {
   if(patternFamilyBusy()){drawCenteredOverlayLabel("WAIT",UI_BLUE);return;}
   if((int32_t)(subpatternSuccessUntil-millis())>0){drawStorageResultFrame(true,false,700u-(subpatternSuccessUntil-millis()));return;}
   if((int32_t)(subpatternErrorUntil-millis())>0){drawStorageResultFrame(false,false,std::min(600u,1200u-(unsigned)(subpatternErrorUntil-millis())));return;}
+  if(isNowPlaying&&!subpatternSelector)return;
   char text[6];
   const unsigned maxPg=std::min((unsigned)std::max(effectivePageCount(),1),(unsigned)maxPages);
   const unsigned requestedPage=subpatternReady?subpatternPendingPage:subpatternSelectedPage;
@@ -542,7 +568,7 @@ static bool subpatternCommitAtStepStart() {
   memcpy(voicePageLen,meta.length,sizeof(voicePageLen));memcpy(voicePageMask,meta.pages,sizeof(voicePageMask));
   memcpy(voiceRowMask,meta.rows,sizeof(voiceRowMask));memcpy(hasNotes,meta.has,sizeof(hasNotes));
   memcpy(pageMutes,meta.mutes,sizeof(pageMutes));memcpy(SMP.pageMutes,meta.mutes,sizeof(pageMutes));
-  voiceModePages=meta.longest;lastPage=meta.last;
+  voiceModePages=meta.longest;
   for(int ch=0;ch<16;++ch)voiceLoopCount[ch]=1;
   const unsigned maxPg=std::min((unsigned)std::max(effectivePageCount(),1),(unsigned)maxPages);
   unsigned page=subpatternPendingPage;
@@ -550,8 +576,14 @@ static bool subpatternCommitAtStepStart() {
     page=std::max(GLOB.edit,1u);
     if(page>maxPg||!hasNotes[page]){page=1;for(unsigned p=1;p<=maxPg;++p)if(hasNotes[p]){page=p;break;}}
   }
+  unsigned last=1;
+  for(unsigned p=1;p<=maxPg;++p)if(meta.has[p]||hasNotes[p])last=p;
+  // Keep the selected page inside the playback window so a short lastPage cannot wrap F3 onto F1.
+  if(page>last)last=page;
+  lastPage=last;
   const unsigned col=maxX&&GLOB.x?((GLOB.x-1)%maxX+1):1;
   GLOB.page=GLOB.edit=page;editpage=page;GLOB.x=(page-1)*maxX+col;beat=beatForUI=(page-1)*maxX+1;
+  subpatternFlowHoldPage=page;
   loopCount=1;pendingPage=0;SMP.file=subpatternFile;
   for(unsigned ch=0;ch<maxY;++ch)SMP.mute[ch]=pageMixActive()?pageMutes[page-1][ch]:globalMutes[ch];
   if(subpatternEmptyMask&(1u<<subpatternSlot))subpatternDirtyMask|=1u<<subpatternSlot;
@@ -583,10 +615,7 @@ void subpatternRememberPageMute(unsigned page,int channel,bool muted) {
 }
 void subpatternSyncActiveMetadata() {
   if(subpatternSlot>=toern_pattern_slots::count)return;
-  if(note!=subpatternSlotBank(subpatternSlot)) {
-    memcpy(subpatternSlotBank(subpatternSlot),note,sizeof(noteBanks[0]));
-    note=subpatternSlotBank(subpatternSlot);
-  }
+  subpatternAdoptSlotBank();
   subpatternBindSlot(subpatternSlot);
   auto &meta=subpatternMetadata[subpatternSlot];meta=SubpatternMetadata{};
   memcpy(meta.mutes,pageMutes,sizeof(pageMutes));
@@ -741,10 +770,7 @@ void subpatternNotePagesLoaded() {
   subpatternCancelPreview();subpatternAvailable=0;subpatternEmptyMask=0;subpatternDirtyMask=0;
   memset(subpatternCache,0,sizeof(subpatternCache));subpatternResidentMask=0;
   if(subpatternSlot>=toern_pattern_slots::count)subpatternSlot=0;
-  if(note!=subpatternSlotBank(subpatternSlot)) {
-    memcpy(subpatternSlotBank(subpatternSlot),note,sizeof(noteBanks[0]));
-    note=subpatternSlotBank(subpatternSlot);
-  }
+  subpatternAdoptSlotBank();
   subpatternBindSlot(subpatternSlot);
   cancelLaunchpadSlotMasks();resetResidentPageMasks();
   subpatternSyncActiveMetadata();
@@ -793,6 +819,31 @@ bool subpatternBrowsePageMask(uint16_t *mask) {
   *mask=subpatternOverviewMask(slot);return true;
 }
 bool subpatternPreviewVisible(){return subpatternViewOn&&subpatternCache[subpatternViewSlot];}
+bool subpatternForeignGrid(){
+  if(!subpatternSelector&&!subpatternSwitchArmed&&!subpatternReady)return false;
+  const uint8_t slot=subpatternReady||subpatternSwitchArmed?subpatternPendingSlot:subpatternSelected;
+  return slot<toern_pattern_slots::count&&slot!=subpatternSlot;
+}
+unsigned subpatternCursorPage() {
+  unsigned page=0;
+  if(subpatternPinnedEditPage(page))return page;
+  return GLOB.edit>=1?GLOB.edit:1u;
+}
+bool subpatternPinnedEditPage(unsigned &page) {
+  if(subpatternPreviewVisible()&&subpatternViewPage>=1){page=subpatternViewPage;return true;}
+  if(subpatternApplied&&subpatternAppliedPage>=1){page=subpatternAppliedPage;return true;}
+  if(subpatternFlowHoldPage){
+    const unsigned play=maxX&&beatForUI?((beatForUI-1)/maxX+1):1u;
+    if(play==subpatternFlowHoldPage)subpatternFlowHoldPage=0;
+    else{page=subpatternFlowHoldPage;return true;}
+  }
+  if(subpatternForeignGrid()){
+    page=subpatternReady?subpatternPendingPage:subpatternSelectedPage;
+    if(page<1)page=GLOB.edit>=1?GLOB.edit:1u;
+    return page>=1;
+  }
+  return false;
+}
 Note *subpatternViewedNote(unsigned ix,unsigned iy) {
   if(!subpatternPreviewVisible()||ix<1||ix>maxX||iy<1||iy>maxY)return nullptr;
   const unsigned x=(subpatternViewPage-1)*maxX+ix;if(x>=maxlen)return nullptr;
@@ -1228,10 +1279,7 @@ FLASHMEM static void servicePatternFamilyJob() {
       if(patternFamilySlot==toern_pattern_slots::count){
         subpatternFile=SMP.file=patternFamilyTarget;
         if(subpatternSlot>=toern_pattern_slots::count)subpatternSlot=0;
-        if(note!=subpatternSlotBank(subpatternSlot)) {
-          memcpy(subpatternSlotBank(subpatternSlot),note,sizeof(noteBanks[0]));
-          note=subpatternSlotBank(subpatternSlot);
-        }
+        subpatternAdoptSlotBank();
         subpatternBindSlot(subpatternSlot);
         subpatternDirtyMask=0;deletedSubpatternSlots=0;subpatternEmptyMask=0;subpatternAvailable=patternFamilySourceMask;
         // Occupancy was captured while each letter was staged. Do not rescan sibling files here.

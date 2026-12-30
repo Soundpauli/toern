@@ -89,7 +89,7 @@ Two small helpers are available when an advanced app needs a shared-state transa
 | Header / helper | Purpose |
 | --- | --- |
 | `src/toern_audio_runtime.h`: `toern_audio::StateGuard` | RAII guard that saves/disables playback PIT and software audio-update IRQs, then restores their prior enable states. Keep its lifetime very short; it does not mask every interrupt or provide SD locking |
-| `src/toern_note_scope.h`: `ToernNoteScope<Grid>` | RAII pointer redirection: save a grid slot, assign a target, restore on scope exit. It provides no synchronization by itself |
+| `src/toern_note_scope.h`: `ToernNoteScope<Grid>` | RAII pointer redirection: save a grid slot, assign a target, and restore on scope exit only if the slot still holds that target. A bank switch that replaces the slot while the scope is open stays in place. It provides no synchronization by itself |
 
 For example, the following writes one cell in the **current working grid** without exposing a partial five-byte note to playback:
 

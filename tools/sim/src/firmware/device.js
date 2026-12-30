@@ -1385,7 +1385,8 @@ export function createDevice(matrix, statusEl, rings) {
 
   function selectBank(enc,dir) {
     if (s.mode!=="draw" || !s.subpatternsEnabled || s.childLock || s.imageMode ||
-        s.fastRecActive || s.recOn || s.pendingBank) return false;
+        s.fastRecActive || s.recOn) return false;
+    if (s.pendingBank) s.pendingBank=null;
     if (enc===1) {
       stopAutogen();
       if (!s.bankSelection) {

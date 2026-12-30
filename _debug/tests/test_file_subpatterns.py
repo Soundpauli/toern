@@ -34,6 +34,7 @@ harness=r'''
 #include <string>
 #include <vector>
 #include "toern_pattern_slots.h"
+#include "toern_note_scope.h"
 #include "toern_subpattern_visual.h"
 #include "pattern_transaction.h"
 #include "toern_grid_paint.h"
@@ -526,7 +527,7 @@ int main(){
  GLOB.page=GLOB.edit=1;beat=beatForUI=1;pendingPage=0;
  // A published cue is immutable, even if a preview page changes before PIT runs.
  appControllerSelectKeysCell(0,1);stageCue();subpatternSelectedPage=4;
- drawSubpatternOverlay();assert(!strcmp(overlayBuf,"A1"));
+ overlayBuf[0]=0;drawSubpatternOverlay();assert(!overlayBuf[0]&&!subpatternOverlayVisible());
  assert(appControllerCuedKeysCell(cSlot,cPage)&&cSlot==0&&cPage==1);
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());
  assert(subpatternSlot==0&&GLOB.page==1);
@@ -710,6 +711,36 @@ int main(){
  assert(subpatternSlot==1&&note==noteBanks[1]&&note!=liveA);
  for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)assert(note[x][y].channel==0);
  assert(liveA[1][1].channel==liveChannel||liveA[1][2].channel==liveChannel);
+ // playNote redirects `note` through ToernNoteScope. A boundary commit must survive that scope.
+ {
+   auto committed=note;
+   {ToernNoteScope<decltype(note)> playback(note,note);note=noteBanks[1];}
+   assert(note==committed&&note==noteBanks[1]);
+   note=noteBanks[0];
+   {ToernNoteScope<decltype(note)> outer(note,noteBanks[0]);
+    {ToernNoteScope<decltype(note)> inner(note,noteBanks[2]);assert(note==noteBanks[2]);}
+    assert(note==noteBanks[0]);}
+   assert(note==noteBanks[0]);
+   note=committed;
+ }
+ // A stray pointer at the previous letter must not copy that letter into the empty bank.
+ note=noteBanks[0];subpatternSyncActiveMetadata();
+ assert(note==noteBanks[1]&&subpatternSlot==1);
+ for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)assert(noteBanks[1][x][y].channel==0);
+ assert(noteBanks[0][1][1].channel==liveChannel||noteBanks[0][1][2].channel==liveChannel);
+ // Releasing FN onto another letter hides the live source until that bank is shown.
+ isNowPlaying=true;fnHeld=true;subpatternTurn(-1);
+ assert(subpatternForeignGrid());
+ fnHeld=false;subpatternFnRelease();
+ assert(subpatternForeignGrid()&&subpatternSwitchArmed);
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady&&subpatternForeignGrid());
+ subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
+ assert(!subpatternForeignGrid()&&subpatternSlot==0&&note==noteBanks[0]);
+ appControllerSelectKeysCell(1,1);
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
+ assert(subpatternSlot==1&&note==noteBanks[1]);
  fnHeld=true;subpatternTurn(-1);ready();
  assert(subpatternViewedNote(1,1)||subpatternViewedNote(1,2));
  assert(noteBanks[0][1][1].channel==liveA[1][1].channel&&noteBanks[0][1][2].channel==liveA[1][2].channel);
@@ -717,8 +748,38 @@ int main(){
  for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
  assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
  assert(subpatternSlot==0&&note==noteBanks[0]&&(note[1][1].channel||note[1][2].channel));
+ // F3 notes stay on page 3 even when F1 is empty, and a playing switch does not recenter the label.
+ isNowPlaying=false;appControllerSelectKeysCell(5,3);pump(200);
+ assert(subpatternSlot==5);
+ for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)note[x][y]={0,100,100,1,255};
+ note[1][1]={0,100,100,1,255};note[(3-1)*maxX+1][2]={4,90,100,1,60};updateLastPage();
+ assert(!note[1][2].channel&&note[(3-1)*maxX+1][2].channel==4);
+ appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0);
+ isNowPlaying=true;GLOB.page=GLOB.edit=1;editpage=1;beat=beatForUI=1;GLOB.x=1;
+ fnHeld=true;subpatternTurn(1); // toward F from A, five steps if needed
+ for(int i=0;i<5&&subpatternSelected!=5;++i)subpatternTurn(1);
+ ready();
+ while(subpatternSelectedPage<3)subpatternPageTurn(1);
+ fnHeld=false;subpatternFnRelease();
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady&&subpatternForeignGrid());
+ overlayBuf[0]=0;drawSubpatternOverlay();assert(!overlayBuf[0]&&!subpatternOverlayVisible());
+ unsigned pinned=0;assert(subpatternPinnedEditPage(pinned)&&pinned==3&&subpatternCursorPage()==3);
+ // A later FN+encoder 2 turn retargets the waiting switch instead of being ignored.
+ fnHeld=true;subpatternTurn(-1);assert(subpatternSelector&&!subpatternReady&&!subpatternSwitchArmed);
+ fnHeld=false;subpatternCancelPreview();
+ isNowPlaying=true;appControllerSelectKeysCell(5,3);
+ for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
+ assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());
+ assert(subpatternSlot==5&&GLOB.edit==3&&GLOB.page==3&&beatForUI==(3-1)*maxX+1&&lastPage>=3);
+ assert(!note[1][2].channel&&note[(3-1)*maxX+1][2].channel==4);
+ GLOB.edit=1;editpage=1;GLOB.x=1; // stale page-1 cursor after the boundary commit
+ assert(subpatternCursorPage()==3);
+ applyCommittedSubpatternUi();
+ assert(GLOB.edit==3&&editpage==3&&GLOB.x==(3-1)*maxX+1);
+ assert(!noteBanks[5][1][2].channel&&noteBanks[5][(3-1)*maxX+1][2].channel==4);
+ isNowPlaying=false;appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0);
  // Unsaved notes blink red until save writes the RAM helper.
- isNowPlaying=false;
  unsigned unsavedStep=0;
  for(unsigned page=1;page<=16&&!unsavedStep;++page)if(!(subpatternOverviewMask(0)&(1u<<(page-1))))unsavedStep=(page-1)*maxX+1;
  assert(unsavedStep);
