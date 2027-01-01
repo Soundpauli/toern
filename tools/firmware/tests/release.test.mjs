@@ -9,8 +9,8 @@ test('default is pinned to 782d781; beta uses a separate apps snapshot', () => {
   const releases = JSON.parse(read('../public/firmware-releases.json'));
   assert.equal(releases.channels.default.commit, '782d78106e845061f468d0ef859ed731369d4dae');
   assert.equal(releases.channels.default.version, 'v3.05');
-  assert.equal(releases.channels.beta.version, 'v3.13');
-  assert.equal(releases.channels.beta.commit, 'ecd1aca1bc3dfadad504b45510003077c9936a21');
+  assert.equal(releases.channels.beta.version, 'v3.15');
+  assert.equal(releases.channels.beta.commit, 'c923a8ac7fab327e4e36294a70d37fa5f283486f');
   assert.notEqual(releases.channels.default.source,releases.channels.beta.source);
   assert.deepEqual(releases.defaultApps,['AGEN','TCHY','LAUNCHPAD','MIDIMAP','REMOTE','LOOPER']);
   for (const hardware of ['normal','modular']) {

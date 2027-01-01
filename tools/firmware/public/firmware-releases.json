@@ -8,9 +8,9 @@
       "branch": "782d781"
     },
     "beta": {
-      "version": "v3.13",
-      "commit": "ecd1aca1bc3dfadad504b45510003077c9936a21",
-      "source": "b8858aa834880841cff2cddad9570a7984442dfb62b73b32cc6f5cf341b78cd1",
+      "version": "v3.15",
+      "commit": "c923a8ac7fab327e4e36294a70d37fa5f283486f",
+      "source": "e222129fcfd990d0bd5e99ec4c22f77130b0ae9f0a77c7e01f7f5aad1fb9f745",
       "label": "Beta",
       "branch": "main"
     }
