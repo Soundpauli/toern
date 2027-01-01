@@ -421,3 +421,157 @@ FLASHMEM void stopFastRecord() {
 
   if (idx >= 128) queueVoiceTake(ch, idx, true);
 }
+
+#if TOERN_APP_FIREWORK
+#include "apps/firework/firework_chop.h"
+
+// Scratch capture for FIREWORK. The take lands in the preview slot, then the
+// silence chop writes each onset onto voices 1-8.
+static bool scratchChopActive = false;
+static bool scratchChopReady = false;
+static uint32_t scratchChopFrames = 0;
+static int scratchChopDrop = 0;
+
+bool scratchChopRecordActive() {
+  return scratchChopActive;
+}
+
+uint32_t scratchChopRecordLimit() {
+  return (uint32_t)(FASTREC_MAX_SAMPLES / 2);
+}
+
+bool scratchChopRecordReady() {
+  return scratchChopReady;
+}
+
+uint32_t scratchChopRecordFrames() {
+  return scratchChopFrames;
+}
+
+static void drainScratchChopQueue() {
+  if (!scratchChopActive) return;
+  int16_t *dest = reinterpret_cast<int16_t *>(sampled[0]);
+  while (queue1.available()) {
+    int16_t *block = (int16_t *)queue1.readBuffer();
+    if (scratchChopDrop > 0) {
+      scratchChopDrop--;
+      queue1.freeBuffer();
+      continue;
+    }
+    if (scratchChopFrames >= scratchChopRecordLimit()) {
+      queue1.freeBuffer();
+      break;
+    }
+    size_t room = scratchChopRecordLimit() - scratchChopFrames;
+    size_t n = room < (size_t)AUDIO_BLOCK_SAMPLES ? room : (size_t)AUDIO_BLOCK_SAMPLES;
+    memcpy(dest + scratchChopFrames, block, n * sizeof(int16_t));
+    scratchChopFrames += (uint32_t)n;
+    queue1.freeBuffer();
+  }
+}
+
+static void finishScratchChopCapture(bool keep) {
+  if (!scratchChopActive) return;
+  setInputMonitorGain(0.0);
+  drainScratchChopQueue();
+  queue1.end();
+  while (queue1.available()) {
+    queue1.readBuffer();
+    queue1.freeBuffer();
+  }
+  scratchChopActive = false;
+  applySpkrHardware();
+  scratchChopReady = keep && scratchChopFrames >= 128;
+  if (!scratchChopReady) scratchChopFrames = 0;
+}
+
+bool startScratchChopRecord() {
+  if (scratchChopActive || scratchChopReady || isRecording || fastRecordActive ||
+      pendingStartFastRecord || countInActive || countInPending) return false;
+  for (unsigned ch = 1; ch < maxFiles; ++ch) {
+    if (voiceSaving(ch)) return false;
+  }
+#if TOERN_APP_TUNE
+  if (toern_tune::monitorEnabled()) toern_tune::stopSession();
+#endif
+  if (playSdWav1.isPlaying()) playSdWav1.stop();
+  stopSdPreviewIfPlaying();
+  // The take must stay silent apart from the input. Stop voices and keep the
+  // monitor off so firework hits, tails and the speaker cannot leak in.
+  extern void samplePolyStopAll(int ch);
+  for (int ch = 1; ch <= 8; ++ch) samplePolyStopAll(ch);
+  beginChannelSampleReload(0);
+  queue1.end();
+  queue1.clear();
+  while (queue1.available()) {
+    queue1.readBuffer();
+    queue1.freeBuffer();
+  }
+  scratchChopFrames = 0;
+  scratchChopDrop = FAST_DROP_BLOCKS;
+  scratchChopReady = false;
+  queue1.begin();
+  scratchChopActive = true;
+  applySpkrHardware();
+  setInputMonitorGain(0.0);
+  endChannelSampleReload(0);
+  return true;
+}
+
+void stopScratchChopRecord() {
+  finishScratchChopCapture(true);
+}
+
+void cancelScratchChopRecord() {
+  finishScratchChopCapture(false);
+  scratchChopReady = false;
+  scratchChopFrames = 0;
+}
+
+void serviceScratchChopRecord() {
+  if (!scratchChopActive) return;
+  drainScratchChopQueue();
+  if (scratchChopFrames >= scratchChopRecordLimit()) finishScratchChopCapture(true);
+}
+
+void clearScratchChopReady() {
+  scratchChopReady = false;
+}
+
+int chopScratchRecordToVoices() {
+  if (!scratchChopReady) return 0;
+  const int16_t *source = reinterpret_cast<const int16_t *>(sampled[0]);
+  FireworkSlice slices[8];
+  const int count = fireworkChopSilence(source, scratchChopFrames, slices, 8);
+  scratchChopReady = false;
+  if (count <= 0) {
+    scratchChopFrames = 0;
+    return 0;
+  }
+
+  const uint32_t slotFrames = (uint32_t)(sizeof(sampled[0]) / sizeof(int16_t));
+  for (int i = 0; i < count; ++i) {
+    const unsigned ch = (unsigned)(i + 1);
+    uint32_t frames = slices[i].frames;
+    if (slices[i].start >= scratchChopFrames) continue;
+    if (slices[i].start + frames > scratchChopFrames) frames = scratchChopFrames - slices[i].start;
+    if (frames > slotFrames) frames = slotFrames;
+    if (frames < 128) continue;
+    beginChannelSampleReload(ch);
+    int16_t *dest = reinterpret_cast<int16_t *>(sampled[ch]);
+    memcpy(dest, source + slices[i].start, (size_t)frames * sizeof(int16_t));
+    const uint32_t pad = slotFrames - frames < 1024 ? slotFrames - frames : 1024;
+    if (pad) memset(dest + frames, 0, (size_t)pad * sizeof(int16_t));
+    const uint32_t playLen = frames + pad;
+    SampleRate[ch] = 3;
+    loadedSampleRate[ch] = 3;
+    loadedSampleLen[ch] = playLen;
+    channelDirection[ch] = 1;
+    samplerAddSample((int)ch, 36, dest, playLen, 1);
+    endChannelSampleReload(ch);
+    queueVoiceTake(ch, frames, true);
+  }
+  scratchChopFrames = 0;
+  return count;
+}
+#endif

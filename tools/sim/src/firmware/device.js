@@ -9,7 +9,11 @@ import {
 } from "./const.js";
 import { createMidiOutput } from "./midiOutput.js";
 import { createLooper } from "./looper.js";
-import { BANK_COUNT, cellsFromNoteGrid } from "./patternFile.js";
+import { BANK_COUNT, cellsFromNoteGrid, extrasFromNoteGrid } from "./patternFile.js";
+import {
+  createNoteBank, createNoteGrid, loadBankFromCells, noteBankCopy, noteBankExtras,
+  noteBankStepNotes, primaryCellsFromBank, NOTE_STORE_CAP,
+} from "./noteStore.js";
 import { readSettings } from "./deviceSettings.js";
 import { createEngine } from "../audio/engine.js";
 import {
@@ -46,7 +50,7 @@ const SUB_VALUES = {
     { opts: ["PAGE", "VOL"], colors: [[0, 120, 0], [120, 60, 0]], codes: ["G", "O"] },
     { opts: ["1", "1B", "2", "2B"], colors: [[0, 120, 0]], codes: ["G"] },
     { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
-    { opts: ["NORM", "CHNR"], colors: [[0, 120, 0]], codes: ["G"] },
+    { opts: ["NORM", "CHNR", "COLOR"], colors: [[0, 120, 0]], codes: ["G"] },
     { opts: ["L+R", "R"], colors: [[0, 120, 0]], codes: ["G"] },
     { opts: ["ALL"], colors: [[0, 120, 0]], codes: ["G"] },
     { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
@@ -80,6 +84,8 @@ const SUB_VALUES = {
     { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
     { opts: ["0"], colors: [[120, 0, 0]], codes: ["R"] },
     { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
+    { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
+    { opts: ["OFF", "ON"], colors: [[120, 0, 0], [0, 120, 0]], codes: ["R", "G"] },
   ],
   etc: [
     { opts: ["TOERN"], colors: [[120, 120, 120]], codes: ["W"] },
@@ -103,7 +109,9 @@ const FIRE_VOICE_CHOICES = [0, 15, 1, 2, 3, 4, 5, 6, 7, 8, 11, 13, 14];
 export function createDevice(matrix, statusEl, rings) {
   const engine = createEngine();
   const midiOut = createMidiOutput(engine.now);
-  const note = Array.from({ length: STEPS + 1 }, () => Array.from({ length: ROWS + 1 }, emptyNote));
+  const noteFocus = { channel: 1, read: null };
+  const noteBank = createNoteBank();
+  const note = createNoteGrid(noteBank, () => noteFocus.read ? noteFocus.read() : noteFocus.channel);
   const filt = Array.from({ length: 16 }, (_, ch) => emptyFilt(ch));
   const chVol = Array(16).fill(16);
   const pageVolumes = Array(16).fill(null);
@@ -120,7 +128,7 @@ export function createDevice(matrix, statusEl, rings) {
   const invOf = Array(16).fill(false);
   const mute = Array(16).fill(false);
   const song = Array(64).fill(0);
-  const subPick = { look: Array(13).fill(0), recs: Array(6).fill(0), midi: Array(10).fill(0), vol: Array(8).fill(0), etc: Array(12).fill(0) };
+  const subPick = { look: Array(13).fill(0), recs: Array(6).fill(0), midi: Array(10).fill(0), vol: Array(10).fill(0), etc: Array(12).fill(0) };
   // Simulator defaults follow firmware, with Full view and the idle eyes disabled.
   subPick.recs[3] = 2;
   subPick.recs[4] = 0;
@@ -179,12 +187,13 @@ export function createDevice(matrix, statusEl, rings) {
     assistKeyGate: false,
     onAnnounce: null,
   };
+  noteFocus.read = () => s.GLOB.currentChannel;
 
   const looper = createLooper(s, matrix, engine, {
     pads: padDown, play: togglePlay, filter: enterFilter,
     changed() { patternDirty = true; liveMix(); queueAutosave(); },
     clockLost: () => !s.clockInt && (!midiClockAt || performance.now() - midiClockAt > 2000),
-    cells: () => cellsFromNoteGrid((x,y) => note[x][y]), snapshot, restore,
+    cells: () => ({ cells: primaryCellsFromBank(noteBank), extras: noteBankExtras(noteBank) }), snapshot, restore,
     slotOccupied: slot => slotExists("toern-v310-patterns",slot) || slotExists("toern-v310-packs",slot),
     voiceVolume: ch => editVolume(ch),
     setVoiceVolume(ch, vol) {
@@ -286,7 +295,7 @@ export function createDevice(matrix, statusEl, rings) {
   function syncChannel() {
     if (s.GLOB.singleMode) return;
     const ch = channelOfRow(s.GLOB.y);
-    if (ch >= 0 && ch <= 15) s.GLOB.currentChannel = ch;
+    if (ch >= 0 && ch <= 15) { s.GLOB.currentChannel = ch; noteFocus.channel = ch; }
   }
   function wavOpts(ch) {
     const f = filt[ch];
@@ -393,12 +402,15 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function playCell(x, y) {
     if (s.playing) return;
-    const n = note[x][y];
-    if (!n || !n.channel || !SOUND_CH.has(n.channel)) return;
+    const voices = note.voices(x, y);
+    if (!voices.length) return;
     engine.ensure();
     const ctx = engine.ensure();
     if (ctx.state === "suspended") ctx.resume();
-    engine.trigger(n.channel, n.velocity, engine.now(), { ...wavOpts(n.channel), midiPitch: n.midiPitch }, y);
+    for (const n of voices) {
+      if (!SOUND_CH.has(n.channel)) continue;
+      engine.trigger(n.channel, n.velocity, engine.now(), { ...wavOpts(n.channel), midiPitch: n.midiPitch }, y);
+    }
   }
   function applyVoiceEdit(ch) {
     if (s.mode !== "draw" || !s.voiceMode || s.pmode === 2 || s.ctrlVol || s.childLock) return;
@@ -414,6 +426,7 @@ export function createDevice(matrix, statusEl, rings) {
   function selectVoice(ch) {
     if (!((ch >= 1 && ch <= 8) || ch === 11 || ch === 13 || ch === 14)) return;
     s.GLOB.currentChannel = ch;
+    noteFocus.channel = ch;
     s.GLOB.y = ch + 1;
     if (s.mode === "draw" || s.mode === "single") {
       s.GLOB.x = (s.GLOB.edit - 1) * COLS + localX(s.GLOB.x);
@@ -441,12 +454,10 @@ export function createDevice(matrix, statusEl, rings) {
     if(s.agen.active&&s.agen.performanceView)return;
     const base = (s.GLOB.edit - 1) * COLS;
     const only = s.mode === "single" ? s.GLOB.currentChannel : 0;
-    for (let x = 1; x <= COLS; x++) {
-      for (let y = 1; y <= ROWS; y++) {
-        const n = note[base + x][y];
-        if (only && n.channel !== only) continue;
-        n.channel = 0;
-      }
+    for (const item of note.allNotes()) {
+      if (item.step < base + 1 || item.step > base + COLS) continue;
+      if (only && item.channel !== only) continue;
+      note.eraseVoice(item.step, item.row, item.channel);
     }
     queueAutosave();
   }
@@ -477,18 +488,18 @@ export function createDevice(matrix, statusEl, rings) {
       return true;
     }
     if (!s.GLOB.singleMode && !PAINT_ROWS.has(y)) return false;
-    const n = note[x][y];
     const channel = s.GLOB.singleMode ? s.GLOB.currentChannel : channelOfRow(y);
+    noteFocus.channel = s.GLOB.currentChannel;
     const replace = isShadowed(x, y, channel);
-    if (n.channel && n.channel !== channel && !replace) return false;
-    if (!n.channel || replace) Object.assign(n,emptyNote(),{channel,velocity:127,probability:100,condition:1});
+    if (note.hasVoice(x, y, channel) && !replace) return true;
+    if (!note.put(x, y, { channel, velocity: 127, probability: 100, condition: 1, midiPitch: 255 })) return false;
     queueAutosave();
     return true;
   }
   function paintPress(x, y) {
     if(s.agen.active&&s.agen.performanceView)return;
     if (y === 16) { toggleCopy(); return; }
-    if (s.drawR && note[x][y].channel && !isShadowed(x, y, s.GLOB.singleMode?s.GLOB.currentChannel:channelOfRow(y))) { eraseCell(x, y); return; }
+    if (s.drawR && (s.GLOB.singleMode ? note.hasVoice(x, y, s.GLOB.currentChannel) : note.occupied(x, y)) && !isShadowed(x, y, s.GLOB.singleMode?s.GLOB.currentChannel:channelOfRow(y))) { eraseCell(x, y); return; }
     if (paintCell(x, y)) playCell(x, y);
   }
   /** MIDI live grid write in SINGLE; WRTE OFF skips occupied cells. */
@@ -496,13 +507,11 @@ export function createDevice(matrix, statusEl, rings) {
     if(s.agen.active&&step>0)step=(s.agen.motifPage-1)*COLS+(step-1)%COLS+1;
     if (!s.midiReceive) return false;
     if (row < 1 || row > 15 || step < 1 || step > STEPS) return false;
-    const n = note[step][row];
-    if (!s.midiWriteOverwrite && n.channel) return false;
-    n.channel = channel;
-    n.velocity = clamp(velocity, 1, 127);
-    n.probability = 100;
-    n.condition = 1;
-    n.midiPitch = midiPitch <= 127 ? midiPitch : 255;
+    if (!s.midiWriteOverwrite && note.hasVoice(step, row, channel)) return false;
+    if (!note.put(step, row, {
+      channel, velocity: clamp(velocity, 1, 127), probability: 100, condition: 1,
+      midiPitch: midiPitch <= 127 ? midiPitch : 255,
+    })) return false;
     queueAutosave();
     return true;
   }
@@ -527,33 +536,34 @@ export function createDevice(matrix, statusEl, rings) {
   function eraseCell(x, y) {
     if(s.agen.active&&s.agen.performanceView)return;
     if (y === 16) { clearColumn(x); return; }
-    const n = note[x][y];
-    if (!n) return;
-    if (s.GLOB.singleMode && n.channel !== s.GLOB.currentChannel) return;
-    n.channel = 0;
+    if (s.GLOB.singleMode) {
+      if (!note.hasVoice(x, y, s.GLOB.currentChannel)) return;
+      note.eraseVoice(x, y, s.GLOB.currentChannel);
+    } else note.eraseCell(x, y);
     queueAutosave();
   }
   function clearColumn(x) {
     for (let y = 1; y <= ROWS; y++) {
-      if (s.GLOB.singleMode && note[x][y].channel !== s.GLOB.currentChannel) continue;
-      note[x][y].channel = 0;
+      if (s.GLOB.singleMode) {
+        if (note.hasVoice(x, y, s.GLOB.currentChannel)) note.eraseVoice(x, y, s.GLOB.currentChannel);
+        continue;
+      }
+      note.eraseCell(x, y);
     }
     queueAutosave();
   }
   function swapChannels(from, to) {
     if (from === to || !SOUND_CH.has(from) || !SOUND_CH.has(to)) return;
     // Reuse copy/paste storage; snapshot first so both directions see originals.
-    clip = [];
-    for (let x=1;x<=STEPS;x++) for(let y=1;y<=ROWS;y++) clip.push({...note[x][y]});
-    let i=0;
-    for (let x=1;x<=STEPS;x++) for(let y=1;y<=ROWS;y++) {
-      const src=clip[i++];
+    const kept = note.allNotes();
+    note.clear();
+    for (const src of kept) {
       if (src.channel===from || src.channel===to) {
         const channel=src.channel===from?to:from;
         const shift=s.swapOctaves[src.channel===from?0:1];
-        const midiPitch=shift ? clamp((src.midiPitch<=127?src.midiPitch:neutralGridMidi(channel,y))+12*shift,0,127) : src.midiPitch;
-        Object.assign(note[x][y],src,{channel,midiPitch});
-      }
+        const midiPitch=shift ? clamp((src.midiPitch<=127?src.midiPitch:neutralGridMidi(channel,src.row))+12*shift,0,127) : src.midiPitch;
+        note.put(src.step, src.row, {...src, channel, midiPitch});
+      } else note.put(src.step, src.row, src);
     }
     s.copyArmed=false; clipCh=0; s.swapAt=performance.now();
     refreshVoiceLens(); queueAutosave();
@@ -564,9 +574,8 @@ export function createDevice(matrix, statusEl, rings) {
       clip = [];
       clipCh = s.GLOB.currentChannel;
       for (let x = 1; x <= COLS; x++) for (let y = 1; y <= ROWS; y++) {
-        const n = note[base + x][y];
-        const keep = !s.GLOB.singleMode || n.channel === clipCh;
-        clip.push(keep && n.channel ? { ...n } : null);
+        const voices = note.voices(base + x, y).filter((n) => !s.GLOB.singleMode || n.channel === clipCh);
+        clip.push(voices.length ? voices.map((n) => ({ ...n })) : null);
       }
       s.copyArmed = true;
       return;
@@ -574,12 +583,14 @@ export function createDevice(matrix, statusEl, rings) {
     let i = 0;
     for (let x = 1; x <= COLS; x++) for (let y = 1; y <= ROWS; y++) {
       const src = clip[i++];
-      const dst = note[base + x][y];
+      const step = base + x;
       if (s.GLOB.singleMode) {
-        if (dst.channel === s.GLOB.currentChannel) dst.channel = 0;
-        if (src && src.channel === clipCh) Object.assign(dst, src, { channel: s.GLOB.currentChannel });
-      } else if (src) Object.assign(dst, emptyNote(), src);
-      else dst.channel = 0;
+        if (note.hasVoice(step, y, s.GLOB.currentChannel)) note.eraseVoice(step, y, s.GLOB.currentChannel);
+        if (src) for (const item of src) if (item.channel === clipCh) note.put(step, y, { ...item, channel: s.GLOB.currentChannel });
+      } else {
+        note.eraseCell(step, y);
+        if (src) for (const item of src) note.put(step, y, item);
+      }
     }
     s.copyArmed = false;
     queueAutosave();
@@ -594,29 +605,28 @@ export function createDevice(matrix, statusEl, rings) {
     const x0 = pageOnly ? (s.GLOB.edit - 1) * COLS + 1 : 1;
     const x1 = last * COLS;
     const hits = [];
-    for (let x = x0; x <= x1; x++) for (let y = 1; y <= 15; y++) {
-      const n = note[x][y];
-      if (n.channel !== ch) continue;
-      hits.push({ x, y, n: { ...n } });
-      Object.assign(n, emptyNote());
+    for (const item of note.allNotes()) {
+      if (item.channel !== ch || item.step < x0 || item.step > x1 || item.row < 1 || item.row > 15) continue;
+      hits.push({ ...item });
+      note.eraseVoice(item.step, item.row, item.channel);
     }
     for (const hit of hits) {
-      let x = hit.x + dx;
+      let x = hit.step + dx;
       if (dx) {
         if (x < x0) x = x1;
         else if (x > x1) x = x0;
       }
-      let y = hit.y + dy;
+      let y = hit.row + dy;
       if (y < 1) y = 15;
       else if (y > 15) y = 1;
-      const midi = hit.n.midiPitch <= 127 ? clamp(hit.n.midiPitch + dy, 0, 127) : 255;
-      Object.assign(note[x][y], hit.n, { midiPitch: midi });
+      const midi = hit.midiPitch <= 127 ? clamp(hit.midiPitch + dy, 0, 127) : 255;
+      note.put(x, y, { ...hit, midiPitch: midi });
     }
     queueAutosave();
   }
   function hasPageNotes(p) {
     const base = (p - 1) * COLS;
-    for (let x = 1; x <= COLS; x++) for (let y = 1; y <= ROWS; y++) if (note[base + x][y].channel) return true;
+    for (const item of note.allNotes()) if (item.step > base && item.step <= base + COLS) return true;
     return false;
   }
   function pageCount() {
@@ -711,7 +721,7 @@ export function createDevice(matrix, statusEl, rings) {
   }
   function clearNotes() {
     stopAutogen();
-    for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
+    note.clear();
   }
   function resetEffects() {
     stopAutogen();
@@ -768,10 +778,12 @@ export function createDevice(matrix, statusEl, rings) {
       const base = (p - 1) * COLS;
       for (let x = 1; x <= COLS; x++) {
         for (let y = 1; y <= ROWS; y++) {
-          const ch = note[base + x][y].channel;
-          if (!ch || ch > 15) continue;
-          if (p > len[ch]) len[ch] = p;
-          mask[ch] |= 1 << (p - 1);
+          for (const voice of note.voices(base + x, y)) {
+            const ch = voice.channel;
+            if (!ch || ch > 15) continue;
+            if (p > len[ch]) len[ch] = p;
+            mask[ch] |= 1 << (p - 1);
+          }
         }
       }
     }
@@ -802,7 +814,7 @@ export function createDevice(matrix, statusEl, rings) {
     for (let ch = 1; ch < 16; ch++) {
       if (!s.voiceLen[ch]) continue;
       const src = (voicePageFor(ch, gPage) - 1) * COLS + col;
-      if (note[src]?.[row]?.channel === ch) return src;
+      if (note.hasVoice(src, row, ch)) return src;
     }
     return 0;
   }
@@ -891,7 +903,8 @@ export function createDevice(matrix, statusEl, rings) {
     for (let y = 1; y <= ROWS; y++) {
       const src = s.voiceMode && s.pmode !== 2 ? voiceStep(y, step) : step;
       if (!src) continue;
-      const n = (s.agen.active?agen.performance:note)[src][y];
+      const voices = s.agen.active ? [agen.performance[src][y]] : note.voices(src, y);
+      for (const n of voices) {
       if (!n.channel || !SOUND_CH.has(n.channel) || !heard(n.channel)) continue;
       if ([13,14].includes(n.channel) && midiArp.hasHeld(n.channel)) continue;
       if (Math.random() * 100 >= n.probability) continue;
@@ -909,6 +922,7 @@ export function createDevice(matrix, statusEl, rings) {
         samplePick.set(n.channel, list);
       } else {
         otherHits.push({ n, y });
+      }
       }
     }
     const hits = [];
@@ -1059,7 +1073,9 @@ export function createDevice(matrix, statusEl, rings) {
   function enterVelocity() {
     if(s.agen.active&&s.agen.performanceView)return;
     if(s.drawR||s.childLock||s.imageMode)return;
-    const n = note[s.GLOB.x][s.GLOB.y];
+    const n = note.hasVoice(s.GLOB.x, s.GLOB.y, s.GLOB.currentChannel)
+      ? note.voices(s.GLOB.x, s.GLOB.y).find((item) => item.channel === s.GLOB.currentChannel)
+      : note[s.GLOB.x][s.GLOB.y];
     if (!n.channel) return;
     s.vel.backSingle = s.GLOB.singleMode;
     s.vel.v = clamp(Math.round(1 + ((n.velocity - 1) * 15) / 126), 1, 16);
@@ -1069,18 +1085,18 @@ export function createDevice(matrix, statusEl, rings) {
     s.mode = "velocity";
   }
   function applyVelocity() {
-    const n = note[s.GLOB.x][s.GLOB.y];
-    if (!n.channel) return;
+    const focused = note.voices(s.GLOB.x, s.GLOB.y).find((item) => item.channel === s.GLOB.currentChannel) || note[s.GLOB.x][s.GLOB.y];
+    if (!focused.channel) return;
     const velocity = Math.round(1 + ((s.vel.v - 1) * 126) / 15);
     const probability = PROB[s.vel.p - 1] ?? 100;
     const condition = COND_VALUE[s.vel.c - 1] ?? 1;
     if (s.GLOB.singleMode) {
-      n.velocity = velocity; n.probability = probability; n.condition = condition;
+      note.put(s.GLOB.x, s.GLOB.y, { ...focused, velocity, probability, condition });
     } else {
-      for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) {
-        if (note[x][y].channel === n.channel) note[x][y].velocity = velocity;
+      for (const item of note.allNotes()) {
+        if (item.channel === focused.channel) note.put(item.step, item.row, { ...item, velocity });
       }
-      n.probability = probability; n.condition = condition;
+      note.put(s.GLOB.x, s.GLOB.y, { ...focused, velocity, probability, condition });
     }
     if (s.vel.vol !== editVolume(s.GLOB.currentChannel)) setEditVolume(s.GLOB.currentChannel, s.vel.vol);
     queueAutosave();
@@ -1298,7 +1314,8 @@ export function createDevice(matrix, statusEl, rings) {
     queueAutosave();
   }
   function currentSnapshot(data) {
-    return data?.version === 4 && Array.isArray(data.notes) && data.notes.length === STEPS * ROWS;
+    const notes = Array.isArray(data?.notes) ? data.notes : data?.notes?.notes;
+    return data?.version === 4 && Array.isArray(notes) && notes.length === STEPS * ROWS;
   }
   function queueAutosave() {
     patternDirty = true;
@@ -1335,18 +1352,28 @@ export function createDevice(matrix, statusEl, rings) {
   }
   let otherBanks = Array(BANK_COUNT).fill(null);
 
-  function captureBank(grid = note) {
-    return cellsFromNoteGrid((x,y) => grid[x][y]).map(n => n.channel
-      ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0);
+  function packCells(cells) {
+    return cells.map(n => n.channel ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0);
   }
 
-  function writeBank(cells) {
-    clearNotes();
-    cells?.forEach((n,i) => {
-      if (!n) return;
-      const cell = note[1+Math.floor(i/ROWS)][1+i%ROWS];
-      [cell.channel,cell.velocity,cell.probability,cell.condition,cell.midiPitch] = n;
-    });
+  function unpackCells(cells) {
+    return (cells || []).map((n) => n ? { channel:n[0], velocity:n[1], probability:n[2], condition:n[3], midiPitch:n[4] } : null);
+  }
+
+  function captureBank(grid = note) {
+    if (grid?.bank) return { notes: packCells(primaryCellsFromBank(grid.bank)), extras: noteBankExtras(grid.bank) };
+    return { notes: packCells(cellsFromNoteGrid((x,y) => grid[x][y])), extras: extrasFromNoteGrid(grid) };
+  }
+
+  function bankCells(data) {
+    return Array.isArray(data) ? data : data?.notes;
+  }
+
+  function writeBank(data) {
+    const cells = bankCells(data);
+    const extras = Array.isArray(data) ? [] : (data?.extras || []);
+    stopAutogen();
+    loadBankFromCells(noteBank, unpackCells(cells), extras);
   }
 
   function resetBanks() {
@@ -1356,8 +1383,13 @@ export function createDevice(matrix, statusEl, rings) {
     s.pendingBank=null;
   }
 
-  function bankMask(cells) {
-    return cells?.reduce((mask,n,i) => n ? mask | (1 << Math.floor(i/(COLS*ROWS))) : mask,0) || 0;
+  function bankMask(data) {
+    const cells = bankCells(data);
+    let mask = cells?.reduce((mask,n,i) => n ? mask | (1 << Math.floor(i/(COLS*ROWS))) : mask,0) || 0;
+    for (const extra of (Array.isArray(data) ? [] : data?.extras || [])) {
+      if (extra?.step) mask |= 1 << Math.floor((extra.step - 1) / COLS);
+    }
+    return mask;
   }
 
   function refreshBankMasks() {
@@ -1450,7 +1482,7 @@ export function createDevice(matrix, statusEl, rings) {
     resetBanks();
     s.bank=Number.isInteger(data.bank) ? clamp(data.bank,0,BANK_COUNT-1) : 0;
     if (Array.isArray(data.banks)) otherBanks=otherBanks.map((_,i) =>
-      i!==s.bank && data.banks[i]?.length===STEPS*ROWS ? data.banks[i] : null);
+      i!==s.bank && bankCells(data.banks[i])?.length===STEPS*ROWS ? data.banks[i] : null);
     {
       if (Number.isInteger(data.patternFile) && data.patternFile >= 0 && data.patternFile <= 999)
         s.loadedPatternFile = data.patternFile;
@@ -1485,9 +1517,9 @@ export function createDevice(matrix, statusEl, rings) {
         }
       }
       if (Number.isFinite(data.bpm)) s.bpm = clamp(data.bpm, 40, 300);
-      data = data.notes;
+      data = { notes: Array.isArray(data.notes) ? data.notes : data.notes?.notes, extras: data.noteExtras || data.notes?.extras || [] };
     }
-    if (!Array.isArray(data)) return;
+    if (!Array.isArray(data?.notes)) return;
     writeBank(data);
     queueAutosave();
   }
@@ -2398,7 +2430,7 @@ export function createDevice(matrix, statusEl, rings) {
       s.cinPolarityPos = !s.cinPolarityPos;saveEeprom();return;
     }
     if(slot.mode==='vol'&&slot.index===3&&enc===2){subPick.look[1]=(subPick.look[1]+1)%3;applySub('look',1);return;}
-    const clickSettings={look:[0,2,3,5,6,7,8,9,10],recs:[0,3,4,5],midi:[0,1,2,3,4,9],etc:[4,5,7,8,10],vol:[4,5,7]};
+    const clickSettings={look:[0,2,3,5,6,7,8,9,10],recs:[0,3,4,5],midi:[0,1,2,3,4,9],etc:[4,5,7,8,10],vol:[4,5,7,9]};
     if(enc===2&&clickSettings[slot.mode]?.includes(slot.index)){
       const spec=SUB_VALUES[slot.mode][slot.index];
       subPick[slot.mode][slot.index]=(subPick[slot.mode][slot.index]+1)%spec.opts.length;
@@ -2517,11 +2549,7 @@ export function createDevice(matrix, statusEl, rings) {
     recStream = null;
   }
   function clearChannelNotes(ch) {
-    for (let x = 1; x <= STEPS; x++) {
-      for (let y = 1; y <= ROWS; y++) {
-        if (note[x][y].channel === ch) Object.assign(note[x][y], emptyNote());
-      }
-    }
+    note.eraseChannel(ch);
   }
   function placeRecTrigger(atBeat = true) {
     const ch = s.GLOB.currentChannel;
@@ -2529,12 +2557,7 @@ export function createDevice(matrix, statusEl, rings) {
     const y = atBeat ? ch + 1 : s.GLOB.y;
     const x = atBeat ? (s.playing ? s.beat : s.GLOB.x) : s.GLOB.x;
     if (x < 1 || x > STEPS || y < 1 || y > 15) return;
-    Object.assign(note[x][y], emptyNote(), {
-      channel: ch,
-      velocity: 127,
-      probability: 100,
-      condition: 1,
-    });
+    note.put(x, y, { channel: ch, velocity: 127, probability: 100, condition: 1, midiPitch: 255 });
   }
   async function startFastRec() {
     if (s.fastRecActive || s.recOn) return;
@@ -2596,9 +2619,7 @@ export function createDevice(matrix, statusEl, rings) {
     if (down && clr === 4 && s.playing) {
       const y = s.GLOB.y;
       if (y >= 1 && y <= 15 && ch >= 1 && ch <= 8) {
-        Object.assign(note[s.beat][y], emptyNote(), {
-          channel: ch, velocity: 127, probability: 100, condition: 1,
-        });
+        note.put(s.beat, y, { channel: ch, velocity: 127, probability: 100, condition: 1, midiPitch: 255 });
         queueAutosave();
       }
       return;
@@ -2926,8 +2947,7 @@ export function createDevice(matrix, statusEl, rings) {
     const out = [];
     for (let x = 1; x <= COLS; x++) {
       for (let y = 1; y <= ROWS; y++) {
-        const n = note[base + x][y];
-        if (!n?.channel) continue;
+        for (const n of note.voices(base + x, y)) {
         if (s.GLOB.singleMode && n.channel !== s.GLOB.currentChannel) continue;
         out.push({
           col: x,
@@ -2937,6 +2957,7 @@ export function createDevice(matrix, statusEl, rings) {
           velocity: n.velocity,
           probability: n.probability,
         });
+        }
       }
     }
     return out;
@@ -3569,11 +3590,10 @@ export function createDevice(matrix, statusEl, rings) {
         const brush = mapped.row - 1;
         if (brush >= 1 && brush <= 8) s.GLOB.currentChannel = brush;
       }
-      const existing = note[mapped.step]?.[mapped.row]?.channel || 0;
       if (s.mode === "single") {
-        if (existing === s.GLOB.currentChannel) eraseCell(mapped.step, mapped.row);
+        if (note.hasVoice(mapped.step, mapped.row, s.GLOB.currentChannel)) eraseCell(mapped.step, mapped.row);
         else paintCell(mapped.step, mapped.row);
-      } else if (existing) {
+      } else if (note.occupied(mapped.step, mapped.row)) {
         eraseCell(mapped.step, mapped.row);
       } else {
         paintCell(mapped.step, mapped.row);
@@ -3600,12 +3620,17 @@ export function createDevice(matrix, statusEl, rings) {
       const grid = agen.original() || note;
       return cellsFromNoteGrid((x,y) => grid[x][y]);
     },
-    importPatternFile({cells,bpm,smpTail,bank=0}, siblings=[]) {
+    exportPatternImage() {
+      const grid = agen.original() || note;
+      if (grid?.bank) return { cells: primaryCellsFromBank(grid.bank), extras: noteBankExtras(grid.bank) };
+      return { cells: cellsFromNoteGrid((x,y) => grid[x][y]), extras: [] };
+    },
+    importPatternFile({cells,extras=[],bpm,smpTail,bank=0}, siblings=[]) {
       if (s.mode==="boot") return;
       const pack = cells => cells.map(n => n.channel ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0);
       const banks = [];
-      for (const sibling of siblings) banks[sibling.bank] = pack(sibling.cells);
-      restore({version:4,...readSettings(smpTail),bpm,bank,banks,notes:pack(cells)});
+      for (const sibling of siblings) banks[sibling.bank] = { notes: pack(sibling.cells), extras: sibling.extras || [] };
+      restore({version:4,...readSettings(smpTail),bpm,bank,banks,notes:pack(cells),noteExtras:extras});
       if (bank || siblings.length) {
         s.subpatternsEnabled=true;
         subPick.look[12]=1;
@@ -3613,25 +3638,11 @@ export function createDevice(matrix, statusEl, rings) {
       }
       finishLoad();
     },
-    importPatternCells(cells, bpm) {
+    importPatternCells(cells, bpm, extras = []) {
       stopAutogen();
       if (s.mode === "boot") return;
       resetBanks();
-      for (let x = 1; x <= STEPS; x++) for (let y = 1; y <= ROWS; y++) Object.assign(note[x][y], emptyNote());
-      let i = 0;
-      for (let x = 1; x <= STEPS; x++) {
-        for (let y = 1; y <= ROWS; y++) {
-          const c = cells[i++];
-          if (!c || !c.channel) continue;
-          Object.assign(note[x][y], {
-            channel: c.channel,
-            velocity: c.velocity || 127,
-            probability: c.probability != null ? c.probability : 100,
-            condition: c.condition != null ? c.condition : 1,
-            midiPitch: c.midiPitch <= 127 ? c.midiPitch : 255,
-          });
-        }
-      }
+      loadBankFromCells(noteBank, cells, extras);
       if (Number.isFinite(bpm)) s.bpm = clamp(Math.round(bpm), 40, 240);
       s.GLOB.edit = 1;
       s.GLOB.page = 1;

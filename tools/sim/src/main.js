@@ -1877,7 +1877,8 @@ async function pushPatternRam() {
   sdXfer.textContent = "";
   try {
     await ensureTeensy();
-    const bytes = encodePatternRam(device.exportPatternCells(), device.bpm());
+    const image = device.exportPatternImage();
+    const bytes = encodePatternRam(image.cells, device.bpm(), image.extras);
     await sd.putPatternRam(bytes, (done, total) => {
       sdXfer.textContent = `SIM → DEVICE… ${Math.round((done / total) * 100)}%`;
     });
@@ -1938,8 +1939,8 @@ async function pullPatternRam() {
     const bytes = await sd.getPatternRam((done, total) => {
       sdXfer.textContent = `DEVICE → SIM… ${Math.round((done / total) * 100)}%`;
     });
-    const { cells, bpm } = decodePatternRam(bytes);
-    device.importPatternCells(cells, bpm);
+    const { cells, extras, bpm } = decodePatternRam(bytes);
+    device.importPatternCells(cells, bpm, extras);
     sdXfer.textContent = `Sim RAM updated${bpm ? ` @ ${bpm.toFixed(1)} BPM` : ""}.`;
     setSdStatus("online");
     showDraw();

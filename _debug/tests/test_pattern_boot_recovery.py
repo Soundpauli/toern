@@ -40,7 +40,12 @@ constexpr unsigned maxFiles=9,maxY=16,maxFilters=15,maxPages=16,maxlen=3;
 SAMPLE
 DEVICE
 Device SMP;
-struct Note {uint8_t channel,velocity,probability,condition,midiPitch;}note[maxlen+1][maxY+1];
+struct Note {uint8_t channel,velocity,probability,condition,midiPitch;};
+#include "toern_note_store.h"
+uint8_t noteDisplayFocus=0;
+NoteBank noteBank;
+NoteBank patternLoadStage;
+NoteGridView note=&noteBank;
 constexpr uint8_t NOTE_MIDI_PITCH_NONE=255;
 const uint8_t PITCH_EXTENSION_HEADER[8]={'T','P','I','T',1,16,0,0};
 const char *AUTOSAVE_PATH="patterns/autosaved.txt";
@@ -67,7 +72,10 @@ void subpatternFailure(){++failures;}
 void subpatternCancelPreview(){}
 void resetFileSubpattern(){subpatternFile=0;subpatternSlot=0;deletedSubpatternSlots=0;pendingNewPatternFile=0;}
 void subpatternNotePagesLoaded(){}
+void subpatternPlaceLoadedNotes(){}
 bool patternFamilyBusy(){return false;}
+bool subpatternSettleBackgroundSave(){return true;}
+void subpatternFinishHelperFill(){}
 void refreshCtrlEncoderConfig(){}
 bool isNowPlaying=false,SMP_LOAD_SETTINGS=true,preventPaintUnpaint=false,g_enterNewFileAfterCorruptAutoload=false;
 bool globalMutes[maxY]{},pageMutes[maxPages][maxY]{};
@@ -87,7 +95,7 @@ void appStopPerformance(){}
 void cancelPlaybackAutosave(){}
 int getBpmClockPos(){return 0;}
 void syncVoiceLoadedPathsFromStored(){}
-void clearPatternNotes(){++cleared;memset(note,0,sizeof(note));}
+void clearPatternNotes(){++cleared;noteBankClear(noteBank);}
 void unmuteAllChannels(){}void applyMutesAfterPMODSwitch(){}
 void showPatternResult(bool ok){if(!ok)++failures;}
 void showNewFileScreen(){++newScreens;}
@@ -110,7 +118,7 @@ std::vector<uint8_t> fixture(unsigned embeddedFile,bool corrupt=false){
 void garbage(unsigned file){
  memset(&SMP,0xA5,sizeof(SMP));SMP.file=file;
  subpatternFile=0;subpatternSlot=0;deletedSubpatternSlots=0;
- memset(note,0x7F,sizeof(note));opens.clear();
+ noteBankClear(noteBank);opens.clear();
  recovered=cleared=soundLoads=failures=newScreens=0;
  g_enterNewFileAfterCorruptAutoload=false;
 }
@@ -131,7 +139,7 @@ int main(){
   files.clear();if(corrupt)files["autosaved.txt"]=fixture(42,true);
   garbage(UINT_MAX);loadPattern(true);
   assert(cleared==1&&SMP.file==1&&subpatternFile==0&&soundLoads==0);
-  for(auto &column:note)for(auto &cell:column)assert(cell.channel==0);
+  assert(noteBank.count==0);
   assert(g_enterNewFileAfterCorruptAutoload==corrupt);
  }
  // Explicit numbered loads override stale identities embedded in copied patterns.

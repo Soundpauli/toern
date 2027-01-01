@@ -79,10 +79,7 @@ function highestPage(note) {
   for (let p = 1; p <= PAGES; p++) {
     const base = (p - 1) * COLS;
     for (let x = 1; x <= COLS; x++) {
-      for (let y = 1; y <= ROWS; y++) {
-        if (note[base + x][y].channel > 0) { last = p; break; }
-      }
-      if (last === p) break;
+      if (notesOnStep(note, base + x).some((item) => item.channel > 0)) { last = p; break; }
     }
   }
   return last || 1;
@@ -153,8 +150,8 @@ function analyze(note, filt, firstPage, lastPage, focusPage, exclude) {
     for (let c = start; c < end; c++) {
       const phase = ((c - start) % 16);
       const bar = clamp((phase / 4) | 0, 0, 3);
-      for (let row = 1; row <= 16; row++) {
-        const cell = note[c][row];
+      for (const cell of notesOnStep(note, c)) {
+        const row = cell.row;
         const ch = cell.channel;
         if (!ch || ch >= 16 || !roleFor(ch)) continue;
 
@@ -254,17 +251,30 @@ function analyze(note, filt, firstPage, lastPage, focusPage, exclude) {
   return ctx;
 }
 
+function notesOnStep(note, step) {
+  if (note.stepNotes) return note.stepNotes(step);
+  const out = [];
+  for (let row = 1; row <= 16; row++) {
+    const cell = note[step][row];
+    if (cell.channel) out.push({ step, row, channel: cell.channel, velocity: cell.velocity, probability: cell.probability, condition: cell.condition, midiPitch: cell.midiPitch });
+  }
+  return out;
+}
+
 function clearChannelPage(note, page, channel) {
   const start = (page - 1) * COLS + 1;
   const end = Math.min(STEPS + 1, start + COLS);
   for (let c = start; c < end; c++) {
-    for (let row = 1; row <= 16; row++) {
-      if (note[c][row].channel !== channel) continue;
-      note[c][row].channel = 0;
-      note[c][row].velocity = 100;
-      note[c][row].probability = 100;
-      note[c][row].condition = 1;
-      note[c][row].midiPitch = 255;
+    for (const item of notesOnStep(note, c)) {
+      if (item.channel !== channel) continue;
+      if (note.eraseVoice) note.eraseVoice(c, item.row, channel);
+      else {
+        note[c][item.row].channel = 0;
+        note[c][item.row].velocity = 100;
+        note[c][item.row].probability = 100;
+        note[c][item.row].condition = 1;
+        note[c][item.row].midiPitch = 255;
+      }
     }
   }
 }
@@ -462,14 +472,21 @@ function percussionRow(channel, role, phase, structural, variation, ctx) {
   return clamp(home, 1, 16);
 }
 
-function freeRow(note, step, preferred) {
+function rowBlocked(note, step, row, channel) {
+  // Live bank: only this voice blocks the row. Dense pages still block any note.
+  if (note.bank && note.hasVoice) return note.hasVoice(step, row, channel);
+  if (note.occupied) return note.occupied(step, row);
+  return note[step][row].channel !== 0;
+}
+
+function freeRow(note, step, preferred, channel) {
   preferred = clamp(preferred, 1, 16);
-  if (note[step][preferred].channel === 0) return preferred;
+  if (!rowBlocked(note, step, preferred, channel)) return preferred;
   for (let distance = 1; distance <= 4; distance++) {
     const up = preferred + distance;
     const down = preferred - distance;
-    if (up <= 16 && note[step][up].channel === 0) return up;
-    if (down >= 1 && note[step][down].channel === 0) return down;
+    if (up <= 16 && !rowBlocked(note, step, up, channel)) return up;
+    if (down >= 1 && !rowBlocked(note, step, down, channel)) return down;
   }
   return 0;
 }
@@ -478,16 +495,16 @@ function stepLimit(channel) { return channel === 11 ? 3 : 1; }
 
 function placeLimited(note, step, preferredRow, channel, velocity) {
   let used = 0;
-  for (let row = 1; row <= 16; row++) if (note[step][row].channel === channel) used++;
+  for (let row = 1; row <= 16; row++) {
+    const hit = note.hasVoice ? note.hasVoice(step, row, channel) : note[step][row].channel === channel;
+    if (hit) used++;
+  }
   if (used >= stepLimit(channel)) return false;
-  const row = freeRow(note, step, preferredRow);
+  const row = freeRow(note, step, preferredRow, channel);
   if (!row) return false;
-  const n = note[step][row];
-  n.channel = channel;
-  n.velocity = clamp(velocity, 1, 127);
-  n.probability = 100;
-  n.condition = 1;
-  n.midiPitch = 255;
+  const value = { channel, velocity: clamp(velocity, 1, 127), probability: 100, condition: 1, midiPitch: 255 };
+  if (note.put) return note.put(step, row, value);
+  Object.assign(note[step][row], value);
   return true;
 }
 
@@ -802,9 +819,10 @@ export function drawRandomsMultiPage({ note, filt, page, loopLength, bpm, isMute
   // In particular, muting must not erase or rewrite an existing part.
   const populated = new Set();
   const base = (page - 1) * COLS;
-  for (let x = 1; x <= COLS; x++) for (let y = 1; y <= ROWS; y++) {
-    const ch = note[base + x][y].channel;
-    if (ch) populated.add(ch);
+  for (let x = 1; x <= COLS; x++) {
+    for (const item of notesOnStep(note, base + x)) {
+      if (item.channel) populated.add(item.channel);
+    }
   }
 
   const baseCtx = analyze(note, filt, 1, actPages, page, 0);

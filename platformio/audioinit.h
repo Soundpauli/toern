@@ -9,6 +9,7 @@
 #include "src/mixer_limited.h"
 #include "src/play_sd_wav_preview.h"
 #include "src/toern_release.h"
+#include "src/toern_phantom_bass.h"
 
 class ReloadableVoice final : public AudioPlayArrayResmp {
   bool releasePending = false;
@@ -244,8 +245,11 @@ AudioAnalyzePeak                peakRec;        //xy=3788,1215
 AudioAnalyzePeak                peakOutput;     //xy=3788,1300  // For LED strip visualization
 AudioMixer4Limited                     mixer_stereoR;  //xy=3932,748
 AudioMixer4Limited                     mixer_stereoL;  //xy=3931,848
+// Phantom bass sits only on the codec path. USB keeps the dry mix.
+AudioEffectPhantomBass          phantomBassR;
+AudioEffectPhantomBass          phantomBassL;
 AudioOutputI2S                  i2s1;           //xy=4154,795
-AudioOutputUSB                  usb1;           // host USB audio (same mix as headphones)
+AudioOutputUSB                  usb1;           // host USB audio (dry mix, before phantom bass)
 
 // Audio Connections (all connections (aka wires or links))
 AudioConnection        patchCord13(waveform11_1, 0, mixer_waveform11, 0);
@@ -591,8 +595,10 @@ AudioConnection patchLegacySplitRight(mixer1,0,splitSelectRight,0);
 AudioConnection patchCustomSplitRight(channelMixRight,0,splitSelectRight,1);
 AudioConnection        patchCord230(splitSelectRight, 0, mixer_stereoL, 2);
 AudioConnection        patchCord231(splitSelectLeft, 0, mixer_stereoR, 2);
-AudioConnection        patchCord227(mixer_stereoR, 0, i2s1, 0);
-AudioConnection        patchCord228(mixer_stereoL, 0, i2s1, 1);
+AudioConnection        patchCord227(mixer_stereoR, 0, phantomBassR, 0);
+AudioConnection        patchCord228(mixer_stereoL, 0, phantomBassL, 0);
+AudioConnection        patchPhantomR(phantomBassR, 0, i2s1, 0);
+AudioConnection        patchPhantomL(phantomBassL, 0, i2s1, 1);
 // USB mix copies the headphone buses, with preview (mixer0 / voice 0) gated.
 AudioMixer4Limited            usbMixR;
 AudioMixer4Limited            usbMixL;

@@ -9,7 +9,11 @@ FLASHMEM void remotePrintUiState() {
       GLOB.singleMode ? "true" : "false", demoAnimationActive ? "true" : "false", ch < NUM_CHANNELS ? filterPage[ch] + 1u : 0u,
       ch < NUM_CHANNELS ? filterPageCount[ch] : 0u);
   if (step >= 1 && step < maxlen && GLOB.y >= 1 && GLOB.y <= maxY) {
-    const Note &cell = note[step][GLOB.y];
+    Note cell = note[step][GLOB.y];
+    if (note.bank) {
+      Note focused{};
+      if (noteBankVoice(*note.bank, (uint16_t)step, (uint8_t)GLOB.y, (uint8_t)GLOB.currentChannel, focused)) cell = focused;
+    }
     Serial.printf("\"cell\":{\"step\":%u,\"row\":%u,\"voice\":%u,\"velocity\":%u,\"probability\":%u,\"condition\":%u}",
         step, GLOB.y, cell.channel, cell.velocity, cell.probability, cell.condition);
   } else Serial.print("\"cell\":null");

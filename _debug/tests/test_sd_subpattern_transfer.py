@@ -9,7 +9,7 @@ root = (Path(__file__).resolve().parents[2] / 'platformio')
 source = (root / 'toern_sd_serial.ino').read_text()
 
 def function(name):
-    match = re.search(r'^static (?:bool|void|uint32_t|char \*)\s*' + name + r'\([^\n]*\) \{', source, re.M)
+    match = re.search(r'^(?:FLASHMEM )?static (?:bool|void|uint32_t|char \*)\s*' + name + r'\([^\n]*\) \{', source, re.M)
     assert match, name
     end = source.index('{', match.start()) + 1
     depth = 1
@@ -21,6 +21,7 @@ def function(name):
 constants = source[source.index('static const size_t SD_PAT_NOTES'):source.index('static void sdPatPack')]
 code = r'''
 #include "src/toern_sd_protocol.h"
+#define FLASHMEM
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -29,7 +30,10 @@ code = r'''
 #define EXTMEM
 const uint8_t NOTE_MIDI_PITCH_NONE=255;
 struct Note {uint8_t channel=0,velocity=0,probability=100,condition=1,midiPitch=255;};
-Note banks[8][257][17];Note (*note)[17]=banks[0];
+#include "src/toern_note_store.h"
+uint8_t noteDisplayFocus=0;
+NoteBank banks[8];
+NoteGridView note=&banks[0];
 struct {float bpm=100;} SMP;
 double playNoteInterval=0;
 struct Timer {void update(double){}} playTimer,fillTimer;
@@ -37,7 +41,7 @@ void syncBpmEncoderPositions(){}
 unsigned activated=0,finished=0,stopped=0;int selected=0;
 const char *failure=nullptr;
 const char *subpatternTransferError(){return failure;}
-bool beginTransferredSubpattern(uint8_t slot){assert(slot<8);activated++;selected=slot;note=banks[slot];return !failure;}
+bool beginTransferredSubpattern(uint8_t slot){assert(slot<8);activated++;selected=slot;note=&banks[slot];return !failure;}
 void finishTransferredSubpattern(){finished++;}
 void showDrawAfterPatternTransfer(){}
 std::vector<std::string> replies;
@@ -84,7 +88,7 @@ int main(){
   assert(note[256][16].channel==14&&note[256][16].midiPitch==36&&SMP.bpm==123.5f);
  }
  assert(activated==8&&finished==8);
- const auto old=note[1][1];const unsigned before=activated;
+ const Note old=note[1][1];const unsigned before=activated;
  for(auto bad:{std::string("I ")+suffix(bytes),std::string("AA ")+suffix(bytes),std::string("A nope 0"),std::string("A 20494 FFFFFFFF extra"),std::string("A -1 0")}){
   send(bad,bytes);assert(replies==std::vector<std::string>({"ERR USAGE"}));assert(activated==before);
  }
@@ -95,7 +99,8 @@ int main(){
  send("A 20494 00000000",bytes);assert(replies.back().find("ERR CRC")==0&&activated==before);
  for(size_t at:{size_t(SD_PAT_NOTE_BYTES),size_t(SD_PAT_NOTE_BYTES+6),size_t(0),size_t(1),size_t(2)}){
   auto bad=bytes;bad[at]=253;send("A "+suffix(bad),bad);
-  assert(replies.back()=="ERR PATTERN"&&activated==before&&memcmp(&old,&note[1][1],sizeof(old))==0);
+  const Note now=note[1][1];
+  assert(replies.back()=="ERR PATTERN"&&activated==before&&memcmp(&old,&now,sizeof(old))==0);
  }
  // Legacy PUTPAT continues to target the active bank without selecting a letter.
  send(suffix(bytes),bytes,false);assert(replies.back()=="OK"&&activated==before&&selected==7);

@@ -70,9 +70,12 @@ textDraws.length=0; frame(++now);
 assert(textDraws.some(args=>args[0]==="PREVIEW"));
 page(3);d.rotate(2,99);
 assert.equal(d.menuSummary().detail,"DRIVE: +6");
+page(6);assert.equal(d.menuSummary().detail,"BASS: OFF");
+d.rotate(2,1);assert.equal(d.menuSummary().detail,"BASS: ON");
+d.press(2);assert.equal(d.menuSummary().detail,"BASS: OFF");
 open(5); d.rotate(2,1);
 assert.equal(d.menuSummary().detail,"VIEW: EASY");
-page(8); d.press(3); assert.equal(d.mode(),"adv");
+page(7); d.press(3); assert.equal(d.mode(),"adv");
 page(7); d.rotate(2,26);
 assert.equal(d.menuSummary().detail,"HF-CUT: 256");
 open(8); page(4); d.rotate(2,1); d.rotate(3,10);
@@ -709,8 +712,8 @@ console.log('PASS: PATT/KIT/SMP confirmation, NO/YES/touch cancellation, loaded-
 function bootSubpDevice() {
   const dev=createDevice(matrix,{},[]);dev.start();now+=6000;frame(now);now+=6000;frame(now);
   dev.jump('settings-menu');dev.press(3);
-  for(let i=0;i<6;i++)dev.rotate(3,1);
-  assert.equal(dev.subIndex(),6);return dev;
+  for(let i=0;i<5;i++)dev.rotate(3,1);
+  assert.equal(dev.subIndex(),5);return dev;
 }
 for(const width of [16,32]) {
   stored.clear();const dev=bootSubpDevice();dev.setDevice(width===16?1:2);
@@ -729,13 +732,13 @@ for(const width of [16,32]) {
   restored.rotate(2,-1);assert.equal(restored.menuSummary().detail,'SUB-PATT: OFF');
   assert.equal(bootSubpDevice().menuSummary().detail,'SUB-PATT: OFF');
 }
-// Old browser preferences must not change current SUB-PATT or CONTROL defaults.
+// Old browser preferences must not change current SUB-PATT or VIEW defaults.
 for(const length of [11,12]) {
   stored.clear();const legacy=Array(length).fill(0);legacy[length===11?5:6]=1;
   stored.set('toern-web-eeprom',JSON.stringify({subPick:{look:legacy}}));
   const dev=bootSubpDevice();assert.equal(dev.menuSummary().detail,'SUB-PATT: OFF');
   for(let i=0;i<5;i++)dev.rotate(3,-1);
-  assert.equal(dev.menuSummary().detail,'CONTROL: VOL');
+  assert.equal(dev.menuSummary().detail,'VIEW: FULL');
 }
 console.log('PASS: SUBP OFF/ON, turn/click, red/green rendering on both layouts, persistence and isolation from old preferences.');
 

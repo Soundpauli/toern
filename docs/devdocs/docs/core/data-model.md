@@ -20,16 +20,19 @@ struct Note {
 } __attribute__((packed));
 ```
 
-Eight A–H resident grids plus one unpublished staging bank live in RAM2. The live grid is a pointer:
+Each pattern keeps only the notes that are set, at most **512 notes**. Eight A–H resident banks plus one unpublished staging bank live in RAM2. The live grid is a view of the active bank:
 
 ```cpp
-DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1];
-Note (*note)[maxY + 1] = noteBanks[0];
+DMAMEM NoteBank noteBanks[9];
+NoteGridView note = &noteBanks[0];
 ```
+
+Each stored note records its step, row, and the five-byte `Note`. Different voices may share the same step and row. The same voice still has at most one note on that cell. A new note is refused when the bank already holds 512 notes; editing an existing note still works. Copy, undo, and page scratch banks use the same 512-note store.
 
 - **X** is step (across pages × matrix width).
 - **Y** is row / pitch lane on the matrix.
 - Empty cells use `channel == 0`.
+- The grid shows the focused voice when that voice is on the cell, otherwise one of the stored voices. Simple notes view draws each voice on its home row, so shared voices stay visible there.
 - `midiPitch == 255` keeps the historical row-derived pitch. With
   `MIDI > FOLD` off, recorded SEL/MIDI notes store their absolute incoming
   pitch here while Y remains a folded display/edit position.
@@ -75,8 +78,12 @@ Patterns and settings are written through file-operation helpers (`toern_fileope
 
 Pattern files retain the legacy `4096 × 4-byte Note` prefix, `FF FE` marker,
 and raw `SMP` payload. New saves append an optional `TPIT` version-1 extension
-containing one `midiPitch` byte per grid cell. New firmware treats files without
-that extension as row-derived; older firmware ignores the trailing extension.
+containing one `midiPitch` byte per grid cell. The first note of each cell, the
+lowest channel, stays in that prefix. Every further note on the same cell is
+appended after the existing `TPIT` and `TSUB` tails as `TNOT` version 1.
+Older firmware ignores that extra tail. Old files still load: each occupied
+grid cell becomes one stored note. A file with more than 512 notes is rejected.
+New firmware treats files without the pitch extension as row-derived.
 
 ## Invariants worth preserving
 

@@ -4,7 +4,7 @@ static constexpr int MENU_APPS_PAGE = 10;
 #define LOOK_PAGES_COUNT 8
 #define RECS_PAGES_COUNT 6
 #define MIDI_PAGES_COUNT 10
-#define VOL_PAGES_COUNT 6
+#define VOL_PAGES_COUNT 7
 #define ETC_PAGES_COUNT 6
 #define ADV_PAGES_COUNT 8
 
@@ -104,7 +104,7 @@ MenuPage menuPages[MENU_PAGES_COUNT] = {
   {"KIT", 2, false, nullptr},           // Sample Pack
   {"SAMPLE", 3, false, nullptr},           // Wave (ch1–8) / PSET presets (ch11/13/14)
   {"BPM", 5, false, nullptr},           // Tempo / clock / brightness
-  {"VOLUME", 26, false, nullptr},          // VOLUME submenu (MAIN, GAIN, LINE-OUT, PREVIEW, SPEAKER)
+  {"VOLUME", 26, false, nullptr},          // VOLUME submenu (MAIN, GAIN, LINE-OUT, DRIVE, PREVIEW, SPEAKER, BASS)
   {"PREFS", 19, false, nullptr},         // PREFS submenu (VIEW, CONTROL, CURSOR, DRAW, MUTE, SWAP)
   {"REC", 20, false, nullptr},         // REC submenu (INPUT, MIC, LINE-IN, TRIGGER, CLEAR)
   {"MIDI", 21, false, nullptr},         // MIDI submenu (CHANNEL, TRANSPORT)
@@ -156,7 +156,8 @@ MenuPage volPages[VOL_PAGES_COUNT] = {
   {"LINE-OUT", 28, false, nullptr},         // Line output volume
   {"DRIVE", 66, false, nullptr},          // Output drive, 0–6 dB, default 0
   {"PREVIEW", 29, false, nullptr},         // Preview volume
-  {"SPEAKER", 43, false, nullptr}           // Speaker toggle (ON/OFF)
+  {"SPEAKER", 43, false, nullptr},          // Speaker toggle (ON/OFF)
+  {"BASS", 75, false, nullptr}              // Codec bass, OFF/ON, default OFF
 };
 
 // ETC submenu pages
@@ -495,6 +496,7 @@ static const char *SETTINGS_BACKUP_HEADER = "TOERN_SETTINGS_V1";
 static bool channelRoutesPending=false;
 static bool outputDrivePending=false;
 static uint8_t restoredOutputDrive=0;
+static uint8_t restoredCodecBass=0;
 static uint8_t setsSlot=1,setsAction=0;
 static bool setsPending=false,setsLimitsDirty=true;
 static toern_app_preferences::Store appPreferencesStore;
@@ -779,7 +781,7 @@ FLASHMEM static toern_settings::Snapshot captureSettingsSnapshot() {
   value.routes=channelOutputRoutes;
   value.light[0]=getLedStripPulseLength();value.light[1]=getLedStripGap();
   value.light[2]=(getLedStripMixEnabled()?1:0)|(getLedStripMode()<<1);
-  value.drive=outputDriveDb;value.audioMigration=0;
+  value.drive=outputDriveDb;value.audioMigration=0;value.bass=codecBassEnabled?1:0;
   value.apps=appPreferencesStore;
   return value;
 }
@@ -793,7 +795,7 @@ FLASHMEM static bool readSettingsBackupFromSD(unsigned int &outSamplePackID,uint
   if(!recoverSettingsSnapshot(SETTINGS_BACKUP_PATH,value))return false;
   toern_settings::keepDeviceLayout(value,EEPROM.read(EEPROM_DATA_START+13),value.menu[13]);
   outSamplePackID=value.pack;memcpy(outBlock,value.menu,60);memcpy(outSp0Block,value.sp0,8);outRoutes=value.routes;
-  memcpy(restoredLedStripSettings,value.light,3);restoredOutputDrive=value.drive;
+  memcpy(restoredLedStripSettings,value.light,3);restoredOutputDrive=value.drive;restoredCodecBass=value.bass?1:0;
   appPreferencesStore=value.apps;
   toern_app_preferences::write(EEPROM,appPreferencesStore);
   return true;
@@ -830,6 +832,7 @@ FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
   for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,value.light[i]);
   EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
   EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,value.drive);EEPROM.update(EEPROM_AUDIO_TWEAK_ADDR,0);
+  EEPROM.update(EEPROM_CODEC_BASS_ADDR,value.bass?1:0);
   if(!toern_app_preferences::write(EEPROM,value.apps))return false;
   appPreferencesStore=value.apps;appPreferencesPending=false;
   // Verify every field before committing the initialization marker.
@@ -839,11 +842,12 @@ FLASHMEM static bool applySettingsSnapshot(toern_settings::Snapshot value) {
   for(unsigned i=0;i<4;++i)ok&=EEPROM.read(EEPROM_DATA_START+EEPROM_CHANNEL_ROUTES+i)==((value.routes>>(8*i))&255);
   for(unsigned i=0;i<3;++i)ok&=EEPROM.read(EEPROM_DATA_START+EEPROM_LGHT+i)==value.light[i];
   ok&=EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR)==value.drive&&EEPROM.read(EEPROM_AUDIO_TWEAK_ADDR)==0;
+  ok&=EEPROM.read(EEPROM_CODEC_BASS_ADDR)==(value.bass?1:0);
   if(!ok)return false;
   EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
   appDisableHome();loadMenuFromEEPROM();
   GLOB.vol=value.menu[17];micGain=value.menu[9];previewVol=value.menu[7];
-  lineOutLevelSetting=value.menu[15];outputDriveDb=value.drive;
+  lineOutLevelSetting=value.menu[15];outputDriveDb=value.drive;codecBassEnabled=value.bass?1:0;
   samplePackID=value.pack;SMP.pack=value.pack;loadSp0StateFromEEPROM();
   loadSamplePack(value.pack,false,true);
   pendingPage=0;lastFlowPage=0;unmuteAllChannels();applyMutesAfterPMODSwitch();
@@ -989,6 +993,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       }
       EEPROM.put(EEPROM_SAMPLEPACK_ADDR, restoredPack);
       EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,restoredOutputDrive);
+      EEPROM.update(EEPROM_CODEC_BASS_ADDR,restoredCodecBass?1:0);
       EEPROM.update(EEPROM_AUDIO_TWEAK_ADDR,0);
       for(unsigned i=0;i<3;++i)EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+i,restoredLedStripSettings[i]);
       EEPROM.update(EEPROM_DATA_START+EEPROM_LGHT+3,0xA5);
@@ -1032,7 +1037,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       EEPROM.write(EEPROM_DATA_START + 16, 8);   // lineInLevel default (8)
       EEPROM.write(EEPROM_DATA_START + 17, 70);  // GLOB.vol default (0-100)
       EEPROM.write(EEPROM_DATA_START + 18, 0);   // subpatternsEnabled default (0 = OFF)
-      EEPROM.write(EEPROM_DATA_START + 19, 0);   // showChannelNr default (0 = false, NORM mode)
+      EEPROM.write(EEPROM_DATA_START + 19, 0);   // cursor style default (0 = NORM)
       EEPROM.write(EEPROM_DATA_START + 20, 0);   // previewTriggerMode default (ON)
       EEPROM.write(EEPROM_DATA_START + 21, 0);   // drawMode default (0 = L+R)
       EEPROM.write(EEPROM_DATA_START + 22, 0);   // colorScheme default (0 = default scheme)
@@ -1080,6 +1085,7 @@ FLASHMEM void loadMenuFromEEPROM() {
       }
 
       EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,0);
+      EEPROM.update(EEPROM_CODEC_BASS_ADDR,0);
       EEPROM.update(EEPROM_MAGIC_ADDR,EEPROM_MAGIC);
 
       // Create/refresh SD backup for defaults (debounced)
@@ -1089,6 +1095,12 @@ FLASHMEM void loadMenuFromEEPROM() {
 
   outputDriveDb=min(EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR),(uint8_t)OUTPUT_DRIVE_DB_MAX);
   if(EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR)>OUTPUT_DRIVE_DB_MAX)outputDriveDb=0;
+  {
+    extern uint8_t codecBassEnabled;
+    const uint8_t rawBass=EEPROM.read(EEPROM_CODEC_BASS_ADDR);
+    codecBassEnabled=rawBass==1?1:0;
+    if(rawBass>1)EEPROM.update(EEPROM_CODEC_BASS_ADDR,0);
+  }
 
   // Boot reads these before SD recovery; resynchronize them after a restore too.
   const uint8_t mainVolume=EEPROM.read(EEPROM_DATA_START+17);
@@ -1261,9 +1273,17 @@ FLASHMEM void loadMenuFromEEPROM() {
   }
   subpatternsEnabled = (subpValue == 1);
   
-  // Load showChannelNr from EEPROM (stored at EEPROM_DATA_START + 19)
+  // Load cursor style from EEPROM (stored at EEPROM_DATA_START + 19)
+  // 0 = NORM, 1 = CHNR, 2 = COLOR
   extern bool showChannelNr;
-  showChannelNr = (EEPROM.read(EEPROM_DATA_START + 19) != 0);
+  extern bool cursorColorFollow;
+  uint8_t cursorStyle = EEPROM.read(EEPROM_DATA_START + 19);
+  if (cursorStyle > 2) {
+    cursorStyle = 0;
+    saveSingleModeToEEPROM(19, 0);
+  }
+  showChannelNr = (cursorStyle == 1);
+  cursorColorFollow = (cursorStyle == 2);
   
   // Byte 21: DRAW, NEXT mute and P-MODE global mix, respectively.
   uint8_t drawMuteSettings = EEPROM.read(EEPROM_DATA_START + 21);
@@ -1925,7 +1945,7 @@ FLASHMEM static void applySubmenuChromeAndRings(SubmenuKind kind, int mainSettin
     }
     case SUBMENU_VOL: {
       const bool volGainPage = (mainSetting == 53);
-      const bool volValuePage = (mainSetting == 43);
+      const bool volValuePage = (mainSetting == 43 || mainSetting == 75);
       const bool volMainPage = (mainSetting == 27);
       Encoder[0].writeRGBCode(volGainPage ? 0x00C8C8 : 0x000000);
       Encoder[1].writeRGBCode(volGainPage ? 0xC86400 : (volMainPage ? 0x00FF00 : 0x000000));
@@ -2811,6 +2831,16 @@ FLASHMEM void drawMainSettingStatus(int setting) {
       break;
     }
 
+    case 75: { // BASS - codec enhanceBass, encoder 3
+      extern uint8_t codecBassEnabled;
+      const CRGB tc = currentMenuParentTextColor();
+      drawMenuText("BASS", 2, 10, tc);
+      bool bassOn = codecBassEnabled != 0;
+      drawMenuValue(bassOn ? "ON" : "OFF", 2, 3, bassOn ? UI_GREEN : UI_RED);
+      drawMenuIndicator('L', bassOn ? 'G' : 'R', 3);
+      break;
+    }
+
     case 64: { // HPF - library high-pass on the record path
       extern bool getAdcHpfEnabled();
       const CRGB tc = currentMenuParentTextColor();
@@ -2887,7 +2917,8 @@ FLASHMEM void drawMainSettingStatus(int setting) {
     case 32: { // CRSR - Cursor type - encoder 3
       drawMenuText("CURSOR", 2, 10, currentMenuParentTextColor());
       extern bool showChannelNr;
-      const char* lbl = showChannelNr ? "CHNR" : "NORM";
+      extern bool cursorColorFollow;
+      const char* lbl = cursorColorFollow ? "COLOR" : (showChannelNr ? "CHNR" : "NORM");
       CRGB col = UI_GREEN;
       drawMenuValue(lbl, 2, 3, col);
       Encoder[2].writeRGBCode(UI_GREEN.r << 16 | UI_GREEN.g << 8 | UI_GREEN.b);
@@ -3617,6 +3648,34 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
+    case 75: { // BASS: encoder UP = ON, DOWN = OFF
+      static int lastBassEnc = -1;
+      extern uint8_t codecBassEnabled;
+      extern void applySgtl5000CodecOutputPath();
+      int encVal = codecBassEnabled ? 1 : 0;
+      if (menuFirstEnter) {
+        Encoder[2].writeCounter((int32_t)encVal);
+        Encoder[2].writeMax((int32_t)1);
+        Encoder[2].writeMin((int32_t)0);
+        currentMode->pos[2] = encVal;
+        lastBassEnc = encVal;
+        menuFirstEnter = false;
+      }
+      if (currentMode->pos[2] != lastBassEnc) {
+        encVal = currentMode->pos[2] == 1 ? 1 : 0;
+        codecBassEnabled = (uint8_t)encVal;
+        Encoder[2].writeCounter((int32_t)encVal);
+        currentMode->pos[2] = encVal;
+        lastBassEnc = encVal;
+        EEPROM.update(EEPROM_CODEC_BASS_ADDR, (uint8_t)encVal);
+        markSettingsBackupDirty();
+        applySgtl5000CodecOutputPath();
+        menuRequestFullRedraw();
+        redrawMain(setting);
+      }
+      break;
+    }
+
     case 64: { // HPF: encoder UP = ON, DOWN = OFF
       static int lastHpfEnc = -1;
       extern bool getAdcHpfEnabled();
@@ -3973,22 +4032,24 @@ FLASHMEM bool handleAdditionalFeatureControls(int setting) {
       break;
     }
 
-    case 32: { // CRSR - Cursor type (NORM/CHNR) via encoder 2 rotation
+    case 32: { // CRSR - Cursor type (NORM/CHNR/COLOR) via encoder 3 rotation
       static int lastCursorMode = -1;
       extern bool showChannelNr;
-      int cursorMode = showChannelNr ? 1 : 0;
+      extern bool cursorColorFollow;
+      int cursorMode = cursorColorFollow ? 2 : (showChannelNr ? 1 : 0);
       if (menuFirstEnter) {
         Encoder[2].writeCounter((int32_t)cursorMode);
-        Encoder[2].writeMax((int32_t)1);
+        Encoder[2].writeMax((int32_t)2);
         Encoder[2].writeMin((int32_t)0);
         currentMode->pos[2] = cursorMode;
         lastCursorMode = cursorMode;
         menuFirstEnter = false;
       }
       if (currentMode->pos[2] != lastCursorMode) {
-        cursorMode = constrain((int)currentMode->pos[2], 0, 1);
+        cursorMode = constrain((int)currentMode->pos[2], 0, 2);
         showChannelNr = (cursorMode == 1);
-        saveSingleModeToEEPROM(19, (int8_t)(showChannelNr ? 1 : 0));
+        cursorColorFollow = (cursorMode == 2);
+        saveSingleModeToEEPROM(19, (int8_t)cursorMode);
         Encoder[2].writeCounter((int32_t)cursorMode);
         currentMode->pos[2] = cursorMode;
         lastCursorMode = cursorMode;
@@ -4856,11 +4917,15 @@ FLASHMEM void switchMenu(int menuPosition){
         break;
         
         case 32:
-        // Toggle cursor: NORM <-> CHNR
+        // Cycle cursor: NORM -> CHNR -> COLOR -> NORM
         {
           extern bool showChannelNr;
-          showChannelNr = !showChannelNr;
-          saveSingleModeToEEPROM(19, (int8_t)(showChannelNr ? 1 : 0));
+          extern bool cursorColorFollow;
+          uint8_t cursorMode = cursorColorFollow ? 2 : (showChannelNr ? 1 : 0);
+          cursorMode = (uint8_t)((cursorMode + 1) % 3);
+          showChannelNr = (cursorMode == 1);
+          cursorColorFollow = (cursorMode == 2);
+          saveSingleModeToEEPROM(19, (int8_t)cursorMode);
           
           drawMainSettingStatus(menuPosition);
         }
@@ -5055,6 +5120,21 @@ FLASHMEM void switchMenu(int menuPosition){
         setSpkrEnabled(newState);
         saveSingleModeToEEPROM(27, (int8_t)(newState ? 1 : 0));
         menuRequestFullRedraw();  // Force VOL submenu to redraw with new state
+        break;
+      }
+
+      case 75: {
+        extern uint8_t codecBassEnabled;
+        extern void applySgtl5000CodecOutputPath();
+        codecBassEnabled = codecBassEnabled ? 0 : 1;
+        EEPROM.update(EEPROM_CODEC_BASS_ADDR, codecBassEnabled);
+        markSettingsBackupDirty();
+        applySgtl5000CodecOutputPath();
+        if (currentMode == &menu) {
+          currentMode->pos[2] = codecBassEnabled ? 1 : 0;
+          Encoder[2].writeCounter((int32_t)currentMode->pos[2]);
+        }
+        menuRequestFullRedraw();
         break;
       }
 

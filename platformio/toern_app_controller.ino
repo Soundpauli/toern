@@ -460,6 +460,11 @@ unsigned appControllerPlayheadPage() {
 }
 uint8_t appControllerNoteChannelAt(unsigned step, unsigned row) {
   if (step < 1 || step >= maxlen || row < 1 || row > maxY) return 0;
+  if (note.bank) {
+    Note focused{};
+    if (noteBankVoice(*note.bank, (uint16_t)step, (uint8_t)row, (uint8_t)GLOB.currentChannel, focused)) return focused.channel;
+    return noteBankCell(*note.bank, (uint16_t)step, (uint8_t)row, noteDisplayFocus).channel;
+  }
   return note[step][row].channel;
 }
 void appControllerToggleNoteAt(unsigned step, unsigned row) {
@@ -491,12 +496,17 @@ void appControllerToggleNoteAt(unsigned step, unsigned row) {
       GLOB.currentChannel = (unsigned int)brush;
     }
   }
-  const uint8_t existing = note[step][row].channel;
+  const bool hasVoice = note.bank
+    ? noteBankHasVoice(*note.bank, (uint16_t)step, (uint8_t)row, (uint8_t)GLOB.currentChannel)
+    : note[step][row].channel == GLOB.currentChannel;
+  const bool occupied = note.bank
+    ? noteBankCellOccupied(*note.bank, (uint16_t)step, (uint8_t)row)
+    : note[step][row].channel != 0;
   freshPaint = true;
   if (GLOB.singleMode || currentMode == &singleMode) {
-    if (existing == GLOB.currentChannel) unpaint();
+    if (hasVoice) unpaint();
     else paint();
-  } else if (existing != 0) {
+  } else if (occupied) {
     unpaint();
   } else {
     paint();

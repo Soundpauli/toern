@@ -16,6 +16,7 @@
 #include "toern_app_palette.h"
 #include "toern_apps_config.h"
 #include "toern_app_types.h"
+#include "src/toern_note_store.h"
 #include "toern_app_performance.h"
 #include "src/toern_app_preferences.h"
 #include "toern_control_input.h"
@@ -181,6 +182,13 @@ void appExitToApps();
 void appExitToDraw();
 void appStartFastRecord(int voice);
 void appStopFastRecord();
+// FIREWORK scratch take: record into the preview slot, then chop onsets onto voices 1-8.
+bool appStartScratchRecord();
+bool appScratchRecordActive();
+bool appScratchRecordReady();
+void appStopScratchRecord();
+void appCancelScratchRecord();
+int appChopScratchToVoices();
 
 // --- Sequencer, transport and arrangement data ---
 bool appIsPlaying();
@@ -211,7 +219,7 @@ void appInvalidateGenerationUndo();
 // A scoped performance can redirect the working grid without touching bank storage.
 // Mutate this view only from a sequencer callback or under StateGuard.
 struct ToernPatternAccess {
-  ToernNoteGrid &grid;
+  NoteGridView &grid;
   unsigned &edit, &page, &cursor, &step, &stepForUI;
   uint16_t &loop;
   int &editorPage;

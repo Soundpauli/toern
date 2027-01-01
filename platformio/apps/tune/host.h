@@ -10,7 +10,7 @@ static bool guideCell(const Note &cell, int voice) {
 }
 
 int gridVoice() {
-  const Note &cell = appEditableGrid()[constrain(GLOB.x, 1u, MAX_STEPS)]
+  const Note cell = appEditableGrid()[constrain(GLOB.x, 1u, MAX_STEPS)]
                                      [constrain(GLOB.y, 1u, (unsigned)maxY)];
   if (cell.channel && cell.condition != NOTE_CONDITION_FILL) return cell.channel;
   return GLOB.currentChannel;

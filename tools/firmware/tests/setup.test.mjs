@@ -36,7 +36,7 @@ test('every option and pairwise preference combination forms a firmware-valid EE
       assert.equal(b[18], a.subpatterns === 'on' ? 1 : 0);
       assert.equal(b[3], {off:255,on:1,next:3}[a.pageMode]);
       assert.equal(b[8], a.flow === 'on' ? 1 : 255);
-      assert.equal(b[19], a.cursor === 'channel' ? 1 : 0);
+      assert.equal(b[19], a.cursor === 'channel' ? 1 : a.cursor === 'color' ? 2 : 0);
       assert.equal(b[37], a.fold === 'yes' ? 1 : 0);
       assert.equal(b[57], a.usbPreview === 'yes' ? 1 : 0);
       assert.equal(b[49], {off:0,'1':1,'5':2,'15':3}[a.screensaver]);

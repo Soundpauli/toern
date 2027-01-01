@@ -28,19 +28,46 @@ static inline uint8_t clampVel(int v) {
   return (uint8_t)v;
 }
 
+static inline bool genCellOccupied(unsigned int c, int row) {
+  if (note.bank) return noteBankCellOccupied(*note.bank, (uint16_t)c, (uint8_t)row);
+  return note[c][row].channel != 0;
+}
+
+static inline bool genHasVoice(unsigned int c, int row, uint8_t ch) {
+  if (note.bank) return noteBankHasVoice(*note.bank, (uint16_t)c, (uint8_t)row, ch);
+  return note[c][row].channel == ch;
+}
+
+static inline void genSetPitch(unsigned int c, int row, uint8_t ch, uint8_t midi) {
+  if (note.bank) {
+    Note value{};
+    if (!noteBankVoice(*note.bank, (uint16_t)c, (uint8_t)row, ch, value)) return;
+    value.midiPitch = midi;
+    noteBankPut(*note.bank, (uint16_t)c, (uint8_t)row, value);
+    return;
+  }
+  note[c][row].midiPitch = midi;
+}
+
 static inline void placeGenNote(unsigned int c, int row, uint8_t ch, int vel, uint8_t prob = 100, uint8_t cond = 1) {
   // Always write probability/condition explicitly so generated notes don't inherit stale values.
-  note[c][row].channel = ch;
-  note[c][row].velocity = clampVel(vel);
-  note[c][row].probability = prob;
-  note[c][row].condition = cond;
-  note[c][row].midiPitch = NOTE_MIDI_PITCH_NONE;
+  Note value{};
+  value.channel = ch;
+  value.velocity = clampVel(vel);
+  value.probability = prob;
+  value.condition = cond;
+  value.midiPitch = NOTE_MIDI_PITCH_NONE;
+  if (note.bank) {
+    noteBankPut(*note.bank, (uint16_t)c, (uint8_t)row, value);
+    return;
+  }
+  note[c][row] = value;
 }
 
 // drawRandoms / single-mode y=16: empty-slot only; always 100% probability + condition 1 (1/1).
 static inline bool placeRandomNoteIfEmpty(unsigned int c, int row, uint8_t ch, int vel) {
   if (row < 1 || row > 16) return false;
-  if (note[c][row].channel != 0) return false;
+  if (genCellOccupied(c, row)) return false;
   placeGenNote(c, row, ch, vel, 100, 1);  // 100% / always
   return true;
 }
@@ -169,8 +196,12 @@ FLASHMEM CompanionContext analyzeCompanionContext(int firstPage, int lastSourceP
     for (unsigned int c = start; c < end; c++) {
       int phase = randStep16(c - start + 1) - 1;
       int bar = constrain(phase / 4, 0, 3);
-      for (int row = 1; row <= 16; row++) {
-        const Note &cell = note[c][row];
+      const int stepBegin = note.bank ? noteBankLowerBound(*note.bank, (uint16_t)c) : 1;
+      const int stepEnd = note.bank ? note.bank->count : 17;
+      for (int stepAt = stepBegin; stepAt < stepEnd; ++stepAt) {
+        if (note.bank && note.bank->notes[stepAt].step != c) break;
+        const Note cell = note.bank ? noteFromStored(note.bank->notes[stepAt]) : (Note)note[c][stepAt];
+        const int row = note.bank ? note.bank->notes[stepAt].row : stepAt;
         uint8_t ch = cell.channel;
         if (ch == 0 || ch >= 16 || !companionChannelSupported(ch)) continue;
 
@@ -295,6 +326,13 @@ FLASHMEM CompanionContext analyzeCompanionContext(int firstPage, int lastSourceP
 FLASHMEM static void clearCompanionChannelPage(int page, uint8_t channel) {
   unsigned int start = (unsigned int)(page - 1) * maxX + 1;
   unsigned int end = min((unsigned int)MAX_STEPS + 1u, start + maxX);
+  if (note.bank) {
+    for (int i = note.bank->count - 1; i >= 0; --i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.channel == channel && item.step >= start && item.step < end) noteBankEraseAt(*note.bank, i);
+    }
+    return;
+  }
   for (unsigned int c = start; c < end; c++) {
     for (int row = 1; row <= 16; row++) {
       if (note[c][row].channel != channel) continue;
@@ -310,6 +348,13 @@ FLASHMEM static void clearCompanionChannelPage(int page, uint8_t channel) {
 FLASHMEM void clearCompanionPage(int page) {
   unsigned int start = (unsigned int)(page - 1) * maxX + 1;
   unsigned int end = min((unsigned int)MAX_STEPS + 1u, start + maxX);
+  if (note.bank) {
+    for (int i = note.bank->count - 1; i >= 0; --i) {
+      const uint16_t step = note.bank->notes[i].step;
+      if (step >= start && step < end) noteBankEraseAt(*note.bank, i);
+    }
+    return;
+  }
   for (unsigned int c = start; c < end; c++) {
     for (int row = 1; row <= 16; row++) {
       note[c][row].channel = 0;
@@ -321,7 +366,7 @@ FLASHMEM void clearCompanionPage(int page) {
   }
 }
 
-FLASHMEM static int companionFreeRow(unsigned int step, int preferred);
+FLASHMEM static int companionFreeRow(unsigned int step, int preferred, uint8_t channel);
 
 FLASHMEM static int companionScaleRow(const CompanionContext &ctx, bool lowRegister, int motion) {
   static const int8_t majorIntervals[] PROGMEM = {0, 2, 4, 5, 7, 9, 11};
@@ -592,14 +637,20 @@ FLASHMEM static int companionPercussionRow(uint8_t channel, CompanionRole role, 
   return constrain(home, 1, 16);
 }
 
-FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {
+FLASHMEM static int companionFreeRow(unsigned int step, int preferred, uint8_t channel) {
   preferred = constrain(preferred, 1, 16);
-  if (note[step][preferred].channel == 0) return preferred;
+  // The live bank keeps another voice on the row and adds this note beside it.
+  // Dense AGENT pages still hold one note, so any occupied cell stays blocked.
+  auto blocked = [&](int row) {
+    if (note.bank) return genHasVoice(step, row, channel);
+    return genCellOccupied(step, row);
+  };
+  if (!blocked(preferred)) return preferred;
   for (int distance = 1; distance <= 4; distance++) {
     int up = preferred + distance;
     int down = preferred - distance;
-    if (up <= 16 && note[step][up].channel == 0) return up;
-    if (down >= 1 && note[step][down].channel == 0) return down;
+    if (up <= 16 && !blocked(up)) return up;
+    if (down >= 1 && !blocked(down)) return down;
   }
   return 0;
 }
@@ -615,11 +666,11 @@ FLASHMEM static bool companionPlaceLimited(unsigned int step, int preferredRow,
                                   uint8_t condition = 1) {
   int used = 0;
   for (int row = 1; row <= 16; row++) {
-    if (note[step][row].channel == channel) used++;
+    if (genHasVoice(step, row, channel)) used++;
   }
   if (used >= companionChannelStepLimit(channel)) return false;
 
-  int freeRow = companionFreeRow(step, preferredRow);
+  int freeRow = companionFreeRow(step, preferredRow, channel);
   if (freeRow == 0) return false;
   placeGenNote(step, freeRow, channel, velocity, probability, condition);
   return true;
@@ -975,13 +1026,22 @@ static unsigned generationUndoPage = 0;
 static unsigned generationUndoWidth = 0;
 
 FLASHMEM static void captureGenerationUndo(int page) {
-  extern Note pageTmp[(MATRIX_WIDTH * 2) + 1][maxY + 1];
+  extern NoteGridView pageTmp;
   const unsigned start = (unsigned)(page - 1) * maxX + 1;
   const unsigned end = min((unsigned)MAX_STEPS + 1u, start + maxX);
   const unsigned cols = end - start;
-  for (unsigned i = 0; i < cols; ++i) {
-    for (unsigned row = 1; row <= 16; ++row) {
-      pageTmp[i + 1][row] = note[start + i][row];
+  if (note.bank && pageTmp.bank) {
+    noteBankClear(*pageTmp.bank);
+    for (uint16_t i = 0; i < note.bank->count; ++i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.step < start || item.step >= end) continue;
+      noteBankPut(*pageTmp.bank, (uint16_t)(item.step - start + 1), item.row, noteFromStored(item));
+    }
+  } else {
+    for (unsigned i = 0; i < cols; ++i) {
+      for (unsigned row = 1; row <= 16; ++row) {
+        pageTmp[i + 1][row] = note[start + i][row];
+      }
     }
   }
   generationUndoPage = (unsigned)page;
@@ -991,15 +1051,28 @@ FLASHMEM static void captureGenerationUndo(int page) {
 
 FLASHMEM bool undoLastGeneration() {
   if (!generationUndoValid) return false;
-  extern Note pageTmp[(MATRIX_WIDTH * 2) + 1][maxY + 1];
+  extern NoteGridView pageTmp;
   const unsigned page = generationUndoPage;
   const unsigned cols = generationUndoWidth;
   const unsigned start = (page - 1) * maxX + 1;
-  for (unsigned i = 0; i < cols; ++i) {
-    const unsigned step = start + i;
-    if (step > MAX_STEPS) break;
-    for (unsigned row = 1; row <= 16; ++row) {
-      note[step][row] = pageTmp[i + 1][row];
+  if (note.bank && pageTmp.bank) {
+    for (int i = note.bank->count - 1; i >= 0; --i) {
+      const uint16_t step = note.bank->notes[i].step;
+      if (step >= start && step < start + cols) noteBankEraseAt(*note.bank, i);
+    }
+    for (uint16_t i = 0; i < pageTmp.bank->count; ++i) {
+      const StoredNote &item = pageTmp.bank->notes[i];
+      const unsigned step = start + item.step - 1;
+      if (step > MAX_STEPS) continue;
+      noteBankPut(*note.bank, (uint16_t)step, item.row, noteFromStored(item));
+    }
+  } else {
+    for (unsigned i = 0; i < cols; ++i) {
+      const unsigned step = start + i;
+      if (step > MAX_STEPS) break;
+      for (unsigned row = 1; row <= 16; ++row) {
+        note[step][row] = pageTmp[i + 1][row];
+      }
     }
   }
   generationUndoValid = false;
@@ -1082,6 +1155,13 @@ FLASHMEM void drawRandomsMultiPage() {
   const unsigned end = min((unsigned)MAX_STEPS + 1u, start + maxX);
   for (unsigned step = start; step < end; ++step) {
     for (unsigned row = 1; row <= 16; ++row) {
+      if (note.bank) {
+        for (int i = noteBankLowerBound(*note.bank, (uint16_t)step); i < note.bank->count && note.bank->notes[i].step == step; ++i) {
+          const unsigned channel = note.bank->notes[i].channel;
+          if (channel > 0 && channel < 16) populated |= (uint16_t)(1u << channel);
+        }
+        break;
+      }
       const unsigned channel = note[step][row].channel;
       if (channel > 0 && channel < 16) populated |= (uint16_t)(1u << channel);
     }
@@ -1462,16 +1542,19 @@ FLASHMEM void generateGenreTrack() {
   if(patternFamilyBusy())return;
   beginNewPattern();
   // Clear ALL pages first (complete reset)
-  for (unsigned int page = 1; page <= maxPages; page++) {
-    unsigned int start = (page - 1) * 16 + 1;
-    unsigned int end = page * 16;
-    for (unsigned int c = start; c <= end; c++) {
-      for (int row = 1; row <= 16; row++) {
-        note[c][row].channel = 0;
-        note[c][row].velocity = 0;
-        note[c][row].probability = 100;
-        note[c][row].condition = 1;
-        note[c][row].midiPitch = NOTE_MIDI_PITCH_NONE;
+  if (note.bank) noteBankClear(*note.bank);
+  else {
+    for (unsigned int page = 1; page <= maxPages; page++) {
+      unsigned int start = (page - 1) * 16 + 1;
+      unsigned int end = page * 16;
+      for (unsigned int c = start; c <= end; c++) {
+        for (int row = 1; row <= 16; row++) {
+          note[c][row].channel = 0;
+          note[c][row].velocity = 0;
+          note[c][row].probability = 100;
+          note[c][row].condition = 1;
+          note[c][row].midiPitch = NOTE_MIDI_PITCH_NONE;
+        }
       }
     }
   }
@@ -1609,17 +1692,17 @@ FLASHMEM static void genrePitched(unsigned c, uint8_t ch, int midi, int vel, uin
   while (row < 1) row += 12;
   for (int d = 0; d < 16; ++d) {
     int r = row + d;
-    if (r > 16 || note[c][r].channel != 0) r = row - d;
-    if (r < 1 || r > 16 || note[c][r].channel != 0) continue;
+    if (r > 16 || genCellOccupied(c, r)) r = row - d;
+    if (r < 1 || r > 16 || genCellOccupied(c, r)) continue;
     placeGenNote(c, r, ch, vel, prob, cond);
-    note[c][r].midiPitch = (uint8_t)midi;
+    genSetPitch(c, r, ch, (uint8_t)midi);
     return;
   }
 }
 
 FLASHMEM static void genreHit(unsigned c, uint8_t ch, int vel, uint8_t prob = 100, uint8_t cond = 1) {
   const int home = (int)ch + 1;
-  if (note[c][home].channel == 0) placeGenNote(c, home, ch, vel, prob, cond);
+  if (!genCellOccupied(c, home)) placeGenNote(c, home, ch, vel, prob, cond);
   else genrePitched(c, ch, 60, vel, prob, cond);
 }
 
@@ -1792,7 +1875,7 @@ FLASHMEM void generateDeepPattern(unsigned int start, unsigned int end, unsigned
     const unsigned c = start + cell.step - first;
     if (c > end) continue;
     placeGenNote(c, cell.row, cell.ch, cell.vel, cell.prob, cell.cond);
-    note[c][cell.row].midiPitch = cell.midi;
+    genSetPitch(c, cell.row, cell.ch, cell.midi);
   }
 }
 
@@ -1879,16 +1962,16 @@ FLASHMEM bool companionPlaceCellLimited(unsigned int step, int preferredRow,
                                       uint8_t midiPitch) {
   int used = 0;
   for (int row = 1; row <= 16; row++) {
-    if (note[step][row].channel == channel) used++;
+    if (genHasVoice(step, row, channel)) used++;
   }
   if (used >= companionChannelStepLimit(channel)) return false;
 
-  int freeRow = companionFreeRow(step, preferredRow);
+  int freeRow = companionFreeRow(step, preferredRow, channel);
   if (freeRow == 0) return false;
   placeGenNote(step, freeRow, channel, velocity, probability, condition);
   // If row had to move because of collision and midiPitch wasn't set, keep row pitch;
   // if midiPitch was set and row didn't move (or channel uses midiPitch), preserve it.
-  note[step][freeRow].midiPitch = midiPitch;
+  genSetPitch(step, freeRow, channel, midiPitch);
   return true;
 }
 
@@ -1926,8 +2009,13 @@ FLASHMEM void evolveCompanionChannelFromBase(int srcPage, int dstPage, uint8_t c
 
   for (unsigned int s = 0; s < steps; s++) {
     for (int r = 1; r <= 16; r++) {
-      const Note &cell = note[srcStart + s][r];
-      if (cell.channel != channel) continue;
+      Note cell{};
+      if (note.bank) {
+        if (!noteBankVoice(*note.bank, (uint16_t)(srcStart + s), (uint8_t)r, channel, cell)) continue;
+      } else {
+        cell = note[srcStart + s][r];
+        if (cell.channel != channel) continue;
+      }
       occupiedMask |= (1UL << (s & 31));
       homeRow = (uint8_t)r;
       if (cell.midiPitch != NOTE_MIDI_PITCH_NONE) sampleMidiPitch = cell.midiPitch;
@@ -2024,7 +2112,7 @@ FLASHMEM void evolveCompanionChannelFromBase(int srcPage, int dstPage, uint8_t c
     uint32_t stepH = companionMixHash(varHash + s * 198491317UL);
     bool alreadyHasHit = false;
     for (int r = 1; r <= 16; r++) {
-      if (note[dstStart + s][r].channel == channel) {
+      if (genHasVoice(dstStart + s, r, channel)) {
         alreadyHasHit = true;
         break;
       }

@@ -20,7 +20,7 @@
 #include "src/toern_kit_paths.h"
 #include "src/toern_kit_browser.h"
 
-#define VERSION "v3.13"
+#define VERSION "v3.15"
 extern "C" char *sbrk(int incr);
 #define FASTLED_ALLOW_INTERRUPTS 0
 // Sketch-local SERIAL8_*_BUFFER_SIZE defines do not resize HardwareSerial8.cpp.
@@ -101,6 +101,7 @@ volatile uint16_t isrDbgLoopCountValue = 0;
 #include "font_3x5.h"
 #include "icons.h"
 #include "toern_app_api.h"
+#include "src/toern_note_store.h"
 #include "apps/looper/host.h"
 
 // === Core types (must be defined early for Arduino auto-prototype generation) ===
@@ -252,6 +253,7 @@ extern void serviceMidiTransportUi();
 #define PREVIEW_VOL_MAX 100
 #define EEPROM_AUDIO_TWEAK_ADDR (EEPROM_DATA_START + 60)
 #define EEPROM_OUTPUT_DRIVE_ADDR (EEPROM_DATA_START + 61)
+#define EEPROM_CODEC_BASS_ADDR (EEPROM_DATA_START + 70)
 #define EEPROM_MIX_GAIN_14 38
 #define EEPROM_MIX_GAIN_58 39
 #define EEPROM_MIX_GAIN_SYN 40
@@ -334,6 +336,7 @@ elapsedMillis recTime;
 extern i2cEncoderLibV2 Encoder[NUM_ENCODERS];
 
 bool showChannelNr = true;
+bool cursorColorFollow = false;
 bool lastPinsConnected = false;
 unsigned long lastChangeTime = 0;
 const unsigned long debounceDelay = 500;  // 100ms debounce
@@ -597,6 +600,8 @@ unsigned int SMP_REC_CHANNEL_CLEAR = true;
 bool SMP_LOAD_SETTINGS = true;  // Pattern browser defaults to saved sound settings.
 uint8_t lineOutLevelSetting = 13;  // codec max clean line level (3.16 Vpp)
 uint8_t outputDriveDb = 0;             // VOL → DRV, 0–6 dB, default untouched
+uint8_t codecBassEnabled = 0;          // VOL → BASS, 0 = OFF. Codec bass only while the speaker amp is off.
+bool codecOutputPathReady = false;     // Set after sgtl5000_1.enable(); earlier codec writes block boot.
 
 bool pendingStartOnBar = false;  // "I hit Play, now wait for bar-1"
 
@@ -618,38 +623,50 @@ static bool transientFeedbackVisible() {
 // one trigger so the immediate preview is the only attack. The cell is already
 // on the grid (visible now) and plays on the next pass.
 volatile uint16_t liveRecordSkipBeat = 0;
-volatile uint16_t liveRecordSkipRows = 0;
+volatile uint8_t liveRecordSkipCount = 0;
+volatile uint8_t liveRecordSkipRow[8] = {};
+volatile uint8_t liveRecordSkipChannel[8] = {};
 
 // Reset immediate-recording skip marks when transport stops.
 
 void clearLiveRecordSkip() {
   noInterrupts();
   liveRecordSkipBeat = 0;
-  liveRecordSkipRows = 0;
+  liveRecordSkipCount = 0;
   interrupts();
 }
 
-static void markLiveRecordSkip(uint16_t targetBeat, uint8_t row) {
+static void markLiveRecordSkip(uint16_t targetBeat, uint8_t row, uint8_t channel) {
   extern unsigned int beat;
   noInterrupts();
   uint16_t upcoming = (uint16_t)beat;
-  if (targetBeat == upcoming && row >= 1 && row <= 15) {
+  if (targetBeat == upcoming && row >= 1 && row <= 15 && channel) {
     if (liveRecordSkipBeat != targetBeat) {
       liveRecordSkipBeat = targetBeat;
-      liveRecordSkipRows = 0;
+      liveRecordSkipCount = 0;
     }
-    liveRecordSkipRows |= (uint16_t)(1u << row);
+    if (liveRecordSkipCount < 8) {
+      liveRecordSkipRow[liveRecordSkipCount] = row;
+      liveRecordSkipChannel[liveRecordSkipCount] = channel;
+      ++liveRecordSkipCount;
+    }
   }
   interrupts();
 }
 
-static bool consumeLiveRecordSkip(uint16_t srcBeat, unsigned int row) {
-  if (liveRecordSkipBeat != srcBeat || row > 15) return false;
-  uint16_t bit = (uint16_t)(1u << row);
-  if ((liveRecordSkipRows & bit) == 0) return false;
-  liveRecordSkipRows = (uint16_t)(liveRecordSkipRows & ~bit);
-  if (liveRecordSkipRows == 0) liveRecordSkipBeat = 0;
-  return true;
+static bool consumeLiveRecordSkip(uint16_t srcBeat, unsigned int row, uint8_t channel) {
+  if (liveRecordSkipBeat != srcBeat || row > 15 || !channel) return false;
+  for (uint8_t i = 0; i < liveRecordSkipCount; ++i) {
+    if (liveRecordSkipRow[i] != row || liveRecordSkipChannel[i] != channel) continue;
+    for (uint8_t j = i + 1; j < liveRecordSkipCount; ++j) {
+      liveRecordSkipRow[j - 1] = liveRecordSkipRow[j];
+      liveRecordSkipChannel[j - 1] = liveRecordSkipChannel[j];
+    }
+    --liveRecordSkipCount;
+    if (liveRecordSkipCount == 0) liveRecordSkipBeat = 0;
+    return true;
+  }
+  return false;
 }
 
 // Write a live-recorded note immediately so SINGLE/DRAW can show it, without
@@ -657,24 +674,32 @@ static bool consumeLiveRecordSkip(uint16_t srcBeat, unsigned int row) {
 bool placeLiveGridNote(uint8_t channel, uint8_t row, uint8_t velocity,
                        uint8_t midiPitch, bool protectOtherVoices,
                        bool protectOccupied) {
-  extern Note (*note)[maxY + 1];
+  extern NoteGridView note;
   if (channel < 1 || row < 1 || row > 15) return false;
   if (isChildVoiceDisabled((int)channel)) return false;
   extern uint16_t quantizedMidiRecordBeat();
   const uint16_t playbackBeat = quantizedMidiRecordBeat();
   uint16_t targetBeat = appRecordStep(playbackBeat);
   if (targetBeat < 1) return false;
-  Note &cell = appEditableGrid()[targetBeat][row];
-  if (protectOccupied && cell.channel != 0) return false;
-  if (protectOtherVoices && cell.channel != 0 && cell.channel != channel) {
+  NoteGridView grid = appEditableGrid();
+  const bool sameVoice = grid.bank
+    ? noteBankHasVoice(*grid.bank, targetBeat, row, channel)
+    : (grid.dense && grid.dense[targetBeat][row].channel == channel);
+  if (protectOccupied && sameVoice) return false;
+  (void)protectOtherVoices;
+  Note placed{};
+  placed.channel = channel;
+  placed.velocity = velocity > 0 ? velocity : (uint8_t)defaultVelocity;
+  placed.probability = 100;
+  placed.condition = 1;
+  placed.midiPitch = midiPitch;
+  if (grid.dense) {
+    if (protectOccupied && grid.dense[targetBeat][row].channel != 0) return false;
+    grid.dense[targetBeat][row] = placed;
+  } else if (!grid.bank || !noteBankPut(*grid.bank, targetBeat, row, placed)) {
     return false;
   }
-  markLiveRecordSkip(playbackBeat, row);
-  cell.velocity = velocity > 0 ? velocity : (uint8_t)defaultVelocity;
-  cell.probability = 100;
-  cell.condition = 1;
-  cell.midiPitch = midiPitch;
-  cell.channel = channel;
+  markLiveRecordSkip(playbackBeat, row, channel);
   // Do not full-scan EXTMEM here: updateLastPage() briefly publishes lastPage=0
   // (and understated mid-scan values) that the playNote ISR can treat as a wrap
   // to beat 1 when many MIDI notes land while playing.
@@ -860,6 +885,8 @@ bool getSpkrEnabled() {
 }
 
 void applySpkrHardware();
+bool speakerAmpHardwareOn();
+void applySgtl5000CodecOutputPath();
 void applySgtl5000AdcHighPass();
 void applyStereoChannelRouting();
 
@@ -1089,8 +1116,10 @@ volatile uint8_t fillActiveMidiPitch = NOTE_MIDI_PITCH_NONE;
 unsigned int lastPage = 1;
 int editpage = 1;
 // Eight RAM2 banks, one per A–H letter, plus one blank bank for family delete.
-DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1];
-Note (*note)[maxY + 1] = noteBanks[0];
+// Each bank keeps at most 512 set notes.
+DMAMEM NoteBank noteBanks[9];
+NoteGridView note = &noteBanks[0];
+uint8_t noteDisplayFocus = 0;
 int sampleTrigModeSlider(int ch);
 static bool canPaintOverShadowed(unsigned int step, unsigned int row, unsigned int brush) {
   const unsigned ch = note[step][row].channel;
@@ -1100,9 +1129,12 @@ static bool canPaintOverShadowed(unsigned int step, unsigned int row, unsigned i
   }
   return toern_grid_paint::canReplaceShadowed(note, step, row, brush, MAX_STEPS, maxY, slots);
 }
-EXTMEM Note tmp[maxlen + 1][maxY + 1] = {};
-EXTMEM Note original[maxlen + 1][maxY + 1] = {};
-EXTMEM Note pageTmp[(MATRIX_WIDTH * 2) + 1][maxY + 1] = {};
+EXTMEM NoteBank tmpBank;
+EXTMEM NoteBank originalBank;
+EXTMEM NoteBank pageTmpBank;
+NoteGridView tmp = &tmpBank;
+NoteGridView original = &originalBank;
+NoteGridView pageTmp = &pageTmpBank;
 
 bool isNowPlaying = false;  // global
 
@@ -1218,8 +1250,8 @@ static bool subpatternSelector = false;
 static bool subpatternQuietSave = false, subpatternSaveNew = false;
 static bool subpatternSavingPrevious = false, subpatternOldSavePending = false;
 static uint8_t subpatternPreviousSlot = 0;
-static Note (*subpatternGrid)[maxY + 1] = noteBanks[8];
-static const Note (*subpatternOutgoingGrid)[maxY + 1] = nullptr;
+static NoteBank *subpatternGrid = &noteBanks[8];
+static const NoteBank *subpatternOutgoingGrid = nullptr;
 static uint32_t subpatternAvailable = 0;
 static volatile bool subpatternReady = false, subpatternBoundary = false, subpatternApplied = false;
 static bool subpatternCommitAtStepStart();
@@ -1228,7 +1260,7 @@ static void subpatternFailure();
 static bool subpatternTurn(int delta);
 static bool subpatternPageTurn(int delta);
 static void subpatternCancelPreview();
-Note *subpatternViewedNote(unsigned ix, unsigned iy);
+Note subpatternViewedNote(unsigned ix, unsigned iy);
 bool subpatternShowingOtherSlot();
 bool subpatternPreviewVisible();
 bool subpatternForeignGrid();
@@ -1268,6 +1300,8 @@ static uint8_t savedSubpatternMask(unsigned file);
 static uint8_t subpatternContentMask(unsigned file);
 static void drawPatternSlotDots(uint8_t mask, CRGB color);
 void subpatternNotePagesLoaded();
+void subpatternPlaceLoadedNotes();
+void clearSubpatternScratchBanks();
 void subpatternPersistHelper();
 void subpatternFinishHelperFill();
 bool subpatternSettleBackgroundSave();
@@ -1678,14 +1712,30 @@ volatile uint8_t fastRecordChannel = 0;  // channel whose sample buffer is being
 // Pin 30 → PAM8403 ~SHDN (active-low shutdown). HIGH = amp on, LOW = amp off.
 // Keep VOL>SPKR state, but force the amp off while capturing so mic/line
 // cannot loop through the speaker.
-void applySpkrHardware() {
-  pinMode(30, OUTPUT);
-  const bool hwOn = spkrEnabled && !isRecording && !fastRecordActive
+bool speakerAmpHardwareOn() {
+  return spkrEnabled && !isRecording && !fastRecordActive
+#if TOERN_APP_FIREWORK
+      && !scratchChopRecordActive()
+#endif
 #if TOERN_APP_TUNE
       && !tuneMonitor.active()
 #endif
       ;
+}
+
+void applySpkrHardware() {
+  pinMode(30, OUTPUT);
+  const bool hwOn = speakerAmpHardwareOn();
   digitalWrite(30, hwOn ? HIGH : LOW);
+  // Both I2S channels follow the amp. The speaker hears physical right only,
+  // but headphones stay stereo. USB is patched before these streams.
+  AudioNoInterrupts();
+  phantomBassR.setEnabled(hwOn);
+  phantomBassL.setEnabled(hwOn);
+  AudioInterrupts();
+  // Codec writes before sgtl5000_1.enable() block the boot. initSoundChip
+  // applies the output path once the codec is up.
+  if (codecOutputPathReady) applySgtl5000CodecOutputPath();
 }
 bool recordingBorderArmed = false;  // red border shown before/during armed capture
 volatile bool countInActive = false;              // Count-in active for ON1 mode
@@ -2299,13 +2349,21 @@ FLASHMEM void setVelocity() {
     GLOB.velocity = currentMode->pos[0];
 
     if (GLOB.singleMode) {
-      note[GLOB.x][GLOB.y].velocity = round(mapf(GLOB.velocity, 1, maxY, 1, 127));
+      Note detail = noteDetailCell(GLOB.x, GLOB.y);
+      detail.velocity = round(mapf(GLOB.velocity, 1, maxY, 1, 127));
+      noteWriteDetail(GLOB.x, GLOB.y, detail);
     } else {
-
-      for (unsigned int nx = 1; nx < maxlen; nx++) {
-        for (unsigned int ny = 1; ny < maxY + 1; ny++) {
-          if (note[nx][ny].channel == note[GLOB.x][GLOB.y].channel)
-            note[nx][ny].velocity = round(mapf(GLOB.velocity, 1, maxY, 1, 127));
+      const uint8_t voice = noteDetailCell(GLOB.x, GLOB.y).channel;
+      const uint8_t velocity = round(mapf(GLOB.velocity, 1, maxY, 1, 127));
+      if (note.bank) {
+        for (uint16_t i = 0; i < note.bank->count; ++i) {
+          if (note.bank->notes[i].channel == voice) note.bank->notes[i].velocity = velocity;
+        }
+      } else {
+        for (unsigned int nx = 1; nx < maxlen; nx++) {
+          for (unsigned int ny = 1; ny < maxY + 1; ny++) {
+            if (note[nx][ny].channel == voice) note[nx][ny].velocity = velocity;
+          }
         }
       }
     }
@@ -2328,7 +2386,9 @@ FLASHMEM void setVelocity() {
       case 5: probValue = 100; break;
       default: probValue = 100; break;
     }
-    note[GLOB.x][GLOB.y].probability = probValue;
+    Note detail = noteDetailCell(GLOB.x, GLOB.y);
+    detail.probability = probValue;
+    noteWriteDetail(GLOB.x, GLOB.y, detail);
   }
 
   // Update condition (encoder[2] / 3rd) — was wrongly on encoder[3]
@@ -2342,7 +2402,9 @@ FLASHMEM void setVelocity() {
     // Positions 1-5: 1/X conditions -> values 1, 2, 4, 8, 16
     // Positions 6-9: X/1 conditions -> values 17, 18, 19, 20
     // Position 10: F/F fill; position 11: G/L glide/legato.
-    note[GLOB.x][GLOB.y].condition = noteConditionFromStep(currentCondStep);
+    Note detail = noteDetailCell(GLOB.x, GLOB.y);
+    detail.condition = noteConditionFromStep(currentCondStep);
+    noteWriteDetail(GLOB.x, GLOB.y, detail);
   }
 
   // Channel volume (encoder[3] / 4th)
@@ -3036,11 +3098,7 @@ FLASHMEM void checkFastRec() {
       bool validRow = (currentMode == &draw && isPaintableDrawRow(GLOB.y)) || (currentMode == &singleMode && GLOB.y >= 1 && GLOB.y <= 15);
       if (beat >= 1 && beat <= maxlen && GLOB.y >= 1 && GLOB.y <= (int)maxY && GLOB.currentChannel >= 0 && GLOB.currentChannel <= 15 && validRow && !isChildVoiceDisabled((int)GLOB.currentChannel)) {
         const unsigned recordBeat=appRecordStep(beatForUI);
-        note[recordBeat][GLOB.y].channel = GLOB.currentChannel;
-        note[recordBeat][GLOB.y].velocity = defaultVelocity;
-        note[recordBeat][GLOB.y].probability = 100;
-        note[recordBeat][GLOB.y].condition = 1;
-        note[recordBeat][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
+        notePlaceVoice(recordBeat, (unsigned)GLOB.y, (uint8_t)GLOB.currentChannel);
       }
       return;
     }
@@ -3192,10 +3250,18 @@ FLASHMEM static bool openGridNoteShift() {
   }
 
   // Step 2: Backup non-current channel notes into the original array
-  for (unsigned int nx = 1; nx <= patternLength; nx++) {
-    for (unsigned int ny = 1; ny <= maxY; ny++) {
-      if (note[nx][ny].channel != GLOB.currentChannel) {
-        original[nx][ny] = note[nx][ny];
+  if (note.bank && original.bank) {
+    noteBankClear(*original.bank);
+    for (uint16_t i = 0; i < note.bank->count; ++i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.channel != GLOB.currentChannel) noteBankPut(*original.bank, item.step, item.row, noteFromStored(item));
+    }
+  } else {
+    for (unsigned int nx = 1; nx <= patternLength; nx++) {
+      for (unsigned int ny = 1; ny <= maxY; ny++) {
+        if (note[nx][ny].channel != GLOB.currentChannel) {
+          original[nx][ny] = note[nx][ny];
+        }
       }
     }
   }
@@ -3233,7 +3299,7 @@ FLASHMEM static bool runGridNoteAction(toern_grid::Action action) {
     unpaint();
   } else {
     const unsigned step = cursorNoteStep();
-    if (note[step][GLOB.y].channel == 0
+    if (!noteHasVoice(step, GLOB.y, (uint8_t)ch)
         || (!imageMode && canPaintOverShadowed(step, GLOB.y, ch))) paint();
   }
   return true;
@@ -3658,7 +3724,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
         mainSetting == 18 || mainSetting == 23 || mainSetting == 24 ||
         mainSetting == 32 || mainSetting == 33 || mainSetting == 38 || mainSetting == 74 || mainSetting == 68 || mainSetting == 71)) ||
         (inMidiSubmenu && (mainSetting == 7 || mainSetting == 8 || mainSetting == 13 || mainSetting == 44 || mainSetting == 45 || mainSetting == 50 || mainSetting == 51 || mainSetting == 58 || mainSetting == 59 || mainSetting == 60)) ||
-        (inVolSubmenu && (mainSetting == 43 || mainSetting == 46 || mainSetting == 53)) ||
+        (inVolSubmenu && (mainSetting == 43 || mainSetting == 46 || mainSetting == 53 || mainSetting == 75)) ||
         (inEtcSubmenu && (mainSetting == 9 || mainSetting == 10 || mainSetting == 18 || mainSetting == 23 || mainSetting == 24 || mainSetting == 32 || mainSetting == 54 || mainSetting == 63 || mainSetting == 56 || mainSetting == 57 || mainSetting == 40 || mainSetting == 41 || mainSetting == 48 || mainSetting == 72)));
     if (!encoder2ValuePage) {
       switchMenu(mainSetting);
@@ -3810,12 +3876,12 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
   extern int drawMode;
   if (!appViewingPerformance() && drawMode == 0 && !childLockEnabled && !imageMode) {
     // L+R mode: allow velocity mode entry on encoder(3) long press
-    if (!freshPaint && note[GLOB.x][GLOB.y].channel != 0 && (currentMode == &singleMode) && match_buttons(currentButtonStates, 0, 0, 0, 2) && was_buttons_0000(oldButtons)) {  // "0002" - must be 0000 before
-      unsigned int velo = round(mapf(note[GLOB.x][GLOB.y].velocity, 1, 127, 1, maxY));
+    if (!freshPaint && noteDetailCell(GLOB.x, GLOB.y).channel != 0 && (currentMode == &singleMode) && match_buttons(currentButtonStates, 0, 0, 0, 2) && was_buttons_0000(oldButtons)) {  // "0002" - must be 0000 before
+      unsigned int velo = round(mapf(noteDetailCell(GLOB.x, GLOB.y).velocity, 1, 127, 1, maxY));
       GLOB.velocity = velo;
 
       // Map probability to encoder range 1-5 (0%, 25%, 50%, 75%, 100%)
-      unsigned int prob = note[GLOB.x][GLOB.y].probability;
+      unsigned int prob = noteDetailCell(GLOB.x, GLOB.y).probability;
       unsigned int probStep;
       if (prob == 0) probStep = 1;
       else if (prob == 25) probStep = 2;
@@ -3824,7 +3890,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       else probStep = 5;  // 100%
 
       unsigned int condStep =
-          noteConditionToStep(note[GLOB.x][GLOB.y].condition);
+          noteConditionToStep(noteDetailCell(GLOB.x, GLOB.y).condition);
 
       switchMode(&velocity);
       GLOB.singleMode = true;
@@ -3837,13 +3903,13 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       currentMode->pos[3] = editVoiceVolume(GLOB.currentChannel);
     }
 
-    if (!freshPaint && note[GLOB.x][GLOB.y].channel != 0 && (currentMode == &draw) && match_buttons(currentButtonStates, 0, 0, 0, 2) && was_buttons_0000(oldButtons)) {  // "0002" - must be 0000 before
-      unsigned int velo = round(mapf(note[GLOB.x][GLOB.y].velocity, 1, 127, 1, maxY));
+    if (!freshPaint && noteDetailCell(GLOB.x, GLOB.y).channel != 0 && (currentMode == &draw) && match_buttons(currentButtonStates, 0, 0, 0, 2) && was_buttons_0000(oldButtons)) {  // "0002" - must be 0000 before
+      unsigned int velo = round(mapf(noteDetailCell(GLOB.x, GLOB.y).velocity, 1, 127, 1, maxY));
       unsigned int chvol = editVoiceVolume(GLOB.currentChannel);
       GLOB.velocity = velo;
 
       // Map probability to encoder range 1-5 (0%, 25%, 50%, 75%, 100%)
-      unsigned int prob = note[GLOB.x][GLOB.y].probability;
+      unsigned int prob = noteDetailCell(GLOB.x, GLOB.y).probability;
       unsigned int probStep;
       if (prob == 0) probStep = 1;
       else if (prob == 25) probStep = 2;
@@ -3852,7 +3918,7 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
       else probStep = 5;  // 100%
 
       unsigned int condStep =
-          noteConditionToStep(note[GLOB.x][GLOB.y].condition);
+          noteConditionToStep(noteDetailCell(GLOB.x, GLOB.y).condition);
 
       GLOB.singleMode = false;
       switchMode(&velocity);
@@ -3936,6 +4002,11 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     }
     if (inVolSubmenu && mainSetting == 53) {
       toggleMixGainEnc3Target();
+      return;
+    }
+    if (inVolSubmenu && mainSetting == 75) {
+      extern void switchMenu(int menuPosition);
+      switchMenu(75);
       return;
     }
     extern bool inLookSubmenu;
@@ -4047,7 +4118,10 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
     // A configured note binding can defer the normal L+R down edge.
     if (drawMode == 1 || imageMode || deferredNotePress[3]) {
       const unsigned int step = cursorNoteStep();
-      if (note[step][GLOB.y].channel == 0 || imageMode || canPaintOverShadowed(step, GLOB.y, GLOB.currentChannel)) {
+      const bool focusedHere = GLOB.singleMode || currentMode == &singleMode
+          ? noteHasVoice(step, GLOB.y, (uint8_t)GLOB.currentChannel)
+          : noteCellOccupied(step, GLOB.y);
+      if (!focusedHere || imageMode || canPaintOverShadowed(step, GLOB.y, GLOB.currentChannel)) {
         // Empty → paint; IMG occupied → cycle voice/color
         freshPaint = true;
         paint();
@@ -4069,7 +4143,11 @@ FLASHMEM void checkMode(const uint8_t currentButtonStates[NUM_ENCODERS], bool re
         preventPaintUnpaint = false;  // Reset flag when paintMode is activated
       } else {
         // R mode: activate paintMode or unpaintMode based on the note on screen
-        if (note[cursorNoteStep()][GLOB.y].channel == 0 || imageMode || canPaintOverShadowed(cursorNoteStep(), GLOB.y, GLOB.currentChannel)) {
+        const unsigned paintStep = cursorNoteStep();
+        const bool focusedHere = (currentMode == &singleMode)
+            ? noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel)
+            : noteCellOccupied(paintStep, GLOB.y);
+        if (!focusedHere || imageMode || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel)) {
           // Empty, or IMG (cycle/paint; erase via unpaint elsewhere / L+R enc0)
           paintMode = true;
           unpaintMode = false;
@@ -4128,21 +4206,33 @@ FLASHMEM void applySgtl5000CodecOutputPath() {
   sgtl5000_1.surroundSoundDisable();
   sgtl5000_1.enhanceBassDisable();
 
-  if (codecHfCut == 0) {
+  // Saved BASS stays stored while the speaker amp runs. Phantom bass owns
+  // that case, and the two processors must not stack.
+  const bool bassOn = codecBassEnabled && !speakerAmpHardwareOn();
+  if (codecHfCut == 0 && !bassOn) {
     sgtl5000_1.audioProcessorDisable();
     if (audioWasEnabled) NVIC_ENABLE_IRQ(IRQ_SOFTWARE);
     return;
   }
 
-  uint32_t v = codecHfCut;
-  if (v > 256u) v = 256u;
-  if (v != 256u) v = (v / 10u) * 10u;
-  // Map 0..256 -> treble gain 0..-1.0f without pulling full soft-float path for much logic
-  const float gTreble = -(float)v * (1.0f / 256.0f);
-
   sgtl5000_1.audioPostProcessorEnable();
-  sgtl5000_1.eqSelect(GRAPHIC_EQUALIZER);
-  sgtl5000_1.eqBands(0.0f, 0.0f, 0.0f, 0.0f, gTreble);
+  if (codecHfCut == 0) {
+    sgtl5000_1.eqSelect(FLAT_FREQUENCY);
+  } else {
+    uint32_t v = codecHfCut;
+    if (v > 256u) v = 256u;
+    if (v != 256u) v = (v / 10u) * 10u;
+    // Map 0..256 -> treble gain 0..-1.0f without pulling full soft-float path for much logic
+    const float gTreble = -(float)v * (1.0f / 256.0f);
+    sgtl5000_1.eqSelect(GRAPHIC_EQUALIZER);
+    sgtl5000_1.eqBands(0.0f, 0.0f, 0.0f, 0.0f, gTreble);
+  }
+  if (bassOn) {
+    // Bypass the complementary high-pass so the fundamental stays on
+    // headphones and line out. Cutoff 3 is 150 Hz; levels stay moderate.
+    sgtl5000_1.enhanceBass(0.45f, 0.40f, 1, 3);
+    sgtl5000_1.enhanceBassEnable();
+  }
   if (audioWasEnabled) NVIC_ENABLE_IRQ(IRQ_SOFTWARE);
 }
 
@@ -4182,6 +4272,7 @@ FLASHMEM void initSoundChip() {
   // The Wire.begin() linker wrapper restores cable timing before enable()
   // can issue its first codec transaction.
   sgtl5000_1.enable();
+  codecOutputPathReady = true;
   if (exttouch) delay(50);
 
   // Load audio settings from globals (they should be loaded from EEPROM before this is called)
@@ -4218,9 +4309,13 @@ FLASHMEM void initSoundChip() {
 }
 
 FLASHMEM void initSamples() {
-  for (unsigned int vx = 1; vx < SONG_LEN + 1; vx++) {
-    for (unsigned int vy = 1; vy < maxY + 1; vy++) {
-      note[vx][vy].velocity = defaultVelocity;
+  if (note.bank) {
+    for (uint16_t i = 0; i < note.bank->count; ++i) note.bank->notes[i].velocity = defaultVelocity;
+  } else {
+    for (unsigned int vx = 1; vx < SONG_LEN + 1; vx++) {
+      for (unsigned int vy = 1; vy < maxY + 1; vy++) {
+        note[vx][vy].velocity = defaultVelocity;
+      }
     }
   }
   //preview
@@ -5323,6 +5418,14 @@ FLASHMEM void loadLedModeEarlyFromEEPROM() {
 
 FLASHMEM void setup() {
   Serial.begin(115200);
+  // RAM2 and PSRAM keep the previous image. Clear every note bank before the
+  // logo, kit load, or first DRAW walks a count left over from that image.
+  for (NoteBank &bank : noteBanks) noteBankClear(bank);
+  noteBankClear(tmpBank);
+  noteBankClear(originalBank);
+  noteBankClear(pageTmpBank);
+  extern void clearSubpatternScratchBanks();
+  clearSubpatternScratchBanks();
   if (exttouch) {
     pinMode(BUTTON_A, INPUT_PULLUP);
     pinMode(BUTTON_B, INPUT_PULLUP);
@@ -5539,6 +5642,7 @@ FLASHMEM void setup() {
     const uint8_t rawDrive = EEPROM.read(EEPROM_OUTPUT_DRIVE_ADDR);
     outputDriveDb = rawDrive <= OUTPUT_DRIVE_DB_MAX ? rawDrive : 0;
   }
+  codecBassEnabled = EEPROM.read(EEPROM_CODEC_BASS_ADDR) == 1 ? 1 : 0;
 
   // Load REC input mode early (before initSoundChip).
   // Default to MIC if EEPROM is invalid.
@@ -5661,17 +5765,16 @@ FLASHMEM static void finishSetupWithCard() {
   }
 
   // Initialize probability and condition fields for all existing notes (default 100% probability, condition 1)
-  for (unsigned int x = 0; x <= maxlen; x++) {
-    for (unsigned int y = 0; y <= maxY; y++) {
-      if (note[x][y].probability == 0 && note[x][y].channel != 0) {
-        // If probability is 0 but note exists, set to 100% (for backward compatibility)
-        note[x][y].probability = 100;
-      } else if (note[x][y].channel != 0 && note[x][y].probability == 0) {
-        note[x][y].probability = 100;
-      }
-      // Initialize condition to 1 if not set (for backward compatibility)
-      if (note[x][y].channel != 0 && note[x][y].condition == 0) {
-        note[x][y].condition = 1;
+  if (note.bank) {
+    for (uint16_t i = 0; i < noteBankLen(*note.bank); ++i) {
+      if (note.bank->notes[i].channel && note.bank->notes[i].probability == 0) note.bank->notes[i].probability = 100;
+      if (note.bank->notes[i].channel && note.bank->notes[i].condition == 0) note.bank->notes[i].condition = 1;
+    }
+  } else {
+    for (unsigned int x = 0; x <= maxlen; x++) {
+      for (unsigned int y = 0; y <= maxY; y++) {
+        if (note[x][y].probability == 0 && note[x][y].channel != 0) note[x][y].probability = 100;
+        if (note[x][y].channel != 0 && note[x][y].condition == 0) note[x][y].condition = 1;
       }
     }
   }
@@ -6370,15 +6473,9 @@ FLASHMEM void checkEncoders() {
               }
             }
           } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
-                     (existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
-            // A replacement is a new note; keep metadata only for the same voice.
-            if (existingCh != GLOB.currentChannel) {
-              note[paintStep][GLOB.y].probability = 100;  // Default 100% probability for new notes
-              note[paintStep][GLOB.y].condition = 1;      // Default condition: 1 (every loop)
-              note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
-            }
-            note[paintStep][GLOB.y].channel = GLOB.currentChannel;  // GLOB.currentChannel is 0-based
-            note[paintStep][GLOB.y].velocity = defaultVelocity;
+                     (!noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel) || existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
+            // Another voice on this cell stays; the current voice is stored beside it.
+            notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel);
             updateLastPage();
           }
         }
@@ -6427,15 +6524,9 @@ FLASHMEM void checkEncoders() {
             }
           }
         } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
-                   (existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
-          // Protect audible blockers, matching single-tap paint.
-          if (existingCh != GLOB.currentChannel) {
-            note[paintStep][GLOB.y].probability = 100;  // Default 100% probability for new notes
-            note[paintStep][GLOB.y].condition = 1;      // Default condition: 1 (every loop)
-            note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
-          }
-          note[paintStep][GLOB.y].channel = GLOB.currentChannel;
-          note[paintStep][GLOB.y].velocity = defaultVelocity;
+                   (!noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel) || existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
+          // Another voice on this cell stays; the current voice is stored beside it.
+          notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel);
           updateLastPage();
         }
       }
@@ -6443,12 +6534,8 @@ FLASHMEM void checkEncoders() {
       // Safety check: Only allow unpaintMode when actually in draw/singleMode
       if (!appViewingPerformance() && unpaintMode && (currentMode == &draw || currentMode == &singleMode) && !preventPaintUnpaint) {
         if (GLOB.singleMode) {
-          if (note[paintStep][GLOB.y].channel == GLOB.currentChannel) {
-            note[paintStep][GLOB.y].channel = 0;
-            note[paintStep][GLOB.y].velocity = defaultVelocity;
-            note[paintStep][GLOB.y].probability = 100;
-            note[paintStep][GLOB.y].condition = 1;
-            note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
+          if (noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel)) {
+            noteEraseVoiceAt(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel);
             updateLastPage();
             // Update encoder 1 limit if pattern mode is ON or if in single mode
             if (ctrlPageActive() && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
@@ -6456,11 +6543,7 @@ FLASHMEM void checkEncoders() {
             }
           }
         } else {
-          note[paintStep][GLOB.y].channel = 0;
-          note[paintStep][GLOB.y].velocity = defaultVelocity;
-          note[paintStep][GLOB.y].probability = 100;
-          note[paintStep][GLOB.y].condition = 1;
-          note[paintStep][GLOB.y].midiPitch = NOTE_MIDI_PITCH_NONE;
+          noteEraseCellAll(paintStep, GLOB.y);
           updateLastPage();
           // Update the page encoder limit if pattern mode is ON or if in single mode
           if (ctrlPageActive() && (SMP_PATTERN_MODE || GLOB.singleMode) && (currentMode == &draw || currentMode == &singleMode)) {
@@ -6635,6 +6718,9 @@ FLASHMEM void checkEncoders() {
             Encoder[volumeEncoder].writeCounter((int32_t)currentGain);
             lastDisabledPos = currentGain;
           }
+          // Same as monitoring ON: leaving y==1 must reload the voice level.
+          // Otherwise y==2 applies this gain counter to voice 1.
+          ctrlLastChannel = -1;
           // Skip all encoder(1) processing when monitoring is off - continue to next encoder
         } else {
           // Monitoring is ON: process encoder(1) normally
@@ -7549,6 +7635,21 @@ static void showCaptureMatrix() {
   FastLED[0].showLeds(FastLED.getBrightness());
 }
 
+#if TOERN_APP_FIREWORK
+static void showScratchChopProgress() {
+  if (!scratchChopRecordActive() || queue1.available() || millis() - lastUpdate < 33) return;
+  const uint32_t frames = scratchChopRecordFrames();
+  const uint32_t limit = scratchChopRecordLimit();
+  const unsigned filled = limit ? frames * maxX / limit : 0;
+  appClearLeds();
+  for (unsigned x = 1; x <= maxX; ++x) {
+    light(x, 1, x <= filled ? CRGB(255, 40, 0) : CRGB(40, 0, 0));
+  }
+  light(1, 8, CRGB(255, 0, 0));
+  showCaptureMatrix();
+}
+#endif
+
 static void showFastRecordProgress() {
   if (!fastRecordActive || !validFastVoice(fastRecordChannel) || pendingStopFastRecord || queue1.available() ||
       millis() - lastUpdate < 33) return;
@@ -8137,6 +8238,7 @@ struct LoopTimingScope {
 
 // UI/I/O dispatch belongs in flash; keep RAM1 available for realtime audio.
 FLASHMEM void loop() {
+  noteDisplayFocus = (uint8_t)GLOB.currentChannel;
   if (waitingForBootCard) {
     // The codec and transport are not initialized yet. Resume exactly once.
     if (!drawNoSD()) return;
@@ -8147,7 +8249,11 @@ FLASHMEM void loop() {
   if (!isNowPlaying) syncPatternVolumes();
   toernI2cRuntimeBegin();
   extern void toernI2cService();
-  if(!fastRecordActive&&!isRecording)toernI2cService();
+  if(!fastRecordActive&&!isRecording
+#if TOERN_APP_FIREWORK
+     &&!scratchChopRecordActive()
+#endif
+    )toernI2cService();
   extern void appUsbMidiHostTick();
   appUsbMidiHostTick();
   toernAppServiceInput();
@@ -8293,6 +8399,24 @@ FLASHMEM void loop() {
     yield();
     return;
   }
+
+#if TOERN_APP_FIREWORK
+  // FIREWORK scratch capture uses the same drain-and-skip-paint discipline.
+  if (scratchChopRecordActive()) {
+    serviceScratchChopRecord();
+    static elapsedMillis scratchChopPoll;
+    if (scratchChopPoll >= 8) {
+      scratchChopPoll = 0;
+      checkEncoders();
+      checkButtons();
+    }
+    serviceScratchChopRecord();
+    showScratchChopProgress();
+    serviceScratchChopRecord();
+    yield();
+    return;
+  }
+#endif
 
   // Same clean-capture discipline for SMP RECORD_MODE (isRecording):
   // Drain queue1 continuously, limit matrix refresh, skip strip updates and I2C fader
@@ -8528,6 +8652,31 @@ if (SMP.filter_settings[8][ACTIVE]>0){
       && !fullMuteIsActive()) {
     drawCursor();
   }
+  // COLOR follows the cursor. The grid redraw runs before encoders, so refresh
+  // the wash and note focus as soon as the selected voice changes.
+  {
+    extern bool cursorColorFollow;
+    static bool colorFollowShown = false;
+    static unsigned int colorFollowY = 0;
+    static int colorFollowCh = -1;
+    const bool colorFollowLive = cursorColorFollow
+        && (currentMode == &draw || currentMode == &singleMode)
+        && !fastRecordActive && !fullMuteIsActive();
+    if (colorFollowLive && (!colorFollowShown || colorFollowY != GLOB.y
+        || colorFollowCh != (int)GLOB.currentChannel)) {
+      colorFollowShown = true;
+      colorFollowY = GLOB.y;
+      colorFollowCh = (int)GLOB.currentChannel;
+      drawBase();
+      drawTriggers();
+      if (isNowPlaying) drawTimer();
+      drawCursor();
+      lastDrawUpdate = millis();
+      lastUpdate = 0;
+    } else if (!colorFollowLive) {
+      colorFollowShown = false;
+    }
+  }
 #if TOERN_REMOTE_CONTROL
   loopTiming.mark(ToernLoopTiming::Buttons,micros());
 #endif
@@ -8546,6 +8695,15 @@ if (SMP.filter_settings[8][ACTIVE]>0){
     yield();
     return;
   }
+#if TOERN_APP_FIREWORK
+  if (scratchChopRecordActive()) {
+    serviceScratchChopRecord();
+    showScratchChopProgress();
+    serviceScratchChopRecord();
+    yield();
+    return;
+  }
+#endif
 
 #if TOERN_REMOTE_CONTROL
   loopTiming.mark(ToernLoopTiming::Other,micros());
@@ -8638,7 +8796,7 @@ if (SMP.filter_settings[8][ACTIVE]>0){
         && (GLOB.y == 16 || deferredNotePress[3])) {
       pressed[3] = false;
     }
-    if (GLOB.y != 16 && !imageMode && !fullMuteIsActive() && (note[cursorNoteStep()][GLOB.y].channel == 0 || canPaintOverShadowed(cursorNoteStep(), GLOB.y, GLOB.currentChannel))
+    if (GLOB.y != 16 && !imageMode && !fullMuteIsActive() && (!noteHasVoice(cursorNoteStep(), GLOB.y, (uint8_t)GLOB.currentChannel) || canPaintOverShadowed(cursorNoteStep(), GLOB.y, GLOB.currentChannel))
         && (currentMode == &draw || currentMode == &singleMode) && pressed[3] && !preventPaintUnpaint) {
       paintMode = false;
       freshPaint = true;
@@ -8882,7 +9040,28 @@ float getNoteDuration(int channel) {
 
 FLASHMEM void shiftNotes() {
   unsigned int patternLength = lastPage * maxX;
-  if (currentMode->pos[3] != GLOB.shiftX) {
+  auto clearScratch = [&]() {
+    if (tmp.bank) noteBankClear(*tmp.bank);
+  };
+  auto putShifted = [&](unsigned step, unsigned row, const Note &value) {
+    if (tmp.bank) noteBankPut(*tmp.bank, (uint16_t)step, (uint8_t)row, value);
+  };
+  if (note.bank && tmp.bank && original.bank && currentMode->pos[3] != GLOB.shiftX) {
+    int shiftDirectionX = currentMode->pos[3] > GLOB.shiftX ? 1 : -1;
+    GLOB.shiftX = 8;
+    Encoder[3].writeCounter((int32_t)8);
+    currentMode->pos[3] = 8;
+    clearScratch();
+    for (uint16_t i = 0; i < note.bank->count; ++i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.channel != GLOB.currentChannel || item.step < 1 || item.step > patternLength) continue;
+      int newposX = (int)item.step + shiftDirectionX;
+      if (newposX < 1) newposX = (int)patternLength;
+      else if (newposX > (int)patternLength) newposX = 1;
+      putShifted((unsigned)newposX, item.row, noteFromStored(item));
+    }
+    shifted = true;
+  } else if (currentMode->pos[3] != GLOB.shiftX) {
     // Determine shift direction (+1 or -1)
     int shiftDirectionX = 0;
     if (currentMode->pos[3] > GLOB.shiftX) {
@@ -8928,7 +9107,24 @@ FLASHMEM void shiftNotes() {
     shifted = true;
   }
 
-  if (currentMode->pos[0] != GLOB.shiftY) {
+  if (note.bank && tmp.bank && currentMode->pos[0] != GLOB.shiftY) {
+    int shiftDirectionY = currentMode->pos[0] > GLOB.shiftY ? -1 : 1;
+    GLOB.shiftY = 8;
+    Encoder[0].writeCounter((int32_t)8);
+    currentMode->pos[0] = 8;
+    clearScratch();
+    for (uint16_t i = 0; i < note.bank->count; ++i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.channel != GLOB.currentChannel || item.row < 1 || item.row > 15 || item.step > patternLength) continue;
+      int newposY = (int)item.row + shiftDirectionY;
+      if (newposY < 1) newposY = 15;
+      else if (newposY > 15) newposY = 1;
+      Note value = noteFromStored(item);
+      if (value.midiPitch <= 127) value.midiPitch = (uint8_t)constrain((int)value.midiPitch + shiftDirectionY, 0, 127);
+      putShifted(item.step, (unsigned)newposY, value);
+    }
+    shifted = true;
+  } else if (currentMode->pos[0] != GLOB.shiftY) {
     // Determine shift direction (+1 or -1)
     int shiftDirectionY = 0;
     if (currentMode->pos[0] > GLOB.shiftY) {
@@ -8977,7 +9173,29 @@ FLASHMEM void shiftNotes() {
   }
 
   // Handle encoder 1 Y-shift for current channel and current page only
-  if (currentMode->pos[1] != GLOB.shiftY1) {
+  if (note.bank && tmp.bank && currentMode->pos[1] != GLOB.shiftY1) {
+    int shiftDirectionY1 = currentMode->pos[1] > GLOB.shiftY1 ? -1 : 1;
+    GLOB.shiftY1 = 8;
+    Encoder[1].writeCounter((int32_t)8);
+    currentMode->pos[1] = 8;
+    unsigned int pageStartX = ((GLOB.edit - 1) * maxX) + 1;
+    unsigned int pageEndX = GLOB.edit * maxX;
+    clearScratch();
+    for (uint16_t i = 0; i < note.bank->count; ++i) {
+      const StoredNote &item = note.bank->notes[i];
+      if (item.channel != GLOB.currentChannel || item.row < 1 || item.row > 15 || item.step > patternLength) continue;
+      int newposY = item.row;
+      Note value = noteFromStored(item);
+      if (item.step >= pageStartX && item.step <= pageEndX) {
+        newposY = (int)item.row + shiftDirectionY1;
+        if (newposY < 1) newposY = 15;
+        else if (newposY > 15) newposY = 1;
+        if (value.midiPitch <= 127) value.midiPitch = (uint8_t)constrain((int)value.midiPitch + shiftDirectionY1, 0, 127);
+      }
+      putShifted(item.step, (unsigned)newposY, value);
+    }
+    shifted = true;
+  } else if (currentMode->pos[1] != GLOB.shiftY1) {
     // Determine shift direction (+1 or -1)
     int shiftDirectionY1 = 0;
     if (currentMode->pos[1] > GLOB.shiftY1) {
@@ -9035,7 +9253,14 @@ FLASHMEM void shiftNotes() {
     shifted = true;
   }
 
-  if (shifted) {
+  if (shifted && note.bank && tmp.bank && original.bank) {
+    noteBankCopy(*note.bank, *original.bank);
+    for (uint16_t i = 0; i < tmp.bank->count; ++i) {
+      const StoredNote &item = tmp.bank->notes[i];
+      noteBankPut(*note.bank, item.step, item.row, noteFromStored(item));
+    }
+    shifted = false;
+  } else if (shifted) {
     // Step 3: Copy original notes of other channels back to the note array
     // And apply shifted notes for current channel
     for (unsigned int nx = 1; nx <= patternLength; nx++) {
@@ -10103,9 +10328,16 @@ static void serviceFillStepBoundaries() {
   bool valid = true;
   if (fillTriggerStep >= 1 && fillTriggerStep <= maxlen
       && fillTriggerRow >= 1 && fillTriggerRow <= maxY) {
-    Note &cell = note[fillTriggerStep][fillTriggerRow];
-    valid = cell.channel != 0 && cell.condition == NOTE_CONDITION_FILL;
-    if (valid) cell.condition = 1;
+    Note cell{};
+    valid = note.bank
+      ? noteBankVoice(*note.bank, (uint16_t)fillTriggerStep, (uint8_t)fillTriggerRow, (uint8_t)fillActiveChannel, cell)
+      : ((cell = note[fillTriggerStep][fillTriggerRow]).channel != 0);
+    valid = valid && cell.condition == NOTE_CONDITION_FILL;
+    if (valid) {
+      cell.condition = 1;
+      if (note.bank) noteBankPut(*note.bank, (uint16_t)fillTriggerStep, (uint8_t)fillTriggerRow, cell);
+      else note[fillTriggerStep][fillTriggerRow] = cell;
+    }
   }
   const int ch = fillActiveChannel;
   if (valid && ch > 0 && ch < 15 && !touchFills[ch].running) {
@@ -10359,12 +10591,48 @@ void playNote() {
 #endif
 
   for (unsigned int b = 1; b < maxY + 1; b++) {  // b is 1-indexed (row on grid)
-    unsigned int srcBeat = useVoiceRead ? voicePickStep(voiceSrc, b) : beat;
+    Note rowNotes[16];
+    uint16_t rowSteps[16];
+    uint8_t rowCount = 0;
+    NoteGridView playGrid = appPerformanceGrid();
+    // Voice mode reads each voice from its own loop page, so shared cells
+    // on the same row can come from different source steps.
+    if (useVoiceRead && playGrid.bank) {
+      for (int voice = 1; voice < 16 && rowCount < 16; ++voice) {
+        const unsigned src = voiceSrc[voice];
+        if (src < 1 || src > maxlen) continue;
+        Note value{};
+        if (!noteBankVoice(*playGrid.bank, (uint16_t)src, (uint8_t)b, (uint8_t)voice, value)) continue;
+        rowNotes[rowCount] = value;
+        rowSteps[rowCount] = (uint16_t)src;
+        ++rowCount;
+      }
+    } else {
+      unsigned int srcBeat = useVoiceRead ? voicePickStep(voiceSrc, b) : beat;
+      if (srcBeat > 0 && srcBeat <= maxlen) {
+        if (playGrid.dense) {
+          rowNotes[rowCount] = playGrid.dense[srcBeat][b];
+          rowSteps[rowCount++] = (uint16_t)srcBeat;
+        } else if (playGrid.bank) {
+          for (int i = noteBankLowerBound(*playGrid.bank, (uint16_t)srcBeat);
+               i < playGrid.bank->count && playGrid.bank->notes[i].step == srcBeat; ++i) {
+            if (playGrid.bank->notes[i].row == b && rowCount < 16) {
+              rowNotes[rowCount] = noteFromStored(playGrid.bank->notes[i]);
+              rowSteps[rowCount] = (uint16_t)srcBeat;
+              ++rowCount;
+            }
+          }
+        }
+      }
+    }
+    for (uint8_t rowNote = 0; rowNote < rowCount; ++rowNote) {
+    const unsigned int srcBeat = rowSteps[rowNote];
     if (srcBeat > 0 && srcBeat <= maxlen) {      // Ensure beat is within valid range for note array
-      int ch = note[srcBeat][b].channel;         // ch is 0-indexed for internal use (e.g. SMP arrays)
-      int vel = note[srcBeat][b].velocity;
-      uint8_t prob = note[srcBeat][b].probability;  // Get probability (0-100)
-      uint8_t cond = note[srcBeat][b].condition;    // Get condition (1, 2, 4 for 1, 1/2, 1/4)
+      const Note played = rowNotes[rowNote];
+      int ch = played.channel;         // ch is 0-indexed for internal use (e.g. SMP arrays)
+      int vel = played.velocity;
+      uint8_t prob = played.probability;  // Get probability (0-100)
+      uint8_t cond = played.condition;    // Get condition (1, 2, 4 for 1, 1/2, 1/4)
       if (cond == 0) cond = 1;                   // Default to 1 if not set
 
 #if TOERN_APP_TUNE
@@ -10372,16 +10640,16 @@ void playNote() {
       // chance/condition prevents the audible trigger.
       if (ch > 0 && ch == tuneGuide && !tuneGuideFound && cond != NOTE_CONDITION_FILL &&
           !isChildVoiceDisabled(ch)) {
-        toern_tune::setGuideNote(tuneMidiForGridNote(note[srcBeat][b], b));
+        toern_tune::setGuideNote(tuneMidiForGridNote(played, b));
         tuneGuideFound = true;
       }
 #endif
 
 #if TOERN_APP_SCRIBE
-      if (ch && toern_scribe::skipAttack(&note[srcBeat][b], b, ch, note[srcBeat][b].midiPitch)) continue;
+      if (ch && toern_scribe::skipAttack(&played, b, ch, played.midiPitch)) continue;
 #endif
-      if (consumeLiveRecordSkip(srcBeat, b)) {
-        continue;  // Live preview already sounded this cell
+      if (consumeLiveRecordSkip(srcBeat, b, (uint8_t)ch)) {
+        continue;  // Live preview already sounded this voice
       }
 
       if (ch > 0 && !isChildVoiceDisabled(ch) && !voiceMutedForPlayback(ch)) {
@@ -10433,8 +10701,11 @@ void playNote() {
           if (fillHasTriggered || fillRunning) {
             if (fillTriggerStep >= 1 && fillTriggerStep <= maxlen &&
                 fillTriggerRow >= 1 && fillTriggerRow <= maxY) {
-              const Note &trig = note[fillTriggerStep][fillTriggerRow];
-              if (trig.channel == 0 || trig.condition != NOTE_CONDITION_FILL) {
+              Note trig{};
+              const bool armed = note.bank
+                ? noteBankVoice(*note.bank, (uint16_t)fillTriggerStep, (uint8_t)fillTriggerRow, (uint8_t)fillActiveChannel, trig)
+                : ((trig = note[fillTriggerStep][fillTriggerRow]).channel != 0);
+              if (!armed || trig.condition != NOTE_CONDITION_FILL) {
                 fillHasTriggered = false;
                 fillRunning = false;
                 fillTriggerStep = 0;
@@ -10454,7 +10725,7 @@ void playNote() {
             fillActiveChannel = ch;
             fillActiveVelocity = (vel == 0) ? defaultVelocity : vel;
             fillActiveRow = b;
-            fillActiveMidiPitch = note[srcBeat][b].midiPitch;
+            fillActiveMidiPitch = played.midiPitch;
             // Sound on the F/F step itself (section-0 first hit).
             triggerActiveFillHit();
           }
@@ -10469,7 +10740,7 @@ void playNote() {
         // Trigger LED strip ripple only if note is actually played (passed cond/prob checks)
         onNoteTriggered(ch);
 
-        MidiSendNoteOn(midiPitchForOutput(note[srcBeat][b], b), ch,
+        MidiSendNoteOn(midiPitchForOutput(played, b), ch,
                        scaledNoteVelocity(ch, vel));
         if (shouldSkipVoiceTriggerForSyncPreview(ch)) {
           // SET_WAV + PREV==SYNC: keep the voice unmuted, skip its sampler trigger, audition the browse file instead.
@@ -10479,7 +10750,7 @@ void playNote() {
           if (isChannelSampleReloadBusy((unsigned int)ch)) {
             continue;
           }
-          int pitch = samplePitchForNote(note[srcBeat][b], ch, b);
+          int pitch = samplePitchForNote(played, ch, b);
           // OCTV whole semis; DTNE fine tune applied inside triggerSamplerVoice.
           pitch += sampleVoiceOctaveSemis(ch);
           triggerSamplerVoice(ch, pitch, vel, true, true);
@@ -10487,7 +10758,7 @@ void playNote() {
           // `octave[0]` and `transpose` affect pitch. `b` is grid row (1-16).
           // playSound expects MIDI note number (0-indexed pitch offset from row)
           if (pressedKeyCount[11] == 0) {
-            playSequencedSound(ch11PitchForNote(note[srcBeat][b], b),
+            playSequencedSound(ch11PitchForNote(played, b),
                                0, vel, sequencerSynthTick,
                                cond == NOTE_CONDITION_GLIDE);
             sequencedCh11HadNotes = true;
@@ -10495,8 +10766,8 @@ void playNote() {
 
         } else if (ch >= 13 && ch < 15) {  // Synth channels 13, 14
           if (pressedKeyCount[ch] == 0) {
-            const int midiPitch = noteHasMidiPitch(note[srcBeat][b])
-                                    ? (int)note[srcBeat][b].midiPitch : -1;
+            const int midiPitch = noteHasMidiPitch(played)
+                                    ? (int)played.midiPitch : -1;
             playSequencedSynth(ch, b, vel, sequencerSynthTick,
                                cond == NOTE_CONDITION_GLIDE, midiPitch);
             if (ch == 13) sequencedCh13HadNotes = true;
@@ -10506,6 +10777,7 @@ void playNote() {
 
         // Note: LED strip ripple is triggered earlier, before mute check, so it shows all triggers
       }
+    }
     }
   }
   finishSequencedSoundTick(sequencerSynthTick, sequencedCh11HadNotes);
@@ -10781,7 +11053,60 @@ void checkPages() {
 
 unsigned int cursorNoteStep();
 
-void unpaint() {
+static bool notePlaceVoice(unsigned step, unsigned row, uint8_t channel) {
+  Note value{};
+  value.channel = channel;
+  value.velocity = defaultVelocity;
+  value.probability = 100;
+  value.condition = 1;
+  value.midiPitch = NOTE_MIDI_PITCH_NONE;
+  if (note.dense) {
+    note.dense[step][row] = value;
+    return true;
+  }
+  return note.bank && noteBankPut(*note.bank, (uint16_t)step, (uint8_t)row, value);
+}
+
+static bool noteHasVoice(unsigned step, unsigned row, uint8_t channel) {
+  if (note.bank) return noteBankHasVoice(*note.bank, (uint16_t)step, (uint8_t)row, channel);
+  return note[step][row].channel == channel;
+}
+
+static bool noteCellOccupied(unsigned step, unsigned row) {
+  if (note.bank) return noteBankCellOccupied(*note.bank, (uint16_t)step, (uint8_t)row);
+  return note[step][row].channel != 0;
+}
+
+static Note noteDetailCell(unsigned step, unsigned row) {
+  Note cell{};
+  if (note.bank && noteBankVoice(*note.bank, (uint16_t)step, (uint8_t)row, (uint8_t)GLOB.currentChannel, cell)) return cell;
+  return note[step][row];
+}
+
+static void noteWriteDetail(unsigned step, unsigned row, const Note &value) {
+  if (note.bank) {
+    Note focused{};
+    if (noteBankVoice(*note.bank, (uint16_t)step, (uint8_t)row, (uint8_t)GLOB.currentChannel, focused)) {
+      Note next = value;
+      next.channel = focused.channel;
+      noteBankPut(*note.bank, (uint16_t)step, (uint8_t)row, next);
+      return;
+    }
+  }
+  note[step][row] = value;
+}
+
+static void noteEraseCellAll(unsigned step, unsigned row) {
+  if (note.bank) noteBankEraseCell(*note.bank, (uint16_t)step, (uint8_t)row);
+  else note[step][row].channel = 0;
+}
+
+static void noteEraseVoiceAt(unsigned step, unsigned row, uint8_t channel) {
+  if (note.bank) noteBankEraseVoice(*note.bank, (uint16_t)step, (uint8_t)row, channel);
+  else if (note[step][row].channel == channel) note[step][row].channel = 0;
+}
+
+FLASHMEM void unpaint() {
   if(appViewingPerformance() || fullMuteIsActive())return;
   paintMode = false;
   preventPaintUnpaint = false;  // Reset flag when unpaint function is called
@@ -10802,32 +11127,25 @@ void unpaint() {
           int voiceToUnpaint = current_y - 1;  // Y position 3 = voice 2, Y position 4 = voice 3, etc.
           if (voiceToUnpaint >= 0 && voiceToUnpaint < maxY) {
             // Unpaint all notes of this voice at this X position
-            for (unsigned int y = 1; y <= maxY; y++) {
-              if (note[current_x][y].channel == voiceToUnpaint) {
-                note[current_x][y].channel = 0;
-                note[current_x][y].velocity = defaultVelocity;
-                note[current_x][y].probability = 100;
-                note[current_x][y].condition = 1;
-                note[current_x][y].midiPitch = NOTE_MIDI_PITCH_NONE;
+            if (note.bank) {
+              for (int i = note.bank->count - 1; i >= 0; --i) {
+                if (note.bank->notes[i].step == current_x && note.bank->notes[i].channel == voiceToUnpaint)
+                  noteBankEraseAt(*note.bank, i);
+              }
+            } else {
+              for (unsigned int y = 1; y <= maxY; y++) {
+                if (note[current_x][y].channel == voiceToUnpaint) note[current_x][y].channel = 0;
               }
             }
           }
         } else {
-          // Normal unpaint behavior
-          note[current_x][current_y].channel = 0;
-          note[current_x][current_y].velocity = defaultVelocity;
-          note[current_x][current_y].probability = 100;
-          note[current_x][current_y].condition = 1;
-          note[current_x][current_y].midiPitch = NOTE_MIDI_PITCH_NONE;
+          // DRAW erase removes every voice on this step and row.
+          if (note.bank) noteBankEraseCell(*note.bank, (uint16_t)current_x, (uint8_t)current_y);
+          else note[current_x][current_y].channel = 0;
         }
       } else {
-        if (note[current_x][current_y].channel == GLOB.currentChannel) {
-          note[current_x][current_y].channel = 0;
-          note[current_x][current_y].velocity = defaultVelocity;
-          note[current_x][current_y].probability = 100;
-          note[current_x][current_y].condition = 1;
-          note[current_x][current_y].midiPitch = NOTE_MIDI_PITCH_NONE;
-        }
+        if (note.bank) noteBankEraseVoice(*note.bank, (uint16_t)current_x, (uint8_t)current_y, (uint8_t)GLOB.currentChannel);
+        else if (note[current_x][current_y].channel == GLOB.currentChannel) note[current_x][current_y].channel = 0;
       }
     } else if (current_y == 16) {  // Row 16 (top row) — clear current edit page
       clearPage();
@@ -10938,8 +11256,11 @@ void playFillNote() {
   if (fillHasTriggered) {
     if (fillTriggerStep >= 1 && fillTriggerStep <= maxlen &&
         fillTriggerRow >= 1 && fillTriggerRow <= maxY) {
-      const Note &trig = note[fillTriggerStep][fillTriggerRow];
-      if (trig.channel == 0 || trig.condition != NOTE_CONDITION_FILL) {
+      Note trig{};
+      const bool armed = note.bank
+        ? noteBankVoice(*note.bank, (uint16_t)fillTriggerStep, (uint8_t)fillTriggerRow, (uint8_t)fillActiveChannel, trig)
+        : ((trig = note[fillTriggerStep][fillTriggerRow]).channel != 0);
+      if (!armed || trig.condition != NOTE_CONDITION_FILL) {
         fillHasTriggered = false;
         fillTriggerStep = 0;
         fillTriggerRow = 0;
@@ -10958,8 +11279,11 @@ void playFillNote() {
   // Trigger removed mid-fill → abort and re-arm for a new F/F placement.
   if (fillTriggerStep >= 1 && fillTriggerStep <= maxlen &&
       fillTriggerRow >= 1 && fillTriggerRow <= maxY) {
-    const Note &trig = note[fillTriggerStep][fillTriggerRow];
-    if (trig.channel == 0 || trig.condition != NOTE_CONDITION_FILL) {
+      Note trig{};
+      const bool armed = note.bank
+        ? noteBankVoice(*note.bank, (uint16_t)fillTriggerStep, (uint8_t)fillTriggerRow, (uint8_t)fillActiveChannel, trig)
+        : ((trig = note[fillTriggerStep][fillTriggerRow]).channel != 0);
+    if (!armed || trig.condition != NOTE_CONDITION_FILL) {
       fillRunning = false;
       fillHasTriggered = false;
       fillTriggerStep = 0;
@@ -11023,7 +11347,7 @@ static void triggerVoiceAudition(int ch, int pitchRow, int auditionVelocity) {
 void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
   if (globalX < 1 || globalX > maxlen || y < 1 || y > maxY) return;
 
-  Note &cell = note[globalX][y];
+  Note cell = note[globalX][y];
   int channel = cell.channel;
   if (channel == 0) return;
   if (isChildVoiceDisabled(channel)) return;
@@ -11059,8 +11383,9 @@ void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
   }
 }
 
-void paint() {
+FLASHMEM void paint() {
   if(appViewingPerformance() || fullMuteIsActive())return;
+  noteDisplayFocus = (uint8_t)GLOB.currentChannel;
   preventPaintUnpaint = false;  // Reset flag when paint function is called
 
   unsigned int current_x = cursorNoteStep();  // Visible voice page while VMOD is playing
@@ -11083,12 +11408,8 @@ void paint() {
           note[current_x][current_y].velocity = defaultVelocity;
           GLOB.currentChannel = ch;
         }
-      } else if (!channelBlocked && (existingCh == 0 || canPaintOverShadowed(current_x, current_y, GLOB.currentChannel))) {  // Empty or inaudible blocker
-        note[current_x][current_y].channel = GLOB.currentChannel;
-        note[current_x][current_y].velocity = defaultVelocity;
-        note[current_x][current_y].probability = 100;
-        note[current_x][current_y].condition = 1;
-        note[current_x][current_y].midiPitch = NOTE_MIDI_PITCH_NONE;
+      } else if (!channelBlocked) {  // Another voice on this cell stays; the current voice is stored beside it.
+        notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel);
       }
     }
   } else {  // Single mode
@@ -11106,12 +11427,8 @@ void paint() {
           note[current_x][current_y].velocity = defaultVelocity;
           GLOB.currentChannel = ch;
         }
-      } else if (!channelBlocked && (existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(current_x, current_y, GLOB.currentChannel))) {
-        note[current_x][current_y].channel = GLOB.currentChannel;
-        note[current_x][current_y].velocity = defaultVelocity;
-        note[current_x][current_y].probability = 100;
-        note[current_x][current_y].condition = 1;
-        note[current_x][current_y].midiPitch = NOTE_MIDI_PITCH_NONE;
+      } else if (!channelBlocked) {
+        notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel);
       }
     }
   }
@@ -11131,7 +11448,7 @@ void paint() {
     int painted_channel = note[current_x][current_y].channel;
     int painted_velocity = note[current_x][current_y].velocity;
     int pitch_from_row = current_y;  // 1-16
-    Note &paintedCell = note[current_x][current_y];
+    Note paintedCell = note[current_x][current_y];
 
     if (isChildVoiceDisabled(painted_channel)) {
       // Disabled in CHILD mode.
@@ -11178,6 +11495,24 @@ FLASHMEM void swapChannelNotes(uint8_t from, uint8_t to, int8_t fromOctave, int8
   if (!validFrom || !validTo || from == to) return;
   {
     toern_audio::StateGuard guard;
+    if (note.bank && tmp.bank) {
+      noteBankCopy(*tmp.bank, *note.bank);
+      noteBankClear(*note.bank);
+      for (uint16_t i = 0; i < tmp.bank->count; ++i) {
+        StoredNote item = tmp.bank->notes[i];
+        if (item.channel == from || item.channel == to) {
+          const uint8_t ch = item.channel;
+          item.channel = ch == from ? to : from;
+          const int shift = constrain((int)(ch == from ? fromOctave : toOctave), -8, 8);
+          if (shift) {
+            const int pitch = item.midiPitch <= 127 ? item.midiPitch
+                : toern_midi_pitch::gridMidi(item.channel, item.row, 4, 0);
+            item.midiPitch = (uint8_t)constrain(pitch + shift * 12, 0, 127);
+          }
+        }
+        noteBankPut(*note.bank, item.step, item.row, noteFromStored(item));
+      }
+    } else {
     for (unsigned int x = 1; x <= MAX_STEPS; ++x)
       for (unsigned int y = 1; y <= maxY; ++y) tmp[x][y] = note[x][y];
     for (unsigned int x = 1; x <= MAX_STEPS; ++x) {
@@ -11196,6 +11531,7 @@ FLASHMEM void swapChannelNotes(uint8_t from, uint8_t to, int8_t fromOctave, int8
         }
       }
     }
+    }
     GLOB.activeCopy = false;
     GLOB.copyChannel = 0;
   }
@@ -11205,6 +11541,20 @@ FLASHMEM void swapChannelNotes(uint8_t from, uint8_t to, int8_t fromOctave, int8
 FLASHMEM static void editPageClipboard(bool paste) {
   if (!canEditPageClipboard() || (paste && !GLOB.activeCopy)) return;
   if (!paste) {
+    if (note.bank && tmp.bank) {
+      noteBankClear(*tmp.bank);
+      const unsigned first = ((GLOB.edit - 1) * maxX) + 1;
+      for (uint16_t i = 0; i < note.bank->count; ++i) {
+        const StoredNote &item = note.bank->notes[i];
+        if (item.step < first || item.step >= first + maxX) continue;
+        if (GLOB.singleMode && item.channel != GLOB.currentChannel) continue;
+        noteBankPut(*tmp.bank, (uint16_t)(item.step - first + 1), item.row, noteFromStored(item));
+      }
+      GLOB.copyChannel = GLOB.currentChannel;
+      updateLastPage();
+      GLOB.activeCopy = true;
+      return;
+    }
 
     // copy the pattern into the memory
     unsigned int src = 0;
@@ -11232,6 +11582,34 @@ FLASHMEM static void editPageClipboard(bool paste) {
     // Store the source channel for cross-channel pasting
     GLOB.copyChannel = GLOB.currentChannel;
   } else {
+    if (note.bank && tmp.bank) {
+      const unsigned first = ((GLOB.edit - 1) * maxX) + 1;
+      toern_audio::StateGuard guard;
+      if (GLOB.singleMode) {
+        for (int i = note.bank->count - 1; i >= 0; --i) {
+          const StoredNote &item = note.bank->notes[i];
+          if (item.step >= first && item.step < first + maxX && item.channel == GLOB.currentChannel)
+            noteBankEraseAt(*note.bank, i);
+        }
+        for (uint16_t i = 0; i < tmp.bank->count; ++i) {
+          const StoredNote &item = tmp.bank->notes[i];
+          if (item.channel != GLOB.copyChannel) continue;
+          Note value = noteFromStored(item);
+          value.channel = (uint8_t)GLOB.currentChannel;
+          noteBankPut(*note.bank, (uint16_t)(first + item.step - 1), item.row, value);
+        }
+      } else {
+        for (unsigned x = 0; x < maxX; ++x)
+          for (unsigned y = 1; y <= maxY; ++y) noteBankEraseCell(*note.bank, (uint16_t)(first + x), (uint8_t)y);
+        for (uint16_t i = 0; i < tmp.bank->count; ++i) {
+          const StoredNote &item = tmp.bank->notes[i];
+          noteBankPut(*note.bank, (uint16_t)(first + item.step - 1), item.row, noteFromStored(item));
+        }
+      }
+      updateLastPage();
+      GLOB.activeCopy = false;
+      return;
+    }
 
     // paste the memory into the song
     unsigned int src = 0;
@@ -11287,21 +11665,8 @@ void clearNoteChannel(unsigned int c, unsigned int yStart, unsigned int yEnd, un
   // channel_to_clear is 0-indexed channel
   for (unsigned int y = yStart; y <= yEnd; y++) {      // Iterate up to yEnd inclusive
     if (c > 0 && c <= maxlen && y > 0 && y <= maxY) {  // Bounds check
-      if (singleModeActive) {
-        if (note[c][y].channel == channel_to_clear) {
-          note[c][y].channel = 0;
-          note[c][y].velocity = defaultVelocity;
-          note[c][y].probability = 100;  // Default probability
-          note[c][y].condition = 1;      // Default condition
-          note[c][y].midiPitch = NOTE_MIDI_PITCH_NONE;
-        }
-      } else {  // Clear all notes in the range on column c regardless of their channel
-        note[c][y].channel = 0;
-        note[c][y].velocity = defaultVelocity;
-        note[c][y].probability = 100;  // Default probability
-        note[c][y].condition = 1;      // Default condition
-        note[c][y].midiPitch = NOTE_MIDI_PITCH_NONE;
-      }
+      if (singleModeActive) noteEraseVoiceAt(c, y, (uint8_t)channel_to_clear);
+      else noteEraseCellAll(c, y);
     }
   }
   if (channel_to_clear == 13 || channel_to_clear == 14) {
@@ -12005,12 +12370,23 @@ void updateVoiceLengths() {
     for (unsigned int ix = 1; ix <= maxX; ix++) {
       unsigned int x = base + ix;
       if (x >= maxlen) break;
-      for (unsigned int iy = 1; iy <= maxY; iy++) {
-        uint8_t ch = note[x][iy].channel;
-        if (ch == 0 || ch > 15) continue;
-        if ((uint8_t)p > len[ch]) len[ch] = (uint8_t)p;
-        pageMask[ch] |= (uint16_t)(1u << (p - 1));
-        if (iy >= 1 && iy <= 16) rowMask[ch] |= (uint16_t)(1u << (iy - 1));
+      if (note.bank) {
+        for (int i = noteBankLowerBound(*note.bank, (uint16_t)x); i < note.bank->count && note.bank->notes[i].step == x; ++i) {
+          const uint8_t ch = note.bank->notes[i].channel;
+          const uint8_t iy = note.bank->notes[i].row;
+          if (ch == 0 || ch > 15) continue;
+          if ((uint8_t)p > len[ch]) len[ch] = (uint8_t)p;
+          pageMask[ch] |= (uint16_t)(1u << (p - 1));
+          if (iy >= 1 && iy <= 16) rowMask[ch] |= (uint16_t)(1u << (iy - 1));
+        }
+      } else {
+        for (unsigned int iy = 1; iy <= maxY; iy++) {
+          uint8_t ch = note[x][iy].channel;
+          if (ch == 0 || ch > 15) continue;
+          if ((uint8_t)p > len[ch]) len[ch] = (uint8_t)p;
+          pageMask[ch] |= (uint16_t)(1u << (p - 1));
+          if (iy >= 1 && iy <= 16) rowMask[ch] |= (uint16_t)(1u << (iy - 1));
+        }
       }
     }
   }
@@ -12064,11 +12440,16 @@ void voiceFillColumn(unsigned int col, unsigned int globalPage, unsigned int src
 unsigned int voicePickStep(const unsigned int src[16], unsigned int row) {
   if (row < 1 || row > 16) return 0;
   const uint16_t bit = (uint16_t)(1u << (row - 1));
+  // Prefer the focused voice when it has a note on this row.
+  if (noteDisplayFocus >= 1 && noteDisplayFocus < 16) {
+    const unsigned int focused = src[noteDisplayFocus];
+    if (focused && (voiceRowMask[noteDisplayFocus] & bit) && noteHasVoice(focused, row, noteDisplayFocus)) return focused;
+  }
   for (int ch = 1; ch < 16; ch++) {
     unsigned int s = src[ch];
     if (!s) continue;
     if ((voiceRowMask[ch] & bit) == 0) continue;
-    if (note[s][row].channel == (uint8_t)ch) return s;
+    if (noteHasVoice(s, row, (uint8_t)ch)) return s;
   }
   return 0;
 }
@@ -12278,7 +12659,7 @@ void updateLastPage() {
       unsigned int baseIndex = (p - 1) * maxX;
       for (unsigned int ix = 1; ix <= maxX; ix++) {
         for (unsigned int iy = 1; iy <= maxY; iy++) {
-          if (note[baseIndex + ix][iy].channel > 0) {
+          if (noteCellOccupied(baseIndex + ix, iy)) {
             pageHasNotesThisPage = true;
             break;
           }
@@ -12305,7 +12686,7 @@ void updateLastPage() {
     unsigned int baseIndex = (p - 1) * maxX;
     for (unsigned int ix = 1; ix <= maxX; ix++) {
       for (unsigned int iy = 1; iy <= maxY; iy++) {
-        if (note[baseIndex + ix][iy].channel > 0) {
+        if (noteCellOccupied(baseIndex + ix, iy)) {
           pageHasNotesThisPage = true;
           break;
         }

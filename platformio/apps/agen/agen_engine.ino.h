@@ -10,7 +10,7 @@ unsigned autogenRoleChannel(unsigned channel);
 struct AutogenWorkspace {
   Note notes[(APP_PATTERN_COLUMNS-1)+1][APP_PATTERN_ROWS+1];
   Note performance[3*32+1][APP_PATTERN_ROWS+1];
-  Note (*original)[APP_PATTERN_ROWS+1]=nullptr;
+  NoteGridView original;
   unsigned savedEdit=1,savedPage=1,savedX=1;
   bool mutes[16]={},userMuted[16]={},building=false,chordPair=false,ch11Bass=false;
   unsigned voice=0,seed=0,source=1,target=2,anchor=1;
@@ -54,8 +54,8 @@ void autogenToggleView(){
   appClearPaint();
   appRequestRedraw();appNoteActivity();
 }
-Note (*autogenPlaybackGrid())[APP_PATTERN_ROWS+1]{return agen.active?agenWork->performance:appPattern().grid;}
-Note (*autogenEditableGrid())[APP_PATTERN_ROWS+1]{return agen.active?agenWork->notes:appPattern().grid;}
+Note (*autogenPlaybackGrid())[APP_PATTERN_ROWS+1]{return agenWork->performance;}
+Note (*autogenEditableGrid())[APP_PATTERN_ROWS+1]{return agenWork->notes;}
 unsigned autogenPage(){return agen.source();}
 unsigned autogenMotifPage(){return agen.active?agenWork->anchor:appPattern().edit;}
 unsigned autogenRecordStep(unsigned step){return agen.active&&step?(agenWork->anchor-1)*appPatternWidth()+(step-1)%appPatternWidth()+1:step;}
@@ -110,14 +110,14 @@ FLASHMEM void remotePrintAutogenState(){
   const char *name=form==toern_autogen_music::Section::Groove?"Groove":form==toern_autogen_music::Section::Variation?"Variation":form==toern_autogen_music::Section::Break?"Break":form==toern_autogen_music::Section::Build?"Build":form==toern_autogen_music::Section::Fill?"Fill":form==toern_autogen_music::Section::Solo?"Solo":"Drop";
   Serial.printf("{\"active\":true,\"generation\":%u,\"section\":\"%s\",\"foundation_voice\":%u,\"remaining\":%u,\"register_shifts\":[%d,%d,%d],\"ch11_pitches\":[",
       (unsigned)agen.generation,name,agenWork->foundationVoice,(unsigned)agen.repeatsLeft,agenWork->registerShift[11],agenWork->registerShift[13],agenWork->registerShift[14]);
-  ToernNoteScope<ToernNoteGrid> performanceScope(appPattern().grid,agenWork->performance);
+  ToernNoteScope<NoteGridView> performanceScope(appPattern().grid,agenWork->performance);
   bool comma=false;const unsigned start=agen.firstStep();
   for(unsigned row=1;row<=APP_PATTERN_ROWS;++row)if(appPattern().grid[start][row].channel==11&&appPattern().grid[start][row].midiPitch<=127){
     Serial.printf("%s%d",comma?",":"",(int)appPattern().grid[start][row].midiPitch+appSynthTranspose(11));comma=true;
   }
   uint32_t hash=2166136261u,ch2Steps=0;unsigned count=0;
   for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-    const Note &cell=appPattern().grid[start+col][row];if(!cell.channel)continue;++count;
+    const Note cell=appPattern().grid[start+col][row];if(!cell.channel)continue;++count;
     if(cell.channel==2)ch2Steps|=1u<<col;
     for(unsigned value:{col,row,(unsigned)cell.channel,(unsigned)cell.velocity,(unsigned)cell.probability,(unsigned)cell.condition,(unsigned)cell.midiPitch})hash=(hash^value)*16777619u;
   }
@@ -127,7 +127,7 @@ FLASHMEM void remotePrintAutogenState(){
     int srcMin=128,srcMax=-1,outMin=128,outMax=-1;
     const unsigned src=(agenWork->anchor-1)*appPatternWidth()+1;
     for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-      const Note &source=agenWork->notes[src+col][row],&output=appPattern().grid[start+col][row];
+      const Note &source=agenWork->notes[src+col][row]; const Note output=appPattern().grid[start+col][row];
       if(source.channel==ch){int p=autogenReferenceMidi(source,ch,row);srcMin=min(srcMin,p);srcMax=max(srcMax,p);}
       if(output.channel==ch){int p=autogenReferenceMidi(output,ch,row);outMin=min(outMin,p);outMax=max(outMax,p);}
     }
@@ -138,16 +138,18 @@ FLASHMEM void remotePrintAutogenState(){
       agenWork->pageRevision[agen.playing],agenWork->pageRevision[agen.playing^1u]);
 }
 #endif
-FLASHMEM static void applyAutogenProbabilities(Note (*grid)[APP_PATTERN_ROWS+1],unsigned page,unsigned channel,uint32_t seed){
+template<class Grid>
+FLASHMEM static void applyAutogenProbabilities(Grid grid,unsigned page,unsigned channel,uint32_t seed){
   const unsigned start=(page-1)*appPatternWidth()+1;
   for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-    Note &cell=grid[start+col][row];
-    if(cell.channel==channel)cell.probability=min(cell.probability,ToernAutogen::noteChance(autogenRoleChannel(channel),col,seed));
+    Note cell=grid[start+col][row];
+    if(cell.channel==channel){cell.probability=min(cell.probability,ToernAutogen::noteChance(autogenRoleChannel(channel),col,seed));grid[start+col][row]=cell;}
   }
 }
 // Thin a voice, but never break a sustain or pull single tones out of a chord:
 // G/L cells, the heads they hang on and stacked CH11 tones keep their own chance.
-FLASHMEM static void thinAutogenVoice(Note (*grid)[APP_PATTERN_ROWS+1],unsigned page,unsigned channel,uint32_t seed){
+template<class Grid>
+FLASHMEM static void thinAutogenVoice(Grid grid,unsigned page,unsigned channel,uint32_t seed){
   if(autogenRoleChannel(channel)==8)return; // a vocal sounds as drawn or not at all
   if(channel<=8&&autogenRoleChannel(channel)!=11&&autogenRoleChannel(channel)!=13&&autogenRoleChannel(channel)!=14){applyAutogenProbabilities(grid,page,channel,seed);return;}
   const unsigned start=(page-1)*appPatternWidth()+1;
@@ -163,7 +165,7 @@ FLASHMEM static void thinAutogenVoice(Note (*grid)[APP_PATTERN_ROWS+1],unsigned 
         sustained|=grid[start+col+1][next].channel==channel&&grid[start+col+1][next].condition==NOTE_CONDITION_GLIDE;
     }
     if(!sustained&&stack<2)continue;
-    for(unsigned row=1;row<=APP_PATTERN_ROWS;++row)if(grid[start+col][row].channel==channel)grid[start+col][row].probability=drawn[col][row];
+    for(unsigned row=1;row<=APP_PATTERN_ROWS;++row)if(grid[start+col][row].channel==channel){Note cell=grid[start+col][row];cell.probability=drawn[col][row];grid[start+col][row]=cell;}
   }
 }
 static uint8_t autogenMotionLevel=toern_autogen_music::MotionSoft;
@@ -305,7 +307,7 @@ FLASHMEM static void autogenMotifFingerprint(uint32_t out[16]){
   for(unsigned ch=0;ch<16;++ch)out[ch]=2166136261u;
   const unsigned start=(agenWork->anchor-1)*appPatternWidth()+1;
   for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-    const Note &cell=appPattern().grid[start+col][row];const unsigned ch=cell.channel;
+    const Note cell=appPattern().grid[start+col][row];const unsigned ch=cell.channel;
     if(!ch||ch>=16)continue;
     uint32_t h=out[ch];
     for(unsigned value:{col,row,(unsigned)cell.velocity,(unsigned)cell.probability,(unsigned)cell.condition,(unsigned)cell.midiPitch})h=(h^value)*16777619u;
@@ -352,7 +354,7 @@ FLASHMEM static bool autogenVoicePresent(unsigned page,unsigned ch){
 FLASHMEM static void copyAutogenVoice(unsigned source,unsigned target,unsigned ch){
   const unsigned src=(source-1)*appPatternWidth()+1,dst=(target-1)*appPatternWidth()+1;
   for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-    const Note &cell=appPattern().grid[src+col][row];if(cell.channel!=ch)continue;
+    const Note cell=appPattern().grid[src+col][row];if(cell.channel!=ch)continue;
     companionPlaceCellLimited(dst+col,row,ch,cell.velocity,cell.probability,cell.condition,
         cell.midiPitch<=127?cell.midiPitch:autogenReferenceMidi(cell,ch,row));
   }
@@ -364,7 +366,7 @@ FLASHMEM static void placeAutogenVocal(unsigned source,unsigned target,bool draw
   const unsigned src=(source-1)*appPatternWidth()+1,dst=(target-1)*appPatternWidth()+1;
   if(!drawn){companionPlaceCellLimited(dst,ch+1,ch,100,100,20,NOTE_MIDI_PITCH_NONE);return;}
   for(unsigned col=0;col<appPatternWidth();++col)for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-    const Note &cell=appPattern().grid[src+col][row];if(cell.channel!=ch)continue;
+    const Note cell=appPattern().grid[src+col][row];if(cell.channel!=ch)continue;
     // Sample pitch follows the row: if the row is taken, pin the pitch before moving.
     const bool taken=appPattern().grid[dst+col][row].channel!=0;
     companionPlaceCellLimited(dst+col,row,ch,cell.velocity,cell.probability,cell.condition,
@@ -429,10 +431,11 @@ FLASHMEM static void placeAutogenDeepMelody(unsigned page,unsigned phrase,unsign
 FLASHMEM static void mirrorAutogenKick(unsigned page){
   const unsigned start=(page-1)*appPatternWidth()+1;
   for(unsigned col=0;col<appPatternWidth();++col){
-    const Note *kick=nullptr;
-    for(unsigned row=1;row<=APP_PATTERN_ROWS;++row)if(appPattern().grid[start+col][row].channel==1){kick=&appPattern().grid[start+col][row];break;}
-    if(!kick)continue;
-    companionPlaceCellLimited(start+col,1,7,kick->velocity,kick->probability,kick->condition,60);
+    Note kick{};
+    bool haveKick=false;
+    for(unsigned row=1;row<=APP_PATTERN_ROWS;++row)if(appPattern().grid[start+col][row].channel==1){kick=appPattern().grid[start+col][row];haveKick=true;break;}
+    if(!haveKick)continue;
+    companionPlaceCellLimited(start+col,1,7,kick.velocity,kick.probability,kick.condition,60);
   }
 }
 // The second kick ducks the rest of the beat on the steps it plays: bass and
@@ -448,13 +451,14 @@ FLASHMEM static void duckAutogenBeat(unsigned page){
     // Deep house has one kick: it eases the bass and the chord, and leaves the hat.
     if(!side&&!(autogenDeep()&&kick))continue;
     for(unsigned row=1;row<=APP_PATTERN_ROWS;++row){
-      Note &cell=appPattern().grid[start+col][row];
+      Note cell=appPattern().grid[start+col][row];
       const unsigned role=autogenRoleChannel(cell.channel);
       if(!role||role==1||role==7)continue;
       const bool low=role==6||role>=11;
       const unsigned factor=!side? (low?72u:92u) : (low?58u:78u);
       unsigned level=cell.velocity*factor/100u;
       cell.velocity=level<1?1:level>127?127:level;
+      appPattern().grid[start+col][row]=cell;
     }
   }
 }
@@ -602,7 +606,7 @@ FLASHMEM void stopAutogen(){
   if(!agen.active)return;
   {
     toern_audio::StateGuard guard;
-    agen.stop();appPattern().grid=agenWork->original;agenWork->original=nullptr;agenWork->building=false;
+    agen.stop();appPattern().grid=agenWork->original;agenWork->original=NoteGridView{};agenWork->building=false;
     const unsigned phase=appPattern().step>0?(appPattern().step-1)%agen.width:0;
     appPattern().edit=constrain((int)agenWork->savedEdit,1,companionEffectivePages());appPattern().editorPage=appPattern().edit;
     appPattern().page=constrain((int)agenWork->savedPage,1,companionEffectivePages());appPattern().cursor=agenWork->savedX;
@@ -659,7 +663,7 @@ FLASHMEM bool toggleAutogen(){
     }
   }
   agenWork->original=appPattern().grid;
-  memcpy(agenWork->notes,appPattern().grid,sizeof(agenWork->notes)); // interrupts stay enabled
+  for(unsigned x=0;x<=APP_PATTERN_STEPS;++x)for(unsigned y=0;y<=APP_PATTERN_ROWS;++y)agenWork->notes[x][y]=appPattern().grid[x][y]; // interrupts stay enabled
   agenWork->foundation=analyzeCompanionContext(base,base,base,0);
   agenWork->harmony=companionMakeHarmony(agenWork->foundation,0); // one key for the entire performance
   uint32_t tonalWeight=0;for(unsigned pc=0;pc<12;++pc)tonalWeight+=agenWork->foundation.pitchClassWeight[pc];
@@ -703,9 +707,9 @@ FLASHMEM void serviceAutogen(){
   serviceAutogenMotif();
   serviceAutogenPerformance();
   if(!agen.needsBuild)return;
-  ToernNoteScope<ToernNoteGrid> performanceScope(appPattern().grid,agenWork->performance);
+  ToernNoteScope<NoteGridView> performanceScope(appPattern().grid,agenWork->performance);
   if(!agenWork->building){
-    memcpy(agenWork->performance+2*appPatternWidth()+1,agenWork->notes+(agenWork->anchor-1)*appPatternWidth()+1,appPatternWidth()*sizeof(appPattern().grid[0]));
+    memcpy(agenWork->performance+2*appPatternWidth()+1,agenWork->notes+(agenWork->anchor-1)*appPatternWidth()+1,appPatternWidth()*sizeof(agenWork->notes[0]));
     agenWork->source=3;agenWork->target=agen.target();agenWork->voice=0;
     if((agen.generation+1)%2==0)agenWork->seed=random(1,256)+(agen.generation+1)/2*37;
     agenWork->section=toern_autogen_music::section(agen.generation+1);
@@ -718,7 +722,8 @@ FLASHMEM void serviceAutogen(){
       const unsigned ch=appPattern().grid[x][y].channel;
       if(!ch||ch>=16||!autogenRoleChannel(ch)||!companionChannelSupported(ch))continue;
       agenWork->channels|=1u<<ch;
-      softest[ch]=min(softest[ch],appPattern().grid[x][y].velocity);loudest[ch]=max(loudest[ch],appPattern().grid[x][y].velocity);
+      const uint8_t velocity=appPattern().grid[x][y].velocity;
+      softest[ch]=min(softest[ch],velocity);loudest[ch]=max(loudest[ch],velocity);
       if(hits[ch]<255)++hits[ch];
     }
     // Three or more hits at one level were not shaped by hand: they may get a groove.

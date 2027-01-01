@@ -11,8 +11,8 @@ bool appRegisterPerformance(const ToernPerformance *provider) {
 bool appPerformanceActive() { return g_performance && g_performance->active(); }
 bool appViewingPerformance() { return appPerformanceActive() && g_performance->viewingOutput && g_performance->viewingOutput(); }
 void appTogglePerformanceView() { if (appPerformanceActive() && g_performance->toggleView) g_performance->toggleView(); }
-ToernNoteGrid appPerformanceGrid() { return appPerformanceActive() && g_performance->outputGrid ? g_performance->outputGrid() : note; }
-ToernNoteGrid appEditableGrid() { return appPerformanceActive() && g_performance->editableGrid ? g_performance->editableGrid() : note; }
+NoteGridView appPerformanceGrid() { return appPerformanceActive() && g_performance->outputGrid ? NoteGridView(g_performance->outputGrid()) : note; }
+NoteGridView appEditableGrid() { return appPerformanceActive() && g_performance->editableGrid ? NoteGridView(g_performance->editableGrid()) : note; }
 unsigned appPerformancePage() { return appPerformanceActive() && g_performance->outputPage ? g_performance->outputPage() : GLOB.edit; }
 unsigned appRecordStep(unsigned step) { return appPerformanceActive() && g_performance->recordStep ? g_performance->recordStep(step) : step; }
 void appFocusEditPage() { if (appPerformanceActive() && g_performance->focusEditPage) g_performance->focusEditPage(); }

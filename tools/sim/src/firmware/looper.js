@@ -69,7 +69,8 @@ export function createLooper(s, matrix, engine, controls) {
       if (sessionSlot == null) selectSlot(slot);
       const path=`patterns/${slot}/${slot}.txt`;
       runtime.FS.mkdirTree(`patterns/${slot}`);
-      runtime.FS.writeFile(path,encodePatternFile(controls.cells(),controls.snapshot()));
+      const image=controls.cells();
+      runtime.FS.writeFile(path,encodePatternFile(image.cells||image,{...controls.snapshot(),extras:image.extras}));
       saveStatus=1; savePending=true;
       runtime.FS.syncfs(false, err => {
         saveStatus=err?-1:2;
@@ -115,9 +116,9 @@ export function createLooper(s, matrix, engine, controls) {
     recall(slot,reload) {
       const path=`patterns/${slot}/${slot}.txt`;
       if ((reload || s.loadedPatternFile!==slot) && has(path)) {
-        const {cells,bpm,smpTail}=decodePatternFile(runtime.FS.readFile(path));
+        const {cells,extras,bpm,smpTail}=decodePatternFile(runtime.FS.readFile(path));
         controls.restore({version:4,...readSettings(smpTail),bpm,notes:cells.map(n=>
-          n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0)});
+          n.channel?[n.channel,n.velocity,n.probability,n.condition,n.midiPitch]:0),noteExtras:extras||[]});
       }
       selectSlot(slot);
       return true;

@@ -10,15 +10,7 @@ bool g_enterNewFileAfterCorruptAutoload = false;
 
 FLASHMEM void clearPatternNotes() {
   appStopPerformance();
-  for (unsigned int x = 0; x <= maxlen; x++) {
-    for (unsigned int y = 0; y <= maxY; y++) {
-      note[x][y].channel = 0;
-      note[x][y].velocity = defaultVelocity;
-      note[x][y].probability = 100;
-      note[x][y].condition = 1;
-      note[x][y].midiPitch = NOTE_MIDI_PITCH_NONE;
-    }
-  }
+  if (note.bank) noteBankClear(*note.bank);
 }
 
 FLASHMEM void deleteAutosaveFile() {
@@ -109,17 +101,13 @@ FLASHMEM void savePattern(bool autosave) {
   if (!autosave && !subpatternQuietSave
       && (subpatternReady || subpatternOldSavePending || subpatternSaveNew)) return;
   SMP.file = loadedPatternFile();
-  const auto *savedNotes = subpatternSavingPrevious ? subpatternOutgoingGrid : note;
+  const NoteBank *savedNotes = subpatternSavingPrevious ? subpatternOutgoingGrid : note.bank;
   const uint8_t savedSlot = subpatternFile == SMP.file
       ? (subpatternSavingPrevious ? subpatternPreviousSlot : subpatternSlot) : 0;
   // A deleted blank slot stays absent when a paused switch saves its outgoing grid.
   // Explicit Save, or adding notes, creates it again. Session recovery still saves.
   if (!autosave && subpatternQuietSave && (deletedSubpatternSlots & (1u << savedSlot))) {
-    bool blank = true;
-    for (unsigned x = 1; x < maxlen && blank; ++x)
-      for (unsigned y = 1; y <= maxY; ++y)
-        if (savedNotes[x][y].channel) { blank = false; break; }
-    if (blank) { lastPatternSaveOk = true; return; }
+    if (!savedNotes || savedNotes->count == 0) { lastPatternSaveOk = true; return; }
   }
   // PATT slot 0 is autosaved.txt — load-only from the FILE menu.
   if (!autosave && SMP.file == 0) {
@@ -179,10 +167,14 @@ FLASHMEM void savePattern(bool autosave) {
           if(showProgress)storageTransferProgress((unsigned)((uint64_t)rowCount*4u*90u/visualTotal));
           bufLen = 0;
         }
-        buf[bufLen++] = savedNotes[sdx][sdy].channel;
-        buf[bufLen++] = savedNotes[sdx][sdy].velocity;
-        buf[bufLen++] = savedNotes[sdx][sdy].probability;
-        buf[bufLen++] = savedNotes[sdx][sdy].condition;
+        Note primary{};
+        primary.probability = 100;
+        primary.condition = 1;
+        if (savedNotes) noteBankPrimary(*savedNotes, (uint16_t)sdx, (uint8_t)sdy, primary);
+        buf[bufLen++] = primary.channel;
+        buf[bufLen++] = primary.velocity;
+        buf[bufLen++] = primary.probability;
+        buf[bufLen++] = primary.condition;
         // Batch four sectors per write but continue servicing MIDI every sector.
         if (++rowCount % (512u / 4) == 0u) {
           sdIoYieldWithMidi();
@@ -230,7 +222,10 @@ FLASHMEM void savePattern(bool autosave) {
       size_t pitchLen = 0;
       for (unsigned int sdx = 1; sdx < maxlen && wroteOk; sdx++) {
         for (unsigned int sdy = 1; sdy <= maxY; sdy++) {
-          buf[pitchLen++] = savedNotes[sdx][sdy].midiPitch;
+          Note primary{};
+          primary.midiPitch = NOTE_MIDI_PITCH_NONE;
+          if (savedNotes) noteBankPrimary(*savedNotes, (uint16_t)sdx, (uint8_t)sdy, primary);
+          buf[pitchLen++] = primary.channel ? primary.midiPitch : NOTE_MIDI_PITCH_NONE;
           if (pitchLen == sizeof(buf)) {
             wroteOk = patternWriteAll(saveFile, buf, pitchLen);
             pitchLen = 0;
@@ -249,6 +244,20 @@ FLASHMEM void savePattern(bool autosave) {
         savedSlot,
         0, (uint8_t)(autosave ? deletedSubpatternSlots : 0)};
       wroteOk = patternWriteAll(saveFile, identity, sizeof(identity));
+    }
+    if (wroteOk && savedNotes) {
+      const uint16_t extras = noteBankExtraCount(*savedNotes);
+      if (extras) {
+        uint8_t head[8] = {'T','N','O','T',1,0,(uint8_t)(extras & 0xFF),(uint8_t)(extras >> 8)};
+        wroteOk = patternWriteAll(saveFile, head, sizeof(head));
+        for (uint16_t i = 0; wroteOk && i < savedNotes->count; ++i) {
+          if (noteBankIsPrimary(*savedNotes, savedNotes->notes[i])) continue;
+          const StoredNote &item = savedNotes->notes[i];
+          const uint8_t rec[8] = {(uint8_t)(item.step & 0xFF), (uint8_t)(item.step >> 8), item.row,
+                                  item.channel, item.velocity, item.probability, item.condition, item.midiPitch};
+          wroteOk = patternWriteAll(saveFile, rec, sizeof(rec));
+        }
+      }
     }
     saveFile.close();
   }
@@ -457,6 +466,8 @@ FLASHMEM void saveSamplePack(int pack) {
   beginKitSave(pack);
 }
 
+static EXTMEM NoteBank patternLoadStage;
+
 FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   cancelPlaybackAutosave();
   appStopPerformance();
@@ -546,25 +557,72 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
         sdIoYield();
       }
     }
-    if (readOk && pitchPresent && loadFile.available() >= 8)
-      loadFile.read(identity, sizeof(identity));
+    uint8_t extraHead[8] = {};
+    uint16_t extraCount = 0;
+    static EXTMEM uint8_t extraNotes[NOTE_STORE_CAP * 8u];
+    bool extrasOk = true;
+    if (readOk && pitchPresent && loadFile.available() >= 8) {
+      uint8_t tail[8] = {};
+      extrasOk = loadFile.read(tail, 8) == 8;
+      if (extrasOk && memcmp(tail, "TSUB", 4) == 0) memcpy(identity, tail, 8);
+      else if (extrasOk) memcpy(extraHead, tail, 8);
+      if (extrasOk && identity[0] && loadFile.available() >= 8)
+        extrasOk = loadFile.read(extraHead, 8) == 8;
+      if (extrasOk && memcmp(extraHead, "TNOT", 4) == 0 && extraHead[4] == 1) {
+        extraCount = (uint16_t)(extraHead[6] | (extraHead[7] << 8));
+        extrasOk = extraCount <= NOTE_STORE_CAP
+          && loadFile.read(extraNotes, extraCount * 8u) == (int)(extraCount * 8u);
+      } else if (extrasOk && extraHead[0] && memcmp(extraHead, "TNOT", 4) != 0) {
+        extrasOk = false;
+      }
+    }
     loadFile.close();
-    if (readOk) {
-      clearPatternNotes();
+    if (readOk && extrasOk) {
+      unsigned occupied = 0;
+      for (size_t index = 0; index < expectedNotes; ++index) if (payload[index * 4u] >= 1 && payload[index * 4u] <= 16) ++occupied;
+      if (occupied + extraCount > NOTE_STORE_CAP) {
+        readOk = false;
+      }
+    }
+    if (readOk && extrasOk) {
+      // Stage into a scratch bank so a rejected file leaves the live notes intact.
+      noteBankClear(patternLoadStage);
       size_t index = 0;
-      for (unsigned int x = 1; x < maxlen; x++) {
+      bool placed = true;
+      for (unsigned int x = 1; x < maxlen && placed; x++) {
         for (unsigned int y = 1; y <= maxY; y++, index++) {
           const uint8_t *cell = payload + index * 4u;
-          note[x][y].channel = cell[0] <= 16 ? cell[0] : 0;
-          note[x][y].velocity = min(cell[1], (uint8_t)127);
-          note[x][y].probability = min(cell[2], (uint8_t)100);
-          note[x][y].condition = cell[3];
+          Note value{};
+          value.channel = cell[0] <= 16 ? cell[0] : 0;
+          value.velocity = min(cell[1], (uint8_t)127);
+          value.probability = min(cell[2], (uint8_t)100);
+          value.condition = cell[3];
           const uint8_t pitch = pitchPresent
             ? payload[baseBytes + sizeof(PITCH_EXTENSION_HEADER) + index] : NOTE_MIDI_PITCH_NONE;
-          note[x][y].midiPitch = (pitch <= 127 || pitch == NOTE_MIDI_PITCH_NONE)
+          value.midiPitch = (pitch <= 127 || pitch == NOTE_MIDI_PITCH_NONE)
             ? pitch : NOTE_MIDI_PITCH_NONE;
+          if (value.channel && !noteBankPut(patternLoadStage, (uint16_t)x, (uint8_t)y, value)) placed = false;
         }
       }
+      for (uint16_t i = 0; placed && i < extraCount; ++i) {
+        const uint8_t *rec = extraNotes + i * 8u;
+        const uint16_t step = (uint16_t)(rec[0] | (rec[1] << 8));
+        Note value{};
+        value.channel = rec[3];
+        value.velocity = min(rec[4], (uint8_t)127);
+        value.probability = min(rec[5], (uint8_t)100);
+        value.condition = rec[6];
+        value.midiPitch = rec[7] <= 127 ? rec[7] : NOTE_MIDI_PITCH_NONE;
+        if (!value.channel || step < 1 || step >= maxlen || rec[2] < 1 || rec[2] > maxY
+            || !noteBankPut(patternLoadStage, step, rec[2], value)) placed = false;
+      }
+      if (!placed) readOk = false;
+    } else if (readOk) {
+      readOk = false;
+    }
+    if (readOk) {
+      clearPatternNotes();
+      if (note.bank) noteBankCopy(*note.bank, patternLoadStage);
       // OFF keeps both the live audio and its editable/savable settings intact.
       // Startup recovery always restores the complete session.
       static EXTMEM Device previousSound;
@@ -597,6 +655,9 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
           ? (memcmp(identity, "TSUB", 4) == 0 && identity[4] == 1
               && identity[5] < toern_pattern_slots::count ? identity[5] : 0)
           : requestedSlot;
+      // The load wrote the bank that was live. A lettered file belongs in its
+      // own bank, and adopt will not copy between letters.
+      subpatternPlaceLoadedNotes();
       SMP.file = subpatternFile;
       pendingNewPatternFile = 0;
       deletedSubpatternSlots = (autoload || requestedFile == 0)

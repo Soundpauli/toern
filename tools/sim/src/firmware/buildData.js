@@ -1,5 +1,5 @@
 // Generated from platformio by scripts/sync-firmware.mjs.
-export const VERSION = "v3.11";
+export const VERSION = "v3.15";
 export const MENU_LABELS = {
   "root": [
     "PATTERN",
@@ -16,7 +16,6 @@ export const MENU_LABELS = {
   ],
   "look": [
     "VIEW",
-    "CONTROL",
     "CURSOR",
     "DRAW",
     "MUTE",
@@ -51,7 +50,8 @@ export const MENU_LABELS = {
     "LINE-OUT",
     "DRIVE",
     "PREVIEW",
-    "SPEAKER"
+    "SPEAKER",
+    "BASS"
   ],
   "mode": [
     "FLOW",

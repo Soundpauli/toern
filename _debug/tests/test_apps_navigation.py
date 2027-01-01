@@ -83,7 +83,8 @@ bool appControllerIsSingleMode(){return currentMode==&single;}
 bool appVoiceDisabled(int voice){return disabled[voice];}
 bool appVoiceMuted(int voice,bool){return muted[voice];}
 long random(long lo,long hi){return lo+std::rand()%(hi-lo);}
-Note cells[APP_PATTERN_COLUMNS][17]={};ToernNoteGrid grid=cells;
+uint8_t noteDisplayFocus=0;
+Note cells[APP_PATTERN_COLUMNS][17]={};NoteGridView grid=cells;
 unsigned editPage=3,page=1,cursor=1,step=1,stepUI=1;uint16_t loops=0;int editorPage=3;
 ToernPatternAccess& appPattern(){static ToernPatternAccess a={grid,editPage,page,cursor,step,stepUI,loops,editorPage};return a;}
 void appTriggerGridNote(unsigned step,unsigned row,bool force){assert(force);assert(step>(editPage-1)*maxX&&step<=editPage*maxX);assert(row>=1&&row<=16);++triggers;}

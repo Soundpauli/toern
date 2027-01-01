@@ -4,7 +4,7 @@ import { statusInk, AGEN_STATUS_COLORS, AGEN_MOTIF_COLORS, AGEN_CHANNELS, AGEN_K
 import { canReplaceShadowed, shadowSlots } from "./paint.js";
 import { INSTRUMENT_NAMES } from "./instruments.js";
 import { syncHasEffect } from "./performance.js";
-import { COL, COL_BASE, COLS, ROWS, PAGES, SCHEMES, filterPagesFor } from "./const.js";
+import { COL, COL_BASE, COLS, ROWS, PAGES, PAINT_ROWS, SCHEMES, filterPagesFor } from "./const.js";
 import { blend, blend8, rainbow, hsv, nscale, indicatorColor } from "./matrix.js";
 import { ALPHABET, glyphWidth, textPixelWidth } from "./font.js";
 import { showIcon } from "./icons.js";
@@ -52,7 +52,7 @@ const SUB_SLOTS = {
   recs: [["recs", 0], ["recs", 1], ["recs", 5], ["recs", 2], ["recs", 3], ["recs", 4]],
   midi: [["midi", 0], ["midi", 1], ["midi", 2], ["midi", 3], ["midi", 4], ["midi", 5], ["midi", 8], ["midi", 6], ["midi", 7], ["midi", 9]],
   look: [["look",2],["look",6],["look",9],["look",10],["look",13],null,["look",12],["look",14],["adv",0]],
-  vol: [["vol", 0], ["vol", 1], ["vol", 2], ["vol", 8], ["vol", 3], ["vol", 5]],
+  vol: [["vol", 0], ["vol", 1], ["vol", 2], ["vol", 8], ["vol", 3], ["vol", 5], ["vol", 9]],
   mode: [["look",0],["look",3],["look",4],["look",5],["etc",8]],
   etc: [["etc",0],["etc",2],["etc",6],["etc",1],["sets",0],["etc",11]],
   adv: [["look",7],["etc",4],["etc",5],["etc",7],["look",11],["vol",4],["vol",7],["vol",6]],
@@ -105,7 +105,9 @@ export function drawBase(matrix, s) {
     let colors = 0;
     for (let y = 1; y < ROWS; y++) {
       const muted = s.mute[y - 1];
-      const row = s.drawBaseColorMode && !muted ? pal(s).base[colors] : [0, 0, 0];
+      const follow = s.cursorType === 2 && !(PAINT_ROWS.has(s.GLOB.y) && y === s.GLOB.y);
+      const lit = s.drawBaseColorMode && !follow && (!muted || s.cursorType === 2);
+      const row = lit ? pal(s).base[colors] : [0, 0, 0];
       for (let x = 1; x <= COLS; x++) matrix.light(x, y, row);
       colors++;
     }
@@ -114,8 +116,9 @@ export function drawBase(matrix, s) {
     let base = (pal(s).base[ch] || [0, 0, 0]).slice();
     if (s.mute[ch]) base = nscale(base, 128);
     const hi = nscale(blend(blend(base, [255, 255, 255], 5), [255, 255, 255], 5), 190);
+    const colorFollow = s.cursorType === 2 && (s.GLOB.y < 1 || s.GLOB.y > 15);
     for (let y = 1; y < ROWS; y++) {
-      const color = y === ch + 1 ? hi : base;
+      const color = colorFollow ? [0, 0, 0] : (y === ch + 1 ? hi : base);
       for (let x = 1; x <= COLS; x++) matrix.light(x, y, color);
     }
   }
@@ -129,6 +132,13 @@ export function drawBase(matrix, s) {
     const x0 = COLS > 16 ? 16 : 8;
     for (let x = x0; x <= COLS; x++) matrix.light(x, 16, bar);
   }
+}
+
+function cursorColorDimsNote(s, ch) {
+  if (s.cursorType !== 2) return false;
+  if (s.GLOB.singleMode) return ch !== s.GLOB.currentChannel;
+  const focus = PAINT_ROWS.has(s.GLOB.y) ? s.GLOB.y - 1 : 0;
+  return ch !== focus;
 }
 
 function drawStatus(matrix, s) {
@@ -218,6 +228,32 @@ export function drawTriggers(matrix, s, now) {
         step = (s.GLOB.edit - 1) * COLS + ix;
         cell = s.note[step][iy];
       }
+      if (easy && !voiceGrid) {
+        if (iy !== 1) continue;
+        const stored = typeof s.note.stepNotes === "function" ? s.note.stepNotes(step) : null;
+        if (stored) {
+          for (const item of stored) {
+            const voice = item.channel;
+            const voiceY = voice + 1;
+            if (voice < 1 || voiceY > ROWS) continue;
+            // Stored pitch rows keep the base wash. A foreign note there is not this voice.
+            // COLOR dims every voice except the focused one.
+            matrix.light(ix, voiceY, (s.mute[voice] || cursorColorDimsNote(s, voice)) ? baseCol[voice] : col[voice]);
+          }
+          continue;
+        }
+      }
+      // SINGLE + COLOR shows only the current voice. Another voice on the cell stays hidden.
+      if (s.GLOB.singleMode && s.cursorType === 2 && !voiceGrid) {
+        const stored = typeof s.note.voices === "function" ? s.note.voices(step, iy) : null;
+        if (stored) {
+          const own = stored.find((item) => item.channel === s.GLOB.currentChannel);
+          if (!own) continue;
+          cell = own;
+        } else if (cell.channel !== s.GLOB.currentChannel) {
+          continue;
+        }
+      }
       const ch = cell.channel;
       if (!ch) continue;
       const slots = shadowSlots(ch, s.filt?.[ch]?.trig ?? 1);
@@ -226,13 +262,14 @@ export function drawTriggers(matrix, s, now) {
 
       if (easy && !voiceGrid) {
         const voiceY = ch + 1;
-        drawNoteColor([0, 0, 0]);
         if (voiceY >= 1 && voiceY <= ROWS) {
-          matrix.light(ix, voiceY, s.mute[ch] ? baseCol[ch] : col[ch]);
+          matrix.light(ix, voiceY, (s.mute[ch] || cursorColorDimsNote(s, ch)) ? baseCol[ch] : col[ch]);
         }
         continue;
       }
-      if (s.mute[ch]) {
+      if (s.mute[ch] || (!s.GLOB.singleMode && cursorColorDimsNote(s, ch))) {
+        // The selected COLOR row stays base colour where another voice's note lies.
+        if (!s.GLOB.singleMode && s.cursorType === 2 && iy === s.GLOB.y && ch !== s.GLOB.y - 1) continue;
         drawNoteColor(s.GLOB.singleMode ? [20, 20, 20] : (baseCol[ch] || [0, 0, 0]));
         continue;
       }
@@ -406,6 +443,37 @@ export function drawTimer(matrix, s) {
       fireSeenPage = page;
     }
   }
+  const easyNotes = s.simpleNotes && !s.GLOB.singleMode && !voiceGrid;
+  if (easyNotes) {
+    const step = (s.GLOB.edit - 1) * COLS + x;
+    for (let y = 1; y < ROWS; y++) matrix.light(x, y, s.agen?.active && s.agen.performanceView ? [0, 50, 0] : [28, 0, 0]);
+    const stored = typeof s.note.stepNotes === "function" ? s.note.stepNotes(step) : null;
+    const paintEasyHit = (ch, row) => {
+      const home = ch + 1;
+      if (ch < 1 || home >= ROWS) return;
+      if (canReplaceShadowed(s.note, step, row, 0, 256, 16, shadowSlots(ch, s.filt?.[ch]?.trig ?? 1))) return;
+      if (s.mute[ch] || cursorColorDimsNote(s, ch)) matrix.light(x, home, pal(s).base[ch] || [0, 0, 0]);
+      else {
+        matrix.light(x, home, [255, 255, 255]);
+        if (fireOn && fresh && hits.n < 15 && (s.fireVoice === 15 || ch === s.fireVoice)) {
+          hits.x[hits.n] = x;
+          hits.y[hits.n] = home;
+          hits.ch[hits.n] = ch;
+          hits.n++;
+        }
+      }
+    };
+    if (stored) {
+      for (const item of stored) paintEasyHit(item.channel, item.row);
+    } else {
+      for (let row = 1; row <= ROWS; row++) paintEasyHit(s.note[step][row].channel, row);
+    }
+    if (fireOn) {
+      if (fresh && hits.n) fireSpawnColumn(hits);
+      fireDraw(matrix, s, x);
+    }
+    return;
+  }
   for (let y = 1; y < ROWS; y++) {
     let ch = 0;
     let step;
@@ -416,9 +484,15 @@ export function drawTimer(matrix, s) {
       step = (s.GLOB.edit - 1) * COLS + x;
       ch = s.note[step][y].channel;
     }
+    // SINGLE + COLOR flashes only the current voice.
+    if (s.GLOB.singleMode && s.cursorType === 2 && !voiceGrid) {
+      ch = typeof s.note.hasVoice === "function"
+        ? (s.note.hasVoice(step, y, s.GLOB.currentChannel) ? s.GLOB.currentChannel : 0)
+        : (ch === s.GLOB.currentChannel ? ch : 0);
+    }
     if (ch > 0 && canReplaceShadowed(s.note,step,y,0,256,16,shadowSlots(ch, s.filt?.[ch]?.trig ?? 1))) continue;
     matrix.light(x, y, s.agen?.active&&s.agen.performanceView?[0,50,0]:[28,0,0]);
-    if (ch > 0 && !s.mute[ch]) {
+    if (ch > 0 && !s.mute[ch] && !cursorColorDimsNote(s, ch)) {
       const lit = !s.GLOB.singleMode || s.GLOB.currentChannel === ch;
       if (lit) {
         matrix.light(x, y, [255, 255, 255]);
@@ -429,7 +503,9 @@ export function drawTimer(matrix, s) {
           hits.n++;
         }
       }
-    } else if (ch > 0 && !s.GLOB.singleMode) matrix.light(x, y, [0, 0, 0]);
+    } else if (ch > 0 && !s.GLOB.singleMode && !(s.cursorType === 2 && y === s.GLOB.y && ch !== s.GLOB.y - 1)) {
+      matrix.light(x, y, [0, 0, 0]);
+    }
   }
   if (fireOn) {
     if (fresh && hits.n) fireSpawnColumn(hits);
@@ -445,19 +521,29 @@ export function drawCursor(matrix, s, now = performance.now()) {
   const y = s.GLOB.y;
   // The AGEN performance view shows the playing page; the cursor is read-only there.
   const performanceView = s.agen?.active && s.agen.performanceView && s.agenPerformance;
-  const ch = performanceView ? s.agenPerformance[(s.agen.page - 1) * COLS + x][y].channel : s.note[s.GLOB.x][y].channel;
-  const col = pal(s).col;
-  if (s.cursorType === 2) {
-    const bpm = s.bpm >= 40 ? s.bpm : 120;
-    const stepMs = Math.max(10, (60000 / bpm * 2) / 16);
-    const radius = (Math.floor(now / stepMs) % 16) + 1;
-    const r2 = radius * radius;
-    for (let dx = -radius; dx <= radius; dx++) for (let dy = -radius; dy <= radius; dy++) {
-      const d = dx * dx + dy * dy;
-      if (d < r2 || d > r2 + 2) continue;
-      matrix.light(x + dx, y + dy, [50, 50, 50]);
+  let ch = performanceView ? s.agenPerformance[(s.agen.page - 1) * COLS + x][y].channel : s.note[s.GLOB.x][y].channel;
+  const voiceGrid = s.voiceMode && s.playing && s.pmode !== 2;
+  if (s.simpleNotes && !s.GLOB.singleMode && !performanceView && !voiceGrid) {
+    const voice = y - 1;
+    const stored = typeof s.note.stepNotes === "function" ? s.note.stepNotes(s.GLOB.x) : null;
+    ch = 0;
+    if (voice >= 1) {
+      if (stored) ch = stored.some((item) => item.channel === voice) ? voice : 0;
+      else {
+        for (let row = 1; row <= ROWS; row++) if (s.note[s.GLOB.x][row].channel === voice) ch = voice;
+      }
     }
   }
+  // FULL + COLOR: a foreign note on the selected row does not occupy that cell.
+  if (!s.simpleNotes && s.cursorType === 2 && !s.GLOB.singleMode && !performanceView && ch && ch !== y - 1) ch = 0;
+  // SINGLE + COLOR: the cursor follows only the current voice.
+  if (s.GLOB.singleMode && s.cursorType === 2 && !performanceView && !voiceGrid) {
+    const own = typeof s.note.hasVoice === "function"
+      ? s.note.hasVoice(s.GLOB.x, y, s.GLOB.currentChannel)
+      : ch === s.GLOB.currentChannel;
+    ch = own ? s.GLOB.currentChannel : 0;
+  }
+  const col = pal(s).col;
   if (s.GLOB.singleMode && ch && ch !== s.GLOB.currentChannel) {
     matrix.light(x, y, pal(s).base[ch] || [0, 0, 0]);
   } else if (ch) matrix.light(x, y, nscale(col[ch], s.pulse));

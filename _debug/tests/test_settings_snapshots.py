@@ -48,21 +48,27 @@ size_t File::write(const uint8_t *p,size_t n){
 auto reader=[](FS& fs,const char* path,Snapshot& s){return read(fs,path,s);};
 bool equal(const Snapshot&a,const Snapshot&b){uint8_t x[size],y[size];encode(a,x);encode(b,y);return !memcmp(x,y,size);}
 int main(){
- auto old=defaults();assert(valid(old));old.pack=7;old.drive=3;old.light[2]=5;old.sp0[3]=1;
+ auto old=defaults();assert(valid(old)&&old.bass==0);old.pack=7;old.drive=3;old.light[2]=5;old.sp0[3]=1;
  const uint8_t appBytes[]={1,123,0};assert(old.apps.put("PONG",1,appBytes,3));
- auto next=old;uint8_t on=1;assert(next.apps.put("4DEM",1,&on,1));next.pack=12;next.drive=6;next.menu[13]=1;next.light[1]=31;next.routes=0x12345678;
+ auto next=old;uint8_t on=1;assert(next.apps.put("4DEM",1,&on,1));next.pack=12;next.drive=6;next.bass=1;next.menu[13]=1;next.light[1]=31;next.routes=0x12345678;
  auto device=next;keepDeviceLayout(device,4);assert(device.menu[13]==4);keepDeviceLayout(device,255);assert(device.menu[13]==4);
  uint8_t bytes[size];encode(next,bytes);Snapshot decoded;assert(decode(bytes,decoded)&&equal(decoded,next));
  for(unsigned index:{0,1,2,3,5,7,9,13,24,25,27,28,30,33,36,37,42,44,45,46,47,48,49,50,51,52,54,55,56,57,58,59}){
   auto bad=old;bad.menu[index]=254;assert(!valid(bad));
  }
- auto bad=old;bad.drive=7;assert(!valid(bad));bad=old;bad.light[2]=6;assert(!valid(bad));bad=old;bad.sp0[1]=2;assert(!valid(bad));
+ auto bad=old;bad.drive=7;assert(!valid(bad));bad=old;bad.light[2]=6;assert(!valid(bad));bad=old;bad.sp0[1]=2;assert(!valid(bad));bad=old;bad.bass=2;assert(!valid(bad));
  // A V2 file remains readable and starts new app preferences at defaults.
  FS legacyFS;char prefix[100];snprintf(prefix,sizeof(prefix),"TOERN_SETTINGS_V2\nLEN=81\nCRC=%08lX\nDATA=",(unsigned long)crc32(bytes,81));
  std::string legacyText=prefix;const char *hex="0123456789ABCDEF";
  for(unsigned i=0;i<81;++i){legacyText+=hex[bytes[i]>>4];legacyText+=hex[bytes[i]&15];}legacyText+='\n';
  legacyFS.files["old.txt"]=legacyText;Snapshot migrated;assert(read(legacyFS,"old.txt",migrated));
- auto expected=next;expected.apps={};assert(equal(migrated,expected));
+ auto expected=next;expected.apps={};expected.bass=0;assert(equal(migrated,expected));
+ // V3 kept app preferences and loads a missing BASS byte as OFF.
+ FS v3FS;char v3Prefix[120];snprintf(v3Prefix,sizeof(v3Prefix),"TOERN_SETTINGS_V3\nLEN=%u\nCRC=%08lX\nDATA=",unsigned(v3Size),(unsigned long)crc32(bytes,v3Size));
+ std::string v3Text=v3Prefix;
+ for(unsigned i=0;i<v3Size;++i){v3Text+=hex[bytes[i]>>4];v3Text+=hex[bytes[i]&15];}v3Text+='\n';
+ v3FS.files["v3.txt"]=v3Text;Snapshot v3Migrated;assert(read(v3FS,"v3.txt",v3Migrated));
+ auto v3Expected=next;v3Expected.bass=0;assert(equal(v3Migrated,v3Expected));
  FS initial;assert(save(initial,"settings.txt",old,reader));
  assert(save(initial,"settings.txt",next,reader));
  Snapshot restored;assert(read(initial,"settings.txt",restored)&&equal(restored,next));
@@ -104,4 +110,4 @@ with tempfile.TemporaryDirectory(prefix='toern-settings-snapshots-') as tmp:
  if sdk.exists():cmd+=['-isystem',str(sdk)]
  subprocess.run(cmd+['-I',str(root/'platformio'),str(p/'snapshots.cpp'),'-o',str(p/'snapshots')],check=True)
  subprocess.run([str(p/'snapshots')],check=True)
-print('PASS: complete snapshot/DRV/LGHT round-trip, strict validation, CRC corruption, interrupted writes/renames, retained backup, temporary-file recovery and independent preset slots.')
+print('PASS: complete snapshot/DRV/LGHT/BASS round-trip, V2/V3 migration, strict validation, CRC corruption, interrupted writes/renames, retained backup, temporary-file recovery and independent preset slots.')

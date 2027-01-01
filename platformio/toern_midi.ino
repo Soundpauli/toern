@@ -1575,17 +1575,33 @@ void onBeatTick(unsigned int currentBeat, unsigned int previousBeat) {
       uint8_t pitch = (uint8_t)p;
       if (!midiHeldNote[channel][pitch]) continue;
       uint8_t row = midiPitchToGridRow(channel, pitch);
-      Note &current = appEditableGrid()[currentBeat][row];
-      if (midiRecordCellMatches(current, channel, pitch)) continue;
-      Note &previous = appEditableGrid()[previousBeat][row];
-      if (!midiRecordCellMatches(previous, channel, pitch)) continue;
+      NoteGridView grid = appEditableGrid();
+      Note current{}, previous{};
+      bool haveCurrent = false, havePrevious = false;
+      if (grid.bank) {
+        haveCurrent = noteBankVoice(*grid.bank, (uint16_t)currentBeat, row, channel, current);
+        havePrevious = noteBankVoice(*grid.bank, (uint16_t)previousBeat, row, channel, previous);
+      } else if (grid.dense) {
+        current = grid.dense[currentBeat][row];
+        previous = grid.dense[previousBeat][row];
+        haveCurrent = current.channel != 0;
+        havePrevious = previous.channel != 0;
+      }
+      if (haveCurrent && midiRecordCellMatches(current, channel, pitch)) continue;
+      if (!havePrevious || !midiRecordCellMatches(previous, channel, pitch)) continue;
       extern bool MIDI_WRITE_OVERWRITE;
-      if (!MIDI_WRITE_OVERWRITE && current.channel != 0) continue;
-      current.channel = channel;
-      current.velocity = previous.velocity;
-      current.probability = 100;
-      current.condition = NOTE_CONDITION_GLIDE;
-      current.midiPitch = previous.midiPitch;
+      if (grid.dense) {
+        // Dense performance grids still hold one voice per cell.
+        if (!MIDI_WRITE_OVERWRITE && current.channel != 0) continue;
+      } else if (!MIDI_WRITE_OVERWRITE && haveCurrent) {
+        continue;
+      }
+      Note glide = previous;
+      glide.channel = channel;
+      glide.probability = 100;
+      glide.condition = NOTE_CONDITION_GLIDE;
+      if (grid.dense) grid.dense[currentBeat][row] = glide;
+      else if (!grid.bank || !noteBankPut(*grid.bank, (uint16_t)currentBeat, (uint8_t)row, glide)) continue;
     }
   }
 }

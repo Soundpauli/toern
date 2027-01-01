@@ -344,6 +344,25 @@ FLASHMEM static bool drawNoSD() {
   return true;
 }
 
+// COLOR keeps the base wash dark unless the cursor rests on that voice row.
+bool cursorBaseWashAllowed(unsigned int y) {
+  extern bool cursorColorFollow;
+  if (!cursorColorFollow) return true;
+  if (GLOB.singleMode && !appViewingPerformance()) {
+    return GLOB.y >= 1 && GLOB.y <= 15;
+  }
+  return y == GLOB.y && isPaintableDrawRow(GLOB.y);
+}
+
+// Voice whose notes stay bright in COLOR. 0 means the cursor is not on a voice.
+int cursorColorFocusChannel() {
+  extern bool cursorColorFollow;
+  if (!cursorColorFollow) return -1;
+  if (GLOB.singleMode && !appViewingPerformance()) return (int)GLOB.currentChannel;
+  if (!isPaintableDrawRow(GLOB.y)) return 0;
+  return (int)(GLOB.y - 1);
+}
+
 FLASHMEM void drawBase() {
   // Cache mute states per frame to avoid repeated getMuteState() calls
   // Use getMuteStateForUI() to show mutes for the edit page (what you're viewing)
@@ -390,10 +409,13 @@ FLASHMEM void drawBase() {
     for (unsigned int y = 1; y < maxY; y++) {
       const bool rowMuted = muteCache[y - 1];
       // Base row wash: normal draw when drawBaseColorMode; black only in IMG.
-      const bool useColor = drawBaseColorMode && !imageMode;
+      const bool useColor = drawBaseColorMode && !imageMode && cursorBaseWashAllowed(y);
+      extern bool cursorColorFollow;
+      // COLOR keeps the selected voice row lit even when that voice is muted.
+      const bool mutedCursorRow = cursorColorFollow && useColor && rowMuted;
       const CRGB rowColor = cachedColors[colors];
       for (unsigned int x = 1; x < maxX + 1; x++) {
-        if (rowMuted) {
+        if (rowMuted && !mutedCursorRow) {
           light(x, y, CRGB(0, 0, 0));  // gemutete Zeilen schwarz
         } else {
           if (useColor) {
@@ -436,7 +458,7 @@ FLASHMEM void drawBase() {
     for (unsigned int y = 1; y < maxY; y++) {
       // IMG: black matrix (no base wash); notes still drawn by drawTriggers.
       extern bool imageMode;
-      if (imageMode) {
+      if (imageMode || !cursorBaseWashAllowed(y)) {
         for (unsigned int x = 1; x < maxX + 1; x++) {
           light(x, y, CRGB(0, 0, 0));
         }
@@ -1419,6 +1441,21 @@ FLASHMEM void drawPages() {
 /************************************************
       DRAW SAMPLES
   *************************************************/
+static bool easyStepHasVoice(const NoteBank *bank, unsigned step, int voice) {
+  if (voice < 1 || voice > 15 || step < 1) return false;
+  if (bank) {
+    const int count = (int)noteBankLen(*bank);
+    for (int i = noteBankLowerBound(*bank, (uint16_t)step); i < count && bank->notes[i].step == step; ++i) {
+      if (bank->notes[i].channel == voice) return true;
+    }
+    return false;
+  }
+  for (unsigned int row = 1; row <= maxY; ++row) {
+    if ((int)note[step][row].channel == voice) return true;
+  }
+  return false;
+}
+
 FLASHMEM void drawTriggers() {
   const bool performance=appViewingPerformance();
   ToernNoteScope<decltype(note)> displayScope(note,performance?appPerformanceGrid():note);
@@ -1436,6 +1473,7 @@ FLASHMEM void drawTriggers() {
   if (voiceGrid && beatForUI > 0 && maxX > 0) voiceGlobalPage = ((beatForUI - 1) / maxX) + 1;
   const bool isSingle = GLOB.singleMode&&!performance;
   const bool isSimpleNotes = (simpleNotesView == 1 && !isSingle&&!performance);
+  const int colorFocus = cursorColorFocusChannel();
 
   // Cache mute states for this frame (channels are small; avoid repeated getMuteState() calls).
   // Use getMuteStateForUI() to show mutes for the edit page (what you're viewing)
@@ -1466,13 +1504,27 @@ FLASHMEM void drawTriggers() {
         unsigned int rowPage = displayPage > 0 ? displayPage : 1;
         globalX = (rowPage - 1) * maxX + ix;
       }
-      Note *viewed = (voiceGrid||performance) ? nullptr : subpatternViewedNote(ix, iy);
+      const bool preview = !voiceGrid && !performance && subpatternPreviewVisible();
+      Note viewed = preview ? subpatternViewedNote(ix, iy) : Note{};
       // A pending letter must not fall back to the still-playing source bank.
-      if (!viewed && !voiceGrid && !performance && subpatternForeignGrid()) continue;
-      Note &cell = viewed ? *viewed : note[globalX][iy];
+      if (!preview && !voiceGrid && !performance && subpatternForeignGrid()) continue;
+      Note cell = preview ? viewed : (Note)note[globalX][iy];
       int thisNote = cell.channel;
-      if (thisNote <= 0) continue;
-      const bool shadowed = viewed ? subpatternViewedShadowed(ix, iy) : canPaintOverShadowed(globalX, iy, 0);
+      extern bool cursorColorFollow;
+      // SINGLE + COLOR shows only the current voice. Another voice on the cell stays hidden.
+      if (isSingle && cursorColorFollow && !voiceGrid) {
+        const NoteBank *bank = preview ? subpatternViewedBank() : note.bank;
+        const unsigned step = preview ? subpatternViewedStep(ix) : globalX;
+        if (bank) {
+          Note focused{};
+          if (!noteBankVoice(*bank, (uint16_t)step, (uint8_t)iy, (uint8_t)GLOB.currentChannel, focused)) continue;
+          cell = focused;
+          thisNote = cell.channel;
+        } else if (thisNote != (int)GLOB.currentChannel) {
+          continue;
+        }
+      }
+      const bool shadowed = preview ? subpatternViewedShadowed(ix, iy) : canPaintOverShadowed(globalX, iy, 0);
       auto drawNoteColor = [&](CRGB color) {
         if (shadowed) {
           color.r = (unsigned int)color.r / 5u;
@@ -1483,23 +1535,39 @@ FLASHMEM void drawTriggers() {
       };
 
 
-      // Simple Notes View: draw notes at their voice Y position and clear original position.
-      // Do it in one pass to avoid a second full scan of the grid.
+      // Simple Notes View: draw every stored voice at its home row.
       if (isSimpleNotes && !voiceGrid) {
-        int voiceY = thisNote + 1;
-        if (voiceY >= 1 && voiceY <= (int)maxY) {
-          drawNoteColor(CRGB(0, 0, 0));
-          if (muteCache[thisNote]) {
-            light(ix, voiceY, col_base[thisNote]);
-          } else {
-            light(ix, voiceY, col[thisNote]);
+        if (iy != 1) continue;
+        const NoteBank *bank = preview ? subpatternViewedBank() : note.bank;
+        const unsigned step = preview ? subpatternViewedStep(ix) : globalX;
+        if (bank) {
+          for (int i = noteBankLowerBound(*bank, (uint16_t)step); i < bank->count && bank->notes[i].step == step; ++i) {
+            const int voice = bank->notes[i].channel;
+            const int voiceY = voice + 1;
+            if (voice < 1 || voiceY > (int)maxY) continue;
+            // Leave the stored row as the base wash. Another voice may sit there,
+            // and that cell stays base colour when this home-row voice has no note.
+            // COLOR dims every voice except the focused one.
+            if (muteCache[voice] || (colorFocus >= 0 && voice != colorFocus)) light(ix, voiceY, col_base[voice]);
+            else light(ix, voiceY, col[voice]);
+          }
+        } else if (thisNote > 0) {
+          int voiceY = thisNote + 1;
+          if (voiceY >= 1 && voiceY <= (int)maxY) {
+            if (muteCache[thisNote] || (colorFocus >= 0 && thisNote != colorFocus)) light(ix, voiceY, col_base[thisNote]);
+            else light(ix, voiceY, col[thisNote]);
           }
         }
         continue;
       }
+      if (thisNote <= 0) continue;
 
       const bool muted = muteCache[thisNote];
-      if (!muted) {
+      if (!isSingle && colorFocus >= 0 && thisNote != colorFocus) {
+        // The selected COLOR row stays base colour where another voice's note lies.
+        if (!voiceGrid && iy == GLOB.y) continue;
+        drawNoteColor(col_base[thisNote]);
+      } else if (!muted) {
         // Single-mode: highlight current channel with condition/probability effects
         if (isSingle && thisNote == (int)GLOB.currentChannel) {
           uint8_t prob = cell.probability;
@@ -1613,6 +1681,41 @@ FLASHMEM void drawTimer() {
       unsigned int voiceSrc[16];
       bool voiceSrcReady = false;
       const CRGB playheadColor = performance?CRGB(0,20,0):subpatternShowingOtherSlot() ? CRGB(10, 10, 0) : CRGB(10, 0, 0);
+      const int colorFocus = cursorColorFocusChannel();
+      const bool easyNotes = simpleNotesView == 1 && !GLOB.singleMode && !performance && !voiceGrid;
+      if (easyNotes) {
+        unsigned int notePage = GLOB.edit > 0 ? GLOB.edit : 1;
+        unsigned int srcStep = (notePage - 1) * maxX + timer;
+        for (unsigned int y = 1; y < maxY; y++) light(timer, y, playheadColor);
+        const NoteBank *bank = note.bank;
+        if (bank) {
+          const int count = (int)noteBankLen(*bank);
+          for (int i = noteBankLowerBound(*bank, (uint16_t)srcStep); i < count && bank->notes[i].step == srcStep; ++i) {
+            const int ch = bank->notes[i].channel;
+            const int home = ch + 1;
+            if (ch < 1 || home >= (int)maxY) continue;
+            if (canPaintOverShadowed(srcStep, bank->notes[i].row, 0)) continue;
+            if (getMuteState(ch) || (colorFocus >= 0 && ch != colorFocus)) light(timer, (unsigned int)home, col_base[ch]);
+            else {
+              light(timer, (unsigned int)home, UI_BRIGHT_WHITE);
+              if (hitCount < 15) hits[hitCount++] = {(uint8_t)timer, (uint8_t)home, (uint8_t)ch};
+            }
+          }
+        } else {
+          for (unsigned int row = 1; row <= maxY; ++row) {
+            const int ch = note[srcStep][row].channel;
+            const int home = ch + 1;
+            if (ch < 1 || home >= (int)maxY) continue;
+            if (canPaintOverShadowed(srcStep, row, 0)) continue;
+            if (getMuteState(ch) || (colorFocus >= 0 && ch != colorFocus)) light(timer, (unsigned int)home, col_base[ch]);
+            else {
+              light(timer, (unsigned int)home, UI_BRIGHT_WHITE);
+              if (hitCount < 15) hits[hitCount++] = {(uint8_t)timer, (uint8_t)home, (uint8_t)ch};
+            }
+          }
+        }
+        toernAppDrawPlayhead(timer, beatForUIPage, hits, hitCount);
+      } else {
       for (unsigned int y = 1; y < maxY; y++) {
         unsigned int srcStep;
         if (voiceGrid) {
@@ -1630,23 +1733,31 @@ FLASHMEM void drawTimer() {
           srcStep = (notePage - 1) * maxX + timer;
         }
         int ch = note[srcStep][y].channel;
+        extern bool cursorColorFollow;
+        // SINGLE + COLOR flashes only the current voice.
+        if (GLOB.singleMode && cursorColorFollow && !performance && !voiceGrid) {
+          ch = (note.bank && noteBankHasVoice(*note.bank, (uint16_t)srcStep, (uint8_t)y, (uint8_t)GLOB.currentChannel))
+              ? (int)GLOB.currentChannel
+              : (ch == (int)GLOB.currentChannel ? ch : 0);
+        }
         // Keep inaudible hits dim instead of flashing them with the playhead.
         if (ch > 0 && canPaintOverShadowed(srcStep, y, 0)) continue;
         light(timer, y, playheadColor);
 
         if (ch> 0) {
-          if (getMuteState(ch) == false) {
+          if (getMuteState(ch) == false && !(colorFocus >= 0 && ch != colorFocus)) {
             const bool lit = performance || !GLOB.singleMode || (GLOB.currentChannel == ch);
             if (lit) {
               light(timer, y, UI_BRIGHT_WHITE);
               if(hitCount<15)hits[hitCount++]={(uint8_t)timer,(uint8_t)y,(uint8_t)ch};
             }
-          } else {
-            if( !GLOB.singleMode ) light(timer, y, CRGB(00, 00, 00));
+          } else if (!GLOB.singleMode && !(colorFocus >= 0 && y == GLOB.y && ch != colorFocus)) {
+            light(timer, y, CRGB(00, 00, 00));
           }
         }
       }
       toernAppDrawPlayhead(timer,beatForUIPage,hits,hitCount);
+      }
     } else {
       toernAppDrawPlayhead(0,0,nullptr,0);
     }
@@ -1773,7 +1884,7 @@ int mapXtoPageOffset(int x) {
 /************************************************
       USER CURSOR
   *************************************************/
-void drawCursor() {
+FLASHMEM void drawCursor() {
   if (dir == 1)
     pulse += 8;
   if (dir == -1)
@@ -1791,12 +1902,34 @@ void drawCursor() {
 
   uint8_t hue = pulse; // Directly use pulse as hue for smooth cycling
   // The AGEN performance view shows the playing page; the cursor is read-only there.
-  const Note &cell = appViewingPerformance() && cursorX >= 1 && cursorX <= (int)maxX
-      ? appPerformanceGrid()[(appPerformancePage() - 1) * maxX + cursorX][cursorY]
-      : note[cursorStep][GLOB.y];
-  if (cell.channel) {
+  const Note cell = appViewingPerformance() && cursorX >= 1 && cursorX <= (int)maxX
+      ? (Note)appPerformanceGrid()[(appPerformancePage() - 1) * maxX + cursorX][cursorY]
+      : (Note)note[cursorStep][GLOB.y];
+  extern bool voiceMode;
+  extern bool songModeActive;
+  const bool voiceGrid = !appPerformanceActive() && voiceMode && isNowPlaying && !songModeActive && !subpatternPreviewVisible() && !subpatternForeignGrid();
+  const bool easyCursor = simpleNotesView == 1 && !GLOB.singleMode && !appViewingPerformance() && !voiceGrid;
+  // EASY shows a voice on its home row. A stored pitch note of another voice
+  // does not occupy that cell, so the cursor stays the empty-cell colour.
+  int cursorChannel = easyCursor
+      ? (easyStepHasVoice(note.bank, cursorStep, (int)GLOB.y - 1) ? ((int)GLOB.y - 1) : 0)
+      : (int)cell.channel;
+  // FULL + COLOR: a foreign note on the selected row does not occupy that cell.
+  extern bool cursorColorFollow;
+  if (!easyCursor && cursorColorFollow && !GLOB.singleMode && !appViewingPerformance()
+      && isPaintableDrawRow(GLOB.y) && cursorChannel != (int)GLOB.y - 1) {
+    cursorChannel = 0;
+  }
+  // SINGLE + COLOR: the cursor follows only the current voice.
+  if (GLOB.singleMode && cursorColorFollow && !appViewingPerformance() && !voiceGrid) {
+    const bool own = note.bank
+        ? noteBankHasVoice(*note.bank, (uint16_t)cursorStep, (uint8_t)GLOB.y, (uint8_t)GLOB.currentChannel)
+        : cursorChannel == (int)GLOB.currentChannel;
+    cursorChannel = own ? (int)GLOB.currentChannel : 0;
+  }
+  if (cursorChannel) {
     
-    CRGB color = col[cell.channel];  // aus deiner col[] Farbpalette
+    CRGB color = col[cursorChannel];  // aus deiner col[] Farbpalette
     light(cursorX, cursorY, color.nscale8_video(pulse));  // pulse = animierte Helligkeit
 
   }else{

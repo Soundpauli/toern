@@ -49,6 +49,9 @@
 #ifndef TOERN_APP_PONG
 #define TOERN_APP_PONG 0
 #endif
+#ifndef TOERN_APP_FIREWORK
+#define TOERN_APP_FIREWORK 0
+#endif
 
 // =============================================================================
 // Toern Compile-Time App Selection Config

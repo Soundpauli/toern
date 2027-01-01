@@ -26,15 +26,16 @@ flowchart LR
   END --> ROUTE[Output routing: ADV 2-CH]
   BANK -->|Split-bank mode| ROUTE
   PREV[Sample preview] --> ROUTE
-  ROUTE --> CODEC[SGTL5000: headphone / line out]
-  ROUTE --> USB[Two-channel USB audio out]
+  ROUTE --> PHANTOM[Phantom bass while the speaker amp is on]
+  PHANTOM --> CODEC[SGTL5000: headphone / line out / speaker]
+  ROUTE --> USB[Two-channel USB audio out, dry]
 ```
 
 Exact node names differ per channel (`sound1`, `envelope1`, `bitcrusher1`, … and synth-side `Swaveform*`, `Senvelope*`, `Sladder*`).
 
 ## USB audio output
 
-The build enables `USB_MIDI_AUDIO_SERIAL`. `AudioOutputUSB usb1` receives `mixer_stereoR` on USB channel 0 and `mixer_stereoL` on channel 1, matching the I2S output connections. USB audio therefore follows `SETTINGS → ADVANCED → 2-CH`, including the main/preview and split-bank modes. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
+The build enables `USB_MIDI_AUDIO_SERIAL`. `usbMixR` and `usbMixL` copy the headphone buses into `AudioOutputUSB usb1` before the phantom-bass streams. USB audio therefore follows `SETTINGS → ADVANCED → 2-CH`, including the main/preview and split-bank modes, and stays dry when the speaker amp turns phantom bass on. I2S reaches the SGTL5000 through `phantomBassR` and `phantomBassL`. Connect USB-C to a computer and select the device as a two-channel recording input. No USB audio input is connected to the sampler.
 
 ## Mix gain and peak protection
 
@@ -44,7 +45,7 @@ Each limited mixer adds 16 samples (0.36 ms at 44.1 kHz). The normal bank → ma
 
 ## Why some objects are `EXTMEM`
 
-Large sample PCM, delay storage, copy/original grids and `SMP` remain in PSRAM; the nine resident/staging `noteBanks` are in RAM2. Hot DSP state, small mixers, routing objects, sampler controllers and reverb tanks use internal memory to avoid per-sample PSRAM latency. The balanced reverb's denser tanks consume additional RAM1 — see [Memory](../contributing/memory).
+Large sample PCM, delay storage, copy/original 512-note banks and `SMP` remain in PSRAM; the nine resident/staging `noteBanks` are in RAM2. Hot DSP state, small mixers, routing objects, sampler controllers and reverb tanks use internal memory to avoid per-sample PSRAM latency. The balanced reverb's denser tanks consume additional RAM1 — see [Memory](../contributing/memory).
 
 ## Custom nodes in `platformio/src/`
 
@@ -67,7 +68,7 @@ Large sample PCM, delay storage, copy/original grids and `SMP` remain in PSRAM; 
 
 `headphoneVolumeLinear()` maps MAIN 0–100 using the codec-style taper in the digital path (0 is silence), with the headphone amp full. `previewVolumeGain()` supplies an independent PREV 0–100 taper; the RAM preview mixer input is 1.25× the SD input to match audition levels. Do not replace these with linear sliders in ports.
 
-DRV 0–6 dB (default 0) uses `outputDriveGain()` on the main route before the route limiter. It does not redefine preview volume. LOUT displays 1–19, mapped in reverse to codec settings 31–13. `applyStereoChannelRouting()` owns OFF, M+P and L+R. The `mixer_stereoL/R` buses feed physical outputs and USB; `SETTINGS → ADVANCED → USBP` gates sample-browser audition to USB. Use [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [U3](https://inside.toern.live/#U3) and [J4](https://inside.toern.live/#J4) to locate the hardware endpoints.
+DRV 0–6 dB (default 0) uses `outputDriveGain()` on the main route before the route limiter. It does not redefine preview volume. LOUT displays 1–19, mapped in reverse to codec settings 31–13. `applyStereoChannelRouting()` owns OFF, M+P and L+R. The `mixer_stereoL/R` buses feed `phantomBassL/R` and then I2S. USB is mixed separately and does not pass through those streams. `SETTINGS → ADVANCED → USBP` gates sample-browser audition to USB. Phantom bass follows the running speaker amp, the same condition as `applySpkrHardware()`: SPEAKER on, and not recording, fast record, FIREWORK scratch, or TUNE monitor. It keeps the dry signal and adds harmonics around 700–2800 Hz. Headphones and line out share that codec path, so they hear the same processing. The speaker is an analog tap of the right headphone output through the PAM8403. VOLUME → BASS enables SGTL5000 `enhanceBass` only while that amp is off. Use [J1](https://inside.toern.live/#J1), [J5](https://inside.toern.live/#J5), [U3](https://inside.toern.live/#U3) and [J4](https://inside.toern.live/#J4) to locate the hardware endpoints.
 
 ## BACK stereo SD output
 

@@ -31,7 +31,7 @@ adapters='\n'.join(app_function(signature) for signature in [
  'void appRestoreVoiceLevel('])
 adapters=control_function('int ctrlPageEncoder() {')+'\n'+adapters
 volume_control=control_function('FLASHMEM void applyChannelControlVolume(').replace('appPerformanceActive','autogenActive').replace('appPerformanceSetMute','autogenSetMute')
-placement='\n'.join(function(s) for s in ['static inline uint8_t clampVel(', 'static inline void placeGenNote(', 'FLASHMEM static int companionFreeRow(unsigned int step, int preferred) {', 'FLASHMEM static int companionChannelStepLimit(', 'FLASHMEM bool companionPlaceCellLimited('])
+placement='\n'.join(function(s) for s in ['static inline uint8_t clampVel(', 'static inline bool genCellOccupied(', 'static inline bool genHasVoice(', 'static inline void genSetPitch(', 'static inline void placeGenNote(', 'FLASHMEM static int companionFreeRow(unsigned int step, int preferred, uint8_t channel) {', 'FLASHMEM static int companionChannelStepLimit(', 'FLASHMEM bool companionPlaceCellLimited('])
 implementation=engine
 code=r'''
 #include <cassert>
@@ -56,7 +56,9 @@ int octave[2]={4,4},transpose=0,SampleRate[16]={};float detune[16]={},channelOct
 constexpr uint8_t NOTE_MIDI_PITCH_NONE=255,NOTE_CONDITION_GLIDE=22;
 int ctrlMode=0;bool hasNotes[17]={};
 struct Note {uint8_t channel=0,velocity=127,probability=100,condition=1,midiPitch=255;};
-Note original[maxlen+1][maxY+1];Note (*note)[maxY+1]=original;
+#include "src/toern_note_store.h"
+uint8_t noteDisplayFocus=0;
+Note original[maxlen+1][maxY+1];NoteGridView note=original;
 struct {unsigned edit=1,page=1,x=1;} GLOB;
 struct Mode {unsigned pos[4]={};} draw,singleMode,menu;Mode *currentMode=&draw;
 struct EncoderStub {unsigned writes=0;void writeCounter(int32_t){++writes;}} Encoder[4];
@@ -87,8 +89,16 @@ unsigned requestedFills=0;bool queueAutogenFill(int ch){assert(ch>=2&&ch<=5);++r
 void appCancelFills(){}
 void appInvalidateGenerationUndo(){generationUndoValid=false;}
 bool toernAppPausesSequencer(){return touchyEnabled;}
+static void applyControlVolumeLocked(int ch,int requestedVol,int prevVolume){
+  if(ch<0||ch>=15)return;
+  requestedVol=constrain(requestedVol,0,16);
+  if(requestedVol>0){lastChannelVolBeforeMute[ch]=(uint8_t)requestedVol;SMP.channelVol[ch]=requestedVol;}
+}
 VOLUME_CONTROL
 void showSaveFailureAnimation(bool){++failures;}
+struct PageTurnBinding { int page=1; };
+PageTurnBinding gridTurnsForMode(){return {};}
+void syncCtrlPageEncoder(unsigned page){const int enc=gridTurnsForMode().page;if(enc<0)return;currentMode->pos[enc]=page;Encoder[enc].writeCounter((int32_t)page);}
 void menuRequestFullRedraw(){}void noteUserActivity(){}
 void play(bool){isNowPlaying=true;}
 void updateLastPage(){assert(note==original);}
@@ -108,7 +118,7 @@ CompanionContext analyzeCompanionContext(int first,int last,int page,int){
 }
 CompanionHarmony companionMakeHarmony(const CompanionContext&,int){return {};}
 CompanionGroove companionMakeGroove(const CompanionContext&,int,int){return {};}
-void clearCompanionPage(int page){assert(!guardDepth);for(unsigned x=(page-1)*maxX+1;x<=page*maxX;++x)for(auto &n:note[x])n=Note{};}
+void clearCompanionPage(int page){assert(!guardDepth);for(unsigned x=(page-1)*maxX+1;x<=page*maxX;++x)for(unsigned y=0;y<=maxY;++y)note[x][y]=Note{};}
 Note observedSource[16][33][17];unsigned sourceCalls[16]={};
 void evolveCompanionChannelFromBase(int src,int target,uint8_t ch,int,bool,const CompanionContext&,const CompanionHarmony&,int){
  assert(!guardDepth&&src!=target);++generations;++sourceCalls[ch];
@@ -123,8 +133,7 @@ void generateCompanionChannelPage(int target,uint8_t ch,const CompanionContext&,
 PLACEMENT
 int companionPitchClassForRow(unsigned ch,int row){return (48+row-(int)ch-1+120)%12;}
 constexpr unsigned APP_PATTERN_ROWS=16,APP_PATTERN_STEPS=256,APP_PATTERN_COLUMNS=258;
-using ToernNoteGrid=Note (*)[17];
-struct ToernPatternAccess {ToernNoteGrid &grid;unsigned &edit,&page,&cursor,&step,&stepForUI;uint16_t &loop;int &editorPage;};
+struct ToernPatternAccess {NoteGridView &grid;unsigned &edit,&page,&cursor,&step,&stepForUI;uint16_t &loop;int &editorPage;};
 struct ToernVoiceLevel {unsigned volume,mute;uint8_t lastVolume;bool volumeOnReader;};
 void appSetEncoder(int enc,int value){currentMode->pos[enc]=value;Encoder[enc].writeCounter(value);}
 void appPlay(bool fromStart){play(fromStart);}bool appIsPlaying(){return isNowPlaying;}
@@ -175,7 +184,7 @@ int main(){
    unsigned after=0;for(auto &enc:Encoder)after+=enc.writes;
    assert(after==writes&&GLOB.x==x&&GLOB.edit==edit);
   }
-  Note anchor[33][17];memcpy(anchor,note+(agenWork->anchor-1)*width+1,width*sizeof(note[0]));
+  Note anchor[33][17];memcpy(anchor,note.dense+(agenWork->anchor-1)*width+1,width*sizeof(Note[17]));
   const auto tonic=agenWork->harmony.rootPc;const bool minor=agenWork->harmony.isMinor;
   autogenSetMute(2,false);assert(!autogenMuted(2));
   // Starve generation for more than a phrase: never switch to unfinished data.
@@ -184,17 +193,17 @@ int main(){
   for(unsigned i=0;i<width*160;++i){
    playedPages.insert(agen.source());
    const unsigned start=(agen.source()-1)*width+1;
-   Note playing[33][17];memcpy(playing,agenWork->performance+start,width*sizeof(note[0]));
+   Note playing[33][17];memcpy(playing,agenWork->performance+start,width*sizeof(Note[17]));
    clockMs+=50;
    const auto count=generations;serviceAutogen();assert(generations-count<=1);
    if(toern_autogen_music::section(agen.generation)==toern_autogen_music::Section::Drop)
     for(uint8_t ch:agenOrder)assert(agenWork->volumeNow[ch]==agenWork->volumeBase[ch]);
-   assert(memcmp(playing,agenWork->performance+start,width*sizeof(note[0]))==0);
+   assert(memcmp(playing,agenWork->performance+start,width*sizeof(Note[17]))==0);
    assert(memcmp(saved,original,sizeof(saved))==0);
    assert(memcmp(patch.filter_settings,SMP.filter_settings,sizeof(patch.filter_settings))==0);
    assert(memcmp(patch.attack,SMP.attack,sizeof(patch.attack))==0);
    assert(agenWork->harmony.rootPc==tonic&&agenWork->harmony.isMinor==minor);
-   assert(memcmp(anchor,note+(agenWork->anchor-1)*width+1,width*sizeof(note[0]))==0);
+   assert(memcmp(anchor,note.dense+(agenWork->anchor-1)*width+1,width*sizeof(Note[17]))==0);
    if(agen.ready){
     const unsigned dst=(agen.target()-1)*width+1;
     for(unsigned col=0;col<width;++col)for(unsigned row=1;row<=maxY;++row){
@@ -306,10 +315,10 @@ int main(){
   assert(autogenMotifPage()==1&&agen.source()==1&&agen.target()==2);
   assert(autogenRecordStep(agen.firstStep()+4)==5);
   for(unsigned i=0;i<20;++i)serviceAutogen();assert(agen.ready);
-  Note live[33][17];memcpy(live,agenWork->performance+agen.firstStep(),width*sizeof(note[0]));
+  Note live[33][17];memcpy(live,agenWork->performance+agen.firstStep(),width*sizeof(Note[17]));
   note[1][14]=Note{};note[3][14]={13,79,83,3,67};
   serviceAutogen();assert(!agen.ready&&agenWork->motifRevision==1);
-  assert(memcmp(live,agenWork->performance+agen.firstStep(),width*sizeof(note[0]))==0);
+  assert(memcmp(live,agenWork->performance+agen.firstStep(),width*sizeof(Note[17]))==0);
   for(unsigned i=0;i<20;++i)serviceAutogen();assert(agen.ready);
   std::set<uint32_t> developed;unsigned editedRolls[4]={},editedBuilds=0,editedDropRoll=0;bool editedDrop=false;
   for(unsigned response=0;response<24;++response){
@@ -357,7 +366,7 @@ int main(){
   assert(agenWork->removedVoices&(1u<<3));target=(agen.target()-1)*width+1;
   for(unsigned col=0;col<width;++col)for(unsigned row=1;row<=16;++row)assert(agenWork->performance[target+col][row].channel!=3);
   // Clearing the motif stays silent; it must not be mistaken for an initial empty starter.
-  for(unsigned col=1;col<=width;++col)for(auto &n:note[col])n=Note{};
+  for(unsigned col=1;col<=width;++col)for(unsigned row=0;row<=maxY;++row)note[col][row]=Note{};
   for(unsigned i=0;i<20;++i)serviceAutogen();target=(agen.target()-1)*width+1;
   for(unsigned col=0;col<width;++col)for(unsigned row=1;row<=16;++row)assert(!agenWork->performance[target+col][row].channel);
   assert(original[1][14].midiPitch==60&&original[1][4].channel==3);
@@ -530,6 +539,13 @@ int main(){
  autogenSetMute(1,true);clockMs+=100;serviceAutogenPerformance();
  assert(getMuteState(1)&&agenWork->volumeNow[1]==heldVolume&&SMP.channelVol[1]==12);
  stopAutogen();muteNext=false;
+ // Dense AGENT pages still keep one note per cell and move a collision.
+ for(auto &col:original)for(auto &n:col)n=Note{};
+ original[1][6]={1,80,100,1,60};
+ assert(companionPlaceCellLimited(1,6,2,90,100,1,NOTE_MIDI_PITCH_NONE));
+ assert(original[1][6].channel==1&&original[1][6].velocity==80);
+ bool moved=false;for(unsigned row=1;row<=16;++row)if(original[1][row].channel==2){assert(row!=6);moved=true;}
+ assert(moved);
  puts("PASS: every AGEN kind routes to each physical sample/synth channel; OFF silences output; VOIC preserves drawn hits; ALL assigns every channel; stopping preserves the motif");
  puts("PASS: AGEN 16/32-step boundaries, tempo/page-aware repeats, late-builder safety, one-voice jobs, untouched live/source grids, editable motif, pending-page invalidation, developed edited sources, mute/unmute, removed voices, held CH11 progressions, held leads, full solos, kept drop groove, climax-only vocals on voice 8, exact restoration, empty starters and incompatible-mode guards");
 }

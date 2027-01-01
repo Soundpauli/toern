@@ -159,6 +159,12 @@ These operations act on shared instrument voices. App ownership does not allocat
 | `void appOpenFilterScreen(int voice)` | Select a valid voice and open the shared filter screen |
 | `void appStartFastRecord(int voice)` | Arm deferred fast recording into sample voice `1..8`; does not synchronously capture a file |
 | `void appStopFastRecord()` | Cancel pending start or stop active fast recording |
+| `bool appStartScratchRecord()` | Start a FIREWORK scratch take in the preview slot, up to 6 seconds. Playing voices stop and stay silent until the take ends. Returns false if capture cannot start |
+| `bool appScratchRecordActive()` | True while that scratch take is capturing |
+| `bool appScratchRecordReady()` | True after the take stops and before it is chopped |
+| `void appStopScratchRecord()` | Stop the scratch take and keep it for chopping |
+| `void appCancelScratchRecord()` | Stop and discard the scratch take |
+| `int appChopScratchToVoices()` | Split the kept take at silence and load up to eight slices onto voices 1–8. Each slice starts at the sound and keeps the decay until the sound is quiet. Returns the slice count |
 | `void appExitToMenu()` | Compatibility alias for returning to the APPS list and disabling home ownership |
 | `void appExitToApps()` | Exit to the APPS list, select the app just left, disable home ownership, and run foreground exit cleanup |
 | `void appExitToDraw()` | Explicit grid navigation: disable home and return to DRAW or the previously selected SINGLE context. Built-in app exit controls use `appExitToApps` |

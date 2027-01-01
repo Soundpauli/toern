@@ -518,6 +518,45 @@ FLASHMEM void appStopFastRecord() {
   fastRecWaitRelease = false;
 }
 
+FLASHMEM bool appStartScratchRecord() {
+#if TOERN_APP_FIREWORK
+  return startScratchChopRecord();
+#else
+  return false;
+#endif
+}
+FLASHMEM bool appScratchRecordActive() {
+#if TOERN_APP_FIREWORK
+  return scratchChopRecordActive();
+#else
+  return false;
+#endif
+}
+FLASHMEM bool appScratchRecordReady() {
+#if TOERN_APP_FIREWORK
+  return scratchChopRecordReady();
+#else
+  return false;
+#endif
+}
+FLASHMEM void appStopScratchRecord() {
+#if TOERN_APP_FIREWORK
+  stopScratchChopRecord();
+#endif
+}
+FLASHMEM void appCancelScratchRecord() {
+#if TOERN_APP_FIREWORK
+  cancelScratchChopRecord();
+#endif
+}
+FLASHMEM int appChopScratchToVoices() {
+#if TOERN_APP_FIREWORK
+  return chopScratchRecordToVoices();
+#else
+  return 0;
+#endif
+}
+
 FLASHMEM void appExitToDraw() {
   extern bool menuEnteredFromSingleMode;
   if (g_homeApp) toernSetHomeApp(g_homeApp, false);
@@ -702,6 +741,10 @@ FLASHMEM bool looperConnect(AudioStream& stream, const unsigned char voices[4]) 
   return true;
 }
 void looperPreparePattern(){
+  if(note.bank){
+    for(uint8_t ch=5;ch<=8;++ch)noteBankEraseChannel(*note.bank,ch);
+    return;
+  }
   for(unsigned x=1;x<=APP_PATTERN_STEPS;++x)
     for(unsigned y=1;y<=APP_PATTERN_ROWS;++y)
       if(note[x][y].channel>=5 && note[x][y].channel<=8)note[x][y]=Note{};

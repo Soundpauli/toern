@@ -5,7 +5,8 @@
 // The provider owns its buffers, musical policy, UI and background work. The
 // sequencer/editor only ask for grids, timing, voice state and overlay drawing.
 // Callbacks used by the playback timer must be bounded and must not allocate.
-struct Note;
+#include "toern_app_types.h"
+#include "src/toern_note_store.h"
 using ToernNoteGrid = Note (*)[17];
 
 struct ToernPerformance {
@@ -37,8 +38,8 @@ bool appRegisterPerformance(const ToernPerformance *provider);
 bool appPerformanceActive();
 bool appViewingPerformance();
 void appTogglePerformanceView();
-ToernNoteGrid appPerformanceGrid();
-ToernNoteGrid appEditableGrid();
+NoteGridView appPerformanceGrid();
+NoteGridView appEditableGrid();
 unsigned appPerformancePage();
 unsigned appRecordStep(unsigned step);
 void appFocusEditPage();

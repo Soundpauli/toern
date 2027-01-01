@@ -163,7 +163,7 @@ has notes on a later page and page 1 is empty. VMOD previews use the selected
 bank rather than the live voice-grid mapping, including correct shadowed-note
 dimming.
 
-Nine fixed RAM2 banks (`DMAMEM Note noteBanks[9]`) hold one bank per letter A–H and one blank bank for family delete.
+Nine fixed RAM2 banks (`DMAMEM NoteBank noteBanks[9]`) hold one bank per letter A–H and one blank bank for family delete. Each bank stores at most 512 set notes.
 Letter A owns bank 0, B owns bank 1, and so on. The active `note` grid points at the active letter's bank.
 Loading or clearing a letter touches only that letter's bank. The playing bank is never cleared, borrowed, or reused as staging.
 An empty letter is cleared in its own bank and stays empty when no saved file exists.
@@ -210,7 +210,8 @@ screen; deletion retains its wait indicator and animated result. Deleted blank l
 stay deleted until explicitly saved or edited. Autosave appends the eight-byte
 `TSUB` identity extension after the pitch extension, preserving the family,
 active letter, and deleted-letter mask without changing `sizeof(Device)`.
-Legacy autosaves without that extension restore A.
+Shared-cell notes after the first note of each cell follow as a `TNOT` version-1
+tail. Legacy autosaves without the identity extension restore A.
 
 PATT dots extend through the last letter containing notes, with a minimum of A.
 The loaded numbered family has a blue `>` beside its number, independent of

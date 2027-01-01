@@ -51,8 +51,13 @@ const unsigned maxlen=257,maxY=16,maxPages=16,maxFiles=9,maxFilters=15;
 unsigned maxX=16;
 const uint8_t defaultVelocity=100,NOTE_MIDI_PITCH_NONE=255;
 struct Note {uint8_t channel,velocity,probability,condition,midiPitch;};
-Note noteBanks[9][maxlen+1][maxY+1];
-Note (*note)[maxY+1]=noteBanks[0];
+#include "toern_note_store.h"
+uint8_t noteDisplayFocus=0;
+NoteBank noteBanks[9];
+NoteBank patternLoadStage;
+NoteGridView note=&noteBanks[0];
+Note cellOf(const NoteBank *bank,unsigned x,unsigned y){return bank?noteBankCell(*bank,(uint16_t)x,(uint8_t)y,0):Note{};}
+void clearLive(){if(note.bank)noteBankClear(*note.bank);}
 SAMPLE
 DEVICE
 Device SMP;
@@ -229,10 +234,10 @@ void choose(int delta){fnHeld=true;subpatternTurn(delta);ready();fnHeld=false;su
 void reload(unsigned file){currentMode=&draw;resetFileSubpattern();SMP.file=file;loadPattern(false,file);subpatternErrorUntil=0;}
 int main(){
  static_assert(sizeof(Device)==4292,"Keep on-card settings layout compatible");
- for(auto &bank:noteBanks)memset(bank,0xA5,sizeof(bank));
+ for(auto &bank:noteBanks)memset(&bank,0xA5,sizeof(bank));
  clearPatternNotes();SMP.file=1;SMP.bpm=120;GLOB.x=3;
  assert(!subpatternsEnabled);fnHeld=true;subpatternTurn(1);fnHeld=false;assert(!subpatternSelector);
- subpatternsEnabled=true;subpatternFile=1;subpatternCache[0]=note;note[1][2]={3,127,100,1,60};
+ subpatternsEnabled=true;subpatternFile=1;subpatternCache[0]=note.bank;note[1][2]={3,127,100,1,60};
  updateLastPage();savePattern(false);assert(lastPatternSaveOk&&validPatternFile("patterns/1/1.txt",true));
  SD.files["patterns/1/1-B.txt"]=std::make_shared<std::vector<uint8_t>>(*SD.files["patterns/1/1.txt"]);
  (*SD.files["patterns/1/1-B.txt"])[4]=7;
@@ -259,9 +264,9 @@ int main(){
  // Cold preview/staging never finishes a whole file in a single loop pass.
  isNowPlaying=true;auto oldGrid=note;const unsigned writesBefore=sdWrites;
  fnHeld=true;subpatternTurn(1);tick();assert(!subpatternGridReady&&note==oldGrid);
- assert(subpatternLoadPhase==SubLoadClear&&subpatternClearCell>0&&subpatternClearCell<=subpatternWorkBudget);
+ assert(subpatternLoadPhase!=SubLoadIdle&&subpatternClearCell<=subpatternWorkBudget);
  ready();assert(pollCount>30&&sdWrites==writesBefore&&note==oldGrid);
- assert(subpatternViewedNote(1,2)&&subpatternViewedNote(1,2)->channel==7);
+ assert(subpatternViewedNote(1,2).channel==7);
  fnHeld=false;subpatternFnRelease();tick();assert(subpatternReady&&note==oldGrid);
  // Tick boundary publishes a pointer and small precomputed metadata only.
  stepReads=stepWrites=0;enforceBudget=true;subpatternBoundary=true;
@@ -288,23 +293,56 @@ int main(){
  SD.files.erase("patterns/1/1-D.txt");subpatternErrorUntil=0;
  // VMOD uses the actual selected bank, not live per-voice ownership mapping.
  voiceMode=true;isNowPlaying=true;fnHeld=true;subpatternTurn(1);ready();
- assert(subpatternPreviewVisible()&&subpatternViewedNote(1,2)->channel==0);
+ assert(subpatternPreviewVisible()&&subpatternViewedNote(1,2).channel==0);
  fnHeld=false;subpatternFnRelease();tick();subpatternBoundary=true;assert(subpatternCommitAtStepStart());tick();
  voiceMode=false;isNowPlaying=false;flush();
  // A failed first save must remain retryable even if temporary cleanup also failed.
  SubpatternWriter freshWriter;Device freshSettings=SMP;freshSettings.file=99;
  SD.failWritePath="patterns/99/99.txt.tmp";SD.failRemove="patterns/99/99.txt.tmp";
- freshWriter.begin("patterns/99/99.txt",note,freshSettings,0,0,FILE_WRITE_BEGIN);
+ freshWriter.begin("patterns/99/99.txt",note.bank,freshSettings,0,0,FILE_WRITE_BEGIN);
  for(unsigned i=0;i<10000&&freshWriter.busy();++i){stepReads=stepWrites=0;enforceBudget=true;freshWriter.tick(SD);enforceBudget=false;assert(stepReads<=1&&stepWrites<=1);}
  assert(freshWriter.result()==SubpatternIoResult::Failed&&!SD.exists("patterns/99/99.txt")&&SD.exists("patterns/99/99.txt.tmp"));
- SD.failWritePath.clear();SD.failRemove.clear();freshWriter.begin("patterns/99/99.txt",note,freshSettings,0,0,FILE_WRITE_BEGIN);
+ SD.failWritePath.clear();SD.failRemove.clear();freshWriter.begin("patterns/99/99.txt",note.bank,freshSettings,0,0,FILE_WRITE_BEGIN);
  for(unsigned i=0;i<10000&&freshWriter.busy();++i){stepReads=stepWrites=0;enforceBudget=true;freshWriter.tick(SD);enforceBudget=false;assert(stepReads<=1&&stepWrites<=1);}
  assert(freshWriter.result()==SubpatternIoResult::Valid&&validPatternFile("patterns/99/99.txt",true));
  // Existing temporary content is truncated rather than appended or left trailing.
  SD.files["patterns/99/99.txt.tmp"]=std::make_shared<std::vector<uint8_t>>(SubpatternWriter::totalBytes*2,42);
- freshWriter.begin("patterns/99/99.txt",note,freshSettings,0,0,FILE_WRITE_BEGIN);
+ freshWriter.begin("patterns/99/99.txt",note.bank,freshSettings,0,0,FILE_WRITE_BEGIN);
  for(unsigned i=0;i<10000&&freshWriter.busy();++i){stepReads=stepWrites=0;enforceBudget=true;freshWriter.tick(SD);enforceBudget=false;assert(stepReads<=1&&stepWrites<=1);}
  assert(freshWriter.result()==SubpatternIoResult::Valid&&SD.files["patterns/99/99.txt"]->size()==SubpatternWriter::totalBytes);
+ // Shared-cell notes keep the legacy prefix and append a TNOT tail.
+ {
+  NoteBank shared{};
+  assert(noteBankPut(shared,1,2,Note{3,100,100,1,255}));
+  assert(noteBankPut(shared,1,2,Note{5,80,90,1,64}));
+  SubpatternWriter sharedWriter;Device sharedSettings=SMP;sharedSettings.file=88;
+  sharedWriter.begin("patterns/88/88.txt",&shared,sharedSettings,0,0,FILE_WRITE_BEGIN);
+  for(unsigned i=0;i<10000&&sharedWriter.busy();++i){stepReads=stepWrites=0;enforceBudget=true;sharedWriter.tick(SD);enforceBudget=false;assert(stepReads<=1&&stepWrites<=1);}
+  assert(sharedWriter.result()==SubpatternIoResult::Valid&&SD.files["patterns/88/88.txt"]->size()==SubpatternWriter::totalBytes+16);
+  NoteBank loaded{};
+  SubpatternReader sharedReader;
+  sharedReader.begin("patterns/88/88.txt",true,&loaded,maxX);
+  for(unsigned i=0;i<20000&&sharedReader.busy();++i)sharedReader.tick(SD);
+  assert(sharedReader.result()==SubpatternIoResult::Valid&&noteBankCount(loaded)==2);
+  assert(noteBankHasVoice(loaded,1,2,3)&&noteBankHasVoice(loaded,1,2,5));
+  auto cut=*SD.files["patterns/88/88.txt"];cut.pop_back();
+  SD.files["patterns/88/88-cut.txt"]=std::make_shared<std::vector<uint8_t>>(cut);
+  sharedReader.begin("patterns/88/88-cut.txt",true,&loaded,maxX);
+  for(unsigned i=0;i<20000&&sharedReader.busy();++i)sharedReader.tick(SD);
+  assert(sharedReader.result()==SubpatternIoResult::Invalid);
+  NoteBank crowded{};
+  for(uint16_t i=0;i<NOTE_STORE_CAP;++i)assert(noteBankPut(crowded,(uint16_t)(1+i/16),(uint8_t)(1+i%16),Note{1,100,100,1,255}));
+  SubpatternWriter crowdWriter;crowdWriter.begin("patterns/88/88-full.txt",&crowded,sharedSettings,0,0,FILE_WRITE_BEGIN);
+  for(unsigned i=0;i<10000&&crowdWriter.busy();++i)crowdWriter.tick(SD);
+  assert(crowdWriter.result()==SubpatternIoResult::Valid&&SD.files["patterns/88/88-full.txt"]->size()==SubpatternWriter::totalBytes);
+  auto overflow=*SD.files["patterns/88/88-full.txt"];
+  const uint8_t extra[16]={'T','N','O','T',1,0,1,0, 40,0,2,2,100,100,1,255};
+  overflow.insert(overflow.end(),extra,extra+16);
+  SD.files["patterns/88/88-over.txt"]=std::make_shared<std::vector<uint8_t>>(overflow);
+  sharedReader.begin("patterns/88/88-over.txt",true,&loaded,maxX);
+  for(unsigned i=0;i<20000&&sharedReader.busy();++i)sharedReader.tick(SD);
+  assert(sharedReader.result()==SubpatternIoResult::Invalid);
+ }
  // Save As carries the latest resident grids and adopts identity only at commit.
  saveSelectedPatternFamily(2,false);assert(patternFamilyBusy());
  while(patternFamilyBusy()){assert(SMP.file==1);tick();}
@@ -320,7 +358,7 @@ int main(){
  subpatternDirtyMask=2;SD.failWritePath="patterns/2/2-B.txt.tmp";const unsigned pollsBefore=pollCount;
  for(unsigned i=0;i<10000&&subpatternWritingSlot!=1;++i)tick();
  while(subpatternWriteJob.busy())tick();
- assert(subpatternDirtyMask&2);assert(subpatternCache[1][1][2].velocity==88&&pollCount>pollsBefore);
+ assert(subpatternDirtyMask&2);assert(cellOf(subpatternCache[1],1,2).velocity==88&&pollCount>pollsBefore);
  SD.failWritePath.clear();subpatternErrorUntil=0;now+=1501;flush();
  // Restarting transport abandons an incomplete automatic temp safely and unlocks switching.
  subpatternDirtyMask=2;const unsigned beforeResume=sdWrites;
@@ -396,8 +434,8 @@ int main(){
  pixelCalls.clear();drawPatternSlotDots(subpatternContentMask(21),UI_GREEN);assert(pixelCalls.size()==1);
  // The latest RAM contents override saved data, including an empty active E.
  loadSaveTrack.pos[3]=SMP.file+1;
- note=noteBanks[4];subpatternSlot=4;subpatternResidentMask|=16;subpatternCache[4]=note;
- memset(note,0,sizeof(noteBanks[0]));updateLastPage();
+ note=&noteBanks[4];subpatternSlot=4;subpatternResidentMask|=16;subpatternCache[4]=note.bank;
+ clearLive();updateLastPage();
  for(unsigned i=0;i<5000&&subpatternContentKnown[SMP.file]!=255;++i)tick();
  const uint8_t latestMask=subpatternContentMask(SMP.file);
  assert(!(latestMask&16)&&toern_pattern_slots::displayCount(latestMask)==2);
@@ -408,7 +446,7 @@ int main(){
  const auto soundBefore=SMP;
  for(unsigned slot: {1u,2u,3u,4u,0u}) {
   assert(!subpatternTransferError()&&beginTransferredSubpattern(slot));
-  memset(note,0,sizeof(noteBanks[0]));
+  clearLive();
   note[slot==4?256:1][2]={(uint8_t)(slot+1),89,100,1,(uint8_t)(60+slot)};
   finishTransferredSubpattern();
   assert(subpatternSlot==slot&&subpatternCache[slot]==note&&beat==1&&GLOB.edit==1);
@@ -417,13 +455,13 @@ int main(){
  }
  for(unsigned slot=0;slot<5;++slot) {
   const auto bank=subpatternCache[slot];assert(bank);
-  assert(bank[slot==4?256:1][2].midiPitch==60+slot);
+  assert(cellOf(bank,slot==4?256:1,2).midiPitch==60+slot);
   for(unsigned other=slot+1;other<5;++other)assert(bank!=subpatternCache[other]);
  }
  assert(subpatternMetadata[4].last==16&&memcmp(&soundBefore,&SMP,sizeof(soundBefore))==0);
  flush();reload(22);for(int i=0;i<4;++i)choose(1);assert(note[256][2].channel==5&&note[256][2].midiPitch==64);
- assert(beginTransferredSubpattern(4));memset(note,0,sizeof(noteBanks[0]));finishTransferredSubpattern();flush();
- reload(22);for(int i=0;i<4;++i)choose(1);assert(!subpatternRamHasNotes(note)); // Clearing a trailing letter persists.
+ assert(beginTransferredSubpattern(4));clearLive();finishTransferredSubpattern();flush();
+ reload(22);for(int i=0;i<4;++i)choose(1);assert(!subpatternRamHasNotes(note.bank)); // Clearing a trailing letter persists.
  maxX=32;assert(beginTransferredSubpattern(4));note[256][2]={11,100,100,1,72};finishTransferredSubpattern();
  assert(subpatternMetadata[4].last==8&&subpatternMetadata[4].mask==128);
  auto bankBefore=note;subpatternsEnabled=false;
@@ -448,7 +486,7 @@ int main(){
  // Clean unsaved pattern (loadedPatternFile()==0) can be saved into patterns/<n>/<n>.txt
  // and immediately activates the family for subpatterns (plus clean overwrite of an existing slot).
  resetFileSubpattern();SMP.file=0;subpatternFile=0;subpatternsEnabled=true;isNowPlaying=false;
- note=noteBanks[0];memset(note,0,sizeof(noteBanks[0]));
+ note=&noteBanks[0];clearLive();
  note[1][1]={2,99,100,1,64};updateLastPage();
  currentMode=&loadSaveTrack;loadSaveTrack.pos[3]=34;
  queuePatternFamilySave(33);family();
@@ -460,7 +498,7 @@ int main(){
  assert(SD.exists("patterns/33/33-B.txt"));
  // Overwriting an existing family from a clean unsaved pattern replaces A and removes stale B.
  resetFileSubpattern();SMP.file=0;subpatternFile=0;
- note=noteBanks[0];memset(note,0,sizeof(noteBanks[0]));
+ note=&noteBanks[0];clearLive();
  note[1][1]={5,77,100,1,70};updateLastPage();
  beginPatternFamilySave(33,true);family();
  assert(lastPatternSaveOk&&loadedPatternFile()==33&&SD.exists("patterns/33/33.txt")&&!SD.exists("patterns/33/33-B.txt"));
@@ -475,7 +513,7 @@ int main(){
  appControllerSelectKeysCell(0,1);pump(40);assert(subpatternSlot==0);flush();
  // Emptying B removes only B's notes; A and C stay intact both in RAM and on Launchpad masks.
  appControllerSelectKeysCell(1,1);pump(40);assert(subpatternSlot==1);
- memset(note,0,sizeof(noteBanks[0]));updateLastPage();
+ clearLive();updateLastPage();
  for(unsigned i=0;i<400&&(appControllerSubpatternPageMask(0)!=3||appControllerSubpatternPageMask(2)!=1);++i)tick();
  assert(appControllerSubpatternPageMask(1)==0);
  assert(appControllerSubpatternPageMask(0)==3); // A still has p1+p2
@@ -624,16 +662,16 @@ int main(){
  for(unsigned i=0;i<800;++i)tick();
  assert((residentPageMaskKnown&1)&&residentPageMasks[0]);
  const uint16_t keptA=subpatternOverviewMask(0);
- assert(keptA&&note==noteBanks[subpatternSlot]);
+ assert(keptA&&note==&noteBanks[subpatternSlot]);
  fnHeld=false;subpatternFnRelease();
- appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0&&note==noteBanks[0]);
+ appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0&&note==&noteBanks[0]);
  assert(subpatternOverviewMask(0)==keptA);
  // Letter G owns bank 6. A leftover pattern in that bank is cleared on load.
- for(unsigned x=1;x<=MAX_STEPS;++x)noteBanks[6][x][1]={9,90,100,1,60};
+ for(unsigned x=1;x<=MAX_STEPS;++x)noteBankPut(noteBanks[6],x,1,Note{9,90,100,1,60});
  fnHeld=true;subpatternSelected=6;subpatternSelector=true;subpatternStartLoad(6);
  for(unsigned i=0;i<4000&&!subpatternGridReady;++i)tick();
- assert(subpatternGridReady&&subpatternCache[6]==noteBanks[6]&&note==noteBanks[0]);
- for(unsigned x=1;x<=MAX_STEPS;++x)assert(noteBanks[6][x][1].channel!=9);
+ assert(subpatternGridReady&&subpatternCache[6]==&noteBanks[6]&&note==&noteBanks[0]);
+ for(unsigned x=1;x<=MAX_STEPS;++x)assert(cellOf(&noteBanks[6],x,1).channel!=9);
  fnHeld=false;subpatternCancelPreview();
  maxX=32;updateLastPage();
  // Copy the PLAYING page (A2), not the edit page (A1), to a cold F4.
@@ -649,9 +687,9 @@ int main(){
  assert(!subpatternPageCopyBusy&&subpatternSlot==0&&note==sourceGrid);
  assert(copiedSourceSlot==0&&copiedSourcePage==2&&copiedTargetSlot==5&&copiedTargetPage==4);
  assert(GLOB.page==2&&GLOB.edit==1&&GLOB.x==oldX&&beat==33&&!subpatternReady&&!subpatternSwitchArmed&&pendingPage==0);
- assert(subpatternCache[5][97][2].channel==5&&subpatternCache[5][97][2].velocity==88);
- assert(subpatternCache[5][97][2].probability==69&&subpatternCache[5][97][2].condition==2&&subpatternCache[5][97][2].midiPitch==64);
- assert(subpatternCache[5][1][1].channel==9); // Other destination pages survive.
+ assert(cellOf(subpatternCache[5],97,2).channel==5&&cellOf(subpatternCache[5],97,2).velocity==88);
+ assert(cellOf(subpatternCache[5],97,2).probability==69&&cellOf(subpatternCache[5],97,2).condition==2&&cellOf(subpatternCache[5],97,2).midiPitch==64);
+ assert(cellOf(subpatternCache[5],1,1).channel==9); // Other destination pages survive.
  assert(subpatternDirtyMask&(1u<<5));
  // Same-letter page copy also leaves the running page/cursor unchanged.
  assert(appControllerCopyKeysCell(0,3));
@@ -661,7 +699,7 @@ int main(){
  // Copying an empty running page clears only the destination page.
  GLOB.page=7;beat=beatForUI=193;assert(appControllerCopyKeysCell(5,4));
  for(unsigned i=0;i<400&&subpatternPageCopyBusy;++i)tick();
- assert(!subpatternPageCopyBusy&&subpatternCache[5][97][2].channel==0&&subpatternCache[5][1][1].channel==9&&subpatternSlot==0);
+ assert(!subpatternPageCopyBusy&&cellOf(subpatternCache[5],97,2).channel==0&&cellOf(subpatternCache[5],1,1).channel==9&&subpatternSlot==0);
  // Restore a nonempty copy, then save/reload its inactive destination.
  GLOB.page=2;beat=beatForUI=33;assert(appControllerCopyKeysCell(5,4));
  for(unsigned i=0;i<400&&subpatternPageCopyBusy;++i)tick();
@@ -704,30 +742,30 @@ int main(){
  // Fixed banks: an empty letter stays empty, and selecting A1 while playing keeps A.
  reload(33);maxX=32;updateLastPage();isNowPlaying=true;
  auto liveA=note;const uint8_t liveChannel=note[1][1].channel?note[1][1].channel:note[1][2].channel;
- assert(liveA==noteBanks[0]&&liveChannel);
+ assert(liveA==&noteBanks[0]&&liveChannel);
  appControllerSelectKeysCell(1,1);
  for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
  assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
- assert(subpatternSlot==1&&note==noteBanks[1]&&note!=liveA);
+ assert(subpatternSlot==1&&note==&noteBanks[1]&&note!=liveA);
  for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)assert(note[x][y].channel==0);
  assert(liveA[1][1].channel==liveChannel||liveA[1][2].channel==liveChannel);
  // playNote redirects `note` through ToernNoteScope. A boundary commit must survive that scope.
  {
    auto committed=note;
-   {ToernNoteScope<decltype(note)> playback(note,note);note=noteBanks[1];}
-   assert(note==committed&&note==noteBanks[1]);
-   note=noteBanks[0];
-   {ToernNoteScope<decltype(note)> outer(note,noteBanks[0]);
-    {ToernNoteScope<decltype(note)> inner(note,noteBanks[2]);assert(note==noteBanks[2]);}
-    assert(note==noteBanks[0]);}
-   assert(note==noteBanks[0]);
+   {ToernNoteScope<decltype(note)> playback(note,note);note=&noteBanks[1];}
+   assert(note==committed&&note==&noteBanks[1]);
+   note=&noteBanks[0];
+   {ToernNoteScope<decltype(note)> outer(note,&noteBanks[0]);
+    {ToernNoteScope<decltype(note)> inner(note,&noteBanks[2]);assert(note==&noteBanks[2]);}
+    assert(note==&noteBanks[0]);}
+   assert(note==&noteBanks[0]);
    note=committed;
  }
  // A stray pointer at the previous letter must not copy that letter into the empty bank.
- note=noteBanks[0];subpatternSyncActiveMetadata();
- assert(note==noteBanks[1]&&subpatternSlot==1);
- for(unsigned x=1;x<=MAX_STEPS;++x)for(unsigned y=1;y<=maxY;++y)assert(noteBanks[1][x][y].channel==0);
- assert(noteBanks[0][1][1].channel==liveChannel||noteBanks[0][1][2].channel==liveChannel);
+ note=&noteBanks[0];subpatternSyncActiveMetadata();
+ assert(note==&noteBanks[1]&&subpatternSlot==1);
+ assert(noteBanks[1].count==0);
+ assert(cellOf(&noteBanks[0],1,1).channel==liveChannel||cellOf(&noteBanks[0],1,2).channel==liveChannel);
  // Releasing FN onto another letter hides the live source until that bank is shown.
  isNowPlaying=true;fnHeld=true;subpatternTurn(-1);
  assert(subpatternForeignGrid());
@@ -736,18 +774,18 @@ int main(){
  for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
  assert(subpatternReady&&subpatternForeignGrid());
  subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
- assert(!subpatternForeignGrid()&&subpatternSlot==0&&note==noteBanks[0]);
+ assert(!subpatternForeignGrid()&&subpatternSlot==0&&note==&noteBanks[0]);
  appControllerSelectKeysCell(1,1);
  for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
  assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
- assert(subpatternSlot==1&&note==noteBanks[1]);
+ assert(subpatternSlot==1&&note==&noteBanks[1]);
  fnHeld=true;subpatternTurn(-1);ready();
- assert(subpatternViewedNote(1,1)||subpatternViewedNote(1,2));
- assert(noteBanks[0][1][1].channel==liveA[1][1].channel&&noteBanks[0][1][2].channel==liveA[1][2].channel);
+ assert(subpatternViewedNote(1,1).channel||subpatternViewedNote(1,2).channel);
+ assert(cellOf(&noteBanks[0],1,1).channel==liveA[1][1].channel&&cellOf(&noteBanks[0],1,2).channel==liveA[1][2].channel);
  fnHeld=false;subpatternFnRelease();
  for(unsigned i=0;i<2000&&!subpatternReady;++i)tick();
  assert(subpatternReady);subpatternBoundary=true;assert(subpatternCommitAtStepStart());applyCommittedSubpatternUi();
- assert(subpatternSlot==0&&note==noteBanks[0]&&(note[1][1].channel||note[1][2].channel));
+ assert(subpatternSlot==0&&note==&noteBanks[0]&&(note[1][1].channel||note[1][2].channel));
  // F3 notes stay on page 3 even when F1 is empty, and a playing switch does not recenter the label.
  isNowPlaying=false;appControllerSelectKeysCell(5,3);pump(200);
  assert(subpatternSlot==5);
@@ -777,7 +815,7 @@ int main(){
  assert(subpatternCursorPage()==3);
  applyCommittedSubpatternUi();
  assert(GLOB.edit==3&&editpage==3&&GLOB.x==(3-1)*maxX+1);
- assert(!noteBanks[5][1][2].channel&&noteBanks[5][(3-1)*maxX+1][2].channel==4);
+ assert(!cellOf(&noteBanks[5],1,2).channel&&cellOf(&noteBanks[5],(3-1)*maxX+1,2).channel==4);
  isNowPlaying=false;appControllerSelectKeysCell(0,1);pump(200);assert(subpatternSlot==0);
  // Unsaved notes blink red until save writes the RAM helper.
  unsigned unsavedStep=0;
@@ -817,7 +855,7 @@ int main(){
  note[3][3]={5,80,100,1,61};updateLastPage();subpatternDirtyMask|=1u;
  tick();assert(subpatternWriteJob.busy()||subpatternDirtyMask);
  const int failuresBefore=failureReports;currentMode=&loadSaveTrack;
- loadPattern(false,33);assert(!subpatternErrorUntil&&failureReports==failuresBefore&&note==noteBanks[subpatternSlot]);
+ loadPattern(false,33);assert(!subpatternErrorUntil&&failureReports==failuresBefore&&note==&noteBanks[subpatternSlot]);
  puts("PASS: bounded jobs, subpattern transfers, storage/recovery, confirmation, live edits and a blue loaded-PATT marker on both layouts.");
 }
 '''
@@ -833,7 +871,7 @@ page_encoders += main[main.index('void syncCtrlPageEncoder(unsigned page) {'):ma
 harness = harness.replace('PAGE_ENCODERS',page_encoders)
 harness = harness.replace('PAGE_MIX_ACTIVE',main[main.index('static inline bool pageMixActive() {'):main.index('static bool pageVolumesActive() {')])
 harness = harness.replace('SAMPLE', sample).replace('DEVICE', device)
-harness = harness.replace('Note (*note)[maxY+1]=noteBanks[0];', 'Note (*note)[maxY+1]=noteBanks[0];\n#define SAMPLE_POLY 3').replace('STATE', state).replace('HELPERS', helpers).replace('VALIDATOR', validator).replace('SLOTS', slots).replace('LOADER', loader).replace('RENDERER', renderer).replace('FNDELETE', fn_delete).replace('CONFIRMBUTTONS', confirm_buttons)
+harness = harness.replace('NoteGridView note=&noteBanks[0];', 'NoteGridView note=&noteBanks[0];\n#define SAMPLE_POLY 3').replace('STATE', state).replace('HELPERS', helpers).replace('VALIDATOR', validator).replace('SLOTS', slots).replace('LOADER', loader).replace('RENDERER', renderer).replace('FNDELETE', fn_delete).replace('CONFIRMBUTTONS', confirm_buttons)
 with tempfile.TemporaryDirectory(prefix='toern-subpatterns-') as tmp:
  p=Path(tmp);(p/'test.cpp').write_text(harness)
  flags=['c++','-std=c++17','-O1','-Wno-deprecated-declarations','-fsanitize=address,undefined','-I',str(root/'src'),'-I',str(root)]

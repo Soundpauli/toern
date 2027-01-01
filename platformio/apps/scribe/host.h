@@ -15,7 +15,10 @@ int currentVoice() {
     return (voice >= 1 && voice <= 8) || voice == 11 || voice == 13 || voice == 14 ? voice : 0;
 }
 
-const void *currentGrid() { return appEditableGrid(); }
+const void *currentGrid() {
+    NoteGridView grid = appEditableGrid();
+    return grid.dense ? (const void *)grid.dense : (const void *)grid.bank;
+}
 
 void setListening(bool enabled) {
     toern_audio::StateGuard guard;
@@ -36,7 +39,7 @@ static uint16_t pendingRows;
 bool skipAttack(const void *cell, unsigned row, int voice, uint8_t pitch) {
     if (row > 15 || !(pendingRows & (1u << row))) return false;
     const auto &entry = pending[row];
-    return entry.cell == cell && entry.voice == voice && entry.pitch == pitch;
+    return (entry.cell == nullptr || entry.cell == cell) && entry.voice == voice && entry.pitch == pitch;
 }
 void endStep() { pendingRows = 0; }
 
@@ -83,8 +86,8 @@ FLASHMEM void sustainNotes(const void *grid, int voice, const uint8_t *pitches, 
         }
         if (key.step == step || int32_t(through - sequencerRecordStepStartedUs) < 0) continue;
         if (key.step != previous) continue;
-        const Note &from = cells[previous][row];
-        Note &to = cells[step][row];
+        const Note from = cells[previous][row];
+        Note to = cells[step][row];
         if (from.channel != voice || from.midiPitch != key.pitch ||
             (to.channel && (!overwrite || to.channel != voice ||
                             (to.midiPitch == key.pitch && to.condition == 1)))) {
@@ -93,6 +96,7 @@ FLASHMEM void sustainNotes(const void *grid, int voice, const uint8_t *pitches, 
         }
         to = from;
         to.condition = NOTE_CONDITION_GLIDE;
+        cells[step][row] = to;
         key.step = step;
         extendLastPageForLiveNote(voice, row, step);
     }
@@ -107,7 +111,7 @@ FLASHMEM void writeNotes(const void *grid, int voice, const uint8_t *pitches, un
     const unsigned step = gridStep(voice, globalStep);
     if (step < 1 || step >= maxlen) return;
     count = std::min(count, 3u);
-    auto *cells = appEditableGrid()[step];
+    auto cells = appEditableGrid()[step];
     uint16_t occupied = 0;
     for (unsigned row = 1; row <= 15; ++row) {
         if (cells[row].channel && (!overwrite || cells[row].channel != voice)) occupied |= 1u << row;
@@ -135,14 +139,15 @@ FLASHMEM void writeNotes(const void *grid, int voice, const uint8_t *pitches, un
     for (unsigned i = 0; i < count; ++i) {
         const unsigned row = rows[i];
         if (!row) continue;
-        Note &cell = cells[row];
+        Note cell{};
         cell.channel = voice;
         cell.velocity = defaultVelocity;
         cell.probability = 100;
         cell.condition = 1;
         cell.midiPitch = pitches[i];
+        cells[row] = cell;
         if (globalStep == beat) {
-            pending[row] = {&cell, voice, pitches[i]};
+            pending[row] = {nullptr, voice, pitches[i]};
             pendingRows |= 1u << row;
         }
         if ((voice == 11 || voice == 13 || voice == 14) && !synthMidiArpEnabled(voice)) {

@@ -15,7 +15,7 @@ If you want to *use* the device (first beat, controls, sequencing), open the **[
 
 Updated **12 December 2026** against local firmware **v3.10**. The default
 `teensy41` build includes **AGENT, KITTY, NOVATION and REMOTE**. AUTOGEN,
-MP3-PLAY, PAINT, PONG, SONG and DEMO-BTN are opt-in; FIRE is archived. The
+MP3-PLAY, PAINT, PONG, FIREWORK, SONG and DEMO-BTN are opt-in; FIRE is archived. The
 app-free `teensy41-base` and single-app profiles remain available. See the
 [app/flag catalogue](./apps/overview) and [build profiles](./contributing/build-setup).
 

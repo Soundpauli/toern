@@ -382,7 +382,7 @@ export function createAutogen({ note, columns, steps, rows, emptyNote, bpm, para
   }
   function start(glob) {
     if (source) return state();
-    saved = { glob: {...glob}, notes: note.map(col=>col.map(n=>({...n}))) };
+    saved = { glob: {...glob}, notes: note.map(col=>col.map(n=>({...n}))), stored: note.allNotes ? note.allNotes() : null };
     performanceView=true;motifPage=glob.edit;performancePages=[1,2];
     source=motif();fingerprint=fingerprints();revision=0;removed=0;removedByPage.clear();muteSignature=manualSignature();
     sourceRegisters();
@@ -425,7 +425,10 @@ export function createAutogen({ note, columns, steps, rows, emptyNote, bpm, para
   }
   function stop(glob) {
     if(!source)return;
-    for(let x=1;x<saved.notes.length;x++)for(let y=1;y<=rows;y++)Object.assign(note[x][y],saved.notes[x][y]);
+    if (saved.stored && note.clear && note.put) {
+      note.clear();
+      for (const item of saved.stored) note.put(item.step, item.row, item);
+    } else for(let x=1;x<saved.notes.length;x++)for(let y=1;y<=rows;y++)Object.assign(note[x][y],saved.notes[x][y]);
     Object.assign(glob,saved.glob);source=null;saved=null;
   }
   return { start, stop, advance, state, poll, performance, setMotion, setScale, setDensity, setKind, kind, kindLabel,

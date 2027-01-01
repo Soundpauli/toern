@@ -162,7 +162,7 @@
 
                     <li id="vol">
                       <a href="reference.html#vol"><span class="node">VOLUME</span></a>
-                      <span class="desc" data-hb-copy="menus.017">Where sound leaves the box. Six leaves. Encoder&nbsp;4 walks siblings; encoder&nbsp;3 usually turns the value (watch the lit cue). GAIN uses encoders&nbsp;1–3.</span>
+                      <span class="desc" data-hb-copy="menus.017">Where sound leaves the box. Seven leaves. Encoder&nbsp;4 walks siblings; encoder&nbsp;3 usually turns the value (watch the lit cue). GAIN uses encoders&nbsp;1–3.</span>
                       <ul>
                         <li>
                           <span class="node">MAIN</span>
@@ -225,6 +225,17 @@
                             <span class="how" data-hb-copy="menus.026">Mute the speaker for dark stages, not the gig.</span>
                           </span>
                         </li>
+                        <li>
+                          <span class="node">BASS</span>
+                          <span class="desc" data-hb-copy="menus.bass">Codec bass for headphones and line out. Default OFF.</span>
+                          <span class="sub">
+                            <ul class="sub-opts">
+                              <li><strong>Enc&nbsp;3 turn or click</strong> — <strong>OFF</strong> / <strong>ON</strong></li>
+                              <li><strong>ON</strong> — harmonic bass with the fundamental kept, only while the speaker amp is off</li>
+                              <li>SPEAKER ON keeps this choice stored and uses phantom bass on the shared codec path instead</li>
+                            </ul>
+                          </span>
+                        </li>
                       </ul>
                     </li>
 
@@ -249,8 +260,8 @@
                           </span>
                         </li><li>
                           <span class="node">CURSOR</span>
-                          <span class="desc" data-hb-copy="menus.086">NORM uses the normal cursor; CHNR shows the selected channel number. Turn encoder 3.</span>
-                          <span class="sub"><ul class="sub-opts"><li><strong>NORM</strong> — normal cursor.</li><li><strong>CHNR</strong> — current channel number.</li></ul></span>
+                          <span class="desc" data-hb-copy="menus.086">NORM uses the normal cursor; CHNR shows the selected channel number. COLOR lights a voice base color only while the cursor rests on that voice, dims the other voices’ notes in FULL, keeps the selected FULL row on the base colour even where another voice’s note lies, dims the other voices’ EASY notes, keeps the focused EASY voice in the voice colour, leaves an EASY cell on the base colour when that voice has no note, shows only the current voice in SINGLE, and keeps a muted selected row lit. Turn encoder 3.</span>
+                          <span class="sub"><ul class="sub-opts"><li><strong>NORM</strong> — normal cursor.</li><li><strong>CHNR</strong> — current channel number.</li><li><strong>COLOR</strong> — base color only on the voice under the cursor; FULL dims the other voices’ notes and keeps the selected row on the base colour even where another voice’s note lies, EASY dims the other voices’ notes, keeps the focused voice-row note in the voice colour, and leaves a cell on the base colour when that voice has no note, SINGLE shows only the current voice, and a muted selected row stays lit.</li></ul></span>
                         </li><li>
                           <a href="prefs.html#draw"><span class="node">DRAW</span></a>
                           <span class="desc" data-hb-copy="menus.032">Paint-handedness.</span>
@@ -640,7 +651,7 @@
                             <div data-hb-copy="menus.sets-controls"><strong>Encoder 1 turn:</strong> choose slot 01–99. Saved slots and encoder 1’s indicator are green; empty slots are yellow. <strong>Encoder 2 turn:</strong> select an action. Its indicator matches the action colour. <strong>Encoder 3 press:</strong> execute. Encoder 4 keeps menu navigation.</div>
                             <div data-hb-copy="menus.sets-actions"><ul class="sub-opts"><li><strong>SAVE — green:</strong> write current settings to the selected slot. Saving to an occupied slot replaces it and retains the preceding version as <code>.bak</code>.</li><li><strong>LOAD — cyan:</strong> validate and apply the selected preset.</li><li><strong>RSTR — orange:</strong> recover the latest valid automatic SD settings backup, even when EEPROM is already initialized.</li><li><strong>DFLT — red:</strong> restore factory global preferences. The physical matrix layout stays as configured; sample and pattern files remain on the card.</li></ul></div>
                             <p class="how" data-hb-copy="menus.sets-status">Actions stop playback and wait for audio to settle. <strong>WAIT</strong> means pending, <strong>DONE</strong> confirms success, <strong>ERR</strong> means failure, and <strong>BUSY</strong> means recording is active. LOAD/RSTR/DFLT leave playback stopped.</p>
-                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRIVE) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
+                            <p class="how" data-hb-copy="menus.sets-backup">Presets include global menu preferences, selected sample pack, voice-source flags, channel routing, output drive (DRIVE), codec bass (BASS) and LGHT controls. They preserve this device’s matrix layout. Patterns, per-voice sounds, tempo/session data, sample audio and custom colour definitions have their own files. See <a href="sd-card.html#settings-backup">settings backups and recovery</a> before moving settings between devices.</p>
                           </span>
                         </li><li id="rset">
                           <a href="troubleshooting.html#reset"><span class="node">RESET</span></a>

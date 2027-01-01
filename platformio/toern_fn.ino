@@ -123,7 +123,11 @@ static bool dispatchFnTurn(const EncoderTurnEvent &event) {
   if (event.encoder == 1 && currentMode == &draw && subpatternsEnabled)
     return subpatternTurn(event.delta);
   if (event.encoder == 2 && currentMode == &draw && subpatternSelector) return subpatternPageTurn(event.delta);
-  if (event.encoder == fnFastFilterEncoder()) return turnFastFilter(event.delta);
+  if (event.encoder == fnFastFilterEncoder()) {
+    // Encoder 1 counts the opposite way from encoders 2–4, so its fast-filter
+    // turn is inverted to keep clockwise increasing the value.
+    return turnFastFilter(event.encoder == 0 ? -event.delta : event.delta);
+  }
   if (fnGridPageEncoder(event.encoder)) {
     // Defer selection until all four counters have been read and restored.
     fnPageTicks += event.delta;

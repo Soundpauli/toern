@@ -524,10 +524,11 @@ FLASHMEM void startNew() {
   EEPROM.write(EEPROM_DATA_START + 15, 13);   // lineOutLevelSetting (loudest clean)
   EEPROM.write(EEPROM_AUDIO_TWEAK_ADDR, 0);   // preview/line-out scale already current
   EEPROM.update(EEPROM_OUTPUT_DRIVE_ADDR,0);
+  EEPROM.update(EEPROM_CODEC_BASS_ADDR,0);
   EEPROM.write(EEPROM_DATA_START + 16, 8);    // lineInLevel
   EEPROM.write(EEPROM_DATA_START + 17, 70);   // GLOB.vol
   EEPROM.write(EEPROM_DATA_START + 18, 0);    // cursorType
-  EEPROM.write(EEPROM_DATA_START + 19, 0);    // showChannelNr
+  EEPROM.write(EEPROM_DATA_START + 19, 0);    // cursor style (NORM)
   EEPROM.write(EEPROM_DATA_START + 20, 0);    // previewTriggerMode
   EEPROM.write(EEPROM_DATA_START + 21, 0);    // drawMode
   EEPROM.write(EEPROM_DATA_START + 22, 0);    // colorScheme

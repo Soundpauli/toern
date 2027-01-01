@@ -24,6 +24,7 @@ voices, shared pattern operations, transport, storage and audio output.
 | [REMOTE](remote/README.md) | MAIN/CONTROLLER setup and input-only USB control in `toern_app_remote.ino`; versioned protocol in `remote_protocol.h` | `teensy41-app-remote` | `TOERN_APP_REMOTE` |
 | [PAINT](img/README.md) | Image-paint settings and controls in `toern_app_img.ino`; uses shared editor policy | `teensy41-app-img` | `TOERN_APP_IMG` |
 | [PONG](pong/README.md) | Enable/speed screen in `toern_app_pong.ino`; complete ball/collision/tail engine in `pong_engine.ino.h` | `teensy41-app-pong` | `TOERN_APP_PONG` |
+| [FIREWORK](firework/README.md) | Black-matrix rockets, curved and straight flights, colourful bursts, a sample on each explosion, and encoder-1 recording chopped onto voices 1–8 | `teensy41-app-firework` | `TOERN_APP_FIREWORK` |
 | [DEMO-BTN](4demo/README.md) | ON/OFF background touch-4 → channel-13 C4 instrument and screen in `toern_app_4demo.ino`; preserves stock UI and transport | `teensy41-app-4demo` | `TOERN_APP_4DEMO` |
 
 For example, build the framework plus AGENT only:
@@ -39,7 +40,7 @@ app modules using the framework, not firmware for different hardware.
 ## App selection and other build options
 
 In the default `teensy41` firmware, AGENT, KITTY, NOVATION, MIDIMAP, REMOTE and LOOPER default
-to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, SONG, DEMO-BTN, TUNE and SCRIBE default to `0`
+to `1`. AUTOGEN, MP3-PLAY, PAINT, PONG, FIREWORK, SONG, DEMO-BTN, TUNE and SCRIBE default to `0`
 and remain available as opt-in apps through their flags or standalone profiles. Set a flag with `-D TOERN_APP_REMOTE=1` to include an app or
 `=0` to omit its UI, registration and engine. This is separate from the app's
 runtime ON/OFF preference. `teensy41-base` explicitly sets all app flags to `0`.

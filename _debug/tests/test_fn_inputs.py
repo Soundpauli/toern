@@ -150,7 +150,8 @@ int main(){
  for(auto mode:{&draw,&singleMode}){
   currentMode=mode;fnHeld=true;
   const int oldFilter=filterDelta;
-  assert(dispatchFnTurn({0,2,true}) && filterDelta==oldFilter+2);
+  assert(dispatchFnTurn({0,2,true}) && filterDelta==oldFilter-2);
+  assert(dispatchFnTurn({0,-1,true}) && filterDelta==oldFilter-1);
   assert(dispatchFnTurn({3,-1,true}) && lastDir==-1 && fnDirectionUntil==clockMs+350);
   assert(dispatchFnTurn({3,1,true}) && lastDir==1);
   isRecording=true;assert(!dispatchFnTurn({3,-1,true}));isRecording=false;

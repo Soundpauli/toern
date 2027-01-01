@@ -340,7 +340,7 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     m.clear();
     m.menuColors = true;
     largeInd4Parent(m, 5);
-    drawSubmenuDots16(m, pageIdx, 6, 5);
+    drawSubmenuDots16(m, pageIdx, 7, 5);
     const tc = title === "ON" ? [0, 120, 0] : title === "OFF" ? [120, 0, 0] : menuTextFromCol(5);
     drawText(m, title, 2, 10, tc[0], tc[1], tc[2]);
     if (enc1) m.indL(1, enc1);
@@ -899,6 +899,10 @@ function drawTouchyCat(light, columns, now, tint = TOUCHY_PALETTE.E) {
     vol_spkr(m) {
       volSubFrame(m, 5, "SPEAKER", "", "", "G");
       drawText(m, "ON", 2, 3, 0, 120, 0);
+    },
+    vol_bass(m) {
+      volSubFrame(m, 6, "BASS", "", "", "R");
+      drawText(m, "OFF", 2, 3, 120, 0, 0);
     },
     vol_hfc(m) {
       m.clear();

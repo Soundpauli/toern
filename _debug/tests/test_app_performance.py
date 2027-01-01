@@ -8,9 +8,9 @@ code=r'''
 #include <cstdint>
 #include <string>
 #include "toern_app_performance.h"
-struct Note {uint8_t channel;};
+uint8_t noteDisplayFocus=0;
 Note bank[258][17]={},output[258][17]={},editable[258][17]={};
-ToernNoteGrid note=bank;
+NoteGridView note=bank;
 struct {unsigned edit=3;} GLOB;
 struct {unsigned channelVol[16]={};} SMP;
 struct {std::string value;void print(const char *text){value=text;}} Serial;

@@ -59,7 +59,7 @@ export function packWavs(slot) {
 export async function parsePattern(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Could not load ${url}`);
-  const { cells, bpm, smpTail } = decodePatternFile(new Uint8Array(await response.arrayBuffer()));
+  const { cells, extras, bpm, smpTail } = decodePatternFile(new Uint8Array(await response.arrayBuffer()));
   return { version:4, ...readSettings(smpTail), bpm, notes: cells.map(n => n.channel
-    ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0) };
+    ? [n.channel,n.velocity,n.probability,n.condition,n.midiPitch] : 0), noteExtras: extras || [] };
 }

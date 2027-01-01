@@ -55,3 +55,12 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(cmd + [str(src), '-o', str(src.with_suffix(''))], check=True)
     subprocess.run([str(src.with_suffix(''))], check=True)
 print('PASS: manual encoder volume turn unmutes above zero, including level 16.')
+
+# DRAW y==1 parks the volume encoder on input gain. Returning to y==2 must
+# reload voice 1, including when monitoring is off and that encoder was rewritten.
+volume_path = main[main.index('// Special handling for draw mode at y==1:'):
+                   main.index('// y==16 is tools row')]
+off_branch, on_branch = volume_path.split('} else {', 1)
+assert 'ctrlLastChannel = -1;' in off_branch, 'monitoring OFF must resync voice volume after y==1'
+assert 'ctrlLastChannel = -1;' in on_branch, 'monitoring ON must resync voice volume after y==1'
+print('PASS: leaving DRAW y==1 reloads the voice volume encoder.')

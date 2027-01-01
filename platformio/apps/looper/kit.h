@@ -255,9 +255,11 @@ FLASHMEM bool restoreTracks(void (*progress)(unsigned) = nullptr, bool remapGrid
         auto &pattern = appPattern();
         for (unsigned x = 1; x <= APP_PATTERN_STEPS; ++x)
             for (unsigned y = 1; y <= APP_PATTERN_ROWS; ++y) {
-                auto &cell = pattern.grid[x][y];
-                if (cell.channel <= 8 && reassigned[cell.channel])
+                Note cell = pattern.grid[x][y];
+                if (cell.channel <= 8 && reassigned[cell.channel]) {
                     cell.channel = reassigned[cell.channel];
+                    pattern.grid[x][y] = cell;
+                }
             }
     }
     return true;

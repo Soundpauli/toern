@@ -22,8 +22,10 @@ assert 'patchCustomSplitLeft(channelMixLeft,0,splitSelectLeft,1)' in graph
 assert 'patchCustomSplitRight(channelMixRight,0,splitSelectRight,1)' in graph
 assert 'patchUsbBusR(splitSelectLeft, 0, usbMixR, 2)' in graph
 assert 'patchUsbBusL(splitSelectRight, 0, usbMixL, 2)' in graph
-assert 'patchCord227(mixer_stereoR, 0, i2s1, 0)' in graph
-assert 'patchCord228(mixer_stereoL, 0, i2s1, 1)' in graph
+assert 'patchCord227(mixer_stereoR, 0, phantomBassR, 0)' in graph
+assert 'patchCord228(mixer_stereoL, 0, phantomBassL, 0)' in graph
+assert 'patchPhantomR(phantomBassR, 0, i2s1, 0)' in graph
+assert 'patchPhantomL(phantomBassL, 0, i2s1, 1)' in graph
 assert 'patchCordUsb0(usbMixR, 0, usb1, 0)' in graph
 assert 'patchCordUsb1(usbMixL, 0, usb1, 1)' in graph
 a=menu.index('    case 36: { // enc1 voice');b=menu.index('\n    case ',a+15)
@@ -99,7 +101,7 @@ struct EncoderMock {
 struct Mode {unsigned pos[4]{};}mode,backingTrackMode,set_Wav,*currentMode=&mode;
 bool stereoChMenuFirstEnter=true;int lastStereoCh=-1,setting=36;
 bool toernAppMutesMainBus(){return currentMode==&backingTrackMode;}
-uint8_t restoredLedStripSettings[3]={},restoredOutputDrive=0,outputDriveDb=0;
+uint8_t restoredLedStripSettings[3]={},restoredOutputDrive=0,restoredCodecBass=0,outputDriveDb=0,codecBassEnabled=0;
 unsigned getLedStripPulseLength(){return 6;}unsigned getLedStripGap(){return 0;}
 bool getLedStripMixEnabled(){return true;}unsigned getLedStripMode(){return 0;}
 bool validLedStripSettings(const uint8_t *bytes){return bytes[0]>=1&&bytes[0]<=32&&bytes[1]<=64&&bytes[2]<=5;}

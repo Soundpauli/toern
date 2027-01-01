@@ -16,9 +16,9 @@ The current 32×16 matrix (16×16 retained as a legacy layout) is both display a
 |----------|------|
 | `light(x, y, color)` | Set a logical grid pixel |
 | `light_single(...)` | Address a specific module |
-| `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view. The grid cursor is omitted while the full-mute overlay is up. |
+| `drawBase` / `drawCursor` / `drawPages` / `drawStatus` | Compose the main sequencer view. The grid cursor is omitted while the full-mute overlay is up. PREFS → CURSOR COLOR leaves the base wash dark except on the voice row the cursor rests on. In FULL, other voices’ notes draw in the muted base color, except on the selected voice row, which stays the base wash even where another voice’s note lies. In EASY, the focused voice’s notes stay on that voice’s home row in the voice colour, and the other voices’ notes draw in the muted base color. A home-row cell with no note of that voice keeps the base wash, even when another voice’s note is stored on that row. In SINGLE, COLOR shows only the current voice. A muted selected voice still shows that row lit. The COLOR wash and note focus redraw as soon as the cursor changes voice. |
 | `drawIndicator` | Encoder-related on-matrix cues |
-| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right in both NORM and CHNR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
+| `drawNumber` / overlays | Transient values (volume, channel, load %). `drawPageNrOverlay` flashes the page number on the right in NORM, CHNR, and COLOR cursor modes: digits on rows 11–15, no underline. The channel overlay stays on the left. |
 
 Colors come from `colors.h` and mode `knobcolor[]` values.
 

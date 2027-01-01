@@ -50,7 +50,7 @@ Offsets 32–33 and 34–35 are `uint16` values (`EEPROM.put`). Offset 33 is als
 | 16 | lineInLevel |
 | 17 | headphone volume (`GLOB.vol`) |
 | 18 | cursorType |
-| 19 | showChannelNr |
+| 19 | Cursor style: 0 NORM, 1 CHNR, 2 COLOR. COLOR lights a voice base color only while the cursor rests on that voice row. |
 | 20 | previewTriggerMode |
 | 21 | Bit 0: DRAW handedness. Bit 1: NEXT mute timing. Bit 2: P-MODE GLOB voice volume and mute (clear = PAGE). Older values 0–3 retain DRAW and MUTE. |
 | 22 | colorScheme |
@@ -107,7 +107,7 @@ Both matrix widths and both hardware input configurations need coverage: capacit
 Per-voice output routing is separate from the 60-byte CONFIG block. `2-CH` byte 23
 now accepts mode 3 (CH). Four EEPROM bytes at offsets **62–65** hold two bits per
 logical voice (0=L, 1=R, 2=Both, 3=default); offsets 60/61 remain the audio migration
-marker and output drive. Erased/default routing gives voices 1–3 left and others
+marker and output drive. Offset **70** is VOLUME → BASS (`0` OFF, `1` ON, default OFF). Offsets 66–69 stay LGHT. Erased/default routing gives voices 1–3 left and others
 right. Live route edits are applied under the audio/PIT guard; EEPROM updates wait
 until playback/recording and pause tails are quiet. SD `settings.txt` retains its V1
 payload, length and CRC, then appends optional `ROUTE=` (four little-endian bytes as

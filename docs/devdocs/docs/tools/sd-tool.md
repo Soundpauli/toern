@@ -48,8 +48,11 @@ Requires a USB type that includes **Serial**.
 Firmware side: `toern_sd_serial.ino`, polled from `loop()` only while the host serial port is open.
 
 The simulator also uses `GETPAT` / `PUTPAT <size> <crc32>` for current-pattern
-RAM exchange. `PUTSUB <A-H> <size> <crc32>` accepts the same 20,494-byte notes,
-BPM and pitch image into a named resident subpattern of the loaded family.
+RAM exchange. The base image is the legacy 20,494-byte notes, BPM and pitch
+payload. Shared-cell notes beyond the first note of each cell append a `TNOT`
+tail, and the transfer size grows with that tail. A pattern still holds at most
+512 notes. `PUTSUB <A-H> <size> <crc32>` accepts the same image into a named
+resident subpattern of the loaded family.
 It requires `SETTINGS → SUBP` and a valid family, stops playback, validates the
 complete image before changing banks, rebuilds page metadata, and marks the
 bank for the normal cooperative stopped-state writer. `OK` acknowledges RAM

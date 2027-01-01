@@ -14,11 +14,11 @@ Teensy 4.1 memory is easy to exhaust in **RAM1 (DTCM)** even when PSRAM is free.
 |--------|---------|---------|
 | RAM1 / DTCM | (default) | Hot DSP state, mixers, envelopes and reverb tanks; instruction-bank allocation reduces available data/stack space |
 | RAM2 | `DMAMEM` | DMA-friendly buffers, some audio/FX state |
-| PSRAM | `EXTMEM` | Copy/original grids, `Device SMP`, sample PCM and delay storage |
+| PSRAM | `EXTMEM` | Copy/original 512-note banks, `Device SMP`, sample PCM and delay storage |
 
 ## Patterns already used
 
-- `DMAMEM Note noteBanks[9][...]` — eight resident grids plus staging; `note` points at the active grid
+- `DMAMEM NoteBank noteBanks[9]` — eight resident 512-note banks plus staging; `note` views the active bank
 - `EXTMEM Device SMP` — project/session bag
 - Internal DTCM for hot oscillators/ladder state, small mixers, routing and sampler controllers in `audioinit.h` / `toern.ino`
 - `DMAMEM` for some float tables (`detune`, `channelOctave`, …)
@@ -37,7 +37,7 @@ build removes those allocations.
 
 - Large `static` locals inside functions → still land in RAM1
 - Growing `String` members in big tables → heap + RAM pressure (slider names were moved to PROGMEM index tables for this reason)
-- Duplicating the note grid “temporarily” on the stack/DTCM
+- Duplicating a full dense note grid “temporarily” on the stack/DTCM
 
 ## When you add features
 
@@ -47,7 +47,7 @@ Ask: does this buffer need single-cycle DTCM access every sample? If not, prefer
 
 Canonical `teensy41` enables Launchpad host, excludes MCP and selects light Treeverb. `teensy41-mcp` reverses those I/O switches and uses balanced Treeverb. Do not extrapolate old “MCP excluded” headroom to a build that also adds USBHost_t36.
 
-`DMAMEM Note noteBanks[9][maxlen + 1][maxY + 1]` holds eight resident A–H grids and one staging grid. `note` points at the active bank. `tmp`, `original`, PCM, delay storage and `SMP` have their own EXTMEM placement. Recheck `teensy_size` after layout changes; compile-time profile and linked code alter RAM1 instruction-bank allocation as well as static data.
+`DMAMEM NoteBank noteBanks[9]` holds eight resident A–H banks and one staging bank. Each bank stores at most 512 set notes. `note` views the active bank. `tmp`, `original`, and `pageTmp` are the same 512-note banks in EXTMEM. PCM, delay storage and `SMP` have their own EXTMEM placement. Recheck `teensy_size` after layout changes; compile-time profile and linked code alter RAM1 instruction-bank allocation as well as static data.
 
 ## CPU+MEM dashboard
 

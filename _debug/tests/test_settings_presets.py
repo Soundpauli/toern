@@ -27,7 +27,7 @@ code=r'''
 #include "src/toern_settings_snapshot.h"
 using std::min;
 template<class T>T constrain(T x,T a,T b){return std::clamp(x,a,b);}
-constexpr int EEPROM_DATA_START=43,EEPROM_LGHT=66,EEPROM_CHANNEL_ROUTES=62,EEPROM_SP0_STATE_ADDR=200,EEPROM_SAMPLEPACK_ADDR=0,EEPROM_MAGIC_ADDR=42,EEPROM_MAGIC=0xA7,EEPROM_AUDIO_TWEAK_ADDR=103,EEPROM_OUTPUT_DRIVE_ADDR=104,DEFAULT_LED_MODE=4,ETC_PAGES_COUNT=6;
+constexpr int EEPROM_DATA_START=43,EEPROM_LGHT=66,EEPROM_CHANNEL_ROUTES=62,EEPROM_SP0_STATE_ADDR=200,EEPROM_SAMPLEPACK_ADDR=0,EEPROM_MAGIC_ADDR=42,EEPROM_MAGIC=0xA7,EEPROM_AUDIO_TWEAK_ADDR=103,EEPROM_OUTPUT_DRIVE_ADDR=104,EEPROM_CODEC_BASS_ADDR=113,DEFAULT_LED_MODE=4,ETC_PAGES_COUNT=6;
 struct{uint8_t data[2048]{};std::vector<std::pair<int,int>> writes;int fail=-1;uint8_t read(int a){return data[a];}
  void update(int a,uint8_t v){writes.push_back({a,v});if(a!=fail)data[a]=v;}
  template<class T>void put(int a,T v){auto p=(uint8_t*)&v;for(unsigned i=0;i<sizeof(v);++i)update(a+i,p[i]);}
@@ -38,7 +38,7 @@ enum class SystemMenuGroup{Etc};SystemMenuGroup currentSystemMenuGroup=SystemMen
 bool inEtcSubmenu=true,bypassModeSwitchDebounce=false,menuFirstEnter=true,setsLimitsDirty=true;
 unsigned pendingPage=3,lastFlowPage=4,samplePackID=7;int currentMenuPage=4,setting=72,maxX=32;
 struct{unsigned vol=0;}GLOB;struct{unsigned pack=0;}SMP;
-unsigned micGain=0,previewVol=0,recInput=1;uint8_t lineOutLevelSetting=13,outputDriveDb=3;
+unsigned micGain=0,previewVol=0,recInput=1;uint8_t lineOutLevelSetting=13,outputDriveDb=3,codecBassEnabled=0;
 bool isNowPlaying=false,isRecording=false,fastRecordActive=false,quiet=true,saveOk=true,readOk=true;
 uint8_t setsSlot=1,setsAction=0,setsPendingSlot=1,setsPendingAction=0;bool setsSlotExists=false,setsPending=false;const char *setsStatus="";
 toern_settings::Snapshot setsWorkingSnapshot,live=toern_settings::defaults(),stored=toern_settings::defaults();
@@ -72,7 +72,7 @@ void render(){switch(setting){RENDER}}
 int main(){
  EEPROM.data[43+13]=4;EEPROM.data[42]=EEPROM_MAGIC;
  uint8_t on=1;stored.apps.put("4DEM",1,&on,1);
- live.pack=7;live.drive=3;stored.pack=12;stored.drive=6;stored.menu[13]=1;stored.menu[14]=0;stored.light[2]=5;
+ live.pack=7;live.drive=3;stored.pack=12;stored.drive=6;stored.bass=1;stored.menu[13]=1;stored.menu[14]=0;stored.light[2]=5;
  tick();assert(Encoder[0].lo==1&&Encoder[0].hi==99&&Encoder[1].hi==3&&Encoder[2].hi==0);
  currentMode->pos[0]=99;currentMode->pos[1]=1;tick();assert(setsSlot==99&&setsAction==1);
  for(int width:{16,32}){maxX=width;for(unsigned a=0;a<4;++a){setsAction=a;
@@ -91,14 +91,14 @@ int main(){
  setsAction=1;readOk=false;saves.clear();requestSettingsPresetAction();serviceSettingsPresetAction();assert(!strcmp(setsStatus,"ERR")&&EEPROM.writes.empty()&&saves.empty());
  readOk=true;saveOk=false;requestSettingsPresetAction();serviceSettingsPresetAction();assert(!strcmp(setsStatus,"ERR")&&EEPROM.writes.empty());
  saveOk=true;saves.clear();requestSettingsPresetAction();serviceSettingsPresetAction();
- assert(!strcmp(setsStatus,"DONE")&&loaded==1&&EEPROM.data[43+13]==4&&EEPROM.data[104]==6);
+ assert(!strcmp(setsStatus,"DONE")&&loaded==1&&EEPROM.data[43+13]==4&&EEPROM.data[104]==6&&EEPROM.data[113]==1&&codecBassEnabled==1);
  assert(EEPROM.data[EEPROM_DATA_START+14]==stored.menu[14]);
  assert(EEPROM.data[111]==5&&samplePackID==12&&GLOB.vol==stored.menu[17]&&currentMode==&menu&&inEtcSubmenu);
  toern_app_preferences::Store restoredApps;assert(toern_app_preferences::read(EEPROM,restoredApps)&&restoredApps.get("4DEM",1,1)[0]==1);
  assert(saves[0]=="settings-before-load.txt"&&saves[1]=="settings.txt");
  assert(EEPROM.writes.front()==std::make_pair(42,0));assert(EEPROM.writes.back()==std::make_pair(42,EEPROM_MAGIC));
  setsAction=2;reads.clear();requestSettingsPresetAction();serviceSettingsPresetAction();assert(reads[0]=="settings.txt");
- setsAction=3;requestSettingsPresetAction();serviceSettingsPresetAction();assert(EEPROM.data[43+13]==4&&EEPROM.data[104]==0&&EEPROM.data[109]==6&&samplePackID==1);
+ setsAction=3;requestSettingsPresetAction();serviceSettingsPresetAction();assert(EEPROM.data[43+13]==4&&EEPROM.data[104]==0&&EEPROM.data[113]==0&&EEPROM.data[109]==6&&samplePackID==1);
  // Rejected values and SD errors never touch EEPROM.
  auto invalid=stored;invalid.drive=7;EEPROM.writes.clear();assert(!applySettingsSnapshot(invalid)&&EEPROM.writes.empty());
  saveOk=false;assert(!applySettingsSnapshot(stored)&&EEPROM.writes.empty());saveOk=true;
