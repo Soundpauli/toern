@@ -195,6 +195,28 @@ static void publishOn1Take() {
   on1Published = true;
 }
 
+// The bank transaction removes only this voice on this page and publishes
+// the complete trigger together with the other voices and playback masks.
+static bool placeFastRecordTrigger(unsigned channel, unsigned step) {
+  if (!maxX || !step || step >= maxlen || !validFastVoice(channel)) return false;
+  const unsigned first = step - (step - 1) % maxX;
+  const unsigned dest = recChannelClear == toern_rec::Sync ? step : first;
+  const unsigned row = channel + 1;
+  const Note trigger{(uint8_t)channel, (uint8_t)defaultVelocity, 100, 1, NOTE_MIDI_PITCH_NONE};
+  if (note.bank) {
+    const StoredNote record = storedFromNote(dest, row, trigger);
+    return replacePatternPage(*note.bank, first, maxX, &record, 1, first,
+                              channel, channel, subpatternSlot, nullptr);
+  }
+  if (!note.dense || (note.dense[dest][row].channel && note.dense[dest][row].channel != channel)) return false;
+  for (unsigned x = first; x < first + maxX && x < maxlen; ++x)
+    for (unsigned y = 1; y <= maxY; ++y)
+      if (note.dense[x][y].channel == channel) note.dense[x][y].channel = 0;
+  note.dense[dest][row] = trigger;
+  updateLastPage();
+  return true;
+}
+
 void startFastRecord() {
   if (fastRecordActive) return;
   const int ch = armedFastVoice;
@@ -224,9 +246,8 @@ void startFastRecord() {
 
   if (!toernAppPausesSequencer()) {
     const unsigned step = aligned ? recordingStartBeat : (isNowPlaying ? appRecordStep(beatForUI) : GLOB.x);
-    if (toern_rec::placeTrigger(note, recChannelClear, ch,
-                                step, maxX, maxlen - 1, maxY, defaultVelocity, NOTE_MIDI_PITCH_NONE))
-      updateLastPage();
+    if ((recChannelClear == 1 || recChannelClear == toern_rec::Sync) &&
+        !placeFastRecordTrigger(ch, step)) subpatternFailure();
   }
   presentRecordingBorder();
   if (!aligned) {

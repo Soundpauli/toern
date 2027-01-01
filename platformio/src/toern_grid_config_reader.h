@@ -7,13 +7,19 @@ namespace toern_grid {
 
 // The card schema contains only ASCII setting identifiers. Parse it once at
 // boot, with bounded storage and without allocating or doing I/O in dispatch.
+// These routines and their visitors only run while reading /controls.json at boot.
+#if TOERN_EXT_TOUCH && defined(__IMXRT1062__)
+#define TOERN_GRID_BOOT_CODE __attribute__((section(".flashmem.grid_config"), noinline))
+#else
+#define TOERN_GRID_BOOT_CODE
+#endif
 class ConfigReader {
 public:
   using ReadByte = int (*)(void *);
   ConfigReader(ReadByte read, void *source) : read(read), source(source) {}
 
-  bool parse(Config &out) {
-    if (!object([&](const char *key) {
+  TOERN_GRID_BOOT_CODE bool parse(Config &out) {
+    if (!object([&](const char *key) TOERN_GRID_BOOT_CODE {
       if (!strcmp(key, "format") && flag(rootFields, 1)) return literalString("toern-grid-controls");
       if (!strcmp(key, "format_version") && flag(rootFields, 2)) {
         if (take('6')) formatVersion = 6;
@@ -183,9 +189,9 @@ private:
     return slots.page < 0 || slots.page != slots.volume;
   }
 
-  bool turns(Config &out) {
+  TOERN_GRID_BOOT_CODE bool turns(Config &out) {
     uint8_t modes = 0;
-    return object([&](const char *key) {
+    return object([&](const char *key) TOERN_GRID_BOOT_CODE {
       const int mode = modeIndex(key);
       if (mode < 0 || !flag(modes, 1u << mode)) return false;
       auto &slots = out.turns[mode];
@@ -193,7 +199,7 @@ private:
       uint8_t legacyLayouts = 0;
       bool flat = false;
       bool fastFilterSeen = false;
-      if (!object([&](const char *role) {
+      if (!object([&](const char *role) TOERN_GRID_BOOT_CODE {
         const int layout = legacyLayoutIndex(role);
         if (layout < 0) {
           flat = true;
@@ -245,13 +251,13 @@ private:
     });
   }
 
-  bool binding(Config &out, int selector) {
+  TOERN_GRID_BOOT_CODE bool binding(Config &out, int selector) {
     Binding entry;
     uint8_t fields = 0;
     int encoder = -1;
     int digit = -1;
     bool retiredAction = false;
-    if (!object([&](const char *key) {
+    if (!object([&](const char *key) TOERN_GRID_BOOT_CODE {
       char value[32];
       if (!strcmp(key, "from_idle") && selector >= 0 && flag(fields, 1)) {
         return boolean(entry.fromIdle);
@@ -319,3 +325,5 @@ private:
 };
 
 } // namespace toern_grid
+
+#undef TOERN_GRID_BOOT_CODE

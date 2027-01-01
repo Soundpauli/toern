@@ -9,11 +9,12 @@ main = (root / 'toern.ino').read_text()
 fileops = (root / 'toern_fileoperations.ino').read_text()
 sample = main[main.index('struct Sample {'):main.index('// Declare the device struct')]
 device = main[main.index('struct Device {'):main.index('// Global variables struct')]
-start = fileops.index('      // OFF keeps both the live audio')
-end = fileops.index('      if (!isfinite(SMP.bpm)', start)
+start = fileops.index('    // OFF keeps both the live audio')
+end = fileops.index('    if (!isfinite(SMP.bpm)', start)
 copy_block = fileops[start:end]
 harness = r'''
 #include <cassert>
+#include <initializer_list>
 #include <cstdint>
 #include <cstring>
 #define EXTMEM
@@ -22,9 +23,7 @@ SAMPLE
 DEVICE
 Device SMP;
 void load(bool autoload,bool SMP_LOAD_SETTINGS,const Device &incoming) {
-  const unsigned expectedNotes=0;
-  uint8_t payload[2+sizeof(Device)]{};
-  memcpy(payload+2,&incoming,sizeof(Device));
+  const Device &loadedSettings=incoming;
   COPY
 }
 int main() {

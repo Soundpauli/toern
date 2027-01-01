@@ -1257,6 +1257,9 @@ static volatile bool subpatternReady = false, subpatternBoundary = false, subpat
 static bool subpatternCommitAtStepStart();
 static bool subpatternFnRelease();
 static void subpatternFailure();
+static bool replacePatternPage(NoteBank &bank, unsigned first, unsigned width,
+                              const StoredNote *source, unsigned count, unsigned sourceFirst,
+                              uint8_t fromVoice, uint8_t toVoice, uint8_t slot, const bool *mutes);
 static bool subpatternTurn(int delta);
 static bool subpatternPageTurn(int delta);
 static void subpatternCancelPreview();
@@ -1300,7 +1303,7 @@ static uint8_t savedSubpatternMask(unsigned file);
 static uint8_t subpatternContentMask(unsigned file);
 static void drawPatternSlotDots(uint8_t mask, CRGB color);
 void subpatternNotePagesLoaded();
-void subpatternPlaceLoadedNotes();
+void subpatternPlaceLoadedNotes(uint8_t slot, const NoteBank &loaded);
 void clearSubpatternScratchBanks();
 void subpatternPersistHelper();
 void subpatternFinishHelperFill();
@@ -11106,7 +11109,7 @@ static void noteEraseVoiceAt(unsigned step, unsigned row, uint8_t channel) {
   else if (note[step][row].channel == channel) note[step][row].channel = 0;
 }
 
-FLASHMEM void unpaint() {
+void unpaint() {
   if(appViewingPerformance() || fullMuteIsActive())return;
   paintMode = false;
   preventPaintUnpaint = false;  // Reset flag when unpaint function is called
@@ -11383,7 +11386,7 @@ void triggerGridNote(unsigned int globalX, unsigned int y, bool allowMuted) {
   }
 }
 
-FLASHMEM void paint() {
+void paint() {
   if(appViewingPerformance() || fullMuteIsActive())return;
   noteDisplayFocus = (uint8_t)GLOB.currentChannel;
   preventPaintUnpaint = false;  // Reset flag when paint function is called
@@ -11542,16 +11545,23 @@ FLASHMEM static void editPageClipboard(bool paste) {
   if (!canEditPageClipboard() || (paste && !GLOB.activeCopy)) return;
   if (!paste) {
     if (note.bank && tmp.bank) {
-      noteBankClear(*tmp.bank);
       const unsigned first = ((GLOB.edit - 1) * maxX) + 1;
-      for (uint16_t i = 0; i < note.bank->count; ++i) {
-        const StoredNote &item = note.bank->notes[i];
-        if (item.step < first || item.step >= first + maxX) continue;
+      unsigned copied;
+      {
+        toern_audio::StateGuard guard;
+        const NoteBank &bank = *note.bank;
+        const unsigned start = noteBankLowerBound(bank, first);
+        copied = noteBankLowerBound(bank, first + maxX) - start;
+        memcpy(tmp.bank->notes, bank.notes + start, copied * sizeof(StoredNote));
+      }
+      tmp.bank->count = 0;
+      for (unsigned i = 0; i < copied; ++i) {
+        StoredNote item = tmp.bank->notes[i];
         if (GLOB.singleMode && item.channel != GLOB.currentChannel) continue;
-        noteBankPut(*tmp.bank, (uint16_t)(item.step - first + 1), item.row, noteFromStored(item));
+        item.step -= first - 1;
+        tmp.bank->notes[tmp.bank->count++] = item;
       }
       GLOB.copyChannel = GLOB.currentChannel;
-      updateLastPage();
       GLOB.activeCopy = true;
       return;
     }
@@ -11584,29 +11594,13 @@ FLASHMEM static void editPageClipboard(bool paste) {
   } else {
     if (note.bank && tmp.bank) {
       const unsigned first = ((GLOB.edit - 1) * maxX) + 1;
-      toern_audio::StateGuard guard;
-      if (GLOB.singleMode) {
-        for (int i = note.bank->count - 1; i >= 0; --i) {
-          const StoredNote &item = note.bank->notes[i];
-          if (item.step >= first && item.step < first + maxX && item.channel == GLOB.currentChannel)
-            noteBankEraseAt(*note.bank, i);
-        }
-        for (uint16_t i = 0; i < tmp.bank->count; ++i) {
-          const StoredNote &item = tmp.bank->notes[i];
-          if (item.channel != GLOB.copyChannel) continue;
-          Note value = noteFromStored(item);
-          value.channel = (uint8_t)GLOB.currentChannel;
-          noteBankPut(*note.bank, (uint16_t)(first + item.step - 1), item.row, value);
-        }
-      } else {
-        for (unsigned x = 0; x < maxX; ++x)
-          for (unsigned y = 1; y <= maxY; ++y) noteBankEraseCell(*note.bank, (uint16_t)(first + x), (uint8_t)y);
-        for (uint16_t i = 0; i < tmp.bank->count; ++i) {
-          const StoredNote &item = tmp.bank->notes[i];
-          noteBankPut(*note.bank, (uint16_t)(first + item.step - 1), item.row, noteFromStored(item));
-        }
+      const uint8_t from = GLOB.singleMode ? GLOB.copyChannel : 0;
+      const uint8_t to = GLOB.singleMode ? GLOB.currentChannel : 0;
+      if (!replacePatternPage(*note.bank, first, maxX, tmp.bank->notes, tmp.bank->count,
+                              1, from, to, subpatternSlot, nullptr)) {
+        subpatternFailure();
+        return;
       }
-      updateLastPage();
       GLOB.activeCopy = false;
       return;
     }

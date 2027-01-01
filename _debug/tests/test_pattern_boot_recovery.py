@@ -41,7 +41,7 @@ SAMPLE
 DEVICE
 Device SMP;
 struct Note {uint8_t channel,velocity,probability,condition,midiPitch;};
-#include "toern_note_store.h"
+#include "toern_pattern_io.h"
 uint8_t noteDisplayFocus=0;
 NoteBank noteBank;
 NoteBank patternLoadStage;
@@ -63,6 +63,8 @@ struct Card {
  File open(const char *path){opens.push_back(path);auto it=files.find(path);return {it==files.end()?nullptr:&it->second,0};}
  bool exists(const char *path){return files.count(path);}
 }SD;
+using PatternReader = toern_pattern_io::Reader<File,Note,Device,maxlen-1,maxY>;
+constexpr unsigned maxX=16;
 int recovered=0,cleared=0,soundLoads=0,newScreens=0,failures=0;
 unsigned pendingNewPatternFile=0,subpatternFile=0;
 uint8_t subpatternSlot=0,deletedSubpatternSlots=0;
@@ -72,7 +74,7 @@ void subpatternFailure(){++failures;}
 void subpatternCancelPreview(){}
 void resetFileSubpattern(){subpatternFile=0;subpatternSlot=0;deletedSubpatternSlots=0;pendingNewPatternFile=0;}
 void subpatternNotePagesLoaded(){}
-void subpatternPlaceLoadedNotes(){}
+void subpatternPlaceLoadedNotes(uint8_t slot,const NoteBank &loaded){subpatternSlot=slot;noteBankCopy(noteBank,loaded);}
 bool patternFamilyBusy(){return false;}
 bool subpatternSettleBackgroundSave(){return true;}
 void subpatternFinishHelperFill(){}
@@ -103,7 +105,7 @@ void syncBpmEncoderPositions(){}void updateLastPage(){}
 void loadSMPSettings(){++soundLoads;}
 void delay(int){}void switchMode(int*){}void applyDrawSingleYEncoderLimits(){}
 bool validPatternFile(const char*,bool){return true;}
-template<class F>void recoverPatternTransaction(Card&,const char*,const char*,const char*,F){++recovered;}
+template<class F>bool recoverPatternTransaction(Card&,const char*,const char*,const char*,F){++recovered;return false;}
 void loadPattern(bool,unsigned=1000);
 FUNCTIONS
 std::vector<uint8_t> fixture(unsigned embeddedFile,bool corrupt=false){
@@ -126,10 +128,10 @@ int main(){
  for(unsigned initial:{0u,1u,999u,1000u,0xA5A5A5A5u,UINT_MAX}){
   files.clear();files["autosaved.txt"]=fixture(42);garbage(initial);
   loadPattern(true);
-  assert(recovered==1&&!opens.empty()&&opens[0]=="autosaved.txt");
+  assert(recovered==0&&opens.size()==1&&opens[0]=="autosaved.txt");
   assert(note[1][1].channel==3&&note[1][1].velocity==127);
   assert(note[2][16].channel==0&&SMP.file==42&&subpatternFile==42);
-  assert(SMP.bpm==137&&soundLoads==1&&cleared==1&&!failures);
+  assert(SMP.bpm==137&&soundLoads==1&&cleared==0&&!failures);
  }
  // Direct boot calls also ignore the incoming target identity.
  garbage(UINT_MAX);loadPattern(true,UINT_MAX);

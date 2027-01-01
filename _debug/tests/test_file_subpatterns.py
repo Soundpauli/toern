@@ -63,7 +63,7 @@ DEVICE
 Device SMP;
 bool globalMutes[maxY]={},pageMutes[maxPages][maxY]={};
 struct Mode {unsigned pos[4]={};} draw,menu,singleMode,loadSaveTrack,patternConfirmMode,set_Wav,set_SamplePack;Mode *currentMode=&draw;
-struct {unsigned x=1,page=1,edit=1;bool singleMode=false;} GLOB;
+struct {unsigned x=1,page=1,edit=1,currentChannel=1;bool singleMode=false,activeCopy=false;unsigned copyChannel=0;} GLOB;
 struct Encoder {uint32_t rgb=0;void writeCounter(int32_t){}void writeMax(int32_t){}void writeRGBCode(uint32_t color){rgb=color;}} Encoder[4];
 const int NUM_ENCODERS=4;bool pressed[4]={};bool bypassModeSwitchDebounce=false;
 bool fnHeld=false,fastRecordActive=false,isRecording=false,childLockEnabled=false,imageMode=false;
@@ -152,7 +152,7 @@ void appControllerSetEditPage(unsigned page){
 STATE
 const int O_WRITE=1,O_CREAT=2,O_TRUNC=4,FILE_READ=0,FILE_WRITE_BEGIN=2;
 extern bool enforceBudget;extern unsigned stepReads,stepWrites,stepEntries,maxRead,maxWrite;
-unsigned sdWrites=0;
+unsigned sdWrites=0; size_t writeLimit=512;
 struct File {
  std::shared_ptr<std::vector<uint8_t>> data;size_t pos=0;bool fail=false;
  std::shared_ptr<std::vector<std::string>> entries;size_t dirpos=0;std::string filename;
@@ -164,7 +164,7 @@ struct File {
  bool seek(size_t n){pos=n;return n<=size();}
  int read(){return available()?(*data)[pos++]:-1;}
  int read(uint8_t *out,size_t n){if(enforceBudget){++stepReads;maxRead=std::max(maxRead,(unsigned)n);assert(n<=512);}if(!data)return -1;n=min(n,size()-pos);memcpy(out,data->data()+pos,n);pos+=n;return n;}
- size_t write(const uint8_t *in,size_t n){if(enforceBudget){++stepWrites;maxWrite=std::max(maxWrite,(unsigned)n);assert(n<=512);}sdWrites++;if(fail)return 0;if(pos+n>size())data->resize(pos+n);memcpy(data->data()+pos,in,n);pos+=n;return n;}
+ size_t write(const uint8_t *in,size_t n){if(enforceBudget){++stepWrites;maxWrite=std::max(maxWrite,(unsigned)n);assert(n<=512);}sdWrites++;if(fail)return 0;n=std::min(n,writeLimit);if(pos+n>size())data->resize(pos+n);memcpy(data->data()+pos,in,n);pos+=n;return n;}
  bool truncate(uint64_t size=0){if(fail||!data)return false;data->resize(size);pos=std::min(pos,(size_t)size);return true;}
  void close(){data.reset();entries.reset();}
 };
@@ -207,6 +207,10 @@ struct {bool isPlaying(){return false;}} playSdWav1;
 HELPERS
 VALIDATOR
 SLOTS
+NoteBank tmpBank; NoteGridView tmp=&tmpBank;
+bool appViewingPerformance(){return false;}
+bool ctrlVolumeActive(){return false;}
+CLIPBOARD
 LOADER
 RENDERER
 bool match_buttons(const uint8_t *b,int a,int c,int d,int e){return b[0]==a&&b[1]==c&&b[2]==d&&b[3]==e;}
@@ -317,7 +321,11 @@ int main(){
   assert(noteBankPut(shared,1,2,Note{5,80,90,1,64}));
   SubpatternWriter sharedWriter;Device sharedSettings=SMP;sharedSettings.file=88;
   sharedWriter.begin("patterns/88/88.txt",&shared,sharedSettings,0,0,FILE_WRITE_BEGIN);
+  const NoteBank savedShared = shared;
+  noteBankClear(shared);
+  writeLimit=17;
   for(unsigned i=0;i<10000&&sharedWriter.busy();++i){stepReads=stepWrites=0;enforceBudget=true;sharedWriter.tick(SD);enforceBudget=false;assert(stepReads<=1&&stepWrites<=1);}
+  writeLimit=512;
   assert(sharedWriter.result()==SubpatternIoResult::Valid&&SD.files["patterns/88/88.txt"]->size()==SubpatternWriter::totalBytes+16);
   NoteBank loaded{};
   SubpatternReader sharedReader;
@@ -325,6 +333,26 @@ int main(){
   for(unsigned i=0;i<20000&&sharedReader.busy();++i)sharedReader.tick(SD);
   assert(sharedReader.result()==SubpatternIoResult::Valid&&noteBankCount(loaded)==2);
   assert(noteBankHasVoice(loaded,1,2,3)&&noteBankHasVoice(loaded,1,2,5));
+  assert(noteBankEqual(savedShared,loaded));
+  const auto good = *SD.files["patterns/88/88.txt"];
+  auto damaged = [&](std::vector<uint8_t> bytes) {
+    SD.files["patterns/bad"]=std::make_shared<std::vector<uint8_t>>(bytes);
+    assert(!validPatternFile("patterns/bad",false));
+    sharedReader.begin("patterns/bad",false,&loaded,maxX);
+    while(sharedReader.busy())sharedReader.tick(SD);
+    assert(sharedReader.result()==SubpatternIoResult::Invalid);
+  };
+  auto bad=good;bad.pop_back();damaged(bad);
+  bad=good;bad.push_back(0);damaged(bad);
+  bad=good;bad[bad.size()-12]=2;damaged(bad);   // unsupported TNOT version
+  bad=good;bad[bad.size()-5]=3;damaged(bad);    // extra repeats the primary
+  bad=good;bad[bad.size()-5]=17;damaged(bad);   // unsupported channel
+  bad=good;bad[bad.size()-6]=16;damaged(bad);   // no primary on this row
+  bad=good;bad.insert(bad.end(),good.end()-8,good.end());bad[good.size()-10]=2;damaged(bad);
+  // A truncated TNOT primary must lose to its complete backup at recovery.
+  SD.files["patterns/bad.bak"]=std::make_shared<std::vector<uint8_t>>(good);
+  assert(recoverPatternTransaction(SD,"patterns/bad","patterns/bad.tmp","patterns/bad.bak",validPatternFile));
+  assert(*SD.files["patterns/bad"]==good);
   auto cut=*SD.files["patterns/88/88.txt"];cut.pop_back();
   SD.files["patterns/88/88-cut.txt"]=std::make_shared<std::vector<uint8_t>>(cut);
   sharedReader.begin("patterns/88/88-cut.txt",true,&loaded,maxX);
@@ -680,6 +708,7 @@ int main(){
  SD.files["patterns/33/33-F.txt"]=std::make_shared<std::vector<uint8_t>>(*SD.files["patterns/33/33.txt"]);
  (*SD.files["patterns/33/33-F.txt"])[0]=9;subpatternCache[5]=nullptr;subpatternResidentMask&=(uint8_t)~(1u<<5);
  auto sourceGrid=note;const unsigned oldX=GLOB.x;
+ noteBankPut(*note.bank,33,2,Note{7,55,80,2,63});
  assert(appControllerCopyKeysCell(5,4));assert(subpatternPageCopyBusy);
  assert(copiedSourceSlot==255&&copiedTargetSlot==255); // No success flash while loading.
  note[33][2].velocity=12; // Snapshot must retain 88 while the cold destination loads.
@@ -689,6 +718,9 @@ int main(){
  assert(GLOB.page==2&&GLOB.edit==1&&GLOB.x==oldX&&beat==33&&!subpatternReady&&!subpatternSwitchArmed&&pendingPage==0);
  assert(cellOf(subpatternCache[5],97,2).channel==5&&cellOf(subpatternCache[5],97,2).velocity==88);
  assert(cellOf(subpatternCache[5],97,2).probability==69&&cellOf(subpatternCache[5],97,2).condition==2&&cellOf(subpatternCache[5],97,2).midiPitch==64);
+ assert(noteBankHasVoice(*subpatternCache[5],97,2,7));
+ assert(subpatternMetadata[5].pages[7] & (1u<<3));
+ assert(subpatternMetadata[5].rows[7] & (1u<<1));
  assert(cellOf(subpatternCache[5],1,1).channel==9); // Other destination pages survive.
  assert(subpatternDirtyMask&(1u<<5));
  // Same-letter page copy also leaves the running page/cursor unchanged.
@@ -707,6 +739,44 @@ int main(){
  isNowPlaying=false;beginPatternFamilySave(33,true);family();assert(lastPatternSaveOk);
  reload(33);appControllerSelectKeysCell(5,4);pump(100);
  assert(subpatternSlot==5&&note[97][2].channel==5&&note[97][2].velocity==12&&note[1][1].channel==9);
+ // Copy in SINGLE and paste to another channel while the transport runs.
+ {
+   const auto backup = *note.bank;
+   const auto savedGlob = GLOB;
+   currentMode=&singleMode;GLOB.singleMode=true;isNowPlaying=true;
+   subpatternErrorUntil=subpatternSuccessUntil=0;
+   noteBankClear(*note.bank);
+   noteBankPut(*note.bank,33,2,Note{5,71,82,3,64});
+   noteBankPut(*note.bank,33,2,Note{6,92,100,1,55});
+   noteBankPut(*note.bank,65,2,Note{6,85,100,1,60});
+   noteBankPut(*note.bank,66,2,Note{7,55,100,1,60});
+   GLOB.currentChannel=5;GLOB.edit=2;editPageClipboard(false);
+   assert(GLOB.activeCopy && tmpBank.count==1 && tmpBank.notes[0].step==1);
+   GLOB.currentChannel=7;GLOB.edit=3;editPageClipboard(true);
+   Note pasted{};
+   assert(!GLOB.activeCopy && noteBankVoice(*note.bank,65,2,7,pasted));
+   assert(pasted.velocity==71 && pasted.probability==82 && pasted.condition==3 && pasted.midiPitch==64);
+   assert(noteBankHasVoice(*note.bank,65,2,6) && !noteBankHasVoice(*note.bank,66,2,7));
+   assert(isNowPlaying && (voicePageMask[7] & 4));
+   noteBankCopy(*note.bank,backup);GLOB=savedGlob;currentMode=&draw;isNowPlaying=false;
+   updateLastPage();
+ }
+ // Full active bank: a refused paste preserves all records and masks.
+ {
+   const auto backup = *note.bank;
+   noteBankClear(*note.bank);
+   for (unsigned i=0;i<512;++i) noteBankPut(*note.bank,33+i/16,1+i%16,Note{2,88,100,1,255});
+   const auto full = *note.bank;
+   const auto mask = subpatternMetadata[subpatternSlot].mask;
+   StoredNote clip = storedFromNote(1,2,Note{5,57,90,2,63});
+   assert(!replacePatternPage(*note.bank,1,32,&clip,1,1,0,0,subpatternSlot,nullptr));
+   assert(noteBankEqual(full,*note.bank) && subpatternMetadata[subpatternSlot].mask==mask);
+   noteBankEraseAt(*note.bank,511);
+   assert(replacePatternPage(*note.bank,33,32,&clip,1,1,5,7,subpatternSlot,nullptr));
+   assert(noteBankHasVoice(*note.bank,33,2,7) && noteBankHasVoice(*note.bank,33,2,2));
+   noteBankCopy(*note.bank,backup);
+   updateLastPage();
+ }
  // Per-letter page mutes restore independently; channel volume stays live.
  SMP_PATTERN_MODE=true;isNowPlaying=false;
  memset(pageMutes,0,sizeof(pageMutes));pageMutes[0][1]=true;pageMutes[3][2]=true;
@@ -868,6 +938,9 @@ bool gridGainOwnsPage(PageTurnBinding) { return false; }
 """
 page_encoders += main[main.index('int ctrlPageEncoder() {'):].split('}',1)[0] + '}\n'
 page_encoders += main[main.index('void syncCtrlPageEncoder(unsigned page) {'):main.index('\n}',main.index('void syncCtrlPageEncoderMax() {'))+2]
+gate = main[main.index('static bool canEditPageClipboard() {'):].split('}',1)[0] + '}\n'
+clipboard = main[main.index('FLASHMEM static void editPageClipboard(bool paste) {'):main.index('FLASHMEM void toggleCopyPaste() {')]
+harness = harness.replace('CLIPBOARD', gate + clipboard)
 harness = harness.replace('PAGE_ENCODERS',page_encoders)
 harness = harness.replace('PAGE_MIX_ACTIVE',main[main.index('static inline bool pageMixActive() {'):main.index('static bool pageVolumesActive() {')])
 harness = harness.replace('SAMPLE', sample).replace('DEVICE', device)

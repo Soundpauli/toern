@@ -1884,7 +1884,7 @@ int mapXtoPageOffset(int x) {
 /************************************************
       USER CURSOR
   *************************************************/
-FLASHMEM void drawCursor() {
+void drawCursor() {
   if (dir == 1)
     pulse += 8;
   if (dir == -1)

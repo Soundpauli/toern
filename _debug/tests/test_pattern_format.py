@@ -16,9 +16,11 @@ harness = r'''
 #include <iostream>
 using std::min;
 #define FLASHMEM
+struct Note {uint8_t channel,velocity,probability,condition,midiPitch;};
+#include "toern_pattern_io.h"
 const unsigned maxlen=257, maxY=16;
 // Confirmed by the compiled Teensy ELF: SMP is 0x10c4 bytes.
-struct { uint8_t bytes[4292]; } SMP;
+struct Device { uint8_t bytes[4292]; } SMP;
 const uint8_t PITCH_EXTENSION_HEADER[8]={'T','P','I','T',1,0x10,0,0};
 void sdIoYield(){}
 struct File {
@@ -31,6 +33,7 @@ struct File {
  void close(){}
 };
 struct {std::map<std::string,File> files;File open(const char *p){return files[p];}} SD;
+using PatternReader = toern_pattern_io::Reader<File,Note,Device,maxlen-1,maxY>;
 VALIDATOR
 int main(){
  const size_t base=4096*4+2+sizeof(SMP);
@@ -56,5 +59,5 @@ int main(){
 with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp);(p/'format.cpp').write_text(harness)
  flags=['-isystem','/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1'] if sys.platform=='darwin' else []
- subprocess.run(['c++','-std=c++17',*flags,str(p/'format.cpp'),'-o',str(p/'format')],check=True)
+ subprocess.run(['c++','-std=c++17',*flags,'-I',str(Path('src').resolve()),str(p/'format.cpp'),'-o',str(p/'format')],check=True)
  subprocess.run([str(p/'format')],check=True)

@@ -51,8 +51,21 @@ void publishWholePreviewCache(){assert(false);}
 void feedWholePreviewPeaks(int16_t*,uint32_t){assert(false);}
 void sdIoYield(){}
 ''' + section(preview,'struct WholeFilePreview {','static float g_wholePeakCache') + section(preview,'static void stopWholeFilePreview() {','static void publishWholePreviewCache') + section(preview,'static void serviceWholeFilePreview(uint32_t maxBytes) {','static void startWholeFilePreview') + r'''
-constexpr int maxFiles=9,maxX=16,maxY=16,maxlen=33,defaultVelocity=100,NOTE_MIDI_PITCH_NONE=255;
-struct {int channel,velocity,midiPitch,probability,condition;} note[maxlen][maxY+1]{};
+constexpr int maxFiles=9,maxX=16,maxY=16,maxlen=33,defaultVelocity=73,NOTE_MIDI_PITCH_NONE=255;
+struct Note{uint8_t channel,velocity,probability,condition,midiPitch;};
+#include "src/toern_note_store.h"
+uint8_t noteDisplayFocus=2, subpatternSlot=0;
+NoteBank liveBank{};
+NoteGridView note=&liveBank;
+unsigned failures=0;
+void subpatternFailure(){++failures;}
+bool replacePatternPage(NoteBank &bank,unsigned first,unsigned width,const StoredNote *src,unsigned count,
+                        unsigned sourceFirst,uint8_t from,uint8_t to,uint8_t,const bool*){
+  NoteBank stage{};
+  if (!noteBankStagePage(stage,bank,first,width,src,count,sourceFirst,from,to)) return false;
+  noteBankCopy(bank,stage);
+  return true;
+}
 struct {unsigned currentChannel=11,x=6;} GLOB;
 unsigned recordingStartBeat=1,beatForUI=4,recChannelClear=5,fastRecWriteIndex[9],fastRecordChannel;
 bool fastRecordActive,isRecording,paintMode,freshPaint,unpaintMode,pressed[4],preventPaintUnpaint;
@@ -116,6 +129,24 @@ int main(){
     serviceWholeFilePreview(256);
     assert(!g_wholePreview.active&&!g_wholePreview.f&&!previewIsPlaying&&!sampleIsLoaded);
   }
+  // The armed voice replaces its page triggers and leaves stacked voices intact.
+  for (int existing:{0,1,2}) {
+    noteBankClear(liveBank);
+    if (existing) noteBankPut(liveBank,4,3,Note{5,61,97,2,64});
+    if (existing==2) noteBankPut(liveBank,4,3,Note{2,110,30,4,70});
+    assert(placeFastRecordTrigger(2,4));
+    Note out{};
+    assert(noteBankVoice(liveBank,4,3,2,out) && out.velocity==defaultVelocity);
+    if (existing) assert(noteBankVoice(liveBank,4,3,5,out) && out.velocity==61 && out.midiPitch==64);
+  }
+  noteBankClear(liveBank);
+  for(unsigned i=0;i<512;++i) noteBankPut(liveBank,17+i/16,1+i%16,Note{3,90,100,1,255});
+  NoteBank full=liveBank;
+  assert(!placeFastRecordTrigger(2,1) && noteBankEqual(liveBank,full));
+  noteBankEraseAt(liveBank,511);
+  noteBankPut(liveBank,8,7,Note{2,90,100,1,255});
+  assert(placeFastRecordTrigger(2,1) && liveBank.count==512 && noteBankHasVoice(liveBank,1,3,2));
+  noteBankClear(liveBank);
   boundary();assert(on1QueueStarted&&pendingStartFastRecord);
   input.data[0]=321;queue1.update();
   startFastRecord();

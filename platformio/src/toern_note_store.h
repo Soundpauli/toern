@@ -185,6 +185,44 @@ inline bool noteBankFull(const NoteBank &bank) { return noteBankLen(bank) >= NOT
 
 inline uint16_t noteBankCount(const NoteBank &bank) { return noteBankLen(bank); }
 
+// Merge two sorted streams into scratch. A zero voice replaces the full
+// page. SINGLE filters the source voice and remaps it to the target voice.
+inline bool noteBankStagePage(NoteBank &out, const NoteBank &old, unsigned first, unsigned width,
+                              const StoredNote *source, unsigned count, unsigned sourceFirst,
+                              uint8_t fromVoice, uint8_t toVoice) {
+  noteBankClear(out);
+  unsigned i = 0, j = 0;
+  const unsigned n = noteBankLen(old);
+  while (i < n || j < count) {
+    if (i < n) {
+      const auto &v = old.notes[i];
+      if (v.step >= first && v.step < first + width && (!toVoice || v.channel == toVoice)) {
+        ++i;
+        continue;
+      }
+    }
+    StoredNote incoming{};
+    if (j < count) {
+      incoming = source[j];
+      if (incoming.step < sourceFirst || incoming.step >= sourceFirst + width ||
+          (fromVoice && incoming.channel != fromVoice)) {
+        ++j;
+        continue;
+      }
+      incoming.step = first + incoming.step - sourceFirst;
+      if (toVoice) incoming.channel = toVoice;
+    }
+    if (out.count == NOTE_STORE_CAP) return false;
+    if (j < count && (i == n || storedBefore(incoming, old.notes[i]))) {
+      out.notes[out.count++] = incoming;
+      ++j;
+    } else {
+      out.notes[out.count++] = old.notes[i++];
+    }
+  }
+  return true;
+}
+
 // Primary note of a cell is the lowest channel, so the legacy file prefix is stable.
 inline bool noteBankPrimary(const NoteBank &bank, uint16_t step, uint8_t row, Note &out) {
   int best = -1;
@@ -197,14 +235,14 @@ inline bool noteBankPrimary(const NoteBank &bank, uint16_t step, uint8_t row, No
   return true;
 }
 
-inline bool noteBankIsPrimary(const NoteBank &bank, const StoredNote &item) {
-  Note primary{};
-  return noteBankPrimary(bank, item.step, item.row, primary) && primary.channel == item.channel;
+inline bool noteBankIsPrimary(const NoteBank &bank, unsigned index) {
+  return index == 0 || bank.notes[index - 1].step != bank.notes[index].step
+                    || bank.notes[index - 1].row != bank.notes[index].row;
 }
 
 inline uint16_t noteBankExtraCount(const NoteBank &bank) {
   uint16_t extras = 0;
-  for (uint16_t i = 0; i < noteBankLen(bank); ++i) if (!noteBankIsPrimary(bank, bank.notes[i])) ++extras;
+  for (unsigned i = 1; i < noteBankLen(bank); ++i) if (!noteBankIsPrimary(bank, i)) ++extras;
   return extras;
 }
 

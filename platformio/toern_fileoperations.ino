@@ -3,9 +3,6 @@ static bool lastPatternSaveOk = false;
 static bool patternStageOnly = false;
 static const char *AUTOSAVE_PATH = "patterns/autosaved.txt";
 #include "src/toern_kit_paths.h"
-static const uint8_t PITCH_EXTENSION_HEADER[8] = {
-  'T', 'P', 'I', 'T', 1, 0x10, 0x00, 0
-}; // magic, version 1, 4096 entries (big-endian), reserved
 bool g_enterNewFileAfterCorruptAutoload = false;
 
 FLASHMEM void clearPatternNotes() {
@@ -35,48 +32,19 @@ FLASHMEM static void ensurePatternFamilyDir(unsigned file) {
   if (!SD.exists(folder)) SD.mkdir(folder);
 }
 
-static bool patternWriteAll(File &f, const uint8_t *data, size_t len) {
-  extern void sdIoYield();
-  while (len > 0) {
-    size_t n = f.write(data, len);
-    if (n == 0) return false;
-    data += n;
-    len -= n;
-    sdIoYield();
-  }
-  return true;
-}
+#include "src/toern_pattern_io.h"
+using PatternReader = toern_pattern_io::Reader<File,Note,Device,maxlen-1,maxY>;
+using PatternWriter = toern_pattern_io::Writer<File,Note,Device,maxlen-1,maxY>;
 
 // Validate without changing live notes/settings. Legacy patterns have no pitch tail.
 FLASHMEM bool validPatternFile(const char *path, bool requirePitch) {
-  File f = SD.open(path);
-  if (!f) return false;
-  const size_t notes = (size_t)(maxlen - 1) * maxY;
-  const size_t base = notes * 4u + 2u + sizeof(SMP);
-  const size_t total = base + sizeof(PITCH_EXTENSION_HEADER) + notes;
-  bool ok = f.size() >= (requirePitch ? total : base);
-  if (ok) {
-    ok = f.seek(notes * 4u) && f.read() == 0xFF && f.read() == 0xFE;
+  PatternReader reader;
+  reader.begin(path, requirePitch);
+  while (reader.busy()) {
+    reader.tick(SD);
+    sdIoYield();
   }
-  if (ok && requirePitch) {
-    uint8_t header[sizeof(PITCH_EXTENSION_HEADER)];
-    ok = f.seek(base) && f.read(header, sizeof(header)) == (int)sizeof(header)
-      && memcmp(header, PITCH_EXTENSION_HEADER, sizeof(header)) == 0;
-  }
-  // Check readability of the entire required payload, including settings.
-  if (ok) {
-    ok = f.seek(0);
-    alignas(32) uint8_t buf[2048];
-    size_t left = requirePitch ? total : base;
-    while (ok && left) {
-      const size_t count = min(left, sizeof(buf));
-      ok = f.read(buf, count) == (int)count;
-      left -= count;
-      sdIoYield();
-    }
-  }
-  f.close();
-  return ok;
+  return reader.result() == toern_pattern_io::Result::Valid;
 }
 
 FLASHMEM void showPatternResult(bool success) {
@@ -135,141 +103,21 @@ FLASHMEM void savePattern(bool autosave) {
     patternDestination(OUTPUTf, sizeof(OUTPUTf), SMP.file);
   }
 
-  char tmpPath[64], backupPath[64];
-  snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", OUTPUTf);
-  snprintf(backupPath, sizeof(backupPath), "%s.bak", OUTPUTf);
-  const bool recovered = recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
-  // Do not discard the only recoverable generation after failed recovery.
-  if (!recovered && (validPatternFile(tmpPath, true) || validPatternFile(backupPath, false))) {
-    sdIoEndAudioSafe();
-    if (!autosave && !subpatternQuietSave) { showPatternResult(false); switchMode(&draw); }
-    return;
+  const bool showProgress = !autosave && !subpatternQuietSave;
+  if (showProgress) storageTransferBegin(false,true);
+  for (int ch = 0; ch < maxY; ++ch) SMP.globalMutes[ch] = globalMutes[ch];
+  memcpy(SMP.pageMutes, pageMutes, sizeof(pageMutes));
+
+  alignas(PatternWriter) static DMAMEM uint8_t storage[sizeof(PatternWriter)];
+  static PatternWriter &writer = *new (storage) PatternWriter();
+  writer.begin(OUTPUTf, savedNotes, SMP, savedSlot, autosave ? deletedSubpatternSlots : 0,
+               FILE_WRITE_BEGIN, patternStageOnly, true);
+  while (writer.busy()) {
+    writer.tick(SD);
+    if (showProgress) storageTransferProgress(writer.progress());
+    sdIoYieldWithMidi();
   }
-  const bool showProgress=!autosave&&!subpatternQuietSave;
-  const size_t visualTotal=(maxlen-1)*maxY*5u+2u+sizeof(SMP)+16u;
-  if(showProgress)storageTransferBegin(false,true);
-  File saveFile = SD.open(tmpPath, FILE_WRITE_BEGIN);
-  if (saveFile && !saveFile.truncate(0)) saveFile.close();
-  bool wroteOk = false;
-  if (saveFile) {
-    alignas(32) uint8_t buf[2048];
-    size_t bufLen = 0;
-    unsigned rowCount = 0;
-    wroteOk = true;
-
-    for (unsigned int sdx = 1; sdx < maxlen && wroteOk; sdx++) {
-      for (unsigned int sdy = 1; sdy < maxY + 1; sdy++) {
-        if (bufLen + 4 > sizeof(buf)) {
-          if (!patternWriteAll(saveFile, buf, bufLen)) {
-            wroteOk = false;
-            break;
-          }
-          if(showProgress)storageTransferProgress((unsigned)((uint64_t)rowCount*4u*90u/visualTotal));
-          bufLen = 0;
-        }
-        Note primary{};
-        primary.probability = 100;
-        primary.condition = 1;
-        if (savedNotes) noteBankPrimary(*savedNotes, (uint16_t)sdx, (uint8_t)sdy, primary);
-        buf[bufLen++] = primary.channel;
-        buf[bufLen++] = primary.velocity;
-        buf[bufLen++] = primary.probability;
-        buf[bufLen++] = primary.condition;
-        // Batch four sectors per write but continue servicing MIDI every sector.
-        if (++rowCount % (512u / 4) == 0u) {
-          sdIoYieldWithMidi();
-        }
-      }
-    }
-    if (wroteOk && bufLen > 0) {
-      wroteOk = patternWriteAll(saveFile, buf, bufLen);
-      bufLen = 0;
-    }
-
-    if (wroteOk) {
-      const uint8_t marker[2] = { 0xFF, 0xFE };
-      wroteOk = patternWriteAll(saveFile, marker, 2);
-    }
-
-    for (int ch = 0; ch < maxY; ch++) {
-      SMP.globalMutes[ch] = globalMutes[ch];
-      for (int page = 0; page < maxPages; page++) {
-        SMP.pageMutes[page][ch] = pageMutes[page][ch];
-      }
-    }
-
-    if (wroteOk) {
-      const uint8_t *smpBytes = (const uint8_t *)&SMP;
-      size_t smpLeft = sizeof(SMP);
-      size_t smpOff = 0;
-      const size_t smpChunk = sizeof(buf);
-      while (smpLeft > 0 && wroteOk) {
-        size_t n = min(smpChunk, smpLeft);
-        wroteOk = patternWriteAll(saveFile, smpBytes + smpOff, n);
-        smpOff += n;
-        smpLeft -= n;
-        if(showProgress)storageTransferProgress((unsigned)(((uint64_t)(maxlen-1)*maxY*4u+2u+smpOff)*90u/visualTotal));
-      }
-    }
-
-    // Optional v1 pitch extension. It follows the unchanged legacy note blob,
-    // marker, and SMP payload, so older firmware can safely ignore it.
-    if (wroteOk) {
-      wroteOk = patternWriteAll(saveFile, PITCH_EXTENSION_HEADER,
-                                sizeof(PITCH_EXTENSION_HEADER));
-    }
-    if (wroteOk) {
-      size_t pitchLen = 0;
-      for (unsigned int sdx = 1; sdx < maxlen && wroteOk; sdx++) {
-        for (unsigned int sdy = 1; sdy <= maxY; sdy++) {
-          Note primary{};
-          primary.midiPitch = NOTE_MIDI_PITCH_NONE;
-          if (savedNotes) noteBankPrimary(*savedNotes, (uint16_t)sdx, (uint8_t)sdy, primary);
-          buf[pitchLen++] = primary.channel ? primary.midiPitch : NOTE_MIDI_PITCH_NONE;
-          if (pitchLen == sizeof(buf)) {
-            wroteOk = patternWriteAll(saveFile, buf, pitchLen);
-            pitchLen = 0;
-            if(showProgress)storageTransferProgress((unsigned)(((uint64_t)(maxlen-1)*maxY*4u+2u+sizeof(SMP)+8u+(sdx-1)*maxY+sdy)*90u/visualTotal));
-            sdIoYieldWithMidi();
-          }
-        }
-      }
-      if (wroteOk && pitchLen > 0) {
-        wroteOk = patternWriteAll(saveFile, buf, pitchLen);
-      }
-    }
-    // Optional session identity tail: old firmware safely ignores it.
-    if (wroteOk) {
-      const uint8_t identity[8] = {'T','S','U','B',1,
-        savedSlot,
-        0, (uint8_t)(autosave ? deletedSubpatternSlots : 0)};
-      wroteOk = patternWriteAll(saveFile, identity, sizeof(identity));
-    }
-    if (wroteOk && savedNotes) {
-      const uint16_t extras = noteBankExtraCount(*savedNotes);
-      if (extras) {
-        uint8_t head[8] = {'T','N','O','T',1,0,(uint8_t)(extras & 0xFF),(uint8_t)(extras >> 8)};
-        wroteOk = patternWriteAll(saveFile, head, sizeof(head));
-        for (uint16_t i = 0; wroteOk && i < savedNotes->count; ++i) {
-          if (noteBankIsPrimary(*savedNotes, savedNotes->notes[i])) continue;
-          const StoredNote &item = savedNotes->notes[i];
-          const uint8_t rec[8] = {(uint8_t)(item.step & 0xFF), (uint8_t)(item.step >> 8), item.row,
-                                  item.channel, item.velocity, item.probability, item.condition, item.midiPitch};
-          wroteOk = patternWriteAll(saveFile, rec, sizeof(rec));
-        }
-      }
-    }
-    saveFile.close();
-  }
-
-  if (wroteOk) {
-    if(showProgress)storageTransferProgress(95);
-    wroteOk = patternStageOnly ? validPatternFile(tmpPath, true)
-        : commitPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
-  } else {
-    // Only this destination's incomplete temporary file is disposable.
-    SD.remove(tmpPath);
-  }
+  const bool wroteOk = writer.result() == toern_pattern_io::Result::Valid;
   lastPatternSaveOk = wroteOk;
   if (wroteOk && !patternStageOnly) subpatternPersistHelper();
   if (wroteOk && !autosave && !patternStageOnly) {
@@ -515,156 +363,62 @@ FLASHMEM void loadPattern(bool autoload, unsigned targetFile) {
   char tmpPath[64], backupPath[64];
   snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", OUTPUTf);
   snprintf(backupPath, sizeof(backupPath), "%s.bak", OUTPUTf);
-  recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile);
   if (!autoload) storageTransferBegin(false,false);
-  if(autoload)Serial.println("BOOT pattern recovery done");
   bool loadedOk = false;
-  const size_t expectedNotes = (size_t)(maxlen - 1) * (size_t)maxY;
-
-  // Stage a complete payload in PSRAM. Failed reads never partly replace the
-  // live notes or Device settings. This does not change the on-card format.
-  static EXTMEM uint8_t payload[(maxlen - 1) * maxY * 5u + 2u
-                              + sizeof(SMP) + sizeof(PITCH_EXTENSION_HEADER)];
-  const size_t baseBytes = expectedNotes * 4u + 2u + sizeof(SMP);
-  File loadFile = SD.open(OUTPUTf);
-  if(autoload)Serial.println("BOOT pattern file opened");
-  bool pitchPresent = false;
-  if (loadFile) {
-    size_t offset = 0;
-    bool readOk = loadFile.size() >= baseBytes;
-    while (readOk && offset < baseBytes) {
-      const size_t count = min((size_t)2048, baseBytes - offset);
-      readOk = loadFile.read(payload + offset, count) == (int)count;
-      offset += count;
-      if(autoload&&offset==count)Serial.println("BOOT pattern first block read");
-      if(!autoload)storageTransferProgress((unsigned)((uint64_t)offset*90u/std::max(baseBytes,(size_t)loadFile.size())));
+  static EXTMEM Device loadedSettings;
+  PatternReader reader;
+  for (unsigned attempt = 0; attempt < 2; ++attempt) {
+    reader.begin(OUTPUTf, false, &patternLoadStage, maxX, nullptr, 0, 0, &loadedSettings);
+    while (reader.busy()) {
+      reader.tick(SD);
+      if (!autoload) storageTransferProgress(reader.progress());
       sdIoYield();
     }
-    if(autoload)Serial.println("BOOT pattern payload read");
-    readOk = readOk && payload[expectedNotes * 4u] == 0xFF
-                    && payload[expectedNotes * 4u + 1u] == 0xFE;
-    if (readOk && loadFile.available() >= (int)(sizeof(PITCH_EXTENSION_HEADER) + expectedNotes)) {
-      pitchPresent = loadFile.read(payload + baseBytes, sizeof(PITCH_EXTENSION_HEADER))
-                       == (int)sizeof(PITCH_EXTENSION_HEADER)
-        && memcmp(payload + baseBytes, PITCH_EXTENSION_HEADER, sizeof(PITCH_EXTENSION_HEADER)) == 0;
-      size_t pitchOffset = 0;
-      while (pitchPresent && pitchOffset < expectedNotes) {
-        const size_t count = min((size_t)2048, expectedNotes - pitchOffset);
-        pitchPresent = loadFile.read(payload + baseBytes + sizeof(PITCH_EXTENSION_HEADER)
-                                     + pitchOffset, count) == (int)count;
-        pitchOffset += count;
-        if(!autoload)storageTransferProgress((unsigned)((uint64_t)(baseBytes+sizeof(PITCH_EXTENSION_HEADER)+pitchOffset)*90u/std::max(baseBytes,(size_t)loadFile.size())));
-        sdIoYield();
-      }
+    if (reader.result() == toern_pattern_io::Result::Valid || attempt == 1) break;
+    if (!recoverPatternTransaction(SD, OUTPUTf, tmpPath, backupPath, validPatternFile)) break;
+  }
+  if (autoload) Serial.println("BOOT pattern recovery done");
+  if (reader.result() == toern_pattern_io::Result::Valid) {
+    memcpy(identity, reader.identity(), sizeof(identity));
+    // OFF keeps both the live audio and its editable/savable settings intact.
+    // Startup recovery always restores the complete session.
+    static EXTMEM Device previousSound;
+    const bool loadSound = autoload || SMP_LOAD_SETTINGS;
+    if (!loadSound) memcpy(&previousSound, &SMP, sizeof(SMP));
+    memcpy(&SMP, &loadedSettings, sizeof(SMP));
+    if (!loadSound) {
+      SMP.pack = previousSound.pack;
+      memcpy(SMP.wav, previousSound.wav, sizeof(SMP.wav));
+      memcpy(SMP.samplePathRel, previousSound.samplePathRel, sizeof(SMP.samplePathRel));
+      memcpy(SMP.sp0Active, previousSound.sp0Active, sizeof(SMP.sp0Active));
+      memcpy(SMP.param_settings, previousSound.param_settings, sizeof(SMP.param_settings));
+      memcpy(SMP.filter_settings, previousSound.filter_settings, sizeof(SMP.filter_settings));
+      memcpy(SMP.synth_settings, previousSound.synth_settings, sizeof(SMP.synth_settings));
+      memcpy(SMP.channelVol, previousSound.channelVol, sizeof(SMP.channelVol));
     }
-    uint8_t extraHead[8] = {};
-    uint16_t extraCount = 0;
-    static EXTMEM uint8_t extraNotes[NOTE_STORE_CAP * 8u];
-    bool extrasOk = true;
-    if (readOk && pitchPresent && loadFile.available() >= 8) {
-      uint8_t tail[8] = {};
-      extrasOk = loadFile.read(tail, 8) == 8;
-      if (extrasOk && memcmp(tail, "TSUB", 4) == 0) memcpy(identity, tail, 8);
-      else if (extrasOk) memcpy(extraHead, tail, 8);
-      if (extrasOk && identity[0] && loadFile.available() >= 8)
-        extrasOk = loadFile.read(extraHead, 8) == 8;
-      if (extrasOk && memcmp(extraHead, "TNOT", 4) == 0 && extraHead[4] == 1) {
-        extraCount = (uint16_t)(extraHead[6] | (extraHead[7] << 8));
-        extrasOk = extraCount <= NOTE_STORE_CAP
-          && loadFile.read(extraNotes, extraCount * 8u) == (int)(extraCount * 8u);
-      } else if (extrasOk && extraHead[0] && memcmp(extraHead, "TNOT", 4) != 0) {
-        extrasOk = false;
-      }
+    if (!isfinite(SMP.bpm) || SMP.bpm < 40.0f || SMP.bpm > 300.0f) SMP.bpm = 100.0f;
+    if (SMP.file > 999) SMP.file = 1;
+    if (SMP.pack > 999) SMP.pack = 1;
+    for (int ch = 0; ch < maxY; ch++) {
+      globalMutes[ch] = SMP.globalMutes[ch];
+      for (int page = 0; page < maxPages; page++) pageMutes[page][ch] = SMP.pageMutes[page][ch];
     }
-    loadFile.close();
-    if (readOk && extrasOk) {
-      unsigned occupied = 0;
-      for (size_t index = 0; index < expectedNotes; ++index) if (payload[index * 4u] >= 1 && payload[index * 4u] <= 16) ++occupied;
-      if (occupied + extraCount > NOTE_STORE_CAP) {
-        readOk = false;
-      }
-    }
-    if (readOk && extrasOk) {
-      // Stage into a scratch bank so a rejected file leaves the live notes intact.
-      noteBankClear(patternLoadStage);
-      size_t index = 0;
-      bool placed = true;
-      for (unsigned int x = 1; x < maxlen && placed; x++) {
-        for (unsigned int y = 1; y <= maxY; y++, index++) {
-          const uint8_t *cell = payload + index * 4u;
-          Note value{};
-          value.channel = cell[0] <= 16 ? cell[0] : 0;
-          value.velocity = min(cell[1], (uint8_t)127);
-          value.probability = min(cell[2], (uint8_t)100);
-          value.condition = cell[3];
-          const uint8_t pitch = pitchPresent
-            ? payload[baseBytes + sizeof(PITCH_EXTENSION_HEADER) + index] : NOTE_MIDI_PITCH_NONE;
-          value.midiPitch = (pitch <= 127 || pitch == NOTE_MIDI_PITCH_NONE)
-            ? pitch : NOTE_MIDI_PITCH_NONE;
-          if (value.channel && !noteBankPut(patternLoadStage, (uint16_t)x, (uint8_t)y, value)) placed = false;
-        }
-      }
-      for (uint16_t i = 0; placed && i < extraCount; ++i) {
-        const uint8_t *rec = extraNotes + i * 8u;
-        const uint16_t step = (uint16_t)(rec[0] | (rec[1] << 8));
-        Note value{};
-        value.channel = rec[3];
-        value.velocity = min(rec[4], (uint8_t)127);
-        value.probability = min(rec[5], (uint8_t)100);
-        value.condition = rec[6];
-        value.midiPitch = rec[7] <= 127 ? rec[7] : NOTE_MIDI_PITCH_NONE;
-        if (!value.channel || step < 1 || step >= maxlen || rec[2] < 1 || rec[2] > maxY
-            || !noteBankPut(patternLoadStage, step, rec[2], value)) placed = false;
-      }
-      if (!placed) readOk = false;
-    } else if (readOk) {
-      readOk = false;
-    }
-    if (readOk) {
-      clearPatternNotes();
-      if (note.bank) noteBankCopy(*note.bank, patternLoadStage);
-      // OFF keeps both the live audio and its editable/savable settings intact.
-      // Startup recovery always restores the complete session.
-      static EXTMEM Device previousSound;
-      const bool loadSound = autoload || SMP_LOAD_SETTINGS;
-      if (!loadSound) memcpy(&previousSound, &SMP, sizeof(SMP));
-      memcpy(&SMP, payload + expectedNotes * 4u + 2u, sizeof(SMP));
-      if (!loadSound) {
-        SMP.pack = previousSound.pack;
-        memcpy(SMP.wav, previousSound.wav, sizeof(SMP.wav));
-        memcpy(SMP.samplePathRel, previousSound.samplePathRel, sizeof(SMP.samplePathRel));
-        memcpy(SMP.sp0Active, previousSound.sp0Active, sizeof(SMP.sp0Active));
-        memcpy(SMP.param_settings, previousSound.param_settings, sizeof(SMP.param_settings));
-        memcpy(SMP.filter_settings, previousSound.filter_settings, sizeof(SMP.filter_settings));
-        memcpy(SMP.synth_settings, previousSound.synth_settings, sizeof(SMP.synth_settings));
-        memcpy(SMP.channelVol, previousSound.channelVol, sizeof(SMP.channelVol));
-      }
-      if (!isfinite(SMP.bpm) || SMP.bpm < 40.0f || SMP.bpm > 300.0f) SMP.bpm = 100.0f;
-      if (SMP.file > 999) SMP.file = 1;
-      if (SMP.pack > 999) SMP.pack = 1;
-      for (int ch = 0; ch < maxY; ch++) {
-        globalMutes[ch] = SMP.globalMutes[ch];
-        for (int page = 0; page < maxPages; page++) pageMutes[page][ch] = SMP.pageMutes[page][ch];
-      }
-      unmuteAllChannels();
-      applyMutesAfterPMODSwitch();
-      subpatternFile = autoload || requestedFile == 0 ? SMP.file : requestedFile;
-      // Byte 6 of TSUB used to gate a lettered family; it is now reserved.
-      // Slot identity is independent of whether an A file has been saved.
-      subpatternSlot = autoload || requestedFile == 0
-          ? (memcmp(identity, "TSUB", 4) == 0 && identity[4] == 1
-              && identity[5] < toern_pattern_slots::count ? identity[5] : 0)
-          : requestedSlot;
-      // The load wrote the bank that was live. A lettered file belongs in its
-      // own bank, and adopt will not copy between letters.
-      subpatternPlaceLoadedNotes();
-      SMP.file = subpatternFile;
-      pendingNewPatternFile = 0;
-      deletedSubpatternSlots = (autoload || requestedFile == 0)
-          && memcmp(identity, "TSUB", 4) == 0 && identity[4] == 1
-          ? identity[7] & (uint8_t)((1u << toern_pattern_slots::count) - 1u) : 0;
-      loadedOk = true;
-    }
+    unmuteAllChannels();
+    applyMutesAfterPMODSwitch();
+    subpatternFile = autoload || requestedFile == 0 ? SMP.file : requestedFile;
+    // Byte 6 of TSUB used to gate a lettered family; it is now reserved.
+    // Slot identity is independent of whether an A file has been saved.
+    const uint8_t loadedSlot = autoload || requestedFile == 0
+        ? (memcmp(identity, "TSUB", 4) == 0 && identity[4] == 1
+            && identity[5] < toern_pattern_slots::count ? identity[5] : 0)
+        : requestedSlot;
+    subpatternPlaceLoadedNotes(loadedSlot, patternLoadStage);
+    SMP.file = subpatternFile;
+    pendingNewPatternFile = 0;
+    deletedSubpatternSlots = (autoload || requestedFile == 0)
+        && memcmp(identity, "TSUB", 4) == 0 && identity[4] == 1
+        ? identity[7] & (uint8_t)((1u << toern_pattern_slots::count) - 1u) : 0;
+    loadedOk = true;
     sdIoYield();
   }
 

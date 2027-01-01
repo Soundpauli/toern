@@ -685,7 +685,7 @@ static void sdPatPack() {
     sdPatBuf[i++] = 1; sdPatBuf[i++] = 0;
     sdPatBuf[i++] = (uint8_t)(extras & 0xFF); sdPatBuf[i++] = (uint8_t)(extras >> 8);
     for (uint16_t n = 0; n < note.bank->count; ++n) {
-      if (noteBankIsPrimary(*note.bank, note.bank->notes[n])) continue;
+      if (noteBankIsPrimary(*note.bank, n)) continue;
       const StoredNote &item = note.bank->notes[n];
       sdPatBuf[i++] = (uint8_t)(item.step & 0xFF); sdPatBuf[i++] = (uint8_t)(item.step >> 8);
       sdPatBuf[i++] = item.row; sdPatBuf[i++] = item.channel; sdPatBuf[i++] = item.velocity;
@@ -699,54 +699,39 @@ static bool sdPatApply(int slot) {
   if (sdPatBuf[SD_PAT_NOTE_BYTES] != 0xFF || sdPatBuf[SD_PAT_NOTE_BYTES + 1] != 0xFE) return false;
   const size_t pitchAt = SD_PAT_NOTE_BYTES + 2u + 4u;
   if (memcmp(sdPatBuf + pitchAt, SD_PAT_PITCH_HDR, sizeof(SD_PAT_PITCH_HDR)) != 0) return false;
-  if (slot >= 0) {
-    // Reject malformed song data before selecting or modifying any bank.
-    for (size_t cell = 0; cell < SD_PAT_NOTES; ++cell) {
-      const size_t at = cell * 4u;
-      if (sdPatBuf[at] > 16 || sdPatBuf[at + 1] > 127 || sdPatBuf[at + 2] > 100) return false;
+  // Stage before selecting a letter, changing tempo or publishing live notes.
+  static EXTMEM NoteBank staged;
+  noteBankClear(staged);
+  for (size_t cell = 0; cell < SD_PAT_NOTES; ++cell) {
+    const uint8_t *rec = sdPatBuf + cell * 4;
+    if (rec[0] > 16 || rec[1] > 127 || rec[2] > 100) return false;
+    if (!rec[0]) continue;
+    const uint8_t pitch = sdPatBuf[pitchAt + sizeof(SD_PAT_PITCH_HDR) + cell];
+    Note value{rec[0], rec[1], rec[2], rec[3], pitch <= 127 ? pitch : (uint8_t)255};
+    if (!noteBankPut(staged, 1 + cell / 16, 1 + cell % 16, value)) return false;
+  }
+  if (sdPatPacked != SD_PAT_BYTES) {
+    const uint8_t *tail = sdPatBuf + SD_PAT_BYTES;
+    if (sdPatPacked < SD_PAT_BYTES + 8 || memcmp(tail, "TNOT", 4) || tail[4] != 1 || tail[5]) return false;
+    const unsigned count = tail[6] | (tail[7] << 8);
+    if (count > NOTE_STORE_CAP - staged.count || sdPatPacked != SD_PAT_BYTES + 8u + count * 8u) return false;
+    for (unsigned i = 0; i < count; ++i) {
+      const uint8_t *rec = tail + 8 + i * 8;
+      const unsigned step = rec[0] | (rec[1] << 8);
+      const uint8_t row = rec[2], ch = rec[3];
+      if (!step || step > 256 || !row || row > 16 || !ch || ch > 16 || rec[4] > 127 || rec[5] > 100) return false;
+      const uint8_t primary = sdPatBuf[((step - 1) * 16 + row - 1) * 4];
+      if (!primary || ch <= primary || noteBankHasVoice(staged, step, row, ch)) return false;
+      Note value{ch, rec[4], rec[5], rec[6], rec[7] <= 127 ? rec[7] : (uint8_t)255};
+      if (!noteBankPut(staged, step, row, value)) return false;
     }
   }
-  unsigned occupied = 0;
-  for (size_t cell = 0; cell < SD_PAT_NOTES; ++cell) if (sdPatBuf[cell * 4u] >= 1 && sdPatBuf[cell * 4u] <= 16) ++occupied;
-  uint16_t extras = 0;
-  if (sdPatPacked > SD_PAT_BYTES) {
-    if (sdPatPacked < SD_PAT_BYTES + 8 || memcmp(sdPatBuf + SD_PAT_BYTES, "TNOT", 4) != 0 || sdPatBuf[SD_PAT_BYTES + 4] != 1) return false;
-    extras = (uint16_t)(sdPatBuf[SD_PAT_BYTES + 6] | (sdPatBuf[SD_PAT_BYTES + 7] << 8));
-    if (extras > NOTE_STORE_CAP || sdPatPacked != SD_PAT_BYTES + 8u + extras * 8u) return false;
-    for (uint16_t n = 0; n < extras; ++n) {
-      const uint8_t *rec = sdPatBuf + SD_PAT_BYTES + 8u + n * 8u;
-      const uint16_t step = (uint16_t)(rec[0] | (rec[1] << 8));
-      if (!rec[3] || step < 1 || step > 256 || rec[2] < 1 || rec[2] > 16) return false;
-    }
-  } else if (sdPatPacked != SD_PAT_BYTES) {
-    return false;
-  }
-  if (occupied + extras > NOTE_STORE_CAP) return false;
+  if (!note.bank) return false;
   if (slot >= 0) {
     extern bool beginTransferredSubpattern(uint8_t slot);
     if (!beginTransferredSubpattern((uint8_t)slot)) return false;
   }
-
-  if (!note.bank) return false;
-  static EXTMEM NoteBank sdPatBackup;
-  noteBankCopy(sdPatBackup, *note.bank);
-  noteBankClear(*note.bank);
-  size_t i = 0;
-  for (unsigned int x = 1; x <= 256; x++) {
-    for (unsigned int y = 1; y <= 16; y++) {
-      Note value{};
-      value.channel = sdPatBuf[i++];
-      value.velocity = sdPatBuf[i++];
-      value.probability = sdPatBuf[i++];
-      value.condition = sdPatBuf[i++];
-      value.midiPitch = NOTE_MIDI_PITCH_NONE;
-      if (value.channel && !noteBankPut(*note.bank, (uint16_t)x, (uint8_t)y, value)) {
-        noteBankCopy(*note.bank, sdPatBackup);
-        return false;
-      }
-    }
-  }
-
+  noteBankCopy(*note.bank, staged);
   float bpm = 0;
   memcpy(&bpm, sdPatBuf + SD_PAT_NOTE_BYTES + 2, sizeof(bpm));
   if (bpm >= 40.0f && bpm <= 300.0f) {
@@ -755,31 +740,6 @@ static bool sdPatApply(int slot) {
     playNoteInterval = 60000000.0 / ((double)SMP.bpm * 4.0);
     playTimer.update(playNoteInterval);
     fillTimer.update(playNoteInterval / 4.0);
-  }
-
-  size_t p = pitchAt + sizeof(SD_PAT_PITCH_HDR);
-  for (unsigned int x = 1; x <= 256; x++) {
-    for (unsigned int y = 1; y <= 16; y++) {
-      uint8_t stored = sdPatBuf[p++];
-      Note value{};
-      if (noteBankPrimary(*note.bank, (uint16_t)x, (uint8_t)y, value)) {
-        value.midiPitch = (stored <= 127 || stored == NOTE_MIDI_PITCH_NONE) ? stored : NOTE_MIDI_PITCH_NONE;
-        noteBankPut(*note.bank, (uint16_t)x, (uint8_t)y, value);
-      }
-    }
-  }
-  if (extras) {
-    for (uint16_t n = 0; n < extras; ++n) {
-      const uint8_t *rec = sdPatBuf + SD_PAT_BYTES + 8u + n * 8u;
-      const uint16_t step = (uint16_t)(rec[0] | (rec[1] << 8));
-      Note value{};
-      value.channel = rec[3]; value.velocity = rec[4]; value.probability = rec[5];
-      value.condition = rec[6]; value.midiPitch = rec[7] <= 127 ? rec[7] : NOTE_MIDI_PITCH_NONE;
-      if (!noteBankPut(*note.bank, step, rec[2], value)) {
-        noteBankCopy(*note.bank, sdPatBackup);
-        return false;
-      }
-    }
   }
   if (slot >= 0) {
     extern void finishTransferredSubpattern();

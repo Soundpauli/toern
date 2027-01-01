@@ -24,9 +24,7 @@ immediately and does not cut off early. Up to eight slices are kept, in order.
 Later voices stay as they were when the take has fewer sounds. The slices are
 saved like other recorded takes.
 
-The capacitive `teensy41-no-usbhost` build includes FIREWORK. Other profiles keep
-`TOERN_APP_FIREWORK=0` unless the flag is set. `teensy41-base` disables it.
-Standalone build: `pio run -d platformio -e teensy41-app-firework`.
+Build FIREWORK explicitly with `teensy41-app-firework` or `TOERN_APP_FIREWORK=1`. All general-purpose profiles default the app to off.
 
 The engine lives in `firework_engine.ino.h`. While FIREWORK is open the LED
 presenter runs at 60 fps, then returns to the normal 30 fps UI rate on exit.
