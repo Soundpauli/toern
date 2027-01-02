@@ -240,10 +240,10 @@ class Evidence:
 
 
 class AudioCheck:
-    def __init__(self):
+    def __init__(self, cycle_bars=1):
         self.blocks = []
-        self.reference = None
-        self.phase = 0
+        self.references = [None] * cycle_bars
+        self.phases = [0] * cycle_bars
         self.bars = 0
         self.quiet = 0
         self.scores = []
@@ -266,25 +266,26 @@ class AudioCheck:
         env = np.log1p(10000 * np.add.reduceat(power, bins[:-1]) / np.diff(bins))
         env -= env.mean()
         norm = np.linalg.norm(env)
+        slot = self.bars % len(self.references)
         self.bars += 1
         if norm < 1:
             evidence.event('FAIL', 'Kein messbarer Rhythmus im USB-Audio', seconds)
             return
         env /= norm
-        if self.reference is None:
-            self.reference = env
+        if self.references[slot] is None:
+            self.references[slot] = env
             return
-        corr = signal.correlate(np.tile(env, 2), self.reference, mode='valid', method='fft')[:-1]
+        corr = signal.correlate(np.tile(env, 2), self.references[slot], mode='valid', method='fft')[:-1]
         phase = int(np.argmax(corr))
         # Prefer the nearby equivalent match for patterns with repeated quarter notes.
-        near = (self.phase + np.arange(-8, 9)) % len(env)
+        near = (self.phases[slot] + np.arange(-8, 9)) % len(env)
         best = int(near[np.argmax(corr[near])])
         if corr[best] >= corr[phase] - .025:
             phase = best
         # The sample fixture repeats every quarter. Whole-quarter offsets
         # describe the same pulse phase in the circular correlation.
-        shift = (phase - self.phase + 48) % 96 - 48
-        self.phase = phase
+        shift = (phase - self.phases[slot] + 48) % 96 - 48
+        self.phases[slot] = phase
         score = float(corr[phase])
         self.scores.append(round(score, 3))
         if score < .65:

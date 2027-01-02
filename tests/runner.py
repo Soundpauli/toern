@@ -22,7 +22,7 @@ class Interrupted(Exception):
 
 
 def pulse_fixture():
-    image = bytearray(load_test_pattern())
+    image = bytearray(load_test_pattern(16))
     image[:16384] = bytes((0, 0, 100, 1)) * 4096
     image[16398:] = b'\xff' * 4096
     for step in range(0, 32, 4):
@@ -65,8 +65,7 @@ class Run:
         self.capture = None
         self.report = dict(id=path.name, status='RUNNING', phase='Sicherung', profiles=[],
                            selection=selection, created=time.time(),
-                           workload=dict(kit=1, bpm=125, steps=32, voices=list(range(1,9)), triggers=160, fx=FX,
-                                         pattern_crc=f'{zlib.crc32(load_test_pattern()):08X}'),
+                           workload=dict(kit=1, bpm=125, pages=[1,2], voices=list(range(1,9)), fx=FX),
                            limits=dict(min_bar_correlation=.65, max_bar_shift_ms=25,
                                        silent_ms=120, max_midi_gap_ms=32, clock_tolerance_percent=.25))
         self.publish()
@@ -104,6 +103,11 @@ class Run:
                 raise ValueError('USB-Audio geöffnet, aber keine Eingangsdaten empfangen.')
             self.report['audio_input'] = dict(name=self.capture.name, rate=RATE, channels=block.shape[1])
             self.report['firmware'] = self.device.snapshot(self.selection['auto_kit'], self.manual_setup)
+            self.phase('Zweiseitiges Lastpattern vorbereiten')
+            width = self.device.width
+            fixture = load_test_pattern(width)
+            self.report['workload'].update(steps_per_page=width, steps=2*width, triggers=10*width,
+                                           pattern_crc=f'{zlib.crc32(fixture):08X}')
             if self.selection['auto_kit'] and not self.device.manual:
                 self.phase('Gesichertes KIT 1 von SD laden')
                 self.device.load_kit(1)
@@ -117,7 +121,7 @@ class Run:
                 put_pattern(self.device.remote, pulse_fixture())
                 self.phase('Vorabcheck mit einzelnen Viertelanschlägen')
                 self.measure(mode, folder, sub, pilot=True)
-                put_pattern(self.device.remote, load_test_pattern())
+                put_pattern(self.device.remote, fixture)
                 self.phase('Dichtes Lastpattern messen')
                 self.measure(mode, folder, sub, pilot=False)
             states = [p['status'] for p in self.report['profiles']]
@@ -156,7 +160,7 @@ class Run:
         evidence = Evidence(stage, sub)
         observes_pulses = mode != 'master' or bool(self.selection.get('midi_in'))
         sub['clock_measurement'] = 'usb_audio_only' if not observes_pulses else mode
-        audio = AudioCheck()
+        audio = AudioCheck(2 * self.device.width // 16 if not pilot else 1)
         duration = 6 if pilot else self.selection['seconds']
         blocks = []
         remote = self.device.remote
@@ -216,6 +220,8 @@ class Run:
                 previous_ticks = 0
                 previous_poll = start
                 cpu_samples = []
+                previous_page = None
+                last_change = start
                 if not pilot:
                     sub['started'] = time.time()
                 while True:
@@ -245,6 +251,16 @@ class Run:
                         response_ms = round((time.monotonic()-poll_at)*1000, 1)
                         if 'cpu_bp' in perf:
                             cpu_samples.append(perf['cpu_bp']/100)
+                        page = None
+                        if not pilot and not self.device.manual:
+                            page = remote.get_state()['cursor']['page']
+                            if page != previous_page:
+                                if previous_page is not None:
+                                    sub['page_changes'] = sub.get('page_changes', 0) + 1
+                                previous_page = page
+                                last_change = now
+                            if page not in (1, 2) or now - last_change > self.device.width * .12 + 1.5:
+                                evidence.event('FAIL', 'Seitenwechsel 1 ↔ 2 ausgeblieben', elapsed, page)
                         current = diagnostics(perf)
                         for name, value in current.items():
                             if value != previous[name]:
@@ -268,7 +284,7 @@ class Run:
                             evidence.event('FAIL', 'Clock-Fortschritt im Messintervall abgewichen', elapsed, round(interval_error, 2))
                         if observes_pulses and abs(ticks - expected) > max(3, expected * .0025):
                             evidence.event('FAIL', 'Clock-Pulszahl außerhalb Toleranz', elapsed, round(ticks-expected, 2))
-                        record = dict(seconds=round(elapsed, 3), ticks=ticks if observes_pulses else None, expected=round(expected, 2) if observes_pulses else None,
+                        record = dict(page=page, seconds=round(elapsed, 3), ticks=ticks if observes_pulses else None, expected=round(expected, 2) if observes_pulses else None,
                                       cpu_percent=perf['cpu_bp']/100 if 'cpu_bp' in perf else None, max_midi_gap_ms=round(clock.max_gap_ms, 2) if mode == 'master' and observes_pulses else None,
                                       audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current,
                                       peak_dbfs=round(float(20*np.log10(max(1.e-9, np.abs(block).max()))), 1),

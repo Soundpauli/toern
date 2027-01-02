@@ -22,17 +22,18 @@ def save_json(path, value):
     tmp.replace(path)
 
 
-def load_test_pattern():
-    # Two identical bars cover the 16- and 32-column layouts. Every sixteenth has a marker.
+def load_test_pattern(width):
+    # Play two full pages on either layout. Every sixteenth has a marker.
     data = bytearray(bytes((0, 0, 100, 1)) * 4096)
     data.extend(b'\xff\xfe' + struct.pack('<f', 125) + b'TPIT\x01\x10\x00\x00' + b'\xff' * 4096)
-    for step in range(32):
+    for step in range(2 * width):
         beat = step % 16
         for ch in range(1, 9):
-            if beat % 4 and (beat + ch) % 2:
+            page = step // width
+            if beat % 4 and (beat + ch + page) % 2:
                 continue
             pos = (16 * step + ch) * 4
-            velocity = 88 if ch == 1 and beat % 4 == 0 else 64
+            velocity = 88 if ch == (2 if page else 1) and beat % 4 == 0 else 64
             data[pos:pos+4] = bytes((ch, velocity, 100, 1))
     return bytes(data)
 
@@ -83,7 +84,7 @@ def profile_settings(original, mode):
     data = bytearray.fromhex(original)
     # Byte schema shared with the firmware setup wizard. Keep physical layout.
     updates = {1: int(mode == 'master'), 2: 2 if mode == 'master' else 1,
-               3: 255, 8: 255, 24: int(mode != 'master'), 29: 0, 31: 0,
+               3: 255, 8: 1, 24: int(mode != 'master'), 29: 0, 31: 0,
                34: 0, 35: 0, 36: 0, 42: 0, 48: 0, 49: 0,
                52: int(mode == 'ppqn'), 53: 2, 59: 0}
     for index, value in updates.items():
@@ -118,6 +119,7 @@ class ConfigConnection:
 class Instrument:
     def __init__(self, port, folder):
         self.remote = ToernRemote()
+        self.width = None
         self.manual = False
         self.panel = Panel(self.remote)
         self.port = port
@@ -204,9 +206,12 @@ class Instrument:
         if auto_kit and state['kit'] != 1:
             self.verify_kit_files(state['kit'])
         original = pattern(self.remote)
+        saved_hex = config(self.remote, 'GET')['hex']
+        layout = bytes.fromhex(saved_hex)[13]
+        self.width = {1:16, 2:32, 3:16, 4:32}[layout]
         (self.folder/'original.pat').write_bytes(original)
         save_json(self.folder/'backup.json', dict(port=self.port, firmware=state['firmware'],
-                  hex=config(self.remote, 'GET')['hex'], kit=state.get('kit'), auto_kit=auto_kit, fx=fx, crc=zlib.crc32(original)))
+                  hex=saved_hex, kit=state.get('kit'), auto_kit=auto_kit, fx=fx, crc=zlib.crc32(original)))
         (self.folder/'restore-pending').touch()
         return state['firmware']
 
@@ -219,7 +224,7 @@ class Instrument:
             actual = {s['name']: s['value'] for p in pages for s in p['sliders']}
             if any(actual[name] != value for name, value in values.items()):
                 self.panel.set_values(ch, **values)
-        fixture = load_test_pattern()
+        fixture = load_test_pattern(self.width)
         put_pattern(self.remote, fixture)
         if pattern(self.remote) != fixture:
             raise ValueError('Testpattern nicht vollständig zurückgelesen')

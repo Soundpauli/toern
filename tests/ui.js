@@ -79,6 +79,7 @@ async function poll() {
     progress.max=report.selection.seconds;progress.value=p.seconds;
     stats.replaceChildren(badge(p.status),' · '+Math.floor(p.seconds)+' / '+progress.max+' s');
     if(p.metrics)stats.append(' · '+(p.metrics.ticks==null?'USB-Audiotakt · MIDI OUT ungemessen':p.metrics.ticks+' Pulse')+(p.metrics.cpu_percent==null?' · CPU ungemessen':' · Audio-CPU '+p.metrics.cpu_percent+' %')+' · USB '+p.metrics.peak_dbfs+' dBFS');
+    if(p.page_changes) stats.append(' · '+p.page_changes+' Seitenwechsel');
     if(p.pilot)stats.append(' · Vorabcheck '+p.pilot.median_ms+' ms/Viertel');
     if(!article.querySelector('footer') && p.started){const f=element('footer');f.append(link('Messwerte (JSONL)',base+p.mode+'/last/metrics.jsonl'));article.append(f);}
     for(const ev of p.events.slice(events.childElementCount)){

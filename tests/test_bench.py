@@ -23,12 +23,14 @@ class BenchTests(unittest.TestCase):
         self.evidence = Evidence(self.folder, self.sub)
 
     def test_patterns_both_widths(self):
-        for blob in (load_test_pattern(), pulse_fixture()):
+        for width in (16,32):
+            blob = load_test_pattern(width)
             self.assertEqual(len(blob), 20494)
-            self.assertEqual(blob[:1024], blob[1024:2048])
-        channels = load_test_pattern()[:16384:4]
-        self.assertEqual(set(channels) - {0}, set(range(1,9)))
-        self.assertEqual(sum(bool(ch) for ch in channels), 160)
+            channels = blob[:16384:4]
+            self.assertEqual(set(channels) - {0}, set(range(1,9)))
+            self.assertEqual(sum(bool(ch) for ch in channels), width*10)
+            self.assertNotEqual(blob[:width*64], blob[width*64:width*128])
+            self.assertFalse(any(channels[width*32:]))
         self.assertEqual(pulse_fixture()[:1024].count(bytes((1,120,100,1))), 4)
         for mode, clock, analog in [('master',1,0),('slave',0,0),('ppqn',0,1)]:
             config = bytes.fromhex(profile_settings('00'*60,mode))
@@ -149,16 +151,18 @@ class BenchTests(unittest.TestCase):
                 folder=self.folder/mode
                 folder.mkdir()
                 run=Run(folder,dict(serial='fake',seconds=30,input=1))
+                run.device.width=16
                 run.capture=capture
                 run.device.remote=port
                 run.device.panel=Mock()
                 def start():
                     started.append(True)
                     clock.ticks=int(timer.now*(1/.12 if mode=='ppqn' else 50))
-                    port.get_state.return_value={'playing':True}
+                    port.get_state.side_effect=lambda: dict(playing=True,cursor=dict(page=1+int(timer.now/1.92)%2))
                 clock.start.side_effect=start
                 def stop(remote,cmd):
                     self.assertEqual(cmd,'STOP')
+                    port.get_state.side_effect=None
                     port.get_state.return_value={'playing':False}
                 run.cancel=Mock()
                 run.cancel.wait.return_value=False
