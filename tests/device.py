@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / '_debug/analysis'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from audio_quality import Panel, ToernRemote, put_pattern, read_line, read_exact
 from remote import DeviceRejected
+from timing import BPM
 from soak import request as config_request
 
 
@@ -25,15 +26,18 @@ def save_json(path, value):
 def load_test_pattern(width):
     # Play two full pages on either layout. Every sixteenth has a marker.
     data = bytearray(bytes((0, 0, 100, 1)) * 4096)
-    data.extend(b'\xff\xfe' + struct.pack('<f', 125) + b'TPIT\x01\x10\x00\x00' + b'\xff' * 4096)
+    data.extend(b'\xff\xfe' + struct.pack('<f', BPM) + b'TPIT\x01\x10\x00\x00' + b'\xff' * 4096)
     for step in range(2 * width):
-        beat = step % 16
-        for ch in range(1, 9):
-            page = step // width
-            if beat % 4 and (beat + ch + page) % 2:
-                continue
+        # Two identical half-bars. Voice 1 anchors the quarters, voice 2 the backbeat.
+        position = step % 8
+        backing = ((3,), (5, 7), (4, 6), (8,), (3,), (6,), (4, 7), (5, 8))
+        voices = {ch: 48 for ch in backing[position]}
+        if position in (0, 4):
+            voices[1] = 108
+        if position == 4:
+            voices[2] = 104
+        for ch, velocity in voices.items():
             pos = (16 * step + ch) * 4
-            velocity = 88 if ch == (2 if page else 1) and beat % 4 == 0 else 64
             data[pos:pos+4] = bytes((ch, velocity, 100, 1))
     return bytes(data)
 
@@ -232,8 +236,8 @@ class Instrument:
             return  # The verified pattern image includes the tempo.
         self.panel.draw()
         self.panel.position(1, 1)
-        if self.remote.get_state()['bpm'] != 125:
-            raise ValueError('125 BPM nicht bestätigt')
+        if self.remote.get_state()['bpm'] != BPM:
+            raise ValueError('120 BPM nicht bestätigt')
 
     def restore(self):
         backup = json.loads((self.folder/'backup.json').read_text())

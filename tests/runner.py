@@ -12,7 +12,7 @@ import numpy as np
 from scipy import signal
 
 from device import FX, Instrument, config, load_test_pattern, put_pattern, save_json
-from timing import Intervals
+from timing import BPM, QUARTER, Intervals
 from measure import AudioCheck, BLOCK, Capture, Clock, Evidence, RATE
 
 MODES = ('master', 'slave', 'ppqn')
@@ -39,8 +39,8 @@ def check_pilot(blocks):
     novelty = np.maximum(0, np.diff(energy))
     peaks, _ = signal.find_peaks(novelty, height=max(.0004, novelty.max() * .28), distance=15)
     gaps = np.diff(peaks) * .01
-    if len(gaps) < 6 or np.mean(np.abs(gaps - .48) <= .035) < .9:
-        raise ValueError(f'Pegel-/Clocktest: Viertelanschläge bei 480 ms fehlen ({len(gaps)} Intervalle).')
+    if len(gaps) < 6 or np.mean(np.abs(gaps - QUARTER) <= .035) < .9:
+        raise ValueError(f'Pegel-/Clocktest: Viertelanschläge bei 500 ms fehlen ({len(gaps)} Intervalle).')
     # Refine each coarse attack in the original sample data using 1-ms energy bins.
     edges = np.round(np.arange(int(len(audio)*1000/RATE)+1)*RATE/1000).astype(int)
     power = np.mean(audio*audio, axis=1)
@@ -80,7 +80,7 @@ class Run:
         self.capture = None
         self.report = dict(id=path.name, status='RUNNING', phase='Sicherung', profiles=[],
                            selection=selection, created=time.time(),
-                           workload=dict(kit=1, bpm=125, pages=[1,2], voices=list(range(1,9)), fx=FX),
+                           workload=dict(kit=1, bpm=BPM, pages=[1,2], voices=list(range(1,9)), fx=FX),
                            limits=dict(min_bar_correlation=.65, max_bar_shift_ms=25,
                                        silent_ms=120, max_midi_gap_ms=32, clock_tolerance_percent=.25))
         self.publish()
@@ -121,7 +121,7 @@ class Run:
             self.phase('Zweiseitiges Lastpattern vorbereiten')
             width = self.device.width
             fixture = load_test_pattern(width)
-            self.report['workload'].update(steps_per_page=width, steps=2*width, triggers=10*width,
+            self.report['workload'].update(steps_per_page=width, steps=2*width, triggers=sum(bool(ch) for ch in fixture[:16384:4]),
                                            pattern_crc=f'{zlib.crc32(fixture):08X}')
             if self.selection['auto_kit'] and not self.device.manual:
                 self.phase('Gesichertes KIT 1 von SD laden')
@@ -281,7 +281,7 @@ class Run:
                                     sub['page_changes'] = sub.get('page_changes', 0) + 1
                                 previous_page = page
                                 last_change = now
-                            if page not in (1, 2) or now - last_change > self.device.width * .12 + 1.5:
+                            if page not in (1, 2) or now - last_change > self.device.width * QUARTER / 4 + 1.5:
                                 evidence.event('FAIL', 'Seitenwechsel 1 ↔ 2 ausgeblieben', elapsed, page)
                         current = diagnostics(perf)
                         for name, value in current.items():
@@ -297,9 +297,9 @@ class Run:
                         if clock.long_gaps != base_gaps:
                             evidence.event('FAIL', 'MIDI-Clock-Lücke über 32 ms am Eingang', elapsed, round(clock.max_gap_ms, 2))
                             base_gaps = clock.long_gaps
-                        expected = elapsed * (1/.12 if mode == 'ppqn' else 50)
                         # Allow normal independent device oscillator drift (0.25%); keep residuals in log.
-                        rate = 1/.12 if mode == 'ppqn' else 50
+                        rate = (4 if mode == 'ppqn' else 24) / QUARTER
+                        expected = elapsed * rate
                         interval_error = ticks - previous_ticks - (now - previous_poll) * rate
                         previous_ticks, previous_poll = ticks, now
                         if observes_pulses and abs(interval_error) > 3:

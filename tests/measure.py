@@ -11,11 +11,11 @@ import numpy as np
 import rtmidi
 import sounddevice as sd
 from scipy import signal
-from timing import CycleTiming
+from timing import CycleTiming, QUARTER
 
 RATE = 44100
 BLOCK = 882  # 20 ms, exactly four 5-ms windows per block at 44.1 kHz.
-BAR = 84672  # 16 sixteenths at 125 BPM
+BAR = round(RATE * 4 * QUARTER)
 PP_RATE = 48000
 
 
@@ -152,7 +152,7 @@ class Clock:
     def pulses(self, out, frames, timing, flags):
         if flags:
             self.host_faults += 1
-        period = 5760  # 4 PPQN at 125 BPM, 48 kHz
+        period = round(PP_RATE * QUARTER / 4)
         phase = (np.arange(frames) + self.frames) % period
         out[:, 0] = (phase < 240) * .95
         out[:, 1] = 0
@@ -171,7 +171,7 @@ class Clock:
                     target = now  # Don't replay stale clocks in a burst.
                 self.port.send_message([0xF8])
                 self.ticks += 1
-                target += .020
+                target += QUARTER / 24
                 self.stop_event.wait(max(0, target - time.monotonic()))
         except Exception as exc:
             self.error = str(exc)
@@ -269,8 +269,9 @@ class AudioCheck:
         bar = np.concatenate(self.blocks)
         self.blocks.clear()
         self.cycle_timing.feed(bar)
-        # 384 energy bins per bar. Circular alignment permits independent DAC/ADC clocks.
-        bins = np.linspace(0, BAR, 385, dtype=int)
+        # 5-ms energy bins across the bar. Circular alignment permits independent DAC/ADC clocks.
+        bin_count = round(4 * QUARTER / .005)
+        bins = np.linspace(0, BAR, bin_count + 1, dtype=int)
         power = np.mean(bar * bar, axis=1)
         env = np.log1p(10000 * np.add.reduceat(power, bins[:-1]) / np.diff(bins))
         env -= env.mean()
@@ -291,9 +292,9 @@ class AudioCheck:
         best = int(near[np.argmax(corr[near])])
         if corr[best] >= corr[phase] - .025:
             phase = best
-        # The sample fixture repeats every quarter. Whole-quarter offsets
-        # describe the same pulse phase in the circular correlation.
-        shift = (phase - self.phases[slot] + 48) % 96 - 48
+        # Boom and backbeat repeat every two quarters.
+        half_bar = bin_count // 2
+        shift = (phase - self.phases[slot] + half_bar//2) % half_bar - half_bar//2
         self.phases[slot] = phase
         score = float(corr[phase])
         self.scores.append(round(score, 3))

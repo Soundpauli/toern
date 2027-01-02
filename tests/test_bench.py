@@ -28,9 +28,13 @@ class BenchTests(unittest.TestCase):
             self.assertEqual(len(blob), 20494)
             channels = blob[:16384:4]
             self.assertEqual(set(channels) - {0}, set(range(1,9)))
-            self.assertEqual(sum(bool(ch) for ch in channels), width*10)
-            self.assertNotEqual(blob[:width*64], blob[width*64:width*128])
+            self.assertEqual(sum(bool(ch) for ch in channels), width*15//4)
+            self.assertEqual(blob[:width*64], blob[width*64:width*128])
             self.assertFalse(any(channels[width*32:]))
+            for step in range(2*width):
+                voices = channels[step*16:step*16+16]
+                self.assertEqual(1 in voices, step % 4 == 0)
+                self.assertEqual(2 in voices, step % 8 == 4)
         self.assertEqual(pulse_fixture()[:1024].count(bytes((1,120,100,1))), 4)
         for mode, clock, analog in [('master',1,0),('slave',0,0),('ppqn',0,1)]:
             config = bytes.fromhex(profile_settings('00'*60,mode))
@@ -43,19 +47,19 @@ class BenchTests(unittest.TestCase):
         for start in range(0,len(data),513):
             part = data[start:start+513]
             clock.pulses(part,len(part),None,False)
-        self.assertEqual(clock.ticks,100)
+        self.assertEqual(clock.ticks,96)
         self.assertFalse(data[:,1].any())
         edges = np.flatnonzero(np.diff(data[:,0],prepend=0)>0)
-        np.testing.assert_array_equal(edges, np.arange(100)*5760)
-        self.assertEqual(int(np.count_nonzero(data[:,0])), 24000)
+        np.testing.assert_array_equal(edges, np.arange(96)*6000)
+        self.assertEqual(int(np.count_nonzero(data[:,0])), 23040)
 
     def test_pilot_rejects_missing_or_double_beats(self):
-        for gap, valid in ((.48,True),(.24,False),(.96,False)):
+        for gap, valid in ((.5,True),(.25,False),(1.,False)):
             data = np.zeros((RATE*6,2),np.float32)
             for i in np.arange(.1,5.9,gap):
                 data[int(RATE*i):int(RATE*i)+441]=.5
             if valid:
-                self.assertEqual(check_pilot([data])['median_ms'],480)
+                self.assertEqual(check_pilot([data])['median_ms'],500)
             else:
                 with self.assertRaises(ValueError):
                     check_pilot([data])
@@ -66,8 +70,9 @@ class BenchTests(unittest.TestCase):
         bar = np.zeros((BAR,2),dtype=np.float32)
         for i in range(16):
             start = i*BAR//16
-            envelope = np.exp(-np.arange(5292)/(500 if i%4 else 1300))
-            bar[start:start+5292] = .25 * rng.uniform(.7,1.,(5292,2)) * envelope[:,None]
+            n = (i+1)*BAR//16 - start
+            envelope = np.exp(-np.arange(n)/(500 if i%4 else 1300))
+            bar[start:start+n] = .25 * rng.uniform(.7,1.,(n,2)) * envelope[:,None]
         def feed(data):
             for block in np.split(data,len(data)//BLOCK):
                 self.evidence.feed(block)
@@ -75,7 +80,7 @@ class BenchTests(unittest.TestCase):
         for _ in range(5):
             feed(bar)
         self.assertEqual(self.evidence.worst,'PASS')
-        feed(np.roll(bar, BAR//4, axis=0))
+        feed(np.roll(bar, BAR//2, axis=0))
         self.assertEqual(self.evidence.worst,'PASS')
         feed(np.roll(bar, BAR//16, axis=0))
         self.assertIn('Pattern-Rhythmus oder Taktphase abgewichen', self.sub['counts'])
@@ -129,10 +134,10 @@ class BenchTests(unittest.TestCase):
                 started = []
                 clock = Mock(starts=1,stops=0,host_faults=0,long_gaps=0,max_gap_ms=20,error='')
                 # Generate repeated per-step envelope with an accent once per bar.
-                step = np.arange(5292)
+                step = np.arange(BAR//16)
                 reference = np.concatenate([(.2 if i%4 else .6)*np.exp(-step/1200) for i in range(16)])
                 pilot = np.zeros(RATE*12)
-                for onset in np.arange(.1,11.9,.48):
+                for onset in np.arange(.1,11.9,.5):
                     i=int(onset*RATE)
                     pilot[i:i+441]=.5
                 index = [0]
@@ -142,7 +147,7 @@ class BenchTests(unittest.TestCase):
                     data = np.take(source,np.arange(offset,offset+BLOCK),mode='wrap')
                     index[0] += BLOCK
                     timer.now += BLOCK/RATE
-                    clock.ticks = int(timer.now*(1/.12 if mode=='ppqn' else 50))
+                    clock.ticks = int(timer.now*(8 if mode=='ppqn' else 48))
                     return np.repeat(data[:,None],2,axis=1).astype('float32'),'',timer.now,timer.now
                 capture = SimpleNamespace(stream=nullcontext(),lost=0,queue=SimpleNamespace(empty=lambda:True,get=block))
                 port=Mock()
@@ -158,8 +163,8 @@ class BenchTests(unittest.TestCase):
                 run.device.panel=Mock()
                 def start():
                     started.append(True)
-                    clock.ticks=int(timer.now*(1/.12 if mode=='ppqn' else 50))
-                    port.get_state.side_effect=lambda: dict(playing=True,cursor=dict(page=1+int(timer.now/1.92)%2))
+                    clock.ticks=int(timer.now*(8 if mode=='ppqn' else 48))
+                    port.get_state.side_effect=lambda: dict(playing=True,cursor=dict(page=1+int(timer.now/2)%2))
                 clock.start.side_effect=start
                 def stop(remote,cmd):
                     self.assertEqual(cmd,'STOP')

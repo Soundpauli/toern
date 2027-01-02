@@ -4,10 +4,14 @@ import math
 import numpy as np
 
 
+BPM = 120
+QUARTER = 60 / BPM
+
+
 class Intervals:
     def __init__(self, beats):
         self.beats = beats
-        self.target = .480 * beats
+        self.target = QUARTER * beats
         self.count = self.within = 0
         self.mean = self.m2 = self.max_error = 0.
 
@@ -28,7 +32,7 @@ class Intervals:
         bpm = 60*self.beats / self.mean
         jitter = math.sqrt(max(0., self.m2/self.count))
         return dict(n=self.count, beats=self.beats, mean_ms=self.mean*1000,
-                    bpm=bpm, bpm_error_pct=(bpm/125-1)*100,
+                    bpm=bpm, bpm_error_pct=(bpm/BPM-1)*100,
                     jitter_ms=jitter*1000 if self.count > 1 else None,
                     jitter_pct=100*jitter/self.mean if self.count > 1 else None,
                     within_pct=100*self.within/self.count,
@@ -59,7 +63,7 @@ class CycleTiming:
     def feed(self, bar):
         envelope = np.log1p(10000*np.mean(bar.reshape(-1,42,2)**2, axis=(1,2)))
         self.buffer = np.concatenate((self.buffer, envelope))
-        length = 504  # one quarter of material as a matching signature
+        length = round(self.hz * QUARTER)  # one quarter of material as a matching signature
         if self.template is None:
             template = self.buffer[:length]
             template = template - template.mean()

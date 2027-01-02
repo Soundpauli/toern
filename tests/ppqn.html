@@ -9,10 +9,10 @@ button,select { font: inherit; margin: .4rem .3rem .4rem 0; padding: .45rem; }
 </style>
 <h1>Mac als PPQN-Clock</h1>
 <p>In den macOS-Toneinstellungen den kabelgebundenen Kopfhörerausgang auswählen. Dessen linken Kanal mit CLOCK IN (J26) verbinden. Am TŒRN orange EXT und PQ-I +4 wählen.</p>
-<p>125 BPM · 4 Pulse pro Viertelnote · linker Kanal</p>
+<p>120 BPM · 4 Pulse pro Viertelnote · linker Kanal</p>
 <label>Dauer <select id="duration"><option value="12">Pegeltest · 12 Sekunden</option><option value="5400">Dauerlauf · 90 Minuten</option></select></label>
 <p><button id="start">Clock starten</button><button id="stop" disabled>Stoppen</button></p>
-<p role="status" id="status">Bereit. Der Pegeltest sendet 100 Pulse. Empfang am TŒRN prüfen.</p>
+<p role="status" id="status">Bereit. Der Pegeltest sendet 96 Pulse. Empfang am TŒRN prüfen.</p>
 <script type="module">
 const start = document.querySelector('#start');
 const stop = document.querySelector('#stop');
@@ -26,12 +26,12 @@ start.onclick = async () => {
   try {
     context = new AudioContext();
     await context.resume();
-    // Five pulses per 0.6 s. Schedule audio samples independently of UI timers.
-    const frames = Math.round(context.sampleRate * 0.6);
+    // Four pulses per 0.5 s. Schedule audio samples independently of UI timers.
+    const frames = Math.round(context.sampleRate * 0.5);
     const buffer = context.createBuffer(2, frames, context.sampleRate);
     const left = buffer.getChannelData(0);
-    for (let i = 0; i < 5; i++) {
-      const first = Math.round(i * frames / 5);
+    for (let i = 0; i < 4; i++) {
+      const first = Math.round(i * frames / 4);
       left.fill(0.95, first, first + Math.round(context.sampleRate * 0.005));
     }
     source = context.createBufferSource();
