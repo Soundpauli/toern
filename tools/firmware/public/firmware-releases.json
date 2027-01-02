@@ -9,8 +9,8 @@
     },
     "beta": {
       "version": "v3.15",
-      "commit": "a95f78c7ad609840a9e79720d3c0c9b3a8e62a1a",
-      "source": "6a26ef2c9e58631a0ffe502e3e7ebae67f70018ea41505eaa41a60d9c3555914",
+      "commit": "815fb01b2cd8dae16b1025738e9efdda89f786f5",
+      "source": "f46ef0ab964d9f9a0ac285b1eea4025e17885959c62337ec28d442a48394f2f1",
       "label": "Beta",
       "branch": "fixer-notenspeicher"
     }
