@@ -100,7 +100,7 @@ class BenchTests(unittest.TestCase):
     def test_abort_restores_and_never_passes(self):
         data = dict(modes=['ppqn'],serial='fake',auto_kit=False)
         run = Run(self.folder, data)
-        with patch.object(run.device, 'snapshot', side_effect=lambda _: (self.folder/'restore-pending').touch()), \
+        with patch.object(run.device, 'snapshot', side_effect=lambda *_: (self.folder/'restore-pending').touch()), \
              patch.object(run.device, 'restore') as restore:
             run.cancel.set()
             run.execute()

@@ -1,6 +1,8 @@
 """Re-use the firmware team's REMOTE panel and CONFIG protocol on one serial lease."""
 import json
 from pathlib import Path
+import threading
+import serial
 import struct
 import sys
 import time
@@ -10,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / '_debug/analysis'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from audio_quality import Panel, ToernRemote, put_pattern, read_line, read_exact
+from remote import DeviceRejected
 from soak import request as config_request
 
 
@@ -94,9 +97,30 @@ def profile_settings(original, mode):
 FX = {2: {'RVRB': 12, 'HCUT': 20}, 11: {'DLAY': 12, 'LFO R': 8, 'LFO D': 6}}
 
 
+class ConfigConnection:
+    """Standard firmware exposes CONFIG and binary pattern transfer on USB."""
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.serial = None
+
+    def connect(self, port):
+        self.serial = serial.Serial(port, 115200, timeout=.25, write_timeout=2, exclusive=True)
+        time.sleep(.05)
+        return self.get_state()
+
+    def get_state(self):
+        return config(self, 'GET')
+
+    def disconnect(self):
+        if self.serial:
+            self.serial.close()
+            self.serial = None
+
+
 class Instrument:
     def __init__(self, port, folder):
         self.remote = ToernRemote()
+        self.manual = False
         self.panel = Panel(self.remote)
         self.port = port
         self.folder = folder
@@ -147,13 +171,32 @@ class Instrument:
             panel.press('button', 4)
         panel.draw()
 
-    def snapshot(self, auto_kit):
-        state = self.remote.connect(self.port)
-        if (not auto_kit and state['kit'] != 1) or state['playing']:
+    def connect(self):
+        try:
+            return self.remote.connect(self.port)
+        except DeviceRejected as exc:
+            if str(exc) != 'DISABLED':
+                raise
+            self.manual = True
+            self.remote = ConfigConnection()
+            return self.remote.connect(self.port)
+
+    def performance(self):
+        if self.manual:
+            return dict(playing=self.remote.get_state()['playing'], midi=config(self.remote, 'MIDI'))
+        return self.remote.request('PERF')
+
+    def snapshot(self, auto_kit, manual_setup):
+        state = self.connect()
+        if self.manual:
+            manual_setup()
+            state = self.remote.get_state()
+            auto_kit = False
+        if (not self.manual and not auto_kit and state['kit'] != 1) or state['playing']:
             raise ValueError('Bitte KIT 1 laden und PLAY stoppen. Siehe Vorbereitung.')
         config(self.remote, 'STOP')  # Also rejects ongoing recording.
         fx = {}
-        for ch, params in FX.items():
+        for ch, params in (() if self.manual else FX.items()):
             pages = self.remote.request('FILTERS', ch)['pages']
             values = {s['name']: s['value'] for p in pages for s in p['sliders']}
             fx[ch] = {name: values[name] for name in params}
@@ -165,7 +208,7 @@ class Instrument:
         original = pattern(self.remote)
         (self.folder/'original.pat').write_bytes(original)
         save_json(self.folder/'backup.json', dict(port=self.port, firmware=state['firmware'],
-                  hex=config(self.remote, 'GET')['hex'], kit=state['kit'], auto_kit=auto_kit, fx=fx, crc=zlib.crc32(original)))
+                  hex=config(self.remote, 'GET')['hex'], kit=state.get('kit'), auto_kit=auto_kit, fx=fx, crc=zlib.crc32(original)))
         (self.folder/'restore-pending').touch()
         return state['firmware']
 
@@ -173,12 +216,14 @@ class Instrument:
         original = json.loads((self.folder/'backup.json').read_text())
         config(self.remote, 'STOP')
         settings(self.remote, profile_settings(original['hex'], mode))
-        for ch, values in FX.items():
+        for ch, values in (() if self.manual else FX.items()):
             self.panel.set_values(ch, **values)
         fixture = load_test_pattern()
         put_pattern(self.remote, fixture)
         if pattern(self.remote) != fixture:
             raise ValueError('Testpattern nicht vollständig zurückgelesen')
+        if self.manual:
+            return  # The verified pattern image includes the tempo.
         self.panel.draw()
         self.panel.position(1, 1)
         if self.remote.get_state()['bpm'] != 125:
@@ -190,7 +235,7 @@ class Instrument:
         if zlib.crc32(original) != backup['crc']:
             raise ValueError('Sicherung beschädigt')
         if self.remote.serial is None:
-            self.remote.connect(self.port)
+            self.connect()
         if self.remote.get_state()['firmware'] != backup['firmware']:
             raise ValueError('Firmware der Sicherung stimmt nicht überein')
         config(self.remote, 'STOP')

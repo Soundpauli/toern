@@ -187,6 +187,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Ungültige Anfrage.')
             data = json.loads(self.rfile.read(size))
             with LOCK:
+                if self.path == '/api/ready' and active and data.get('id') == active.path.name and active.report.get('waiting_setup'):
+                    active.ready.set()
+                    return self.send(200, {})
                 if self.path == '/api/cancel' and active and worker and worker.is_alive():
                     active.cancel.set()
                     return self.send(200, {})

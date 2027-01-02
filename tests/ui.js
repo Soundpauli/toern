@@ -62,11 +62,12 @@ async function poll() {
   const report=await request(base+'report.json');
   if(history.value!==id)return;
   $('restore').hidden=busy || !rows.find(r=>r.id===id)?.pending;
+  $('manualSetup').hidden = !report.waiting_setup || !busy;
   const version=JSON.stringify(report);
   if(version===latestView)return;
   latestView=version;
   $('summary').replaceChildren(element('p',report.phase+' · '+(report.selection.seconds===30?'30-s-Probelauf':'90-Minuten-Test')),badge(report.status));
-  for (const issue of [report.error, report.restore_error]) if(issue)$('summary').append(element('p',issue));
+  for (const issue of [report.error, report.restore_error]) if(issue)$('summary').append(element('p',issue==='DISABLED'?'Dieser frühere Lauf endete vor der Messung: MCP war in der Firmware deaktiviert. Ein neuer Lauf unterstützt die manuelle Einrichtung.':issue));
   $('summary').append(' ',link('Gesamtbericht (JSON)',base+'report.json'));
   // Keep clip players alive during polling, so listening doesn't restart.
   const result=$('results');
@@ -77,7 +78,7 @@ async function poll() {
     const [,stats,progress,events]=article.children;
     progress.max=report.selection.seconds;progress.value=p.seconds;
     stats.replaceChildren(badge(p.status),' · '+Math.floor(p.seconds)+' / '+progress.max+' s');
-    if(p.metrics)stats.append(' · '+(p.metrics.ticks==null?'USB-Audiotakt · MIDI OUT ungemessen':p.metrics.ticks+' Pulse')+' · Audio-CPU '+p.metrics.cpu_percent+' % · USB '+p.metrics.peak_dbfs+' dBFS');
+    if(p.metrics)stats.append(' · '+(p.metrics.ticks==null?'USB-Audiotakt · MIDI OUT ungemessen':p.metrics.ticks+' Pulse')+(p.metrics.cpu_percent==null?' · CPU ungemessen':' · Audio-CPU '+p.metrics.cpu_percent+' %')+' · USB '+p.metrics.peak_dbfs+' dBFS');
     if(p.pilot)stats.append(' · Vorabcheck '+p.pilot.median_ms+' ms/Viertel');
     if(!article.querySelector('footer') && p.started){const f=element('footer');f.append(link('Messwerte (JSONL)',base+p.mode+'/last/metrics.jsonl'));article.append(f);}
     for(const ev of p.events.slice(events.childElementCount)){
@@ -101,6 +102,7 @@ $('start').onclick=guard(async()=>{
   $('start').disabled=true;
   const run=await request('/api/start',data);await poll();$('history').value=run.id;await poll();
 });
+$('ready').onclick=guard(async()=>{await request('/api/ready',{id:$('history').value});await poll();});
 $('cancel').onclick=guard(async()=>{await request('/api/cancel',{});await poll();});
 $('restore').onclick=guard(async()=>{await request('/api/restore',{id:$('history').value});await poll();});
 $('history').onchange=guard(poll);

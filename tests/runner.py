@@ -45,8 +45,9 @@ def check_pilot(blocks):
 
 def diagnostics(data):
     midi = data['midi']
-    result = {'MIDI-RX-Overrun': midi['rx_overruns'], 'MIDI-Realtime verworfen': midi['realtime_rejected'],
-              'Loop-Stall': data['loop_stalls'], 'I²C-Fehler': data['i2c_errors']}
+    result = {'MIDI-RX-Overrun': midi['rx_overruns'], 'MIDI-Realtime verworfen': midi['realtime_rejected']}
+    if 'loop_stalls' in data:
+        result.update({'Loop-Stall': data['loop_stalls'], 'I²C-Fehler': data['i2c_errors']})
     usb = data.get('usb_tx')
     if usb:
         for name in ('underruns', 'overruns', 'discarded_frames'):
@@ -60,6 +61,7 @@ class Run:
         self.selection = selection
         self.device = Instrument(selection['serial'], path)
         self.cancel = threading.Event()
+        self.ready = threading.Event()
         self.report = dict(id=path.name, status='RUNNING', phase='Sicherung', profiles=[],
                            selection=selection, created=time.time(),
                            workload=dict(kit=1, bpm=125, steps=32, fx=FX,
@@ -77,13 +79,22 @@ class Run:
         if self.cancel.is_set():
             raise Interrupted('Manuell abgebrochen')
 
+    def manual_setup(self):
+        self.report.update(control='standard', waiting_setup=True)
+        self.phase('Standard-Firmware · KIT 1 und Effekte am Gerät vorbereiten')
+        while not self.ready.wait(.25):
+            if self.cancel.is_set():
+                raise Interrupted('Manuell abgebrochen')
+        self.report['waiting_setup'] = False
+        self.phase('Einstellungen und Pattern sichern')
+
     def execute(self):
         awake = None
         try:
             if sys.platform == 'darwin':
                 awake = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())])
-            self.report['firmware'] = self.device.snapshot(self.selection['auto_kit'])
-            if self.selection['auto_kit']:
+            self.report['firmware'] = self.device.snapshot(self.selection['auto_kit'], self.manual_setup)
+            if self.selection['auto_kit'] and not self.device.manual:
                 self.phase('Gesichertes KIT 1 von SD laden')
                 self.device.load_kit(1)
             for mode in self.selection['modes']:
@@ -109,6 +120,7 @@ class Run:
             if any(p['status']=='FAIL' for p in self.report['profiles']):
                 self.report['status'] = 'FAIL'
         finally:
+            self.report['waiting_setup'] = False
             self.report['phase'] = 'Wiederherstellung'
             self.publish()
             try:
@@ -153,15 +165,24 @@ class Run:
                     transport_log['stop_confirmed'] = time.time()
                 stack.callback(stop_transport)
                 transport_log['start_request'] = time.time()
-                if mode != 'slave':
+                manual_play = self.device.manual and mode != 'slave'
+                if manual_play:
+                    stage_name = 'Vorabcheck' if pilot else 'Lastpattern'
+                    self.phase(f'{stage_name} bereit · jetzt PLAY am TŒRN drücken')
+                elif mode != 'slave':
                     self.device.panel.press('touch', 1)
                 clock.start()
                 transport = time.monotonic()
                 while not remote.get_state()['playing']:
+                    if manual_play:
+                        while not capture.queue.empty():
+                            capture.queue.get_nowait()
                     if self.cancel.wait(.05):
                         raise Interrupted('Manuell abgebrochen')
-                    if time.monotonic() - transport > 5:
+                    if time.monotonic() - transport > (300 if manual_play else 5):
                         raise ValueError('Kein PLAY bestätigt. Clock-Verbindung und Transport prüfen.')
+                if manual_play:
+                    self.phase('Vorabcheck läuft' if pilot else 'Lastpattern läuft')
                 transport_log['play_confirmed'] = time.time()
                 if mode == 'master' and observes_pulses and not clock.starts:
                     raise ValueError('MIDI Start fehlt am Mac-Eingang. TRS OUT und Interface prüfen.')
@@ -170,7 +191,7 @@ class Run:
                     raise Interrupted('Manuell abgebrochen')
                 while not capture.queue.empty():
                     capture.queue.get_nowait()
-                previous = diagnostics(remote.request('PERF'))
+                previous = diagnostics(self.device.performance())
                 start = time.monotonic()
                 tick_base = clock.ticks
                 base_faults = clock.host_faults
@@ -206,9 +227,9 @@ class Run:
                     if now >= next_poll or elapsed >= duration:
                         ticks = clock.ticks - tick_base
                         poll_at = time.monotonic()
-                        perf = remote.request('PERF')
+                        perf = self.device.performance()
                         response_ms = round((time.monotonic()-poll_at)*1000, 1)
-                        max_polyphony = max(max_polyphony, sum(perf['ch11_active']))
+                        max_polyphony = max(max_polyphony, sum(perf.get('ch11_active', [])))
                         current = diagnostics(perf)
                         for name, value in current.items():
                             if value != previous[name]:
@@ -233,8 +254,8 @@ class Run:
                         if observes_pulses and abs(ticks - expected) > max(3, expected * .0025):
                             evidence.event('FAIL', 'Clock-Pulszahl außerhalb Toleranz', elapsed, round(ticks-expected, 2))
                         record = dict(seconds=round(elapsed, 3), ticks=ticks if observes_pulses else None, expected=round(expected, 2) if observes_pulses else None,
-                                      cpu_percent=perf['cpu_bp']/100, max_midi_gap_ms=round(clock.max_gap_ms, 2) if mode == 'master' and observes_pulses else None,
-                                      audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current, ch11_max_voices=max_polyphony,
+                                      cpu_percent=perf['cpu_bp']/100 if 'cpu_bp' in perf else None, max_midi_gap_ms=round(clock.max_gap_ms, 2) if mode == 'master' and observes_pulses else None,
+                                      audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current, ch11_max_voices=None if self.device.manual else max_polyphony,
                                       peak_dbfs=round(float(20*np.log10(max(1.e-9, np.abs(block).max()))), 1),
                                       rhythm_correlation=audio.scores[-1] if audio.scores else None)
                         log.write(json.dumps(record)+'\n')
@@ -258,7 +279,7 @@ class Run:
                 elif audio.bars < 3 or not audio.scores:
                     raise ValueError('Zu wenig auswertbares Pattern-Audio')
                 else:
-                    if max_polyphony < 3:
+                    if not self.device.manual and max_polyphony < 3:
                         evidence.event('REVIEW', 'Dreistimmige CH11-Last im Messfenster unbestätigt', elapsed, max_polyphony)
                     sub['status'] = evidence.worst
         except Interrupted:
