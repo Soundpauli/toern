@@ -1601,7 +1601,7 @@ void onBeatTick(unsigned int currentBeat, unsigned int previousBeat) {
       glide.probability = 100;
       glide.condition = NOTE_CONDITION_GLIDE;
       if (grid.dense) grid.dense[currentBeat][row] = glide;
-      else if (!grid.bank || !noteBankPut(*grid.bank, (uint16_t)currentBeat, (uint8_t)row, glide)) continue;
+      else if (!grid.bank || !putLiveNote(*grid.bank, (uint16_t)currentBeat, (uint8_t)row, glide)) continue;
     }
   }
 }

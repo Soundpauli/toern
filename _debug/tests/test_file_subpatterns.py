@@ -74,6 +74,7 @@ unsigned lastPage=1,beat=1,beatForUI=1,loopCount=1,pendingPage=0;
 uint8_t voicePageLen[16]={},voiceModePages=1;
 uint16_t voicePageMask[16]={},voiceRowMask[16]={},voiceLoopCount[16]={};
 bool hasNotes[maxPages+1]={};int loopLength=0,editpage=1;
+unsigned fullNotices=0;void noteFullNotice(){++fullNotices;}
 unsigned long now=100;unsigned long millis(){return now;}
 void (*beforeStateGuard)()=nullptr;
 namespace toern_audio {struct StateGuard {StateGuard(){if(beforeStateGuard){auto hook=beforeStateGuard;beforeStateGuard=nullptr;hook();}}};}
@@ -770,6 +771,7 @@ int main(){
    const auto mask = subpatternMetadata[subpatternSlot].mask;
    StoredNote clip = storedFromNote(1,2,Note{5,57,90,2,63});
    assert(!replacePatternPage(*note.bank,1,32,&clip,1,1,0,0,subpatternSlot,nullptr));
+   assert(fullNotices>0);
    assert(noteBankEqual(full,*note.bank) && subpatternMetadata[subpatternSlot].mask==mask);
    noteBankEraseAt(*note.bank,511);
    assert(replacePatternPage(*note.bank,33,32,&clip,1,1,5,7,subpatternSlot,nullptr));

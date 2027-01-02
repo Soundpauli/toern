@@ -264,7 +264,8 @@ FLASHMEM void FastLEDshow() {
 #else
     constexpr bool mixerFader = false;
 #endif
-    if (mixerFader || saveNotice || feedback || appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
+    const bool full = noteFullVisible();
+    if (full || mixerFader || saveNotice || feedback || appPerformanceStatusVisible() || showFn || neoSliderOverlayVisible() || fillRequestOverlayVisible() || subpatternOverlayVisible() || storageTransferVisible()) {
       CRGB saved[NUM_LEDS];
       memcpy(saved, leds, sizeof(saved));
       appDrawPerformanceStatus();
@@ -278,6 +279,7 @@ FLASHMEM void FastLEDshow() {
       if (storageTransferVisible()) drawStorageTransferOverlay();
       if (feedback) drawTransientFeedback();
       if (saveNotice) drawText(saveNotice, 1, 8, UI_RED);
+      if (full) drawCenteredOverlayLabel("FULL", UI_RED);
 #if TOERN_REMOTE_CONTROL
       remoteCaptureDisplay();
 #endif

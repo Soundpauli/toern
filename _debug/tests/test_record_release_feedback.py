@@ -52,6 +52,11 @@ void applySpkrHardware(){}
 int draw=0,singleMode=1,otherMode=2;int *currentMode=&draw;
 unsigned long now=2,lastUpdate=2,RefreshTime=30,lastUserActivityMs=0;
 unsigned long millis(){return now;}
+static volatile bool noteFullPending;
+''' + function('static void noteFullNotice() {') + '\n' + function('static bool noteFullVisible() {') + r'''
+int fullLabels=0;
+constexpr int UI_RED=1;
+void drawCenteredOverlayLabel(const char *label,int color){assert(strcmp(label,"FULL")==0 && color==UI_RED);++fullLabels;}
 unsigned SCB_ICSR=0;
 constexpr int ICON_CLOCK=1,UI_BLUE=255;unsigned maxX=16,maxY=16;
 struct CRGB {static constexpr int Black=0;int r,g,b;CRGB(int r,int g,int b):r(r),g(g),b(b){}};
@@ -96,6 +101,9 @@ int main(){
   assert(matrixFrames==1&&progressPixels==maxX/2);
   now+=99;showFastRecordProgress();assert(matrixFrames==1);
   now++;showFastRecordProgress();assert(matrixFrames==1); // No redraw without change.
+  noteFullNotice();fullLabels=0;showFastRecordProgress();
+  assert(fullLabels==1 && matrixFrames==2 && fastRecordActive && isNowPlaying==playing);
+  now+=1249;assert(noteFullVisible());now++;showFastRecordProgress();assert(matrixFrames==3 && fullLabels==1);
   // A final block arrives during the matrix transfer.
   queue1.blocks.push_back({});
   stopFastRecord();assert(frames==1&&baseDraws==1&&icons==1&&blackPixels==81&&timerDraws==(playing?1:0));

@@ -669,6 +669,26 @@ static bool consumeLiveRecordSkip(uint16_t srcBeat, unsigned int row, uint8_t ch
   return false;
 }
 
+// The input path only posts a flag. Each display path uses its existing refresh cadence.
+static volatile bool noteFullPending;
+static void noteFullNotice() { noteFullPending = true; }
+static bool noteFullVisible() {
+  static bool visible;
+  static uint32_t started;
+  if (noteFullPending) {
+    noteFullPending = false;
+    started = millis();
+    visible = true;
+  }
+  if (visible && uint32_t(millis() - started) >= 1250) visible = false;
+  return visible;
+}
+static bool putLiveNote(NoteBank &bank, uint16_t step, uint8_t row, const Note &value) {
+  if (noteBankPut(bank, step, row, value)) return true;
+  if (value.channel && step && row && noteBankFull(bank)) noteFullNotice();
+  return false;
+}
+
 // Write a live-recorded note immediately so SINGLE/DRAW can show it, without
 // waiting for the next sequencer tick. Skip-once covers the current playhead.
 bool placeLiveGridNote(uint8_t channel, uint8_t row, uint8_t velocity,
@@ -696,7 +716,7 @@ bool placeLiveGridNote(uint8_t channel, uint8_t row, uint8_t velocity,
   if (grid.dense) {
     if (protectOccupied && grid.dense[targetBeat][row].channel != 0) return false;
     grid.dense[targetBeat][row] = placed;
-  } else if (!grid.bank || !noteBankPut(*grid.bank, targetBeat, row, placed)) {
+  } else if (!grid.bank || !putLiveNote(*grid.bank, targetBeat, row, placed)) {
     return false;
   }
   markLiveRecordSkip(playbackBeat, row, channel);
@@ -1119,6 +1139,12 @@ int editpage = 1;
 // Each bank keeps at most 512 set notes.
 DMAMEM NoteBank noteBanks[9];
 NoteGridView note = &noteBanks[0];
+static bool imagePaintFits(uint8_t existingCh) {
+  if (existingCh || !note.bank || !noteBankFull(*note.bank)) return true;
+  noteFullNotice();
+  return false;
+}
+
 uint8_t noteDisplayFocus = 0;
 int sampleTrigModeSlider(int ch);
 static bool canPaintOverShadowed(unsigned int step, unsigned int row, unsigned int brush) {
@@ -6439,7 +6465,7 @@ FLASHMEM void checkEncoders() {
             if (imgPaintBrushCh == 0) {
               // First paint of this drag: empty → selected brush; occupied → keep that color as brush.
               int ch = (existingCh == 0) ? imageModeResolvePaintChannel(0) : (int)existingCh;
-              if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) {
+              if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch) && imagePaintFits(existingCh)) {
                 if (existingCh == 0) {
                   note[paintStep][GLOB.y].probability = 100;
                   note[paintStep][GLOB.y].condition = 1;
@@ -6460,7 +6486,7 @@ FLASHMEM void checkEncoders() {
             } else if (newCell) {
               // Stamp brush color onto empties and over existing notes (no color +1).
               int ch = imgPaintBrushCh;
-              if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) {
+              if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch) && imagePaintFits(existingCh)) {
                 if (existingCh == 0) {
                   note[paintStep][GLOB.y].probability = 100;
                   note[paintStep][GLOB.y].condition = 1;
@@ -6478,8 +6504,7 @@ FLASHMEM void checkEncoders() {
           } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
                      (!noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel) || existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
             // Another voice on this cell stays; the current voice is stored beside it.
-            notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel);
-            updateLastPage();
+            if (notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel)) updateLastPage();
           }
         }
       }
@@ -6491,7 +6516,7 @@ FLASHMEM void checkEncoders() {
           const bool newCell = (paintStep != lastImgPaintStep || GLOB.y != lastImgPaintY);
           if (imgPaintBrushCh == 0) {
             int ch = (existingCh == 0) ? imageModeResolvePaintChannel(0) : (int)existingCh;
-            if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) {
+            if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch) && imagePaintFits(existingCh)) {
               if (existingCh == 0) {
                 note[paintStep][GLOB.y].probability = 100;
                 note[paintStep][GLOB.y].condition = 1;
@@ -6511,7 +6536,7 @@ FLASHMEM void checkEncoders() {
             }
           } else if (newCell) {
             int ch = imgPaintBrushCh;
-            if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch)) {
+            if (ch >= 1 && ch <= 8 && !isChildVoiceDisabled(ch) && imagePaintFits(existingCh)) {
               if (existingCh == 0) {
                 note[paintStep][GLOB.y].probability = 100;
                 note[paintStep][GLOB.y].condition = 1;
@@ -6529,8 +6554,7 @@ FLASHMEM void checkEncoders() {
         } else if (!isChildVoiceDisabled((int)GLOB.currentChannel) &&
                    (!noteHasVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel) || existingCh == 0 || existingCh == GLOB.currentChannel || canPaintOverShadowed(paintStep, GLOB.y, GLOB.currentChannel))) {
           // Another voice on this cell stays; the current voice is stored beside it.
-          notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel);
-          updateLastPage();
+          if (notePlaceVoice(paintStep, GLOB.y, (uint8_t)GLOB.currentChannel)) updateLastPage();
         }
       }
 
@@ -7660,7 +7684,10 @@ static void showFastRecordProgress() {
   const unsigned filled = frames * maxX / FASTREC_MAX_SAMPLES;
   const unsigned step = beatForUI;
   const unsigned cursor = isNowPlaying && step ? (step - 1) % maxX + 1 : 0;
-  if (cursor == recordingCursor && filled == recordingFill) return;
+  static bool previousFull = false;
+  const bool full = noteFullVisible();
+  if (cursor == recordingCursor && filled == recordingFill && full == previousFull) return;
+  previousFull = full;
   recordingCursor = cursor;
   recordingFill = filled;
   memcpy(leds, recordingGrid, sizeof(leds));
@@ -7671,6 +7698,7 @@ static void showFastRecordProgress() {
     light(x, maxY, x <= filled ? CRGB(255, 100, 0) : CRGB(255, 0, 0));
     light(x, 1, isNowPlaying && x == cursor ? CRGB(255, 180, 120) : CRGB(255, 0, 0));
   }
+  if (full) drawCenteredOverlayLabel("FULL", UI_RED);
   showCaptureMatrix();
 }
 
@@ -8097,6 +8125,7 @@ FLASHMEM void showDoRecord() {
       }
     }
   }
+  if (isRecording && noteFullVisible()) drawCenteredOverlayLabel("FULL", UI_RED);
   if (isRecording) showCaptureMatrix();
 }
 
@@ -11067,7 +11096,7 @@ static bool notePlaceVoice(unsigned step, unsigned row, uint8_t channel) {
     note.dense[step][row] = value;
     return true;
   }
-  return note.bank && noteBankPut(*note.bank, (uint16_t)step, (uint8_t)row, value);
+  return note.bank && putLiveNote(*note.bank, (uint16_t)step, (uint8_t)row, value);
 }
 
 static bool noteHasVoice(unsigned step, unsigned row, uint8_t channel) {
@@ -11402,6 +11431,7 @@ void paint() {
       if (imageMode) {
         int ch = imageModeResolvePaintChannel(existingCh);
         if (!isChildVoiceDisabled(ch)) {
+          if (!imagePaintFits(existingCh)) return;
           if (existingCh == 0) {
             note[current_x][current_y].probability = 100;
             note[current_x][current_y].condition = 1;
@@ -11412,7 +11442,7 @@ void paint() {
           GLOB.currentChannel = ch;
         }
       } else if (!channelBlocked) {  // Another voice on this cell stays; the current voice is stored beside it.
-        notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel);
+        if (!notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel)) return;
       }
     }
   } else {  // Single mode
@@ -11421,6 +11451,7 @@ void paint() {
       if (imageMode) {
         int ch = imageModeResolvePaintChannel(existingCh);
         if (!isChildVoiceDisabled(ch)) {
+          if (!imagePaintFits(existingCh)) return;
           if (existingCh == 0) {
             note[current_x][current_y].probability = 100;
             note[current_x][current_y].condition = 1;
@@ -11431,7 +11462,7 @@ void paint() {
           GLOB.currentChannel = ch;
         }
       } else if (!channelBlocked) {
-        notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel);
+        if (!notePlaceVoice(current_x, current_y, (uint8_t)GLOB.currentChannel)) return;
       }
     }
   }

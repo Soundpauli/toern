@@ -29,6 +29,7 @@ const uint8_t NOTE_MIDI_PITCH_NONE=255,NOTE_CONDITION_GLIDE=22;
 struct Note {uint8_t channel=0,velocity=100,probability=100,condition=1,midiPitch=255;};
 #include "toern_note_store.h"
 uint8_t noteDisplayFocus=0;
+int fullNotices=0;void noteFullNotice(){++fullNotices;}
 NoteBank noteStorage;
 NoteGridView note=&noteStorage;
 NoteGridView appEditableGrid(){return note;}
@@ -54,7 +55,7 @@ void logMidiRxNoteOn(uint8_t,uint8_t,uint8_t){}
 void playIncomingMidiNote(int,uint8_t,uint8_t,uint8_t){auditions++;}
 void handleNoteOff(uint8_t,uint8_t pitch,uint8_t){releases++;midiHeldNote[GLOB.currentChannel][pitch]=false;}
 '''
-for name in ['clearLiveRecordSkip','markLiveRecordSkip','consumeLiveRecordSkip','placeLiveGridNote']:
+for name in ['putLiveNote','notePlaceVoice','clearLiveRecordSkip','markLiveRecordSkip','consumeLiveRecordSkip','placeLiveGridNote']:
     harness += function('toern.ino', name)+'\n'
 for name in ['mapMidiToLogicalChannel','midiPitchToGridRow','preserveIncomingMidiPitch','handleNoteOn','midiRecordCellMatches','onBeatTick']:
     harness += function('toern_midi.ino', name)+'\n'
@@ -84,6 +85,12 @@ int main(){
   onBeatTick(20,19);assert(note[36][14].condition==NOTE_CONDITION_GLIDE&&note[20][14].channel==0);
   handleNoteOn(1,72,0);agenRecordEnabled=false;
   isNowPlaying=false; handleNoteOn(1,60,99); assert(note[8][14].channel==0 && auditions==5);
+  noteBankClear(noteStorage);
+  for(unsigned i=0;i<512;++i)assert(notePlaceVoice(1+i/16,1+i%16,1));
+  assert(notePlaceVoice(1,1,1) && fullNotices==0);
+  assert(!notePlaceVoice(33,1,2) && fullNotices==1);
+  isNowPlaying=true;beat=33;handleNoteOn(1,72,91);
+  assert(isNowPlaying && fullNotices==2 && auditions==6 && noteStorage.count==512);
 }
 '''
 with tempfile.TemporaryDirectory(prefix='toern-midi-recording-') as directory:

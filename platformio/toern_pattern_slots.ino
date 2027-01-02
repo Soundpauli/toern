@@ -1574,8 +1574,10 @@ FLASHMEM static bool replacePatternPage(NoteBank &bank, unsigned first, unsigned
     toern_audio::StateGuard guard;
     noteBankCopy(before, bank);
   }
-  if (!noteBankStagePage(after, before, first, width, source, count, sourceFirst, fromVoice, toVoice))
+  if (!noteBankStagePage(after, before, first, width, source, count, sourceFirst, fromVoice, toVoice)) {
+    noteFullNotice();
     return false;
+  }
 
   SubpatternMetadata meta{};
   for (unsigned i = 0; i < after.count; ++i) {
