@@ -29,7 +29,7 @@ def _capture_audio(index, name, blocks, lost, ready, stop):
     # Initialize Core Audio in a fresh process for each run, including after USB hotplug.
     def receive(data, frames, timing, flags):
         try:
-            blocks.put_nowait((data.copy(), str(flags), timing.inputBufferAdcTime))
+            blocks.put_nowait((data.copy(), str(flags), timing.inputBufferAdcTime, time.monotonic()))
         except queue.Full:
             lost.value += frames
 

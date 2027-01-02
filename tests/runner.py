@@ -99,7 +99,7 @@ class Run:
             self.capture = Capture(self.selection['input'])
             streams.enter_context(self.capture.stream)
             try:
-                block, _, _ = self.capture.queue.get(timeout=3)
+                block, _, _, _ = self.capture.queue.get(timeout=3)
             except queue.Empty:
                 raise ValueError('USB-Audio geöffnet, aber keine Eingangsdaten empfangen.')
             self.report['audio_input'] = dict(name=self.capture.name, rate=RATE, channels=block.shape[1])
@@ -199,9 +199,14 @@ class Run:
                 # Discard capture collected before play and allow effects/USB streams to settle.
                 if self.cancel.wait(1 if pilot else 3):
                     raise Interrupted('Manuell abgebrochen')
-                while not capture.queue.empty():
-                    capture.queue.get_nowait()
                 previous = diagnostics(self.device.performance())
+                # A multiprocessing feeder can still hold old blocks when empty()
+                # returns true. Synchronize to a callback after the warm-up.
+                boundary = time.monotonic()
+                while True:
+                    _, _, last_adc, received = capture.queue.get(timeout=1)
+                    if received >= boundary:
+                        break
                 start = time.monotonic()
                 tick_base = clock.ticks
                 base_faults = clock.host_faults
@@ -211,14 +216,13 @@ class Run:
                 previous_ticks = 0
                 previous_poll = start
                 cpu_samples = []
-                last_adc = None
                 if not pilot:
                     sub['started'] = time.time()
                 while True:
                     if self.cancel.is_set():
                         raise Interrupted('Manuell abgebrochen')
                     try:
-                        block, flags, adc = capture.queue.get(timeout=.5)
+                        block, flags, adc, _ = capture.queue.get(timeout=.5)
                     except queue.Empty:
                         raise ValueError('USB-Audio liefert keine Blöcke mehr')
                     now = time.monotonic()

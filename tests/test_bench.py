@@ -107,7 +107,7 @@ class BenchTests(unittest.TestCase):
             run.cancel.set()
         with patch('runner.Capture') as capture, patch.object(run.device, 'snapshot', side_effect=snapshot), \
              patch.object(run.device, 'restore') as restore:
-            capture.return_value.queue.get.return_value = (np.zeros((BLOCK,2)), '', 0.)
+            capture.return_value.queue.get.return_value = (np.zeros((BLOCK,2)), '', 0., 0.)
             capture.return_value.name = 'USB'
             run.execute()
             restore.assert_called_once()
@@ -138,7 +138,7 @@ class BenchTests(unittest.TestCase):
                     index[0] += BLOCK
                     timer.now += BLOCK/RATE
                     clock.ticks = int(timer.now*(1/.12 if mode=='ppqn' else 50))
-                    return np.repeat(data[:,None],2,axis=1).astype('float32'),'',timer.now
+                    return np.repeat(data[:,None],2,axis=1).astype('float32'),'',timer.now,timer.now
                 capture = SimpleNamespace(stream=nullcontext(),lost=0,queue=SimpleNamespace(empty=lambda:True,get=block))
                 port=Mock()
                 port.get_state.return_value={'playing':True}
