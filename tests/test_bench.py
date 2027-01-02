@@ -98,11 +98,15 @@ class BenchTests(unittest.TestCase):
             selection(data,ports)
 
     def test_abort_restores_and_never_passes(self):
-        data = dict(modes=['ppqn'],serial='fake',auto_kit=False)
+        data = dict(modes=['ppqn'],serial='fake',auto_kit=False,input=0)
         run = Run(self.folder, data)
-        with patch.object(run.device, 'snapshot', side_effect=lambda *_: (self.folder/'restore-pending').touch()), \
-             patch.object(run.device, 'restore') as restore:
+        def snapshot(*_):
+            (self.folder/'restore-pending').touch()
             run.cancel.set()
+        with patch('runner.Capture') as capture, patch.object(run.device, 'snapshot', side_effect=snapshot), \
+             patch.object(run.device, 'restore') as restore:
+            capture.return_value.queue.get.return_value = (np.zeros((BLOCK,2)), '', 0.)
+            capture.return_value.name = 'USB'
             run.execute()
             restore.assert_called_once()
         self.assertEqual(json.loads((self.folder/'report.json').read_text())['status'],'REVIEW')
@@ -141,6 +145,7 @@ class BenchTests(unittest.TestCase):
                 folder=self.folder/mode
                 folder.mkdir()
                 run=Run(folder,dict(serial='fake',seconds=30,input=1))
+                run.capture=capture
                 run.device.remote=port
                 run.device.panel=Mock()
                 def start():

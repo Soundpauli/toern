@@ -62,6 +62,7 @@ class Run:
         self.device = Instrument(selection['serial'], path)
         self.cancel = threading.Event()
         self.ready = threading.Event()
+        self.capture = None
         self.report = dict(id=path.name, status='RUNNING', phase='Sicherung', profiles=[],
                            selection=selection, created=time.time(),
                            workload=dict(kit=1, bpm=125, steps=32, fx=FX,
@@ -89,10 +90,19 @@ class Run:
         self.phase('Einstellungen und Pattern sichern')
 
     def execute(self):
+        streams = ExitStack()
         awake = None
         try:
             if sys.platform == 'darwin':
                 awake = subprocess.Popen(['/usr/bin/caffeinate', '-i', '-w', str(os.getpid())])
+            self.phase('USB-Stereo-Eingang prüfen')
+            self.capture = Capture(self.selection['input'])
+            streams.enter_context(self.capture.stream)
+            try:
+                block, _, _ = self.capture.queue.get(timeout=3)
+            except queue.Empty:
+                raise ValueError('USB-Audio geöffnet, aber keine Eingangsdaten empfangen.')
+            self.report['audio_input'] = dict(name=self.capture.name, rate=RATE, channels=block.shape[1])
             self.report['firmware'] = self.device.snapshot(self.selection['auto_kit'], self.manual_setup)
             if self.selection['auto_kit'] and not self.device.manual:
                 self.phase('Gesichertes KIT 1 von SD laden')
@@ -131,6 +141,7 @@ class Run:
                 if self.report['status'] == 'PASS':
                     self.report['status'] = 'REVIEW'
             finally:
+                streams.close()
                 if awake:
                     awake.terminate()
                     awake.wait()
@@ -152,8 +163,7 @@ class Run:
         try:
             with ExitStack() as stack:
                 log = stack.enter_context((stage/'metrics.jsonl').open('w', buffering=1))
-                capture = Capture(self.selection['input'])
-                stack.enter_context(capture.stream)
+                capture = self.capture
                 clock = Clock(mode, self.selection)
                 stack.callback(clock.close)
                 transport_log = sub.setdefault('transport', {}).setdefault(label, {})

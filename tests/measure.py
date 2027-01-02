@@ -1,5 +1,7 @@
 """Hardware clocks, continuous stereo capture and bounded fault evidence."""
 from collections import deque
+import multiprocessing
+from contextlib import contextmanager
 import queue
 import threading
 import time
@@ -23,18 +25,83 @@ def pcm_wave(path, blocks):
             out.writeframesraw((np.clip(block, -1, 1) * 32767).astype('<i2').tobytes())
 
 
+def _capture_audio(index, name, blocks, lost, ready, stop):
+    # Initialize Core Audio in a fresh process for each run, including after USB hotplug.
+    def receive(data, frames, timing, flags):
+        try:
+            blocks.put_nowait((data.copy(), str(flags), timing.inputBufferAdcTime))
+        except queue.Full:
+            lost.value += frames
+
+    try:
+        devices = sd.query_devices()
+        matches = [i for i, d in enumerate(devices) if d['name'] == name and d['max_input_channels'] >= 2]
+        if index not in matches:
+            if len(matches) != 1:
+                raise ValueError(f'Stereo-Eingang {name} erneut auswählen.')
+            index = matches[0]
+        for attempt in range(2):
+            try:
+                stream = sd.InputStream(device=index, channels=2, samplerate=RATE, blocksize=BLOCK,
+                                        dtype='float32', callback=receive)
+                try:
+                    stream.start()
+                except Exception:
+                    stream.close()
+                    raise
+                break
+            except sd.PortAudioError as exc:
+                if attempt or -9986 not in exc.args:
+                    raise
+                time.sleep(.4)
+        try:
+            ready.send(None)
+            stop.wait()
+        finally:
+            stream.close()
+    except Exception as exc:
+        ready.send(str(exc))
+    finally:
+        ready.close()
+        blocks.cancel_join_thread()
+
+
 class Capture:
     def __init__(self, device):
-        self.queue = queue.Queue(maxsize=250)
-        self.lost = 0
-        self.stream = sd.InputStream(device=device, channels=2, samplerate=RATE,
-                                     blocksize=BLOCK, dtype='float32', callback=self.receive)
+        self.device = device
+        self.name = sd.query_devices(device, 'input')['name']
+        self.context = multiprocessing.get_context('spawn')
+        self.queue = self.context.Queue(maxsize=250)
+        self._lost = self.context.Value('Q', 0)
 
-    def receive(self, data, frames, timing, flags):
+    @property
+    def lost(self):
+        return self._lost.value
+
+    @property
+    @contextmanager
+    def stream(self):
+        ready, sender = self.context.Pipe(duplex=False)
+        stop = self.context.Event()
+        child = self.context.Process(target=_capture_audio,
+            args=(self.device, self.name, self.queue, self._lost, sender, stop), daemon=True)
+        child.start()
+        sender.close()
         try:
-            self.queue.put_nowait((data.copy(), str(flags), timing.inputBufferAdcTime))
-        except queue.Full:
-            self.lost += frames
+            if not ready.poll(10):
+                raise ValueError(f'{self.name}: Core Audio antwortet beim Start nicht.')
+            error = ready.recv()
+            if error:
+                raise ValueError(f'{self.name} (Stereo, 44,1 kHz): {error}')
+            yield
+        finally:
+            stop.set()
+            child.join(2)
+            if child.is_alive():
+                child.terminate()
+                child.join()
+            ready.close()
+            self.queue.close()
 
 
 class Clock:
