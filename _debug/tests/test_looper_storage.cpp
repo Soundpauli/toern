@@ -1,5 +1,6 @@
 // Exercise the firmware storage state machine against files in a disposable directory.
 #include "apps/looper/engine.h"
+#include "toern_app_types.h"
 #include "src/toern_pattern_slots.h"
 #include <cassert>
 #include <cstdio>
@@ -55,10 +56,9 @@ struct {
         return std::rename(oldPath, newPath) == 0;
     }
 } SD;
-constexpr int APP_PATTERN_STEPS = 16, APP_PATTERN_ROWS = 16;
 struct Guard {};
 void yield() {}
-struct { struct { unsigned channel; } grid[17][17]; } pattern;
+struct { Note grid[APP_PATTERN_COLUMNS][APP_PATTERN_ROWS + 1]; } pattern;
 auto &appPattern() { return pattern; }
 uint8_t voice[Tracks]{}, gridBase[Tracks]{}, gridRepeats[Tracks]{};
 bool recoveryOnly;

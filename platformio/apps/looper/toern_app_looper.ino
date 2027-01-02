@@ -559,6 +559,13 @@ FLASHMEM void buttons(const uint8_t s[4]) {
     }
 #if TOERN_EXT_TOUCH
     if (s[0] == 1) {
+        {
+            Guard lock;
+            if (engine->owner == selected) {
+                engine->cancel();
+                return;
+            }
+        }
         record();
         return;
     }
