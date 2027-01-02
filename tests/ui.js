@@ -112,7 +112,7 @@ async function poll() {
   const version=JSON.stringify(report);
   if(version===latestView)return;
   latestView=version;
-  $('summary').replaceChildren(element('p',report.phase+' · '+(report.selection.seconds===30?'30-s-Probelauf':'90-Minuten-Test')),badge(report.status));
+  $('summary').replaceChildren(element('p',report.phase+' · '+(report.selection.seconds===30?'30-s-Probelauf':report.selection.seconds/60+'-Minuten-Test')),badge(report.status));
   for (const issue of [report.error, report.restore_error]) if(issue)$('summary').append(element('p',issue==='DISABLED'?'Dieser frühere Lauf endete vor der Messung: MCP war in der Firmware deaktiviert. Ein neuer Lauf unterstützt die manuelle Einrichtung.':issue));
   $('summary').append(' ',link('Gesamtbericht (JSON)',base+'report.json'));
   // Keep clip players alive during polling, so listening doesn't restart.

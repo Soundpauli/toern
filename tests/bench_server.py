@@ -45,7 +45,7 @@ def selection(data, ports):
     modes = data.get('modes')
     if not isinstance(modes, list) or not modes or any(m not in MODES for m in modes) or len(modes)!=len(set(modes)):
         raise ValueError('Mindestens ein gültiges Profil auswählen.')
-    if data.get('seconds') not in (30, 5400):
+    if data.get('seconds') not in (30, 1800, 5400, 7200, 10800):
         raise ValueError('Ungültige Testdauer.')
     for key in ['serial','input'] + (['output'] if 'ppqn' in modes else []) + (['midi_in'] if 'master' in modes and data.get('midi_in') else []) + (['midi_out'] if 'slave' in modes else []):
         choices = ports[key]

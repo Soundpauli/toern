@@ -90,7 +90,8 @@ class BenchTests(unittest.TestCase):
     def test_required_ports_per_mode(self):
         ports = dict(serial=['board'],input=[dict(id=0)],output=[dict(id=1)],midi_in=['in'],midi_out=[])
         data = dict(modes=['master','ppqn'],serial='board', input=0, output=1,midi_in='in',seconds=5400)
-        self.assertEqual(selection(data,ports)['seconds'],5400)
+        for seconds in (30, 1800, 5400, 7200, 10800):
+            self.assertEqual(selection(dict(data, seconds=seconds), ports)['seconds'], seconds)
         data.pop('midi_in')
         ports['midi_in'] = []
         self.assertIsNone(selection(data,ports)['midi_in'])
