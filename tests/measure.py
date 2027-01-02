@@ -281,7 +281,9 @@ class AudioCheck:
         best = int(near[np.argmax(corr[near])])
         if corr[best] >= corr[phase] - .025:
             phase = best
-        shift = (phase - self.phase + 192) % 384 - 192
+        # The sample fixture repeats every quarter. Whole-quarter offsets
+        # describe the same pulse phase in the circular correlation.
+        shift = (phase - self.phase + 48) % 96 - 48
         self.phase = phase
         score = float(corr[phase])
         self.scores.append(round(score, 3))

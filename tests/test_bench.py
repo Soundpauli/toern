@@ -73,6 +73,8 @@ class BenchTests(unittest.TestCase):
         for _ in range(5):
             feed(bar)
         self.assertEqual(self.evidence.worst,'PASS')
+        feed(np.roll(bar, BAR//4, axis=0))
+        self.assertEqual(self.evidence.worst,'PASS')
         feed(np.roll(bar, BAR//16, axis=0))
         self.assertIn('Pattern-Rhythmus oder Taktphase abgewichen', self.sub['counts'])
         feed(np.zeros_like(bar))
