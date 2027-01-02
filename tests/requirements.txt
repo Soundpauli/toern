@@ -1,0 +1,6 @@
+numpy>=1.26,<3
+scipy>=1.12,<2
+soundfile>=0.12,<1
+sounddevice>=0.5,<1
+pyserial>=3.5,<4
+python-rtmidi>=1.5,<2

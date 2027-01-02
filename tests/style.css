@@ -1,0 +1,172 @@
+:root {
+  color-scheme:light;
+  --ink:#203330;
+  --edge:#c8d3cd;
+  --paper:#f7f8f2;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:16px/1.55 system-ui,sans-serif;
+}
+
+main {
+  max-width:900px;
+  margin:auto;
+  padding:40px 20px 70px;
+}
+
+header {
+  border-bottom:3px solid var(--ink);
+}
+
+header span {
+  font:600 .85rem ui-monospace,monospace;
+  letter-spacing:.13em;
+}
+
+h1 {
+  font-size:clamp(2rem,5vw,3.8rem);
+  line-height:1.04;
+  margin:12px 0 25px;
+}
+
+h2 {
+  font-size:1.45rem;
+  margin:0 0 .65rem;
+}
+
+section,details {
+  padding:24px 0;
+  border-bottom:1px solid var(--edge);
+}
+
+ol {
+  padding-left:1.4rem;
+}
+
+li {
+  padding-left:.2rem;
+  margin:.5rem 0;
+}
+
+label {
+  display:block;
+  font-weight:600;
+}
+
+select,button {
+  font:inherit;
+  color:inherit;
+  padding:.45rem .7rem;
+  border:1px solid #84968d;
+  border-radius:5px;
+  background:white;
+}
+
+select {
+  max-width:100%;
+}
+
+button,summary {
+  cursor:pointer;
+}
+
+button:disabled {
+  opacity:.5;
+  cursor:default;
+}
+
+.primary {
+  background:#194f45;
+  color:white;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:14px;
+}
+
+.grid select {
+  display:block;
+  width:100%;
+  margin-top:4px;
+}
+
+.row,.modes {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.row h2 {
+  flex:1;
+}
+
+.modes {
+  gap:20px;
+}
+
+a {
+  color:#175b54;
+}
+
+article {
+  background:white;
+  border:1px solid var(--edge);
+  padding:16px;
+  margin:12px 0;
+}
+
+.status {
+  border-radius:1em;
+  padding:.2em .7em;
+  background:#dce7ee;
+  font-weight:bold;
+}
+
+.PASS {
+  background:#ceeccc;
+  color:#144e28;
+}
+
+.FAIL {
+  background:#fad0c8;
+  color:#83271a;
+}
+
+.REVIEW {
+  background:#ffe5a7;
+  color:#614500;
+}
+
+audio {
+  display:block;
+  width:min(100%,400px);
+  margin:.4em 0;
+}
+
+#message {
+  color:#8a301f;
+}
+
+#message:empty {
+  display:none;
+}
+
+summary {
+  font-weight:bold;
+}
+
+progress {
+  width:100%;
+  accent-color:#287061;
+}

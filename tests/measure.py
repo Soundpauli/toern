@@ -1,0 +1,223 @@
+"""Hardware clocks, continuous stereo capture and bounded fault evidence."""
+from collections import deque
+import queue
+import threading
+import time
+import wave
+
+import numpy as np
+import rtmidi
+import sounddevice as sd
+from scipy import signal
+
+RATE = 44100
+BLOCK = 882  # 20 ms, exactly four 5-ms windows per block at 44.1 kHz.
+BAR = 84672  # 16 sixteenths at 125 BPM
+PP_RATE = 48000
+
+
+def pcm_wave(path, blocks):
+    with wave.open(str(path), 'wb') as out:
+        out.setparams((2, 2, RATE, 0, 'NONE', 'not compressed'))
+        for block in blocks:
+            out.writeframesraw((np.clip(block, -1, 1) * 32767).astype('<i2').tobytes())
+
+
+class Capture:
+    def __init__(self, device):
+        self.queue = queue.Queue(maxsize=250)
+        self.lost = 0
+        self.stream = sd.InputStream(device=device, channels=2, samplerate=RATE,
+                                     blocksize=BLOCK, dtype='float32', callback=self.receive)
+
+    def receive(self, data, frames, timing, flags):
+        try:
+            self.queue.put_nowait((data.copy(), str(flags), timing.inputBufferAdcTime))
+        except queue.Full:
+            self.lost += frames
+
+
+class Clock:
+    def __init__(self, mode, selection):
+        self.mode = mode
+        self.port = None
+        self.stream = None
+        self.thread = None
+        self.stop_event = threading.Event()
+        self.ticks = self.starts = self.stops = self.host_faults = 0
+        self.long_gaps = 0
+        self.max_gap_ms = 0.
+        self.last = None
+        self.error = ''
+        self.frames = 0
+        if mode == 'ppqn':
+            self.stream = sd.OutputStream(device=selection['output'], channels=2, samplerate=PP_RATE,
+                                         dtype='float32', callback=self.pulses)
+        elif mode == 'master':
+            self.port = rtmidi.MidiIn()
+            self.port.ignore_types(sysex=True, timing=False, active_sense=True)
+            self.port.set_callback(self.receive)
+            self.port.open_port(self.port.get_ports().index(selection['midi_in']))
+        else:
+            self.port = rtmidi.MidiOut()
+            self.port.open_port(self.port.get_ports().index(selection['midi_out']))
+
+    def receive(self, event, _):
+        message, delta = event
+        if message == [0xFA]:
+            self.starts += 1
+        elif message == [0xFC]:
+            self.stops += 1
+        elif message == [0xF8]:
+            if self.last == 0xF8:
+                self.max_gap_ms = max(self.max_gap_ms, delta * 1000)
+                self.long_gaps += int(delta > .032)
+            self.ticks += 1
+        self.last = message[0]
+
+    def pulses(self, out, frames, timing, flags):
+        if flags:
+            self.host_faults += 1
+        period = 5760  # 4 PPQN at 125 BPM, 48 kHz
+        phase = (np.arange(frames) + self.frames) % period
+        out[:, 0] = (phase < 240) * .95
+        out[:, 1] = 0
+        self.ticks += int(np.count_nonzero(phase == 0))
+        self.frames += frames
+
+    def send(self):
+        try:
+            self.port.send_message([0xFA])
+            target = time.monotonic()
+            while not self.stop_event.is_set():
+                now = time.monotonic()
+                late = now - target
+                if late > .010:
+                    self.host_faults += 1
+                    target = now  # Don't replay stale clocks in a burst.
+                self.port.send_message([0xF8])
+                self.ticks += 1
+                target += .020
+                self.stop_event.wait(max(0, target - time.monotonic()))
+        except Exception as exc:
+            self.error = str(exc)
+
+    def start(self):
+        if self.stream:
+            self.stream.start()
+        elif self.mode == 'slave':
+            self.thread = threading.Thread(target=self.send, daemon=True)
+            self.thread.start()
+
+    def close(self):
+        self.stop_event.set()
+        try:
+            if self.thread:
+                self.thread.join()
+                self.port.send_message([0xFC])
+        finally:
+            if self.stream:
+                self.stream.close()
+            if self.port:
+                self.port.close_port()
+
+
+class Evidence:
+    def __init__(self, folder, report):
+        self.folder = folder
+        self.report = report
+        self.history = deque(maxlen=250)
+        self.pending = None
+        self.remaining = 0
+        self.last = {}
+        self.total_frames = 0
+        self.worst = 'PASS'
+
+    def feed(self, block):
+        self.total_frames += len(block)
+        self.history.append(block)
+        if self.pending is not None:
+            self.pending.append(block)
+            self.remaining -= len(block)
+            if self.remaining <= 0:
+                self.flush()
+
+    def flush(self):
+        if self.pending:
+            output = self.folder/self.filename
+            tmp = output.with_suffix('.tmp')
+            pcm_wave(tmp, self.pending)
+            tmp.replace(output)
+            for item in self.report['events']:
+                if item.get('clip') == self.folder.name + '/' + self.filename:
+                    item['ready'] = True
+        self.pending = None
+
+    def event(self, level, reason, seconds, value=None):
+        self.worst = 'FAIL' if 'FAIL' in (self.worst, level) else 'REVIEW'
+        counts = self.report.setdefault('counts', {})
+        counts[reason] = counts.get(reason, 0) + 1
+        if seconds - self.last.get(reason, -100) < 10:
+            return
+        self.last[reason] = seconds
+        item = dict(stage=self.folder.name, seconds=round(seconds, 3), level=level, reason=reason, value=value)
+        events = self.report['events']
+        if self.pending is None and self.history and len(events) < 120:
+            self.filename = f'clip-{len(events)+1:04}.wav'
+            self.pending = list(self.history)
+            self.remaining = 5 * RATE
+        if self.pending is not None:
+            item['clip'] = self.folder.name + '/' + self.filename
+            item['ready'] = False
+        events.append(item)
+
+
+class AudioCheck:
+    def __init__(self):
+        self.blocks = []
+        self.reference = None
+        self.phase = 0
+        self.bars = 0
+        self.quiet = 0
+        self.scores = []
+
+    def feed(self, block, evidence, seconds):
+        peak = np.max(np.abs(block), axis=0)
+        self.quiet = self.quiet + 1 if min(peak) < .0003 else 0
+        if self.quiet == 6:
+            evidence.event('FAIL', 'USB-Kanal mindestens 120 ms stumm', seconds, peak.tolist())
+        if np.mean(np.abs(block) >= .9999) > .01:
+            evidence.event('FAIL', 'Digitales Clipping über 1 % im Audioblock', seconds)
+        self.blocks.append(block)
+        if len(self.blocks) * BLOCK < BAR:
+            return
+        bar = np.concatenate(self.blocks)
+        self.blocks.clear()
+        # 384 energy bins per bar. Circular alignment permits independent DAC/ADC clocks.
+        bins = np.linspace(0, BAR, 385, dtype=int)
+        power = np.mean(bar * bar, axis=1)
+        env = np.log1p(10000 * np.add.reduceat(power, bins[:-1]) / np.diff(bins))
+        env -= env.mean()
+        norm = np.linalg.norm(env)
+        self.bars += 1
+        if norm < 1:
+            evidence.event('FAIL', 'Kein messbarer Rhythmus im USB-Audio', seconds)
+            return
+        env /= norm
+        if self.reference is None:
+            self.reference = env
+            return
+        corr = signal.correlate(np.tile(env, 2), self.reference, mode='valid', method='fft')[:-1]
+        phase = int(np.argmax(corr))
+        # Prefer the nearby equivalent match for patterns with repeated quarter notes.
+        near = (self.phase + np.arange(-8, 9)) % len(env)
+        best = int(near[np.argmax(corr[near])])
+        if corr[best] >= corr[phase] - .025:
+            phase = best
+        shift = (phase - self.phase + 192) % 384 - 192
+        self.phase = phase
+        score = float(corr[phase])
+        self.scores.append(round(score, 3))
+        if score < .65 or abs(shift) > 5:
+            evidence.event('FAIL', 'Pattern-Rhythmus oder Taktphase abgewichen', seconds,
+                           dict(correlation=round(score, 3), shift_ms=shift * 5))
