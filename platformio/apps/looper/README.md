@@ -19,7 +19,7 @@ Each label and its 16-dot line use the same voice color as DRAW. The moving dot 
 
 | Control | Turn | Press |
 | --- | --- | --- |
-| Encoder 1 | Set this voice’s next length. Hold FN and turn to rotate the recorded sample by one sixteenth per detent. | On the external-touch panel, click to arm the selected voice. Click again during count-in or REC to discard the unfinished take. Hold to clear the selected voice. Touch 4+5 restores the cleared take. |
+| Encoder 1 | Set this voice’s next length. Hold FN and turn to rotate the recorded sample by one sixteenth per detent. | Click to arm the selected voice. Click again during count-in or REC to discard the unfinished take. Hold to clear the selected voice. Touch 4+5 restores the cleared take. |
 | Encoder 2 | Channel volume, the same 0–16 level as the grid and the voice sliders. The tile briefly shows that level as playback continues. | Open voice FX. Touch 1 returns. |
 | Encoder 3 | Transpose ±12 semitones. The tile briefly shows the signed amount, e.g. +2T. | Play/pause the transport |
 | Encoder 4 | Select voice 1–4 | Click to mute or unmute on the next BAR or BEAT boundary, or immediately with transport stopped. |

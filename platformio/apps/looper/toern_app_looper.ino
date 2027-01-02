@@ -557,7 +557,6 @@ FLASHMEM void buttons(const uint8_t s[4]) {
                 appSetEncoder(i, !appGetEncoder(i));
         return;
     }
-#if TOERN_EXT_TOUCH
     if (s[0] == 1) {
         {
             Guard lock;
@@ -569,6 +568,7 @@ FLASHMEM void buttons(const uint8_t s[4]) {
         record();
         return;
     }
+#if TOERN_EXT_TOUCH
     if (s[3] == 2) {
         undo();
         return;
