@@ -172,3 +172,9 @@ progress {
 }
 
 [hidden] { display: none !important; }
+
+.accuracy {overflow-x:auto; padding:.75rem 0;}
+.accuracy h4 {margin:0;}
+.accuracy table {border-collapse:collapse; font-variant-numeric:tabular-nums;}
+.accuracy th,.accuracy td {text-align:right; padding:.35rem .65rem; border-bottom:1px solid #c8d3cd;}
+.accuracy tr th:first-child {text-align:left;}

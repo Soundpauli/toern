@@ -50,6 +50,52 @@ async function refresh() {
 }
 function link(text, path) { const a=element('a',text);a.href=path;a.target='_blank';return a; }
 function badge(value) {const item=element('span',value);item.className='status '+value;return item;}
+const numberDE = (n, digits) => Number.isFinite(n)
+  ? n.toLocaleString('de-DE',{minimumFractionDigits:digits,maximumFractionDigits:digits}) : '–';
+function accuracyView(profile, target) {
+  const panel = element('section');
+  panel.className = 'accuracy';
+  panel.append(element('h4','Tempo und Stabilität'));
+  const pilot = profile.pilot;
+  if (pilot && !pilot.timing && pilot.median_ms > 0) {
+    const bpm = 60000 / pilot.median_ms;
+    panel.append(element('p','Archivierter USB-Audio-Vorabcheck: '+pilot.beats+' Anschläge, Median '+
+      numberDE(pilot.median_ms,1)+' ms → '+numberDE(bpm,1)+' BPM. Abweichung vom Soll ('+
+      numberDE(target,0)+' BPM): '+numberDE(100*(bpm/target-1),1)+' %. Zeitraster der Erkennung: 10 ms.'));
+  }
+  const sources = [
+    ['USB-Audio · Viertel im Vorabcheck',pilot?.timing],
+    ['USB-Audio · vollständige Schleifen unter Last',profile.timing?.audio],
+    ['MIDI OUT · Einzelpulse am externen Interface',profile.timing?.midi]
+  ].filter(([,data])=>data && data.n>0);
+  if (!sources.length) {
+    panel.append(element('p',profile.status==='RUNNING'?'Sammle Zeitintervalle …':'Für Jitter und Drift fehlen gespeicherte Einzelintervalle.'));
+    return panel;
+  }
+  const table=element('table'), head=table.createTHead().insertRow();
+  head.append(element('th','Messgröße'));
+  for(const [name] of sources) head.append(element('th',name));
+  const rows=[
+    ['Ausgewertete Intervalle',d=>String(d.n)],
+    ['Soll-Abstand',d=>numberDE(60000*d.beats/target,1)+' ms'],
+    ['Mittlerer Abstand',d=>numberDE(d.mean_ms,3)+' ms'],
+    ['Gemessenes Tempo',d=>numberDE(d.bpm,3)+' BPM'],
+    ['Tempoabweichung vom Soll',d=>numberDE(d.bpm_error_pct,3)+' %'],
+    ['Jitter (Standardabweichung)',d=>d.jitter_ms==null?'–':numberDE(d.jitter_ms,3)+' ms / '+numberDE(d.jitter_pct,3)+' %'],
+    ['Intervalle innerhalb ±1 % vom Soll',d=>numberDE(d.within_pct,1)+' %'],
+    ['Größte absolute Abweichung',d=>numberDE(d.max_error_ms,2)+' ms'],
+    ['Summierte Zeitabweichung',d=>numberDE(d.drift_ms,2)+' ms']
+  ];
+  const body=table.createTBody();
+  for(const [label,format] of rows){
+    const row=body.insertRow();row.append(element('th',label));
+    for(const [,d] of sources) row.insertCell().textContent=format(d);
+  }
+  panel.append(table);
+  if(profile.timing)panel.append(element('p','Neu angesetzte Audiovergleiche: '+profile.timing.audio_restarts+
+    '. Zeitabweichung und Jitter beruhen auf den erfolgreich zugeordneten Intervallen.'));
+  return panel;
+}
 let latestView='';
 async function poll() {
   const {rows,busy}=await request('/api/runs');
@@ -79,6 +125,10 @@ async function poll() {
     progress.max=report.selection.seconds;progress.value=p.seconds;
     stats.replaceChildren(badge(p.status),' · '+Math.floor(p.seconds)+' / '+progress.max+' s');
     if(p.metrics)stats.append(' · '+(p.metrics.ticks==null?'USB-Audiotakt · MIDI OUT ungemessen':p.metrics.ticks+' Pulse')+(p.metrics.cpu_percent==null?' · CPU ungemessen':' · Audio-CPU '+p.metrics.cpu_percent+' %')+' · USB '+p.metrics.peak_dbfs+' dBFS');
+    const accuracy = article.querySelector('.accuracy');
+    const nextAccuracy = accuracyView(p,report.workload?.bpm || 125);
+    if(accuracy)accuracy.replaceWith(nextAccuracy);
+    else article.append(nextAccuracy);
     if(p.page_changes) stats.append(' · '+p.page_changes+' Seitenwechsel');
     if(p.pilot)stats.append(' · Vorabcheck '+p.pilot.median_ms+' ms/Viertel');
     if(!article.querySelector('footer') && p.started){const f=element('footer');f.append(link('Messwerte (JSONL)',base+p.mode+'/last/metrics.jsonl'));article.append(f);}

@@ -12,6 +12,7 @@ import numpy as np
 from scipy import signal
 
 from device import FX, Instrument, config, load_test_pattern, put_pattern, save_json
+from timing import Intervals
 from measure import AudioCheck, BLOCK, Capture, Clock, Evidence, RATE
 
 MODES = ('master', 'slave', 'ppqn')
@@ -40,7 +41,21 @@ def check_pilot(blocks):
     gaps = np.diff(peaks) * .01
     if len(gaps) < 6 or np.mean(np.abs(gaps - .48) <= .035) < .9:
         raise ValueError(f'Pegel-/Clocktest: Viertelanschläge bei 480 ms fehlen ({len(gaps)} Intervalle).')
-    return dict(beats=len(peaks), median_ms=round(float(np.median(gaps))*1000, 1))
+    # Refine each coarse attack in the original sample data using 1-ms energy bins.
+    edges = np.round(np.arange(int(len(audio)*1000/RATE)+1)*RATE/1000).astype(int)
+    power = np.mean(audio*audio, axis=1)
+    fine = np.sqrt(np.add.reduceat(power,edges[:-1])/np.diff(edges))
+    attack = np.diff(fine)
+    times = []
+    for peak in peaks:
+        lo = max(0, int(peak)*10-10)
+        hi = min(len(attack), int(peak)*10+20)
+        times.append((lo + int(np.argmax(attack[lo:hi])))*.001)
+    intervals = Intervals(1)
+    for gap in np.diff(times):
+        intervals.add(gap)
+    return dict(beats=len(peaks), median_ms=round(float(np.median(gaps))*1000, 1),
+                timing=intervals.summary())
 
 
 def diagnostics(data):
@@ -211,6 +226,11 @@ class Run:
                     _, _, last_adc, received = capture.queue.get(timeout=1)
                     if received >= boundary:
                         break
+                external_master = mode == 'master' and observes_pulses
+                midi_timing = Intervals(1/24)
+                skip_first = True
+                if external_master:
+                    clock.midi_intervals.clear()
                 start = time.monotonic()
                 tick_base = clock.ticks
                 base_faults = clock.host_faults
@@ -237,6 +257,8 @@ class Run:
                     if flags or capture.lost != baseline_lost or (last_adc is not None and abs(adc-last_adc-BLOCK/RATE) > .010):
                         evidence.event('REVIEW', 'Lücke in der Mac-Audioaufnahme', elapsed, flags)
                         baseline_lost = capture.lost
+                        audio.cycle_timing.gap()
+                        audio.blocks.clear()
                     last_adc = adc
                     if pilot:
                         blocks.append(block)
@@ -292,6 +314,15 @@ class Run:
                         log.write(json.dumps(record)+'\n')
                         sub['metrics'] = record
                         if not pilot:
+                            if external_master:
+                                while clock.midi_intervals:
+                                    gap = clock.midi_intervals.popleft()
+                                    if not skip_first:
+                                        midi_timing.add(gap)
+                                    skip_first = False
+                            sub['timing'] = dict(audio=audio.cycle_timing.stats.summary(),
+                                                 audio_restarts=audio.cycle_timing.restarts,
+                                                 midi=midi_timing.summary())
                             sub['seconds'] = min(duration, round(elapsed, 2))
                         self.publish()
                         next_poll = now + 1

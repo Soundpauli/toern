@@ -11,6 +11,7 @@ import numpy as np
 import rtmidi
 import sounddevice as sd
 from scipy import signal
+from timing import CycleTiming
 
 RATE = 44100
 BLOCK = 882  # 20 ms, exactly four 5-ms windows per block at 44.1 kHz.
@@ -114,6 +115,8 @@ class Clock:
         self.ticks = self.starts = self.stops = self.host_faults = 0
         self.long_gaps = 0
         self.max_gap_ms = 0.
+        self.midi_intervals = deque()
+        self.tick_delta = 0.
         self.last = None
         self.error = ''
         self.frames = 0
@@ -131,11 +134,15 @@ class Clock:
 
     def receive(self, event, _):
         message, delta = event
+        self.tick_delta += delta
         if message == [0xFA]:
             self.starts += 1
         elif message == [0xFC]:
             self.stops += 1
         elif message == [0xF8]:
+            if self.ticks:
+                self.midi_intervals.append(self.tick_delta)
+            self.tick_delta = 0.
             if self.last == 0xF8:
                 self.max_gap_ms = max(self.max_gap_ms, delta * 1000)
                 self.long_gaps += int(delta > .032)
@@ -242,6 +249,7 @@ class Evidence:
 class AudioCheck:
     def __init__(self, cycle_bars=1):
         self.blocks = []
+        self.cycle_timing = CycleTiming(cycle_bars)
         self.references = [None] * cycle_bars
         self.phases = [0] * cycle_bars
         self.bars = 0
@@ -260,6 +268,7 @@ class AudioCheck:
             return
         bar = np.concatenate(self.blocks)
         self.blocks.clear()
+        self.cycle_timing.feed(bar)
         # 384 energy bins per bar. Circular alignment permits independent DAC/ADC clocks.
         bins = np.linspace(0, BAR, 385, dtype=int)
         power = np.mean(bar * bar, axis=1)
