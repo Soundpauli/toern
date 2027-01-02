@@ -26,7 +26,9 @@ class BenchTests(unittest.TestCase):
         for blob in (load_test_pattern(), pulse_fixture()):
             self.assertEqual(len(blob), 20494)
             self.assertEqual(blob[:1024], blob[1024:2048])
-        self.assertEqual(load_test_pattern()[:1024].count(bytes((11,82,100,1))), 12)
+        channels = load_test_pattern()[:16384:4]
+        self.assertEqual(set(channels) - {0}, set(range(1,9)))
+        self.assertEqual(sum(bool(ch) for ch in channels), 160)
         self.assertEqual(pulse_fixture()[:1024].count(bytes((1,120,100,1))), 4)
         for mode, clock, analog in [('master',1,0),('slave',0,0),('ppqn',0,1)]:
             config = bytes.fromhex(profile_settings('00'*60,mode))

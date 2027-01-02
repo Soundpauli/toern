@@ -29,14 +29,11 @@ def load_test_pattern():
     for step in range(32):
         beat = step % 16
         for ch in range(1, 9):
-            if ch == 1 or (beat + ch) % (2 + ch % 3) == 0:
-                pos = (16 * step + ch) * 4
-                data[pos:pos+4] = bytes((ch, 112 if ch == 1 and step % 4 == 0 else 76, 100, 1))
-        if step % 4 == 0:
-            for row, pitch in [(9, 48), (11, 55), (13, 61)]:
-                cell = 16 * step + row
-                data[cell*4:cell*4+4] = bytes((11, 82, 100, 1))
-                data[16398 + cell] = pitch
+            if beat % 4 and (beat + ch) % 2:
+                continue
+            pos = (16 * step + ch) * 4
+            velocity = 88 if ch == 1 and beat % 4 == 0 else 64
+            data[pos:pos+4] = bytes((ch, velocity, 100, 1))
     return bytes(data)
 
 
@@ -94,7 +91,8 @@ def profile_settings(original, mode):
     return data.hex()
 
 
-FX = {2: {'RVRB': 12, 'HCUT': 20}, 11: {'DLAY': 12, 'LFO R': 8, 'LFO D': 6}}
+FX = {ch: {'DLAY': 0} for ch in range(1, 9)}
+FX[2].update(RVRB=12, HCUT=20)
 
 
 class ConfigConnection:
@@ -217,7 +215,10 @@ class Instrument:
         config(self.remote, 'STOP')
         settings(self.remote, profile_settings(original['hex'], mode))
         for ch, values in (() if self.manual else FX.items()):
-            self.panel.set_values(ch, **values)
+            pages = self.remote.request('FILTERS', ch)['pages']
+            actual = {s['name']: s['value'] for p in pages for s in p['sliders']}
+            if any(actual[name] != value for name, value in values.items()):
+                self.panel.set_values(ch, **values)
         fixture = load_test_pattern()
         put_pattern(self.remote, fixture)
         if pattern(self.remote) != fixture:

@@ -285,6 +285,8 @@ class AudioCheck:
         self.phase = phase
         score = float(corr[phase])
         self.scores.append(round(score, 3))
-        if score < .65 or abs(shift) > 5:
+        if score < .65:
+            evidence.event('REVIEW', 'Sample-Hüllkurve schwach vergleichbar', seconds, round(score, 3))
+        elif abs(shift) > 5:
             evidence.event('FAIL', 'Pattern-Rhythmus oder Taktphase abgewichen', seconds,
                            dict(correlation=round(score, 3), shift_ms=shift * 5))

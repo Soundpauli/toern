@@ -65,7 +65,7 @@ class Run:
         self.capture = None
         self.report = dict(id=path.name, status='RUNNING', phase='Sicherung', profiles=[],
                            selection=selection, created=time.time(),
-                           workload=dict(kit=1, bpm=125, steps=32, fx=FX,
+                           workload=dict(kit=1, bpm=125, steps=32, voices=list(range(1,9)), triggers=160, fx=FX,
                                          pattern_crc=f'{zlib.crc32(load_test_pattern()):08X}'),
                            limits=dict(min_bar_correlation=.65, max_bar_shift_ms=25,
                                        silent_ms=120, max_midi_gap_ms=32, clock_tolerance_percent=.25))
@@ -210,7 +210,7 @@ class Run:
                 next_poll = start + 1
                 previous_ticks = 0
                 previous_poll = start
-                max_polyphony = 0
+                cpu_samples = []
                 last_adc = None
                 if not pilot:
                     sub['started'] = time.time()
@@ -239,7 +239,8 @@ class Run:
                         poll_at = time.monotonic()
                         perf = self.device.performance()
                         response_ms = round((time.monotonic()-poll_at)*1000, 1)
-                        max_polyphony = max(max_polyphony, sum(perf.get('ch11_active', [])))
+                        if 'cpu_bp' in perf:
+                            cpu_samples.append(perf['cpu_bp']/100)
                         current = diagnostics(perf)
                         for name, value in current.items():
                             if value != previous[name]:
@@ -265,7 +266,7 @@ class Run:
                             evidence.event('FAIL', 'Clock-Pulszahl außerhalb Toleranz', elapsed, round(ticks-expected, 2))
                         record = dict(seconds=round(elapsed, 3), ticks=ticks if observes_pulses else None, expected=round(expected, 2) if observes_pulses else None,
                                       cpu_percent=perf['cpu_bp']/100 if 'cpu_bp' in perf else None, max_midi_gap_ms=round(clock.max_gap_ms, 2) if mode == 'master' and observes_pulses else None,
-                                      audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current, ch11_max_voices=None if self.device.manual else max_polyphony,
+                                      audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current,
                                       peak_dbfs=round(float(20*np.log10(max(1.e-9, np.abs(block).max()))), 1),
                                       rhythm_correlation=audio.scores[-1] if audio.scores else None)
                         log.write(json.dumps(record)+'\n')
@@ -289,8 +290,8 @@ class Run:
                 elif audio.bars < 3 or not audio.scores:
                     raise ValueError('Zu wenig auswertbares Pattern-Audio')
                 else:
-                    if not self.device.manual and max_polyphony < 3:
-                        evidence.event('REVIEW', 'Dreistimmige CH11-Last im Messfenster unbestätigt', elapsed, max_polyphony)
+                    if cpu_samples:
+                        sub['audio_cpu_percent'] = dict(mean=round(float(np.mean(cpu_samples)), 2), peak=max(cpu_samples))
                     sub['status'] = evidence.worst
         except Interrupted:
             raise
