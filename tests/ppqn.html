@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TŒRN · Mac-Clock</title>
+<style>
+body { max-width: 38rem; margin: 8vh auto; padding: 1rem; font: 18px/1.5 system-ui; color: #182b36; }
+button,select { font: inherit; margin: .4rem .3rem .4rem 0; padding: .45rem; }
+</style>
+<h1>Mac als PPQN-Clock</h1>
+<p>In den macOS-Toneinstellungen den kabelgebundenen Kopfhörerausgang auswählen. Dessen linken Kanal mit CLOCK IN (J26) verbinden. Am TŒRN orange EXT und PQ-I +4 wählen.</p>
+<p>125 BPM · 4 Pulse pro Viertelnote · linker Kanal</p>
+<label>Dauer <select id="duration"><option value="12">Pegeltest · 12 Sekunden</option><option value="5400">Dauerlauf · 90 Minuten</option></select></label>
+<p><button id="start">Clock starten</button><button id="stop" disabled>Stoppen</button></p>
+<p role="status" id="status">Bereit. Der Pegeltest sendet 100 Pulse. Empfang am TŒRN prüfen.</p>
+<script type="module">
+const start = document.querySelector('#start');
+const stop = document.querySelector('#stop');
+const status = document.querySelector('#status');
+const duration = document.querySelector('#duration');
+let source;
+start.onclick = async () => {
+  start.disabled = true;
+  duration.disabled = true;
+  let context;
+  try {
+    context = new AudioContext();
+    await context.resume();
+    // Five pulses per 0.6 s. Schedule audio samples independently of UI timers.
+    const frames = Math.round(context.sampleRate * 0.6);
+    const buffer = context.createBuffer(2, frames, context.sampleRate);
+    const left = buffer.getChannelData(0);
+    for (let i = 0; i < 5; i++) {
+      const first = Math.round(i * frames / 5);
+      left.fill(0.95, first, first + Math.round(context.sampleRate * 0.005));
+    }
+    source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(context.destination);
+    const seconds = Number(duration.value);
+    const when = context.currentTime + 0.1;
+    let cancelled = false;
+    source.onended = async () => {
+      stop.disabled = true;
+      await context.close();
+      start.disabled = duration.disabled = false;
+      status.textContent = cancelled ? 'Gestoppt.' : 'Pulsausgabe beendet. Empfang am Gerät separat prüfen.';
+    };
+    stop.onclick = () => { cancelled = true; stop.disabled = true; source.stop(); };
+    source.start(when);
+    source.stop(when + seconds);
+    stop.disabled = false;
+    status.textContent = 'Clock läuft über den macOS-Standardausgang. Mac wach und diese Seite geöffnet lassen.';
+  } catch (error) {
+    if (context && context.state !== 'closed') await context.close();
+    start.disabled = duration.disabled = false;
+    status.textContent = 'Start fehlgeschlagen: ' + error.message;
+  }
+};
+</script>
+</html>
