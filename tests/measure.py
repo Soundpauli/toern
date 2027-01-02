@@ -53,12 +53,12 @@ class Clock:
         if mode == 'ppqn':
             self.stream = sd.OutputStream(device=selection['output'], channels=2, samplerate=PP_RATE,
                                          dtype='float32', callback=self.pulses)
-        elif mode == 'master':
+        elif mode == 'master' and selection.get('midi_in'):
             self.port = rtmidi.MidiIn()
             self.port.ignore_types(sysex=True, timing=False, active_sense=True)
             self.port.set_callback(self.receive)
             self.port.open_port(self.port.get_ports().index(selection['midi_in']))
-        else:
+        elif mode == 'slave':
             self.port = rtmidi.MidiOut()
             self.port.open_port(self.port.get_ports().index(selection['midi_out']))
 

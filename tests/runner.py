@@ -131,6 +131,8 @@ class Run:
         stage = folder/label
         stage.mkdir()
         evidence = Evidence(stage, sub)
+        observes_pulses = mode != 'master' or bool(self.selection.get('midi_in'))
+        sub['clock_measurement'] = 'usb_audio_only' if not observes_pulses else mode
         audio = AudioCheck()
         duration = 6 if pilot else self.selection['seconds']
         blocks = []
@@ -161,7 +163,7 @@ class Run:
                     if time.monotonic() - transport > 5:
                         raise ValueError('Kein PLAY bestätigt. Clock-Verbindung und Transport prüfen.')
                 transport_log['play_confirmed'] = time.time()
-                if mode == 'master' and not clock.starts:
+                if mode == 'master' and observes_pulses and not clock.starts:
                     raise ValueError('MIDI Start fehlt am Mac-Eingang. TRS OUT und Interface prüfen.')
                 # Discard capture collected before play and allow effects/USB streams to settle.
                 if self.cancel.wait(1 if pilot else 3):
@@ -226,12 +228,12 @@ class Run:
                         rate = 1/.12 if mode == 'ppqn' else 50
                         interval_error = ticks - previous_ticks - (now - previous_poll) * rate
                         previous_ticks, previous_poll = ticks, now
-                        if abs(interval_error) > 3:
+                        if observes_pulses and abs(interval_error) > 3:
                             evidence.event('FAIL', 'Clock-Fortschritt im Messintervall abgewichen', elapsed, round(interval_error, 2))
-                        if abs(ticks - expected) > max(3, expected * .0025):
+                        if observes_pulses and abs(ticks - expected) > max(3, expected * .0025):
                             evidence.event('FAIL', 'Clock-Pulszahl außerhalb Toleranz', elapsed, round(ticks-expected, 2))
-                        record = dict(seconds=round(elapsed, 3), ticks=ticks, expected=round(expected, 2),
-                                      cpu_percent=perf['cpu_bp']/100, max_midi_gap_ms=round(clock.max_gap_ms, 2),
+                        record = dict(seconds=round(elapsed, 3), ticks=ticks if observes_pulses else None, expected=round(expected, 2) if observes_pulses else None,
+                                      cpu_percent=perf['cpu_bp']/100, max_midi_gap_ms=round(clock.max_gap_ms, 2) if mode == 'master' and observes_pulses else None,
                                       audio_frames=evidence.total_frames, remote_response_ms=response_ms, diagnostics=current, ch11_max_voices=max_polyphony,
                                       peak_dbfs=round(float(20*np.log10(max(1.e-9, np.abs(block).max()))), 1),
                                       rhythm_correlation=audio.scores[-1] if audio.scores else None)

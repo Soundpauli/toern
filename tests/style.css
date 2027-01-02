@@ -170,3 +170,5 @@ progress {
   width:100%;
   accent-color:#287061;
 }
+
+[hidden] { display: none !important; }

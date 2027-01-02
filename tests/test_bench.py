@@ -85,6 +85,14 @@ class BenchTests(unittest.TestCase):
         ports = dict(serial=['board'],input=[dict(id=0)],output=[dict(id=1)],midi_in=['in'],midi_out=[])
         data = dict(modes=['master','ppqn'],serial='board', input=0, output=1,midi_in='in',seconds=5400)
         self.assertEqual(selection(data,ports)['seconds'],5400)
+        data.pop('midi_in')
+        ports['midi_in'] = []
+        self.assertIsNone(selection(data,ports)['midi_in'])
+        with patch('measure.rtmidi.MidiIn') as midi_in:
+            clock = Clock('master',data)
+            clock.start()
+            clock.close()
+            midi_in.assert_not_called()
         data['modes'].append('slave')
         with self.assertRaises(ValueError):
             selection(data,ports)

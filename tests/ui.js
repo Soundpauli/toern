@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const names = {master:'MIDI-Master',slave:'MIDI-Slave',ppqn:'PPQN-Slave'};
-const ports = {serial:'TŒRN · Fernsteuerung',input:'TŒRN · USB-Stereo-Eingang',output:'Mac · Kopfhörerausgang',midi_in:'Mac · MIDI-Eingang',midi_out:'Mac · MIDI-Ausgang'};
+const ports = {serial:'TŒRN · Fernsteuerung',input:'TŒRN · USB-Stereo-Eingang',output:'Mac · Kopfhörerausgang',midi_in:'Mac · MIDI-Eingang für externe Clock-Messung',midi_out:'Mac · MIDI-Ausgang'};
 function element(tag, text) {
   const item = document.createElement(tag);
   if (text !== undefined) item.textContent = text;
@@ -17,6 +17,17 @@ async function request(path, data) {
 function guard(fn) {
   return async () => { try { $('message').textContent=''; await fn(); } catch(e) { $('message').textContent=e.message; } };
 }
+function showPorts() {
+  const has = mode => document.querySelector('input[value="'+mode+'"]').checked;
+  const external = $('external');
+  external.parentElement.hidden = !has('master') || !$('midi_in') || $('midi_in').options.length < 2;
+  for (const [key,visible] of Object.entries({
+    output:has('ppqn'), midi_out:has('slave'), midi_in:!external.parentElement.hidden && external.checked
+  })) {
+    if ($(key)) $(key).parentElement.hidden = !visible;
+  }
+}
+document.querySelectorAll('input[name=mode],#external').forEach(input=>input.addEventListener('change',showPorts));
 async function refresh() {
   const devices = await request('/api/devices');
   for (const [key,label] of Object.entries(ports)) {
@@ -35,6 +46,7 @@ async function refresh() {
       else if(key==='serial' && devices.serial.length===1) select.selectedIndex=1;
     }
   }
+  showPorts();
 }
 function link(text, path) { const a=element('a',text);a.href=path;a.target='_blank';return a; }
 function badge(value) {const item=element('span',value);item.className='status '+value;return item;}
@@ -65,7 +77,7 @@ async function poll() {
     const [,stats,progress,events]=article.children;
     progress.max=report.selection.seconds;progress.value=p.seconds;
     stats.replaceChildren(badge(p.status),' · '+Math.floor(p.seconds)+' / '+progress.max+' s');
-    if(p.metrics)stats.append(' · '+p.metrics.ticks+' Pulse · Audio-CPU '+p.metrics.cpu_percent+' % · USB '+p.metrics.peak_dbfs+' dBFS');
+    if(p.metrics)stats.append(' · '+(p.metrics.ticks==null?'USB-Audiotakt · MIDI OUT ungemessen':p.metrics.ticks+' Pulse')+' · Audio-CPU '+p.metrics.cpu_percent+' % · USB '+p.metrics.peak_dbfs+' dBFS');
     if(p.pilot)stats.append(' · Vorabcheck '+p.pilot.median_ms+' ms/Viertel');
     if(!article.querySelector('footer') && p.started){const f=element('footer');f.append(link('Messwerte (JSONL)',base+p.mode+'/last/metrics.jsonl'));article.append(f);}
     for(const ev of p.events.slice(events.childElementCount)){
@@ -84,6 +96,8 @@ $('refresh').onclick=guard(refresh);
 $('start').onclick=guard(async()=>{
   const data={auto_kit:$('auto_kit').checked,seconds:Number($('duration').value),modes:[...document.querySelectorAll('input[name=mode]:checked')].map(i=>i.value)};
   for(const key of Object.keys(ports)){const val=$(key).value;data[key]=['input','output'].includes(key)&&val!==''?Number(val):val;}
+  if ($('midi_in').parentElement.hidden) data.midi_in='';
+  else if (!data.midi_in) throw Error('Für die externe Clock-Messung einen MIDI-Eingang wählen.');
   $('start').disabled=true;
   const run=await request('/api/start',data);await poll();$('history').value=run.id;await poll();
 });

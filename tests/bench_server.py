@@ -47,7 +47,7 @@ def selection(data, ports):
         raise ValueError('Mindestens ein gültiges Profil auswählen.')
     if data.get('seconds') not in (30, 5400):
         raise ValueError('Ungültige Testdauer.')
-    for key in ['serial','input'] + (['output'] if 'ppqn' in modes else []) + (['midi_in'] if 'master' in modes else []) + (['midi_out'] if 'slave' in modes else []):
+    for key in ['serial','input'] + (['output'] if 'ppqn' in modes else []) + (['midi_in'] if 'master' in modes and data.get('midi_in') else []) + (['midi_out'] if 'slave' in modes else []):
         choices = ports[key]
         if key in ('input','output'):
             choices = [d['id'] for d in choices]
